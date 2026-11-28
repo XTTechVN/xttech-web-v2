@@ -2,6 +2,12 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-11-28 (Merge kế toán: phân quyền Tài chính qua `useCan` và `_can`)
+### Changed
+- Bỏ màn phân quyền tài chính riêng (`user-permissions-section.tsx`, action và type cũ); quyền quản lý qua màn Vai trò. Sinh lại `src/generated/*` (15 mã quyền tài chính).
+- Gate trang, tab, nút theo `finance:read`, `finance_voucher:*`, `finance_period:lock`, `finance_setting:manage`, `finance_statutory:*`, `finance_tax:*`; chứng từ đọc cờ `_can`; tab Thuế và tab Cài đặt ẩn hẳn khi thiếu `finance_statutory:read` / `finance_setting:manage`; ô chọn nhân viên dùng `GET /finance/lookups/employees`.
+- Drawer tài chính chuyển sang `@/components-remake`, xóa `src/components/drawer/`. Quản trị nền tảng sửa được danh mục `system`, doanh nghiệp chỉ xem/nhân bản.
+
 ## [Unreleased] - 2026-11-28 (Đ5c: khôi phục nghiệp vụ nhóm Hệ thống, Tài liệu, Văn bản, Vai trò sau merge `rbac`)
 ### Added & Fixed
 - **Tin tức quản trị nền tảng (D3, D5, D6):** drawer bài viết có liên kết công khai, ảnh bìa, nội dung xem trước (qua `sanitizeNewsHtml`) và danh sách bình luận (xóa cần `news:moderate`, hoặc quản trị nền tảng); danh sách lọc thêm Tiêu điểm và sắp xếp Xem nhiều nhất / Nhiều lượt thích nhất. **Phiên bản app (D25):** để trống ghi chú thì dùng "Cập nhật tối ưu ứng dụng".
