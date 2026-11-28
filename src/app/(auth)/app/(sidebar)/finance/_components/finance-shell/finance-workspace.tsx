@@ -105,27 +105,32 @@ export function FinanceWorkspace({ activeTab, onChangeTab }: FinanceWorkspacePro
   }, [queryClient]);
 
   const canViewStatutoryTax = can('finance_statutory:read');
+  const canManageSettings = can('finance_setting:manage');
+
+  const isTabHidden = useCallback(
+    (tab: FinanceTabKey) =>
+      (tab === 'statutory_tax' && !canViewStatutoryTax) ||
+      (tab === 'settings' && !canManageSettings),
+    [canViewStatutoryTax, canManageSettings],
+  );
 
   useEffect(() => {
-    if (activeTab === 'statutory_tax' && !canViewStatutoryTax) {
+    if (isTabHidden(activeTab)) {
       onChangeTab('overview');
     }
-  }, [activeTab, canViewStatutoryTax, onChangeTab]);
+  }, [activeTab, isTabHidden, onChangeTab]);
 
   const tabItems: TabItem[] = useMemo(
     () =>
-      FINANCE_TABS_META.filter(
-        (meta) => meta.id !== 'statutory_tax' || canViewStatutoryTax,
-      ).map((meta) => ({
+      FINANCE_TABS_META.filter((meta) => !isTabHidden(meta.id)).map((meta) => ({
         value: meta.id,
         label: meta.shortLabel,
         icon: TAB_ICON_COMPONENTS[meta.iconKey] || null,
       })),
-    [canViewStatutoryTax],
+    [isTabHidden],
   );
 
-  const effectiveTab: FinanceTabKey =
-    activeTab === 'statutory_tax' && !canViewStatutoryTax ? 'overview' : activeTab;
+  const effectiveTab: FinanceTabKey = isTabHidden(activeTab) ? 'overview' : activeTab;
 
   const activeRegime = setting?.accountingRegime || 'tt99';
 
