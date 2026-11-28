@@ -20,6 +20,7 @@ import {
   Share2,
   ScrollText,
   Trash2,
+  Landmark,
 } from 'lucide-react';
 import { SidebarItemProps as SidebarItemType, SidebarSectionProps as SidebarSectionType } from '@/components';
 
@@ -77,6 +78,7 @@ export const acceptedSections = [
   'inbox',
   'tasks',
   'catalog',
+  'finance',
 ];
 
 // Mục menu hiện khi người dùng có MỘT trong các quyền (lấy từ /me); `platformOnly` chỉ cho quản trị nền tảng
@@ -262,6 +264,18 @@ export const rawSidebarSections: SidebarSectionWithAccess[] = [
         icon: React.createElement(Boxes, { size: 18 }),
         href: '/app/projects/configuration',
         permissions: ['catalog:read'],
+      },
+    ],
+  },
+  {
+    title: 'Tài chính - Kế toán',
+    items: [
+      {
+        id: 'finance',
+        label: 'Tài chính - Kế toán',
+        icon: React.createElement(Landmark, { size: 18 }),
+        href: '/app/finance',
+        permissions: ['finance:read'],
       },
     ],
   },
