@@ -3,7 +3,8 @@
 import React, { useMemo, useState } from 'react';
 import dayjs from 'dayjs';
 import { Save } from 'lucide-react';
-import { Button, Checkbox, CurrencyInput, Drawer, Input, Select } from '@/components';
+import { Button, Checkbox, CurrencyInput, Input, Select } from '@/components';
+import { Drawer, DrawerBody, DrawerHeader } from '@/components-remake';
 import { createTaxInvoice, updateTaxInvoice } from '@/actions';
 import {
   VAT_RATE_MAP,
@@ -214,16 +215,19 @@ export function TaxInvoiceDrawer({
       : 'Thêm mới Hóa đơn Thuế GTGT';
 
   return (
-    <Drawer isOpen={isOpen} onClose={onClose} size="2xl" headerClassName="bg-primary/5" title={title}>
-      {isOpen && (
-        <TaxInvoiceDrawerForm
-          key={invoice ? `edit-${invoice.id}` : `new-${initialShowXml}`}
-          invoice={invoice}
-          accounts={accounts}
-          onClose={onClose}
-          onSaved={onSaved}
-        />
-      )}
+    <Drawer isOpen={isOpen} onClose={onClose} label={title} width={672}>
+      <DrawerHeader title={title} onClose={onClose} />
+      <DrawerBody>
+        {isOpen && (
+          <TaxInvoiceDrawerForm
+            key={invoice ? `edit-${invoice.id}` : `new-${initialShowXml}`}
+            invoice={invoice}
+            accounts={accounts}
+            onClose={onClose}
+            onSaved={onSaved}
+          />
+        )}
+      </DrawerBody>
     </Drawer>
   );
 }

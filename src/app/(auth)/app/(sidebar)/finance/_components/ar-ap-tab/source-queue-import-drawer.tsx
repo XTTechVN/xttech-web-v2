@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { ArrowRightCircle, Sparkles } from 'lucide-react';
-import { Badge, Button, Checkbox, Drawer, Input, Select, Textarea } from '@/components';
+import { ArrowRightCircle } from 'lucide-react';
+import { Badge, Button, Checkbox, Input, Select, Textarea } from '@/components';
+import { Drawer, DrawerBody, DrawerHeader } from '@/components-remake';
 import { SOURCE_TYPE_MAP, VOUCHER_TYPE_OPTIONS } from '@/config/finance';
 import type {
   Account,
@@ -192,7 +193,7 @@ function SourceQueueImportForm({
           <p className="text-[11px] text-amber-700 pl-6">
             {enforceMakerChecker
               ? 'Chế độ tách quyền Người lập ≠ Người ghi sổ đang bật: bắt buộc lưu Nháp để kế toán khác kiểm tra và Ghi sổ.'
-              : 'Bạn không có quyền Ghi sổ cái (canPostVoucher), chứng từ sẽ được lưu Nháp.'}
+              : 'Bạn không có quyền Ghi sổ cái, chứng từ sẽ được lưu Nháp.'}
           </p>
         )}
       </div>
@@ -206,18 +207,20 @@ function SourceQueueImportForm({
 }
 
 export function SourceQueueImportDrawer({ item, onClose, submitting, ...rest }: SourceQueueImportDrawerProps) {
+  // Đang gửi thì không cho đóng, giữ hành vi cũ của drawer
+  const handleClose = () => {
+    if (!submitting) onClose();
+  };
   return (
-    <Drawer
-      isOpen={Boolean(item)}
-      onClose={onClose}
-      disabled={submitting}
-      size="xl"
-      headerClassName="bg-primary/5"
-      icon={<Sparkles size={16} className="text-primary mt-1" />}
-      title="Kiểm duyệt & Import Chứng từ"
-      subtitle={item ? `${item.sourceCode} • ${item.title}` : undefined}
-    >
-      {item && <SourceQueueImportForm key={`${item.sourceType}-${item.sourceId}`} item={item} submitting={submitting} onClose={onClose} {...rest} />}
+    <Drawer isOpen={Boolean(item)} onClose={handleClose} label="Kiểm duyệt & Import Chứng từ" width={576}>
+      <DrawerHeader
+        title="Kiểm duyệt & Import Chứng từ"
+        description={item ? `${item.sourceCode} • ${item.title}` : undefined}
+        onClose={handleClose}
+      />
+      <DrawerBody>
+        {item && <SourceQueueImportForm key={`${item.sourceType}-${item.sourceId}`} item={item} submitting={submitting} onClose={handleClose} {...rest} />}
+      </DrawerBody>
     </Drawer>
   );
 }
