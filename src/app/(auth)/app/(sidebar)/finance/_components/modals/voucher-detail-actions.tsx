@@ -16,7 +16,6 @@ import {
   approveInternalVoucher,
   cashierConfirmVoucher,
   getFinanceSetting,
-  getMyFinancePermissions,
   postVoucher,
   unpostVoucher,
 } from '@/actions/finance';
@@ -56,18 +55,14 @@ export function VoucherDetailActions({
     staleTime: 60_000,
   });
 
-  const { data: myPermissions } = useQuery({
-    queryKey: ['finance', 'permissions', 'me'],
-    queryFn: getMyFinancePermissions,
-    staleTime: 60_000,
-  });
-
   const enforceMakerChecker = setting?.enforceMakerChecker ?? true;
   const isSameMaker =
     Boolean(currentUser?.id) &&
     Boolean(voucher.createdById) &&
     String(currentUser?.id) === String(voucher.createdById);
-  const canPostByRole = myPermissions?.canPostVoucher ?? false;
+  // Nút bật/tắt theo _can của Backend; hai giá trị dưới chỉ để giải thích vì sao bị tắt
+  const can = voucher._can;
+  const canPost = Boolean(can?.post);
   const postBlockedByMakerChecker = enforceMakerChecker && isSameMaker;
   const isCashVoucher =
     voucher.voucherType === 'cash_receipt' || voucher.voucherType === 'cash_payment';
@@ -93,7 +88,7 @@ export function VoucherDetailActions({
           {!voucher.hasValidInvoice &&
             !voucher.approvedById &&
             voucher.status !== 'voided' &&
-            myPermissions?.canApproveNonInvoice && (
+            can?.approve_non_invoice && (
               <Button
                 type="button"
                 variant="outline"
@@ -109,7 +104,7 @@ export function VoucherDetailActions({
           {isCashVoucher &&
             !voucher.cashierConfirmedById &&
             voucher.status !== 'voided' &&
-            myPermissions?.canCashierConfirm && (
+            can?.cashier_confirm && (
               <Button
                 type="button"
                 variant="outline"
@@ -127,7 +122,7 @@ export function VoucherDetailActions({
               </Button>
             )}
 
-          {voucher.status === 'draft' && onEdit && (
+          {voucher.status === 'draft' && onEdit && can?.update && (
             <Button
               type="button"
               variant="outline"
@@ -146,8 +141,8 @@ export function VoucherDetailActions({
           {voucher.status === 'draft' && (
             <span
               title={
-                !canPostByRole
-                  ? 'Bạn không có quyền Ghi sổ cái (canPostVoucher)'
+                !canPost
+                  ? 'Bạn không có quyền Ghi sổ cái'
                   : postBlockedByMakerChecker
                     ? 'Chế độ Người lập ≠ Người ghi sổ đang bật: người tạo chứng từ không thể tự ghi sổ'
                     : undefined
@@ -158,7 +153,7 @@ export function VoucherDetailActions({
                 variant="primary"
                 size="sm"
                 loading={actionLoading}
-                disabled={!canPostByRole || postBlockedByMakerChecker}
+                disabled={!canPost || postBlockedByMakerChecker}
                 leftIcon={<BookCheck size={14} />}
                 onClick={() => onRunAction(postVoucher, 'Đã ghi sổ cái thành công!')}
               >
@@ -167,7 +162,7 @@ export function VoucherDetailActions({
             </span>
           )}
 
-          {voucher.status === 'posted' && myPermissions?.canUnpostVoucher && (
+          {voucher.status === 'posted' && can?.unpost && (
             <Button
               type="button"
               variant="outline"
@@ -180,7 +175,7 @@ export function VoucherDetailActions({
             </Button>
           )}
 
-          {voucher.status !== 'voided' && onVoid && (
+          {voucher.status !== 'voided' && onVoid && can?.void && (
             <Button
               type="button"
               variant="danger"

@@ -2,6 +2,8 @@
 
 import React, { Suspense, useCallback } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { AccessDenied } from '@/components/access-denied';
+import { useCan } from '@/hooks';
 import type { FinanceTabKey } from '@/types';
 import { FinanceWorkspace, resolveFinanceTabKey } from './_components';
 
@@ -24,6 +26,9 @@ function FinancePageContent() {
 }
 
 export default function FinancePage() {
+  const { can, isReady } = useCan();
+  if (!isReady) return null;
+  if (!can('finance:read')) return <AccessDenied />;
   return (
     <Suspense
       fallback={

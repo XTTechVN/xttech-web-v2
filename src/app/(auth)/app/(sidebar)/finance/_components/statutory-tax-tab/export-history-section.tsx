@@ -7,8 +7,8 @@ import { Download, Eye, FileCode2, History, ShieldCheck } from 'lucide-react';
 import { Alert, Badge, Button, ConfirmActionModal, Switch } from '@/components';
 import { getStatutoryFormConfigs, updateStatutoryFormConfig } from '@/actions';
 import { STATUTORY_FILING_STATUS_MAP } from '@/config/finance';
+import { useCan } from '@/hooks';
 import type {
-  FinanceUserPermission,
   StatutoryFiling,
   StatutoryFormConfig,
 } from '@/types';
@@ -21,7 +21,6 @@ const XmlPreviewModal = dynamic(
 
 export interface ExportHistorySectionProps {
   filings: StatutoryFiling[];
-  myPerm: FinanceUserPermission | null;
   busyKey: string | null;
   onDownloadExcel: (filing: StatutoryFiling) => Promise<void> | void;
   onExportXml: (filing: StatutoryFiling) => Promise<void> | void;
@@ -30,9 +29,9 @@ export interface ExportHistorySectionProps {
 function getXmlBlockReason(
   filing: StatutoryFiling,
   cfg: StatutoryFormConfig | undefined,
-  myPerm: FinanceUserPermission | null,
+  canExportStatutory: boolean,
 ): string | null {
-  if (!myPerm?.canExportStatutory) return 'Bạn không có quyền xuất hồ sơ BCTC / XML.';
+  if (!canExportStatutory) return 'Bạn không có quyền xuất hồ sơ BCTC / XML.';
   if (!cfg?.xmlExportEnabled) return 'Chưa bật công tắc Xuất XML cho mẫu biểu này.';
   if (filing.status === 'stale') return 'Tờ khai đã lỗi thời (Stale), cần tính lại.';
   if (!['approved', 'exported', 'filed'].includes(filing.status)) {
@@ -49,7 +48,6 @@ function getXmlBlockReason(
 
 export function ExportHistorySection({
   filings,
-  myPerm,
   busyKey,
   onDownloadExcel,
   onExportXml,
@@ -58,7 +56,9 @@ export function ExportHistorySection({
   const [updatingCode, setUpdatingCode] = useState<string | null>(null);
   const [confirmXmlCfg, setConfirmXmlCfg] = useState<StatutoryFormConfig | null>(null);
   const [previewFiling, setPreviewFiling] = useState<StatutoryFiling | null>(null);
-  const canEditConfigs = Boolean(myPerm?.canManageSettings || myPerm?.canApproveTaxFiling);
+  const { can } = useCan();
+  const canExportStatutory = can('finance_statutory:export');
+  const canEditConfigs = can('finance_setting:manage') || can('finance_tax:approve_filing');
 
   const { data: configs = [] } = useQuery({
     queryKey: ['finance', 'statutory', 'form-configs'],
@@ -93,7 +93,7 @@ export function ExportHistorySection({
       )
     : undefined;
   const previewBlockReason = previewFiling
-    ? getXmlBlockReason(previewFiling, previewConfig, myPerm)
+    ? getXmlBlockReason(previewFiling, previewConfig, canExportStatutory)
     : null;
 
   return (
@@ -126,7 +126,7 @@ export function ExportHistorySection({
                   const cfg = configs.find(
                     (c) => c.formCode === f.formCode && c.circularCode === f.circularCode,
                   );
-                  const xmlBlockReason = getXmlBlockReason(f, cfg, myPerm);
+                  const xmlBlockReason = getXmlBlockReason(f, cfg, canExportStatutory);
                   return (
                     <tr key={f.id}>
                       <td className="p-2.5">
@@ -159,7 +159,7 @@ export function ExportHistorySection({
                             type="button"
                             variant="outline"
                             size="xs"
-                            disabled={!myPerm?.canExportStatutory}
+                            disabled={!canExportStatutory}
                             onClick={() => onDownloadExcel(f)}
                             leftIcon={<Download size={12} />}
                           >

@@ -20,9 +20,9 @@ import {
   getBankAccounts,
   getCostItems,
   getFinanceSetting,
-  getMyFinancePermissions,
 } from '@/actions';
 import { FINANCE_TABS_META } from '@/config/finance';
+import { useCan } from '@/hooks';
 import type { FinanceTabKey } from '@/types';
 import { ArApTab } from '../ar-ap-tab';
 import { BankTab } from '../bank-tab';
@@ -69,17 +69,13 @@ const INITIAL_MODALS_STATE: FinanceModalsState = {
 
 export function FinanceWorkspace({ activeTab, onChangeTab }: FinanceWorkspaceProps) {
   const queryClient = useQueryClient();
+  const { can } = useCan();
   const [refreshSignal, setRefreshSignal] = useState(0);
   const [modals, setModals] = useState<FinanceModalsState>(INITIAL_MODALS_STATE);
 
   const { data: setting = null } = useQuery({
     queryKey: ['finance', 'settings'],
     queryFn: getFinanceSetting,
-  });
-  const { data: myPermissions = null, isLoading: loadingMyPermissions } = useQuery({
-    queryKey: ['finance', 'permissions', 'me'],
-    queryFn: getMyFinancePermissions,
-    staleTime: 60_000,
   });
   const { data: accountsRes, isFetching: fetchingAccounts } = useQuery({
     queryKey: ['finance', 'accounts', 'all'],
@@ -108,13 +104,13 @@ export function FinanceWorkspace({ activeTab, onChangeTab }: FinanceWorkspacePro
     await queryClient.invalidateQueries({ queryKey: ['finance'] });
   }, [queryClient]);
 
-  const canViewStatutoryTax = Boolean(myPermissions?.canViewStatutoryTax);
+  const canViewStatutoryTax = can('finance_statutory:read');
 
   useEffect(() => {
-    if (!loadingMyPermissions && activeTab === 'statutory_tax' && !canViewStatutoryTax) {
+    if (activeTab === 'statutory_tax' && !canViewStatutoryTax) {
       onChangeTab('overview');
     }
-  }, [activeTab, canViewStatutoryTax, loadingMyPermissions, onChangeTab]);
+  }, [activeTab, canViewStatutoryTax, onChangeTab]);
 
   const tabItems: TabItem[] = useMemo(
     () =>
@@ -219,7 +215,6 @@ export function FinanceWorkspace({ activeTab, onChangeTab }: FinanceWorkspacePro
         {effectiveTab === 'statutory_tax' && canViewStatutoryTax && (
           <StatutoryTaxTab
             setting={setting}
-            myPermissions={myPermissions}
             refreshSignal={refreshSignal}
             onOpenVoucherDetail={(id) => setModals((m) => ({ ...m, detailVoucherId: id }))}
             onNavigateTab={onChangeTab}

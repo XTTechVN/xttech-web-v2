@@ -12,8 +12,8 @@ import {
 } from 'lucide-react';
 import { Alert, Badge, Button, Select, Switch } from '@/components';
 import { STATUTORY_FILING_STATUS_MAP } from '@/config/finance';
+import { useCan } from '@/hooks';
 import type {
-  FinanceUserPermission,
   StatutoryFiling,
   StatutoryFormCode,
   StatutoryFormConfig,
@@ -31,7 +31,6 @@ export interface BctcStatementsSectionProps {
   formCode: StatutoryFormCode;
   filing: StatutoryFiling | null;
   formConfig: StatutoryFormConfig | null;
-  myPerm: FinanceUserPermission | null;
   busyKey: string | null;
   onChangeFormCode: (code: StatutoryFormCode) => void;
   onCompute: () => Promise<void> | void;
@@ -46,7 +45,6 @@ export function BctcStatementsSection({
   formCode,
   filing,
   formConfig,
-  myPerm,
   busyKey,
   onChangeFormCode,
   onCompute,
@@ -56,6 +54,8 @@ export function BctcStatementsSection({
   onOpenVoucherDetail,
   onBackfillCashflow,
 }: BctcStatementsSectionProps) {
+  const { can } = useCan();
+  const canPrepare = can('finance_statutory:prepare');
   const [hideZeroRows, setHideZeroRows] = useState(true);
   const [drilldown, setDrilldown] = useState<StatutoryIndicatorItem | null>(null);
 
@@ -68,12 +68,12 @@ export function BctcStatementsSection({
     Boolean(filing?.reconciliations?.length) &&
     Boolean(filing?.reconciliations.every((r) => r.status === 'passed'));
   const canApprove =
-    Boolean(myPerm?.canApproveTaxFiling) &&
+    can('finance_tax:approve_filing') &&
     Boolean(filing?.id) &&
     filing?.status === 'reconciled' &&
     allRcPassed;
   const canExport =
-    Boolean(myPerm?.canExportStatutory) &&
+    can('finance_statutory:export') &&
     Boolean(filing?.id) &&
     Boolean(formConfig?.excelExportEnabled) &&
     (filing?.status === 'approved' || filing?.status === 'exported');
@@ -116,7 +116,7 @@ export function BctcStatementsSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {formCode === 'B03_DN' && !isLockedFiled && onBackfillCashflow && (
+          {canPrepare && formCode === 'B03_DN' && !isLockedFiled && onBackfillCashflow && (
             <Button
               type="button"
               variant="outline"
@@ -132,14 +132,14 @@ export function BctcStatementsSection({
             type="button"
             variant="primary"
             size="sm"
-            disabled={isLockedFiled}
+            disabled={isLockedFiled || !canPrepare}
             loading={busyKey === `compute-${formCode}`}
             onClick={onCompute}
             leftIcon={<Calculator size={14} />}
           >
             Tính toán BCTC
           </Button>
-          {filing && !isLockedFiled && (
+          {canPrepare && filing && !isLockedFiled && (
             <Button
               type="button"
               variant="outline"

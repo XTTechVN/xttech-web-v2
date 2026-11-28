@@ -8,7 +8,6 @@ import {
   History,
   Layers,
   Settings,
-  ShieldCheck,
   Tag,
   Wallet,
   Zap,
@@ -30,7 +29,6 @@ import { RegimeSettingsSection } from './regime-settings-section';
 import { SETTINGS_SUBTABS, type SettingsSubTabKey } from './settings-tab.constants';
 import { TaxpayerProfileSection } from './taxpayer-profile-section';
 import { TemplatesSection } from './templates-section';
-import { UserPermissionsSection } from './user-permissions-section';
 
 export interface SettingsTabProps {
   setting: FinanceSetting | null;
@@ -53,7 +51,6 @@ export interface SettingsTabProps {
 const SETTINGS_ICONS: Record<SettingsSubTabKey, React.ReactNode> = {
   regime: <Layers size={14} />,
   taxpayer_profile: <Building2 size={14} />,
-  permissions: <ShieldCheck size={14} />,
   fiscal_years: <CalendarRange size={14} />,
   coa: <FolderTree size={14} />,
   templates: <Zap size={14} />,
@@ -135,8 +132,6 @@ export function SettingsTab({
           onRefreshMaster={onRefreshMaster}
         />
       )}
-
-      {subTab === 'permissions' && <UserPermissionsSection />}
 
       {subTab === 'fiscal_years' && <FiscalYearConfigSection />}
 

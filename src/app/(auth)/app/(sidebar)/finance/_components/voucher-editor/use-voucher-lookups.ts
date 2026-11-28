@@ -8,17 +8,18 @@ import {
   getBankAccounts,
   getCostItems,
   getFinanceSetting,
-  getMyFinancePermissions,
   getTaxInvoices,
 } from '@/actions/finance';
 import { getCustomers } from '@/actions/customer';
 import { getDepartments } from '@/actions/department';
-import { getEmployees } from '@/actions/employee';
 import { getProjects } from '@/actions/project';
 import { getWarehouseItems, getWarehouseSuppliers } from '@/actions/warehouse';
+import { useCan } from '@/hooks';
+import { useFinanceEmployees } from './use-finance-employees';
 import type { VoucherMasterLookups } from './voucher-editor.constants';
 
 export function useVoucherLookups(enabled = true) {
+  const { can } = useCan();
   const { data: setting = null } = useQuery({
     queryKey: ['finance', 'settings'],
     queryFn: getFinanceSetting,
@@ -52,52 +53,40 @@ export function useVoucherLookups(enabled = true) {
   const { data: projectsRes } = useQuery({
     queryKey: ['finance', 'lookups', 'projects'],
     queryFn: () => getProjects({ limit: 200 }),
-    enabled,
+    enabled: enabled && can('project:read'),
     staleTime: 60_000,
   });
   const { data: departmentsRes } = useQuery({
     queryKey: ['finance', 'lookups', 'departments'],
     queryFn: () => getDepartments({ limit: 100 }),
-    enabled,
+    enabled: enabled && can('department:read'),
     staleTime: 60_000,
   });
   const { data: customersRes } = useQuery({
     queryKey: ['finance', 'lookups', 'customers'],
     queryFn: () => getCustomers({ limit: 200 }),
-    enabled,
+    enabled: enabled && can('customer:read'),
     staleTime: 60_000,
   });
   const { data: suppliersRes } = useQuery({
     queryKey: ['finance', 'lookups', 'suppliers'],
     queryFn: () => getWarehouseSuppliers({ limit: 200 }),
-    enabled,
+    enabled: enabled && can('warehouse_supplier:read'),
     staleTime: 60_000,
   });
-  const { data: employeesRes } = useQuery({
-    queryKey: ['finance', 'lookups', 'employees'],
-    queryFn: () => getEmployees({ limit: 200 }),
-    enabled,
-    staleTime: 60_000,
-  });
+  const employees = useFinanceEmployees(enabled);
   const { data: warehouseItemsRes } = useQuery({
     queryKey: ['finance', 'lookups', 'warehouse-items'],
     queryFn: () => getWarehouseItems({ limit: 200 }),
-    enabled,
+    enabled: enabled && can('warehouse_item:read'),
     staleTime: 60_000,
   });
   const { data: taxInvoicesRes } = useQuery({
     queryKey: ['finance', 'tax-invoices', 'unlinked-pool'],
     queryFn: () => getTaxInvoices({ limit: 100 }),
-    enabled,
+    enabled: enabled && can('finance:read'),
     staleTime: 30_000,
   });
-  const { data: myPermissions = null } = useQuery({
-    queryKey: ['finance', 'permissions', 'me'],
-    queryFn: getMyFinancePermissions,
-    enabled,
-    staleTime: 60_000,
-  });
-
   const lookups: VoucherMasterLookups = useMemo(
     () => ({
       setting,
@@ -111,7 +100,7 @@ export function useVoucherLookups(enabled = true) {
         : departmentsRes?.items || [],
       customers: customersRes?.items || [],
       suppliers: suppliersRes?.items || [],
-      employees: employeesRes?.items || [],
+      employees,
       warehouseItems: warehouseItemsRes?.items || [],
     }),
     [
@@ -124,7 +113,7 @@ export function useVoucherLookups(enabled = true) {
       departmentsRes,
       customersRes,
       suppliersRes,
-      employeesRes,
+      employees,
       warehouseItemsRes,
     ],
   );
@@ -133,6 +122,5 @@ export function useVoucherLookups(enabled = true) {
     lookups,
     availableInvoices: (taxInvoicesRes?.items || []).filter((inv) => !inv.voucherId),
     loadingAccounts,
-    myPermissions,
   };
 }

@@ -48,7 +48,7 @@ export function VoucherPartnerFields({
       return lookups.suppliers.map((s) => ({ value: s.id, label: `${s.code} - ${s.name}` }));
     }
     if (partnerType === 'employee') {
-      return lookups.employees.map((e) => ({ value: e.id, label: e.fullName || e.username }));
+      return lookups.employees.map((e) => ({ value: e.id, label: e.fullName }));
     }
     return [];
   }, [partnerType, lookups.customers, lookups.suppliers, lookups.employees]);

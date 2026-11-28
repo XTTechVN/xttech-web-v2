@@ -11,6 +11,7 @@ export interface CashCountTableProps {
   rows: CashCountMinute[];
   busyId: number | null;
   canCashierConfirm: boolean;
+  canCreate: boolean;
   onConfirm: (minute: CashCountMinute) => void;
   onCreateAdjustment: (minute: CashCountMinute) => void;
   onVoid: (minute: CashCountMinute) => void;
@@ -21,6 +22,7 @@ export function CashCountTable({
   rows,
   busyId,
   canCashierConfirm,
+  canCreate,
   onConfirm,
   onCreateAdjustment,
   onVoid,
@@ -100,7 +102,8 @@ export function CashCountTable({
                           Xác nhận
                         </Button>
                       )}
-                      {m.status === 'confirmed' &&
+                      {canCreate &&
+                        m.status === 'confirmed' &&
                         m.differenceAmount !== 0 &&
                         !m.adjustmentVoucherId && (
                           <Button
@@ -114,7 +117,7 @@ export function CashCountTable({
                             Tạo phiếu điều chỉnh
                           </Button>
                         )}
-                      {m.status === 'draft' && (
+                      {canCreate && m.status === 'draft' && (
                         <Button
                           type="button"
                           size="xs"

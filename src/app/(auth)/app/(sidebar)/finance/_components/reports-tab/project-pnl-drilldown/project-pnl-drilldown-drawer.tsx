@@ -2,8 +2,9 @@
 
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { FileSearch, RefreshCw } from 'lucide-react';
-import { Alert, Badge, Button, Drawer, Skeleton, TableSearch } from '@/components';
+import { RefreshCw } from 'lucide-react';
+import { Alert, Badge, Button, Skeleton, TableSearch } from '@/components';
+import { Drawer, DrawerBody, DrawerHeader } from '@/components-remake';
 import { getProjectPnlDrilldown } from '@/actions';
 import { PROJECT_PNL_METRIC_MAP, REPORT_VIEW_MODE_MAP } from '@/config/finance';
 import type { ProjectPnlDrilldownMetric, ReportViewMode } from '@/types';
@@ -90,44 +91,20 @@ export function ProjectPnlDrilldownDrawer({
   const hasSearch = Boolean(search.trim());
 
   return (
-    <Drawer
-      isOpen={Boolean(target)}
-      onClose={handleClose}
-      size="4xl"
-      zIndexClass="z-40"
-      className="bg-slate-50"
-      bodyClassName="space-y-3"
-      ariaLabel="Chi tiết truy vết Lãi/Lỗ Công trình"
-      icon={
-        <div className="p-2 rounded-lg bg-primary/10 text-primary">
-          <FileSearch size={18} />
-        </div>
-      }
-      title={
-        target && (
-          <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="text-base font-bold text-slate-900">
-              {metricMeta?.label || target.metric}
-            </h3>
-            <Badge variant={metricMeta?.variant || 'default'} size="sm">
-              {metricMeta?.shortLabel || target.metric}
-            </Badge>
-            {target.metric !== 'collected' && (
-              <Badge variant={viewModeMeta?.variant || 'default'} size="sm">
-                {viewModeMeta?.shortLabel || reportViewMode}
-              </Badge>
-            )}
-          </div>
-        )
-      }
-      subtitle={
-        data
-          ? `${data.projectCode} — ${data.projectName}${data.customerName ? ` • ${data.customerName}` : ''}`
-          : metricMeta?.description
-      }
-      subHeader={
-        target && (
-          <div className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+    <Drawer isOpen={Boolean(target)} onClose={handleClose} label="Chi tiết truy vết Lãi/Lỗ Công trình" width={896}>
+      {target && (
+        <>
+          <DrawerHeader
+            title={metricMeta?.label || target.metric}
+            description={
+              data
+                ? `${data.projectCode} — ${data.projectName}${data.customerName ? ` • ${data.customerName}` : ''}`
+                : metricMeta?.description
+            }
+            onClose={handleClose}
+          />
+
+          <div className="flex flex-none flex-col gap-2.5 border-b border-slate-200 px-4 pb-3 sm:flex-row sm:items-center sm:justify-between">
             <TableSearch
               placeholder={
                 target.metric === 'collected'
@@ -157,61 +134,72 @@ export function ProjectPnlDrilldownDrawer({
               </Button>
             </div>
           </div>
-        )
-      }
-    >
-      {target && (
-        <>
-          {data?.isCumulative ? (
-            <Alert variant="info" title="Số liệu thu tiền lũy kế theo hợp đồng">
-              Cột <strong>Đã thu</strong> tổng hợp toàn bộ giao dịch thu/hoàn tiền gắn công trình
-              từ trước đến nay (không giới hạn theo kỳ {fromDate || 'Từ đầu'} →{' '}
-              {toDate || 'Hiện tại'}), khớp trực tiếp với cột Đã thu trên bảng Lãi/Lỗ Công trình.
-            </Alert>
-          ) : (
-            <div className="text-[11px] text-slate-500">
-              Kỳ đang xem:{' '}
-              <span className="font-mono font-semibold text-slate-700">
-                {fromDate || 'Từ đầu'}
-              </span>{' '}
-              →{' '}
-              <span className="font-mono font-semibold text-slate-700">
-                {toDate || 'Hiện tại'}
-              </span>{' '}
-              • Bấm vào <strong>Số CT</strong> để mở xem hoặc ghi sổ/bỏ ghi sổ chứng từ gốc.
-            </div>
-          )}
 
-          {isError && (
-            <Alert variant="danger" title="Không thể tải chi tiết truy vết">
-              {getErrorMessage(error)}
-            </Alert>
-          )}
+          <DrawerBody>
+            <div className="space-y-3 pt-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={metricMeta?.variant || 'default'} size="sm">
+                  {metricMeta?.shortLabel || target.metric}
+                </Badge>
+                {target.metric !== 'collected' && (
+                  <Badge variant={viewModeMeta?.variant || 'default'} size="sm">
+                    {viewModeMeta?.shortLabel || reportViewMode}
+                  </Badge>
+                )}
+              </div>
 
-          {isLoading ? (
-            <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
+              {data?.isCumulative ? (
+                <Alert variant="info" title="Số liệu thu tiền lũy kế theo hợp đồng">
+                  Cột <strong>Đã thu</strong> tổng hợp toàn bộ giao dịch thu/hoàn tiền gắn công trình
+                  từ trước đến nay (không giới hạn theo kỳ {fromDate || 'Từ đầu'} →{' '}
+                  {toDate || 'Hiện tại'}), khớp trực tiếp với cột Đã thu trên bảng Lãi/Lỗ Công trình.
+                </Alert>
+              ) : (
+                <div className="text-[11px] text-slate-500">
+                  Kỳ đang xem:{' '}
+                  <span className="font-mono font-semibold text-slate-700">
+                    {fromDate || 'Từ đầu'}
+                  </span>{' '}
+                  →{' '}
+                  <span className="font-mono font-semibold text-slate-700">
+                    {toDate || 'Hiện tại'}
+                  </span>{' '}
+                  • Bấm vào <strong>Số CT</strong> để mở xem hoặc ghi sổ/bỏ ghi sổ chứng từ gốc.
+                </div>
+              )}
+
+              {isError && (
+                <Alert variant="danger" title="Không thể tải chi tiết truy vết">
+                  {getErrorMessage(error)}
+                </Alert>
+              )}
+
+              {isLoading ? (
+                <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              ) : data ? (
+                data.metric === 'collected' ? (
+                  <DrilldownPaymentTable
+                    items={filteredItems}
+                    filteredTotal={filteredTotal}
+                    overallTotal={data.totalAmount}
+                    hasSearch={hasSearch}
+                  />
+                ) : (
+                  <DrilldownGlTable
+                    items={filteredItems}
+                    filteredTotal={filteredTotal}
+                    overallTotal={data.totalAmount}
+                    hasSearch={hasSearch}
+                    onOpenVoucherDetail={onOpenVoucherDetail}
+                  />
+                )
+              ) : null}
             </div>
-          ) : data ? (
-            data.metric === 'collected' ? (
-              <DrilldownPaymentTable
-                items={filteredItems}
-                filteredTotal={filteredTotal}
-                overallTotal={data.totalAmount}
-                hasSearch={hasSearch}
-              />
-            ) : (
-              <DrilldownGlTable
-                items={filteredItems}
-                filteredTotal={filteredTotal}
-                overallTotal={data.totalAmount}
-                hasSearch={hasSearch}
-                onOpenVoucherDetail={onOpenVoucherDetail}
-              />
-            )
-          ) : null}
+          </DrawerBody>
         </>
       )}
     </Drawer>

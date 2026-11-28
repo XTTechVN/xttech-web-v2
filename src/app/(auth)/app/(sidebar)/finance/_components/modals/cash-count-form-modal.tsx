@@ -1,16 +1,16 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Banknote, Save } from 'lucide-react';
 import { Alert, Button, Input, Modal, Select, Textarea } from '@/components';
 import { createCashCount } from '@/actions/finance';
-import { getEmployees } from '@/actions/employee';
 import { VN_BANKNOTE_DENOMINATIONS } from '@/config/finance';
 import { getLocalDateString } from '@/hooks/use-local-today';
 import type { CashCountMinute } from '@/types';
 import { formatCurrency } from '@/utils/currency';
 import { showErrorToast, showSuccessToast } from '@/utils/error';
+import { useFinanceEmployees } from '../voucher-editor';
 
 export interface CashCountFormModalProps {
   isOpen: boolean;
@@ -39,22 +39,15 @@ function CashCountFormBody({
   const [differenceReason, setDifferenceReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const { data: employeesRes } = useQuery({
-    queryKey: ['finance', 'lookups', 'employees'],
-    queryFn: () => getEmployees({ limit: 200 }),
-    staleTime: 60_000,
-  });
+  const employees = useFinanceEmployees();
 
-  const employeeOptions = useMemo(() => {
-    const items = employeesRes?.items || [];
-    return [
+  const employeeOptions = useMemo(
+    () => [
       { value: '', label: '-- Chọn nhân sự --' },
-      ...items.map((emp) => ({
-        value: emp.id,
-        label: emp.fullName || emp.username || emp.id,
-      })),
-    ];
-  }, [employeesRes]);
+      ...employees.map((emp) => ({ value: emp.id, label: emp.fullName || emp.id })),
+    ],
+    [employees],
+  );
 
   const actualBalance = useMemo(
     () =>

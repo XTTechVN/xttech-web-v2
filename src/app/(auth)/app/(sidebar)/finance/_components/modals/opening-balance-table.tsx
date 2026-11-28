@@ -9,7 +9,7 @@ import type {
   Account,
   BankAccount,
   Customer,
-  Employee,
+  FinanceEmployeeLookup,
   MaturityTerm,
   Project,
   WarehouseSupplier,
@@ -28,7 +28,7 @@ export interface OpeningBalanceTableProps {
   bankAccounts: BankAccount[];
   customers: Customer[];
   suppliers: WarehouseSupplier[];
-  employees: Employee[];
+  employees: FinanceEmployeeLookup[];
   projects: Project[];
   onUpdateRow: (rowKey: string, patch: Partial<OpeningDraftRow>) => void;
   onRemoveRow: (rowKey: string) => void;
@@ -154,7 +154,7 @@ export function OpeningBalanceTable({
                       <option value="">-- Nhân viên (tuỳ chọn) --</option>
                       {employees.map((emp) => (
                         <option key={emp.id} value={emp.id}>
-                          {emp.fullName || emp.username}
+                          {emp.fullName}
                         </option>
                       ))}
                     </select>

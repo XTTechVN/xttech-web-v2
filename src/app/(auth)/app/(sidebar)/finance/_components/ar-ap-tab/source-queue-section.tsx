@@ -14,11 +14,11 @@ import {
 } from '@/components';
 import {
   getFinanceSetting,
-  getMyFinancePermissions,
   getSourceQueue,
   importSourceQueueItem,
 } from '@/actions';
 import { SOURCE_TYPE_OPTIONS } from '@/config/finance';
+import { useCan } from '@/hooks';
 import type {
   Account,
   AutoPostingTemplate,
@@ -66,14 +66,9 @@ export function SourceQueueSection({
     staleTime: 60_000,
   });
 
-  const { data: myPermissions } = useQuery({
-    queryKey: ['finance', 'permissions', 'me'],
-    queryFn: getMyFinancePermissions,
-    staleTime: 60_000,
-  });
-
+  const { can } = useCan();
   const canAutoPost =
-    !(setting?.enforceMakerChecker ?? true) && Boolean(myPermissions?.canPostVoucher);
+    !(setting?.enforceMakerChecker ?? true) && can('finance_voucher:post');
 
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: [

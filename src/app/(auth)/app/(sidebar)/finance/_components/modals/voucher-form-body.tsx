@@ -10,6 +10,7 @@ import {
   updateVoucher,
   uploadVoucherAttachments,
 } from '@/actions/finance';
+import { useCan } from '@/hooks';
 import { getLocalDateString } from '@/hooks/use-local-today';
 import { showErrorToast, showSuccessToast } from '@/utils/error';
 import type {
@@ -64,7 +65,8 @@ export function VoucherFormBody({
   onSuccess,
 }: VoucherFormBodyProps) {
   const queryClient = useQueryClient();
-  const { lookups, availableInvoices, myPermissions } = useVoucherLookups(true);
+  const { lookups, availableInvoices } = useVoucherLookups(true);
+  const canPostByRole = useCan().can('finance_voucher:post');
   const today = getLocalDateString();
 
   const [mode, setMode] = useState<VoucherEditorMode>(defaultMode);
@@ -104,7 +106,7 @@ export function VoucherFormBody({
   const isFormDisabled =
     submitting || voucherStatus === 'posted' || voucherStatus === 'voided';
   const enforceMakerChecker = lookups.setting?.enforceMakerChecker ?? true;
-  const canPostDirectly = !enforceMakerChecker && (myPermissions?.canPostVoucher ?? false);
+  const canPostDirectly = !enforceMakerChecker && canPostByRole;
 
   const handleModeSwitch = (nextMode: VoucherEditorMode) => {
     if (nextMode === mode) return;
@@ -268,7 +270,7 @@ export function VoucherFormBody({
           title={
             enforceMakerChecker
               ? 'Chế độ Người lập ≠ Người ghi sổ đang bật: vui lòng Lưu nháp'
-              : !myPermissions?.canPostVoucher
+              : !canPostByRole
                 ? 'Bạn không có quyền Ghi sổ cái'
                 : undefined
           }

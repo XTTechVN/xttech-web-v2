@@ -100,7 +100,7 @@ export function AccountantLineDimensions({
         value={line.employeeId ?? ''}
         options={[
           { value: '', label: '-- Không chọn --' },
-          ...lookups.employees.map((em) => ({ value: em.id, label: em.fullName || em.username })),
+          ...lookups.employees.map((em) => ({ value: em.id, label: em.fullName })),
         ]}
         onChange={(e) => onUpdate(line.tempId, { employeeId: e.target.value || null })}
       />

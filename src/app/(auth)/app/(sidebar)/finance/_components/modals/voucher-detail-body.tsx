@@ -4,7 +4,8 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink } from 'lucide-react';
 import { Alert, Badge } from '@/components';
-import { getMyFinancePermissions, getVoucherStatutoryImpact } from '@/actions';
+import { getVoucherStatutoryImpact } from '@/actions';
+import { useCan } from '@/hooks';
 import {
   getTaxDeductibleBadge,
   STATUTORY_FILING_STATUS_MAP,
@@ -19,16 +20,12 @@ export interface VoucherDetailBodyProps {
 }
 
 export function VoucherDetailBody({ voucher }: VoucherDetailBodyProps) {
-  const { data: myPerm = null } = useQuery({
-    queryKey: ['finance', 'permissions', 'me'],
-    queryFn: getMyFinancePermissions,
-    staleTime: 60_000,
-  });
+  const canViewStatutoryTax = useCan().can('finance_statutory:read');
 
   const { data: statutoryImpacts = [] } = useQuery({
     queryKey: ['finance', 'statutory', 'voucher-impact', voucher.id],
     queryFn: () => getVoucherStatutoryImpact(voucher.id),
-    enabled: voucher.status === 'posted' && Boolean(myPerm?.canViewStatutoryTax),
+    enabled: voucher.status === 'posted' && canViewStatutoryTax,
     staleTime: 30_000,
   });
 

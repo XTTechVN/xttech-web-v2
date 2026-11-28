@@ -13,7 +13,7 @@ import type {
   CostItem,
   Customer,
   Department,
-  Employee,
+  FinanceEmployeeLookup,
   FinanceSetting,
   MaturityTerm,
   PartnerType,
@@ -63,7 +63,7 @@ export interface VoucherMasterLookups {
   departments: Department[];
   customers: Customer[];
   suppliers: WarehouseSupplier[];
-  employees: Employee[];
+  employees: FinanceEmployeeLookup[];
   warehouseItems: WarehouseItem[];
 }
 

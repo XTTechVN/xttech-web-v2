@@ -675,8 +675,21 @@ export interface ParsedEinvoiceXml {
   warnings: string[];
 }
 
+// Thao tác Backend cho phép trên một chứng từ (quyền, trạng thái, maker-checker). Khóa kỳ không nằm trong cờ.
+export interface VoucherCan {
+  update: boolean;
+  delete: boolean;
+  post: boolean;
+  unpost: boolean;
+  void: boolean;
+  approve_non_invoice: boolean;
+  cashier_confirm: boolean;
+}
+
 export interface VoucherSummary {
   id: number;
+  /** null: không có thao tác nào */
+  _can: VoucherCan | null;
   voucherNo: string;
   voucherType: VoucherType;
   voucherDate: string;
@@ -1369,46 +1382,12 @@ export interface FinanceDashboard {
 }
 
 // =========================================================================
-// 7. BATCH 1A CONTROLS, RBAC, AUDIT LOGS, CASH COUNT & OVERHEAD ALLOCATION
+// 7. BATCH 1A CONTROLS, AUDIT LOGS, CASH COUNT & OVERHEAD ALLOCATION
 // =========================================================================
-export interface FinanceUserPermission {
-  userId: string;
-  userName?: string | null;
-  username: string;
-  email?: string | null;
-  roles: string[];
-  canCreateVoucher: boolean;
-  canPostVoucher: boolean;
-  canUnpostVoucher: boolean;
-  canCashierConfirm: boolean;
-  canLockPeriod: boolean;
-  canApproveNonInvoice: boolean;
-  canManageSettings: boolean;
-  canApproveTaxFiling: boolean;
-  canExportStatutory: boolean;
-  canMarkTaxFiled: boolean;
-  canViewStatutoryTax?: boolean;
-  isDefaultFallback: boolean;
-  updatedAt?: string | null;
-}
-
-export interface FinanceUserPermissionUpdate {
-  canCreateVoucher?: boolean;
-  canPostVoucher?: boolean;
-  canUnpostVoucher?: boolean;
-  canCashierConfirm?: boolean;
-  canLockPeriod?: boolean;
-  canApproveNonInvoice?: boolean;
-  canManageSettings?: boolean;
-  canApproveTaxFiling?: boolean;
-  canExportStatutory?: boolean;
-  canMarkTaxFiled?: boolean;
-}
-
-export interface FinanceUserPermissionQueryParams {
-  search?: string;
-  offset?: number;
-  limit?: number;
+/** Ô chọn nhân viên trong chứng từ: chỉ id và tên, không cần quyền xem nhân sự */
+export interface FinanceEmployeeLookup {
+  id: string;
+  fullName: string;
 }
 
 export interface FinanceAuditLog {

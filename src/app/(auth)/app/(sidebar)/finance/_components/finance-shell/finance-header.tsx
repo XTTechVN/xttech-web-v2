@@ -4,6 +4,7 @@ import React from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
 import { Badge, Button, Heading } from '@/components';
 import { ACCOUNTING_REGIME_MAP } from '@/config/finance';
+import { useCan } from '@/hooks';
 import type { AccountingRegime, VoucherType } from '@/types';
 import type { VoucherEditorMode } from '../voucher-editor';
 
@@ -20,6 +21,7 @@ export function FinanceHeader({
   onCreateVoucher,
   onRefreshAll,
 }: FinanceHeaderProps) {
+  const canCreateVoucher = useCan().can('finance_voucher:create');
   const regimeMeta = ACCOUNTING_REGIME_MAP[activeRegime] ?? ACCOUNTING_REGIME_MAP.tt99;
 
   return (
@@ -39,30 +41,34 @@ export function FinanceHeader({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 shrink-0">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onCreateVoucher('workshop', 'cash_receipt')}
-          leftIcon={<Plus size={14} />}
-        >
-          Phiếu Thu
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onCreateVoucher('workshop', 'cash_payment')}
-          leftIcon={<Plus size={14} />}
-        >
-          Phiếu Chi
-        </Button>
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => onCreateVoucher('accountant', 'general_journal')}
-          leftIcon={<Plus size={14} />}
-        >
-          Chứng từ Kế toán
-        </Button>
+        {canCreateVoucher && (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onCreateVoucher('workshop', 'cash_receipt')}
+              leftIcon={<Plus size={14} />}
+            >
+              Phiếu Thu
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onCreateVoucher('workshop', 'cash_payment')}
+              leftIcon={<Plus size={14} />}
+            >
+              Phiếu Chi
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => onCreateVoucher('accountant', 'general_journal')}
+              leftIcon={<Plus size={14} />}
+            >
+              Chứng từ Kế toán
+            </Button>
+          </>
+        )}
         <Button
           variant="outline"
           size="sm"

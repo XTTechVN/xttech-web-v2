@@ -47,9 +47,7 @@ import type {
   FinanceSeedResult,
   FinanceSetting,
   FinanceSettingUpdate,
-  FinanceUserPermission,
-  FinanceUserPermissionQueryParams,
-  FinanceUserPermissionUpdate,
+  FinanceEmployeeLookup,
   FiscalYearConfig,
   FiscalYearConfigUpdate,
   GeneralLedgerQueryParams,
@@ -682,29 +680,14 @@ export const getArApAgingReport = async (
 };
 
 // =========================================================================
-// 11. BATCH 1A CONTROLS: PERMISSIONS, AUDIT LOGS, CASH COUNT & OVERHEAD ALLOCATION
+// 11. BATCH 1A CONTROLS: LOOKUPS, AUDIT LOGS, CASH COUNT & OVERHEAD ALLOCATION
 // =========================================================================
-export const getMyFinancePermissions = async (): Promise<FinanceUserPermission> => {
-  const response = await api.get<FinanceUserPermission>(
-    `${FINANCE_BASE}/permissions/me`,
-  );
-  return response.data;
-};
-
-export const getFinancePermissions = async (
-  params?: FinanceUserPermissionQueryParams,
-): Promise<BaseResponseWithPagination<FinanceUserPermission>> => {
-  const response = await api.get(`${FINANCE_BASE}/permissions`, { params });
-  return normalizePaginatedResponse<FinanceUserPermission>(response.data);
-};
-
-export const updateFinancePermission = async (
-  userId: string,
-  payload: FinanceUserPermissionUpdate,
-): Promise<FinanceUserPermission> => {
-  const response = await api.put<FinanceUserPermission>(
-    `${FINANCE_BASE}/permissions/${userId}`,
-    payload,
+export const getFinanceEmployeeLookups = async (
+  search?: string,
+): Promise<FinanceEmployeeLookup[]> => {
+  const response = await api.get<FinanceEmployeeLookup[]>(
+    `${FINANCE_BASE}/lookups/employees`,
+    { params: { search: search || undefined } },
   );
   return response.data;
 };

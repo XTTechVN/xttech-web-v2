@@ -14,7 +14,6 @@ import { Alert, Skeleton, type TabItem } from '@/components';
 import type {
   FinanceSetting,
   FinanceTabKey,
-  FinanceUserPermission,
   StatutoryFormCode,
   StatutoryPeriodChecklistItem,
   StatutoryPeriodType,
@@ -37,7 +36,6 @@ import { useStatutoryPeriodFilings } from './use-statutory-period-filings';
 
 export interface StatutoryTaxTabProps {
   setting: FinanceSetting | null;
-  myPermissions: FinanceUserPermission | null;
   refreshSignal?: number;
   onOpenVoucherDetail: (voucherId: number) => void;
   onNavigateTab: (tab: FinanceTabKey) => void;
@@ -54,7 +52,6 @@ const SUBTAB_ICONS: Record<StatutorySubTabKey, React.ReactNode> = {
 
 export function StatutoryTaxTab({
   setting,
-  myPermissions,
   refreshSignal = 0,
   onOpenVoucherDetail,
   onNavigateTab,
@@ -154,7 +151,6 @@ export function StatutoryTaxTab({
           {subTab === 'overview' && (
             <PeriodChecklistSection
               checklist={overview?.checklist || []}
-              myPerm={myPermissions}
               busyKey={busyKey}
               onOpenDeclaration={handleOpenChecklistForm}
               onCompute={(code) => handleCompute(code)}
@@ -175,7 +171,6 @@ export function StatutoryTaxTab({
               formCode={activeTaxForm}
               filing={activeTaxFiling}
               formConfig={findConfig(activeTaxForm)}
-              myPerm={myPermissions}
               busyKey={busyKey}
               onChangeFormCode={setActiveTaxForm}
               onCompute={(overrides) =>
@@ -210,7 +205,6 @@ export function StatutoryTaxTab({
               formCode={activeBctcForm}
               filing={activeBctcFiling}
               formConfig={findConfig(activeBctcForm)}
-              myPerm={myPermissions}
               busyKey={busyKey}
               onChangeFormCode={setActiveBctcForm}
               onCompute={() => handleCompute(activeBctcForm)}
@@ -233,7 +227,6 @@ export function StatutoryTaxTab({
           {subTab === 'exports' && (
             <ExportHistorySection
               filings={allFilings}
-              myPerm={myPermissions}
               busyKey={busyKey}
               onDownloadExcel={handleExportFiling}
               onExportXml={handleExportXml}

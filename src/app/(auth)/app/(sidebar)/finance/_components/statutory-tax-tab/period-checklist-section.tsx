@@ -13,15 +13,14 @@ import {
 } from 'lucide-react';
 import { Alert, Badge, Button, Input } from '@/components';
 import { STATUTORY_FILING_STATUS_MAP } from '@/config/finance';
+import { useCan } from '@/hooks';
 import type {
-  FinanceUserPermission,
   StatutoryFormCode,
   StatutoryPeriodChecklistItem,
 } from '@/types';
 
 export interface PeriodChecklistSectionProps {
   checklist: StatutoryPeriodChecklistItem[];
-  myPerm: FinanceUserPermission | null;
   busyKey: string | null;
   onOpenDeclaration: (formCode: StatutoryFormCode) => void;
   onCompute: (formCode: StatutoryFormCode) => Promise<void> | void;
@@ -34,7 +33,6 @@ export interface PeriodChecklistSectionProps {
 
 export function PeriodChecklistSection({
   checklist,
-  myPerm,
   busyKey,
   onOpenDeclaration,
   onCompute,
@@ -44,6 +42,8 @@ export function PeriodChecklistSection({
   onMarkFiled,
   onCreateSupplemental,
 }: PeriodChecklistSectionProps) {
+  const { can } = useCan();
+  const canPrepare = can('finance_statutory:prepare');
   const [markingFilingId, setMarkingFilingId] = useState<number | null>(null);
   const [taxFilingRef, setTaxFilingRef] = useState('');
 
@@ -123,19 +123,19 @@ export function PeriodChecklistSection({
                   STATUTORY_FILING_STATUS_MAP[item.status] ??
                   STATUTORY_FILING_STATUS_MAP.not_started;
                 const canApprove =
-                  Boolean(myPerm?.canApproveTaxFiling) &&
+                  can('finance_tax:approve_filing') &&
                   Boolean(item.filingId) &&
                   item.status === 'reconciled' &&
                   item.reconciledOk &&
                   !item.isStale;
                 const canExport =
-                  Boolean(myPerm?.canExportStatutory) &&
+                  can('finance_statutory:export') &&
                   Boolean(item.filingId) &&
                   item.excelExportEnabled &&
                   (item.status === 'approved' || item.status === 'exported') &&
                   !item.isStale;
                 const canMark =
-                  Boolean(myPerm?.canMarkTaxFiled) &&
+                  can('finance_tax:mark_filed') &&
                   Boolean(item.filingId) &&
                   (item.status === 'exported' || item.status === 'approved') &&
                   !item.isStale;
@@ -179,6 +179,7 @@ export function PeriodChecklistSection({
                           type="button"
                           variant="outline"
                           size="xs"
+                          disabled={!canPrepare}
                           loading={busyKey === `compute-${item.formCode}`}
                           onClick={() => onCompute(item.formCode)}
                           leftIcon={<Calculator size={12} />}
@@ -193,7 +194,7 @@ export function PeriodChecklistSection({
                         >
                           Chi tiết
                         </Button>
-                        {item.filingId && item.status !== 'filed' && (
+                        {canPrepare && item.filingId && item.status !== 'filed' && (
                           <Button
                             type="button"
                             variant="outline"
@@ -240,7 +241,8 @@ export function PeriodChecklistSection({
                             Đã nộp
                           </Button>
                         )}
-                        {item.status === 'filed' &&
+                        {canPrepare &&
+                          item.status === 'filed' &&
                           (item.formCode === '01_GTGT' ||
                             item.formCode === '05_KK_TNCN' ||
                             item.formCode === '03_TNDN') && (

@@ -1,6 +1,7 @@
 export * from './voucher-editor.constants';
 export * from './voucher-form-helpers';
 export * from './use-voucher-lookups';
+export * from './use-finance-employees';
 export * from './voucher-mode-switcher';
 export * from './voucher-partner-fields';
 export * from './invoice-deductibility-banner';

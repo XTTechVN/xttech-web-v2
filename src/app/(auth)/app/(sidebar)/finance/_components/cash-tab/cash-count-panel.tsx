@@ -15,10 +15,10 @@ import {
   confirmCashCount,
   createCashCountAdjustment,
   getCashCounts,
-  getMyFinancePermissions,
   voidCashCount,
 } from '@/actions';
 import { CASH_COUNT_STATUS_OPTIONS } from '@/config/finance';
+import { useCan } from '@/hooks';
 import type { CashCountMinute, CashCountStatus } from '@/types';
 import { getErrorMessage, showErrorToast, showSuccessToast } from '@/utils';
 import { CashCountFormModal, VoidCashCountModal } from '../modals';
@@ -42,11 +42,7 @@ export function CashCountPanel({
   const [busyId, setBusyId] = useState<number | null>(null);
   const [voidTarget, setVoidTarget] = useState<CashCountMinute | null>(null);
 
-  const { data: myPermissions } = useQuery({
-    queryKey: ['finance', 'permissions', 'me'],
-    queryFn: getMyFinancePermissions,
-    staleTime: 60_000,
-  });
+  const { can } = useCan();
 
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: ['finance', 'cash-counts', search, statusFilter, fromDate, toDate],
@@ -147,15 +143,17 @@ export function CashCountPanel({
           >
             Làm mới
           </Button>
-          <Button
-            type="button"
-            variant="primary"
-            size="xs"
-            leftIcon={<Plus size={14} />}
-            onClick={() => setCreateOpen(true)}
-          >
-            Lập biên bản kiểm kê
-          </Button>
+          {can('finance_voucher:create') && (
+            <Button
+              type="button"
+              variant="primary"
+              size="xs"
+              leftIcon={<Plus size={14} />}
+              onClick={() => setCreateOpen(true)}
+            >
+              Lập biên bản kiểm kê
+            </Button>
+          )}
         </div>
       </div>
 
@@ -182,7 +180,8 @@ export function CashCountPanel({
         <CashCountTable
           rows={rows}
           busyId={busyId}
-          canCashierConfirm={Boolean(myPermissions?.canCashierConfirm)}
+          canCashierConfirm={can('finance_voucher:cashier_confirm')}
+          canCreate={can('finance_voucher:create')}
           onConfirm={handleConfirm}
           onCreateAdjustment={handleCreateAdjustment}
           onVoid={setVoidTarget}

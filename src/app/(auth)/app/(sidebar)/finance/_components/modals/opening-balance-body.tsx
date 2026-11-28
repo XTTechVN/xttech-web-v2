@@ -12,7 +12,7 @@ import type {
   Account,
   BankAccount,
   Customer,
-  Employee,
+  FinanceEmployeeLookup,
   OpeningBalanceEntry,
   OpeningBalanceInputItem,
   Project,
@@ -31,7 +31,7 @@ export interface OpeningBalanceBodyProps {
   bankAccounts: BankAccount[];
   customers: Customer[];
   suppliers: WarehouseSupplier[];
-  employees: Employee[];
+  employees: FinanceEmployeeLookup[];
   projects: Project[];
   effectiveDate: string;
   onChangeDate: (date: string) => void;
