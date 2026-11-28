@@ -116,6 +116,9 @@ export function LeaveDrawer({ request: r, showUser, shiftName, onClose, onDelete
                     <InfoRow label="Trạng thái">
                       <Tag tone={status.tone}>{status.label}</Tag>
                     </InfoRow>
+                    <InfoRow label="Gửi đơn lúc">
+                      <span className="tabular-nums">{fmtDateTime(r.createdAt)}</span>
+                    </InfoRow>
                     <InfoRow label="Loại nghỉ">{labelOf(LEAVE_TYPES, r.leaveType)}</InfoRow>
                     <InfoRow label="Thời lượng">{labelOf(DURATIONS, r.durationType)}</InfoRow>
                     <InfoRow label="Thời gian">

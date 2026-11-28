@@ -1,5 +1,6 @@
 'use client';
 
+import { Suspense } from 'react';
 import { AccessDenied } from '@/components/access-denied';
 import { PageHeading } from '@/components-remake';
 import { useCan } from '@/hooks';
@@ -12,7 +13,10 @@ export default function StaffTasksPage() {
   return (
     <div className="p-4 font-body md:p-6 [&_h1]:font-heading [&_h2]:font-heading [&_h3]:font-heading">
       <PageHeading title="Công việc" description="Giao việc và theo dõi tiến độ, hạn hoàn thành." />
-      <TaskTable />
+      {/* useSearchParams (bộ lọc ?sourceType=) cần Suspense */}
+      <Suspense fallback={null}>
+        <TaskTable />
+      </Suspense>
     </div>
   );
 }

@@ -11,7 +11,7 @@ import { useAuthStore } from '@/stores';
 import type { Attendance, AttendanceAdjustmentRequest, RequestType } from '@/types';
 import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
-import { fmtDate, hhmm, personName, touchesIn, touchesOut } from './format';
+import { fmtDate, hhmm, personName, TYPES, touchesIn, touchesOut } from './format';
 
 export const ADJUSTMENT_FORM_ID = 'adjustment-form';
 
@@ -19,6 +19,9 @@ const FROM_ATTENDANCE = [
   { value: 'check_in', label: 'Bổ sung check-in' },
   { value: 'check_out', label: 'Bổ sung check-out' },
 ];
+
+// Khi sửa: đổi được loại khiếu nại (tăng ca chỉ hiện nếu đơn đang là tăng ca)
+const editTypeOptions = (current?: string) => TYPES.filter((t) => t.value !== 'overtime' || current === 'overtime');
 
 interface Props {
   /** Có = sửa khiếu nại */
@@ -116,6 +119,7 @@ export function AdjustmentForm({ initial, attendance, onDone, onPendingChange }:
       )}
       {attendance && <p className="text-sm text-slate-600">Chấm công ngày {fmtDate(attendance.workDate)}</p>}
       {attendance && <Select label="Loại khiếu nại" value={type} options={FROM_ATTENDANCE} onChange={(v) => setType(v as RequestType)} />}
+      {initial && <Select label="Loại khiếu nại" value={type} options={editTypeOptions(initial.requestType)} onChange={(v) => setType(v as RequestType)} />}
       {!fixedDate && (
         <DateTimeField
           label="Ngày làm việc *"

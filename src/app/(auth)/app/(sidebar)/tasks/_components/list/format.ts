@@ -67,7 +67,17 @@ const span = (minutes: number) => {
   return `${Math.floor(h / 24)} ngày`;
 };
 
-export const lateText = (minutes: number) => (minutes > 0 ? `Trễ ${span(minutes)}` : '');
+/** Thời gian trễ giữ phần dư: "2h 15p", "1 ngày 3h" */
+export function lateText(minutes: number): string {
+  if (minutes <= 0) return '';
+  if (minutes < 60) return `Trễ ${minutes} phút`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h < 24) return m > 0 ? `Trễ ${h}h ${m}p` : `Trễ ${h} giờ`;
+  const days = Math.floor(h / 24);
+  const rem = h % 24;
+  return rem > 0 ? `Trễ ${days} ngày ${rem}h` : `Trễ ${days} ngày`;
+}
 
 /** "Còn 3 giờ" / "Quá hạn 2 ngày" cho việc đang mở */
 export function remaining(dueAt: string): string {

@@ -8,6 +8,7 @@ import { createLeaveRequest, getUsers, getWorkShifts, updateLeaveRequest } from 
 import { Textarea } from '@/components';
 import { DateTimeField, Select } from '@/components-remake';
 import { useCan } from '@/hooks';
+import { getLocalDateString } from '@/hooks/use-local-today';
 import { useAuthStore } from '@/stores';
 import { DurationType, type LeaveRequest } from '@/types';
 import { getFileUrl, showErrorToast } from '@/utils';
@@ -45,8 +46,9 @@ export function LeaveForm({ initial, onDone, onPendingChange }: Props) {
   const [leaveType, setLeaveType] = useState<string>(initial?.leaveType ?? LEAVE_TYPES[0].value);
   const [duration, setDuration] = useState<string>(initial?.durationType ?? DurationType.FULL_DAY);
   const [shiftId, setShiftId] = useState(initial?.workShiftId ? String(initial.workShiftId) : '');
-  const [start, setStart] = useState(initial?.startDate ?? '');
-  const [end, setEnd] = useState(initial?.endDate ?? '');
+  // Đơn mới mặc định hôm nay (giờ máy); đổi ngày bắt đầu vượt ngày kết thúc thì kéo ngày kết thúc theo
+  const [start, setStart] = useState(() => initial?.startDate ?? getLocalDateString());
+  const [end, setEnd] = useState(() => initial?.endDate ?? getLocalDateString());
   const [reason, setReason] = useState(initial?.reason ?? '');
   const [file, setFile] = useState<File | null>(null);
   const [keepFile, setKeepFile] = useState(!!initial?.attachmentPath);
@@ -173,10 +175,11 @@ export function LeaveForm({ initial, onDone, onPendingChange }: Props) {
           <DateTimeField
             label={fullDay ? 'Từ ngày *' : 'Ngày nghỉ *'}
             value={start}
-            max={fullDay && end ? end : undefined}
             onChange={(v) => {
               setStart(v);
+              if (v && (!end || end < v)) setEnd(v);
               touch('start');
+              touch('end');
             }}
             error={errors.start}
           />

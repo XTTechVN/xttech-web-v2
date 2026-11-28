@@ -243,7 +243,7 @@ export function TaskForm({ initial, onDone, onPendingChange }: Props) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-slate-900">{p.fullName}</span>
-                    <span className="block truncate text-xs text-slate-500">{p.email}</span>
+                    <span className="block truncate text-xs text-slate-500">{[p.positions?.[0]?.department?.name, p.email].filter(Boolean).join(' · ')}</span>
                   </span>
                   {on && <Check size={18} className="flex-none text-primary" />}
                 </button>

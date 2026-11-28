@@ -164,7 +164,10 @@ export function TaskDrawer({ task: t, canEdit, canDelete, canAct, onClose, onDel
                       {t.warrantyVisitCode && <InfoRow label="Phiếu bảo hành">{t.warrantyVisitCode}</InfoRow>}
                       {t.requesterPhone && (
                         <InfoRow label="Khách">
-                          {t.requesterName || '–'} · {t.requesterPhone}
+                          {t.requesterName || '–'} ·{' '}
+                          <a href={`tel:${t.requesterPhone}`} className="font-medium text-primary tabular-nums">
+                            {t.requesterPhone}
+                          </a>
                         </InfoRow>
                       )}
                     </DrawerSection>

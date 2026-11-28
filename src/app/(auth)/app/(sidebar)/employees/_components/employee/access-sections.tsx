@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { getDepartments, getPositions, setUserPositions } from '@/actions';
 import { getRoles } from '@/actions/role';
 import { assignRole, revokeRole } from '@/actions/user';
-import { DrawerSection, InfoRow, Select } from '@/components-remake';
+import { ConfirmDelete, DrawerSection, InfoRow, Select } from '@/components-remake';
 import { useCan } from '@/hooks';
 import { showErrorToast, showSuccessToast } from '@/utils';
 import queryClient from '@/utils/query';
@@ -27,6 +27,8 @@ export function AccessSection({ employee }: { employee: Employee }) {
   const roleIds = (employee.roles ?? []).map((r) => String(r.id));
   const currentPos = employee.positions?.[0];
   const [deptId, setDeptId] = useState(currentPos ? String(currentPos.departmentId) : '');
+  // Chọn chức vụ ở phòng ban khác chức vụ đang giữ = chuyển phòng: hỏi lại trước khi lưu
+  const [moveTo, setMoveTo] = useState<string | null>(null);
 
   const { data: roleData, isLoading: loadingRoles } = useQuery({
     queryKey: ['roles'],
@@ -58,6 +60,7 @@ export function AccessSection({ employee }: { employee: Employee }) {
     mutationFn: (positionIds: number[]) => setUserPositions(String(employee.id), positionIds),
     onSuccess: () => {
       refresh();
+      setMoveTo(null);
       showSuccessToast(`Đã cập nhật chức vụ cho ${name}`);
     },
     onError: (e: Error) => showErrorToast(e?.message || 'Không cập nhật được chức vụ'),
@@ -84,7 +87,11 @@ export function AccessSection({ employee }: { employee: Employee }) {
               disabled={!deptId || position.isPending}
               value={currentPos && String(currentPos.departmentId) === deptId ? String(currentPos.id) : ''}
               options={inDept.map((p) => ({ value: String(p.id), label: p.name }))}
-              onChange={(v) => position.mutate(v ? [Number(v)] : [])}
+              onChange={(v) => {
+                const switching = !!v && !!currentPos && String(currentPos.departmentId) !== deptId;
+                if (switching) setMoveTo(v);
+                else position.mutate(v ? [Number(v)] : []);
+              }}
             />
           </>
         ) : (
@@ -97,6 +104,19 @@ export function AccessSection({ employee }: { employee: Employee }) {
             </InfoRow>
           </>
         )}
+        <ConfirmDelete
+          isOpen={moveTo !== null}
+          title="Xác nhận chuyển phòng ban"
+          confirmLabel="Xác nhận chuyển"
+          warning=""
+          pending={position.isPending}
+          onClose={() => setMoveTo(null)}
+          onConfirm={() => moveTo && position.mutate([Number(moveTo)])}
+        >
+          <strong className="font-semibold text-slate-900 [overflow-wrap:anywhere]">{name}</strong> đang giữ chức vụ <strong className="font-semibold text-slate-900">{currentPos?.name}</strong>
+          {currentPos?.department?.name ? ` tại ${currentPos.department.name}` : ''}. Chọn chức vụ mới này sẽ chuyển họ sang phòng ban{' '}
+          {((depts?.items ?? []) as Department[]).find((d) => String(d.id) === deptId)?.name ?? 'đã chọn'}.
+        </ConfirmDelete>
       </DrawerSection>
 
       <DrawerSection>

@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, ChevronRight } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Search } from 'lucide-react';
 import { cn } from '@/utils/cn';
+import { includesSearchText } from '@/utils/string';
 import { Drawer } from './drawer';
 import { SideDrawer } from './side-drawer';
 import { DrawerBody, DrawerHeader } from './drawer-parts';
@@ -29,9 +30,12 @@ interface SelectProps {
   clearLabel?: string;
   /** Từ 768px chọn trong drawer con thay vì menu thả xuống (chỉ dùng bên trong một Drawer); điện thoại luôn là ngăn kéo từ đáy */
   side?: boolean;
+  /** Hiện ô tìm trong danh sách; mặc định tự bật khi có hơn 10 lựa chọn */
+  searchable?: boolean;
 }
 
 const MENU_MAX = 240;
+const SEARCH_AFTER = 10;
 
 function OptionList({ options, value, onPick }: { options: SelectOption[]; value: string; onPick: (v: string) => void }) {
   return (
@@ -62,8 +66,52 @@ function OptionList({ options, value, onPick }: { options: SelectOption[]; value
   );
 }
 
+// Danh sách lựa chọn, có ô tìm (bỏ dấu, không phân biệt hoa thường) khi `searchable`; Enter chọn dòng đầu
+function Options({ options, value, onPick, searchable, focusSearch }: { options: SelectOption[]; value: string; onPick: (v: string) => void; searchable: boolean; focusSearch?: boolean }) {
+  const [q, setQ] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+  const shown = useMemo(() => (q.trim() ? options.filter((o) => includesSearchText(o.label, q) || includesSearchText(o.hint, q)) : options), [options, q]);
+
+  useEffect(() => {
+    if (!searchable || !focusSearch) return;
+    const t = setTimeout(() => inputRef.current?.focus(), 60);
+    return () => clearTimeout(t);
+  }, [searchable, focusSearch]);
+
+  return (
+    <>
+      {searchable && (
+        <div className="sticky top-0 z-10 border-b border-slate-100 bg-white p-2">
+          <div className="relative">
+            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              ref={inputRef}
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                if (shown[0]) onPick(shown[0].value);
+              }}
+              placeholder="Tìm..."
+              aria-label="Tìm trong danh sách"
+              className="h-10 w-full rounded-control border border-slate-200 bg-white pl-9 pr-3 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:border-primary focus:ring-1 focus:ring-primary/30 md:h-9 md:text-sm"
+            />
+          </div>
+        </div>
+      )}
+      {shown.length === 0 ? (
+        <p className="px-3 py-2 text-sm text-slate-500">{options.length === 0 ? 'Không có lựa chọn nào' : 'Không tìm thấy kết quả'}</p>
+      ) : (
+        <OptionList options={shown} value={value} onPick={onPick} />
+      )}
+    </>
+  );
+}
+
 // Ô chọn: từ 768px mở menu thả xuống ngay dưới ô; điện thoại mở ngăn kéo từ đáy.
-export function Select({ label, value, options, onChange, placeholder = 'Chọn...', loading, disabled, clearLabel, side }: SelectProps) {
+export function Select({ label, value, options, onChange, placeholder = 'Chọn...', loading, disabled, clearLabel, side, searchable }: SelectProps) {
   const [open, setOpen] = useState<'menu' | 'sheet' | 'side' | null>(null);
   const [pos, setPos] = useState({ top: 0, left: 0, width: 0, up: false });
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -71,6 +119,7 @@ export function Select({ label, value, options, onChange, placeholder = 'Chọn.
 
   const all = clearLabel ? [{ value: '', label: clearLabel }, ...options] : options;
   const current = options.find((o) => o.value === value);
+  const canSearch = searchable ?? options.length > SEARCH_AFTER;
 
   const show = () => {
     const el = triggerRef.current;
@@ -143,13 +192,9 @@ export function Select({ label, value, options, onChange, placeholder = 'Chọn.
           <div
             ref={menuRef}
             style={{ top: pos.top, left: pos.left, width: pos.width, transform: pos.up ? 'translateY(-100%)' : undefined }}
-            className="fixed z-[60] max-h-60 overflow-y-auto rounded-control border border-slate-200 bg-white py-1 shadow-lg"
+            className={cn('fixed z-[60] overflow-y-auto rounded-control border border-slate-200 bg-white shadow-lg', canSearch ? 'max-h-72' : 'max-h-60 py-1')}
           >
-            {all.length === 0 ? (
-              <p className="px-3 py-2 text-sm text-slate-500">Không có lựa chọn nào</p>
-            ) : (
-              <OptionList options={all} value={value} onPick={pick} />
-            )}
+            <Options options={all} value={value} onPick={pick} searchable={canSearch} focusSearch />
           </div>,
           document.body,
         )}
@@ -157,18 +202,14 @@ export function Select({ label, value, options, onChange, placeholder = 'Chọn.
       <SideDrawer isOpen={open === 'side'} onClose={() => setOpen(null)} label={label}>
         <DrawerHeader compact title={label} onClose={() => setOpen(null)} />
         <DrawerBody>
-          <OptionList options={all} value={value} onPick={pick} />
+          <Options options={all} value={value} onPick={pick} searchable={canSearch} focusSearch />
         </DrawerBody>
       </SideDrawer>
 
       <Drawer sheet isOpen={open === 'sheet'} onClose={() => setOpen(null)} label={label}>
         <DrawerHeader compact title={label} onClose={() => setOpen(null)} />
         <DrawerBody>
-          {all.length === 0 ? (
-            <p className="text-sm text-slate-500">Không có lựa chọn nào</p>
-          ) : (
-            <OptionList options={all} value={value} onPick={pick} />
-          )}
+          <Options options={all} value={value} onPick={pick} searchable={canSearch} />
         </DrawerBody>
       </Drawer>
     </div>

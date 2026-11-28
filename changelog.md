@@ -2,6 +2,16 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-11-28 (Đ5a: khôi phục nghiệp vụ nhóm Nhân sự sau merge `rbac`)
+### Added & Fixed
+- **Chung:** `Select` của `components-remake` có ô tìm (bỏ dấu, không phân biệt hoa thường, Enter chọn dòng đầu) tự bật khi hơn 10 lựa chọn, tắt/bật bằng `searchable`; áp cả menu, ngăn kéo đáy và drawer con, nên bộ lọc Nhân sự, Phòng ban cũng tìm được (A26, B2).
+- **Khiếu nại:** sửa được loại khiếu nại (A4).
+- **Ca làm việc:** thẻ ca hiện ngày tùy chọn (T7*), GPS "≤ Xm" hoặc "Không GPS", số ngoại lệ; tìm ca theo tên (A7, A8).
+- **Phòng ban:** thành viên có ô tìm, hiện CCCD và SĐT, đổi chức vụ ngay trên dòng, thêm cả người đang ở phòng khác (cảnh báo và chuyển phòng); chức vụ có ô tìm và cảnh báo số nhân sự đang giữ khi xóa (A22, A23, A24).
+- **Nhân sự:** chọn chức vụ ở phòng ban khác chức vụ đang giữ phải xác nhận chuyển phòng (A25).
+- **Công việc:** chọn nhiều và hoàn thành hàng loạt kèm cảnh báo trễ (A9); lọc nhanh có đếm: Tất cả, Đang cần làm, Quá hạn, Sắp hết hạn, Đúng hạn, Muộn (A10); khối nhắc việc quá hạn, sắp hạn (A12); mở `/app/tasks?sourceType=warranty` lọc sẵn nguồn bảo hành (A13); gọi `tel:` SĐT khách và hiện mã phiếu bảo hành ở dòng (A14); thời gian trễ giữ phần dư "2h 15p" (A15); chọn nhân sự giao việc hiện phòng ban và email (A16).
+- **Nghỉ phép:** chi tiết hiện thời gian gửi đơn (A19); đơn mới mặc định hôm nay theo giờ máy, đổi ngày bắt đầu vượt ngày kết thúc thì kéo ngày kết thúc theo (A21).
+
 ## [Unreleased] - 2026-11-28 (Đ4: sửa lỗi sau merge `rbac` vào `re_project`)
 ### Fixed
 - **Tài liệu:** chia sẻ tài liệu gửi kèm người đã được chia sẻ (Backend thay thế cả danh sách nên trước đây xóa mất người cũ, D1); trình duyệt từ trang chi tiết có chọn người phê duyệt, văn bản cơ chế chỉ liệt kê người có `document:approve` (D2); nút In trong khung xem toàn màn hình in đúng nội dung tệp qua khung ẩn (C4); khôi phục nút "In A4" ở `HtmlViewer` (C4); thêm nút "Nạp lại mẫu" ở soạn văn bản A4 (C5).
