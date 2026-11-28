@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import type { RowSelection } from '@/components-remake';
-import { useBulkDeleteSelection } from '@/hooks';
+import { useBulkDeleteSelection, useCatalogReadOnly } from '@/hooks';
 import type { BulkDeleteResponse } from '@/types';
 import { showErrorToast } from '@/utils';
 
@@ -21,11 +21,12 @@ interface Options<T> {
 }
 
 /**
- * Chọn nhiều và xóa hàng loạt cho các bảng danh mục. Chỉ cho chọn dòng của doanh nghiệp,
- * dòng `isSystem` (danh mục nền tảng) bị loại.
+ * Chọn nhiều và xóa hàng loạt cho các bảng danh mục. Dòng chỉ đọc (danh mục nền tảng, với người không phải
+ * quản trị nền tảng) bị loại khỏi phần chọn.
  */
 export function useCatalogBulkDelete<T extends { id: number; isSystem?: boolean | null }>({ rows, canDelete, remove, onDeleted, noun }: Options<T>) {
-  const selectable = useMemo(() => rows.filter((r) => !r.isSystem), [rows]);
+  const { isReadOnly } = useCatalogReadOnly();
+  const selectable = useMemo(() => rows.filter((r) => !isReadOnly(r)), [rows, isReadOnly]);
   const sel = useBulkDeleteSelection(selectable);
 
   const mutation = useMutation({
@@ -41,7 +42,7 @@ export function useCatalogBulkDelete<T extends { id: number; isSystem?: boolean 
   const rowSelection: RowSelection<T> | undefined = sel.isBulkMode
     ? {
         isSelected: (r) => sel.selectedIdSet.has(r.id),
-        isSelectable: (r) => !r.isSystem,
+        isSelectable: (r) => !isReadOnly(r),
         onToggle: (r) => sel.toggleSelect(r.id),
         allSelected: sel.isAllSelected,
         partial: sel.isPartiallySelected,

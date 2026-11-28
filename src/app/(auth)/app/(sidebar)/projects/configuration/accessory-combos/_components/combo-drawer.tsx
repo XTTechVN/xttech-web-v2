@@ -2,6 +2,7 @@
 
 import { Copy, Pencil, Star, Trash2 } from 'lucide-react';
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
+import { useCatalogReadOnly } from '@/hooks';
 import { getDoorTypeConfig, type AccessoryCombo } from '@/types';
 import { formatCurrency } from '@/utils';
 import { OPENING_TYPE, applyOf } from './combo-list';
@@ -23,6 +24,8 @@ interface Props {
 // Xem nhanh một gói combo; Sửa/Sao chép mở drawer form riêng
 export function ComboDrawer({ combo: c, canCreate, canEdit, canDelete, togglingDefault, onClose, onCopy, onEdit, onDelete, onToggleDefault }: Props) {
   const doorTypes = c?.doorTypes?.filter(Boolean) ?? [];
+  const { isReadOnly } = useCatalogReadOnly();
+  const readOnly = isReadOnly(c);
   return (
     <Drawer isOpen={!!c} onClose={onClose} label="Chi tiết gói combo">
       {c && (
@@ -34,22 +37,22 @@ export function ComboDrawer({ combo: c, canCreate, canEdit, canDelete, togglingD
             actions={
               <>
                 {c.isSystem && <CopyToOrg variant="icon" kind="combo" id={c.id} name={c.name} onCopied={onClose} />}
-                {canEdit && !c.isSystem && (
+                {canEdit && !readOnly && (
                   <IconAction label={c.isDefault ? 'Bỏ mặc định' : 'Đặt làm mặc định'} disabled={togglingDefault} onClick={() => onToggleDefault(c)}>
                     <Star size={16} className={c.isDefault ? 'fill-primary text-primary' : ''} />
                   </IconAction>
                 )}
-                {canCreate && !c.isSystem && (
+                {canCreate && !readOnly && (
                   <IconAction label="Sao chép" onClick={() => onCopy(c)}>
                     <Copy size={16} />
                   </IconAction>
                 )}
-                {canEdit && !c.isSystem && (
+                {canEdit && !readOnly && (
                   <IconAction label="Sửa" onClick={() => onEdit(c)}>
                     <Pencil size={16} />
                   </IconAction>
                 )}
-                {canDelete && !c.isSystem && (
+                {canDelete && !readOnly && (
                   <IconAction label="Xóa" danger onClick={() => onDelete(c)}>
                     <Trash2 size={16} />
                   </IconAction>

@@ -2,6 +2,7 @@
 
 import { ExternalLink, Star, Trash2 } from 'lucide-react';
 import { Tag } from '@/components-remake';
+import { useCatalogReadOnly } from '@/hooks';
 import type { Brand } from '@/types';
 import { cn } from '@/utils/cn';
 import { CopyToOrg, SystemTag } from '../../_components/shared-catalog';
@@ -20,9 +21,11 @@ interface Props {
 const ACTION =
   'flex size-11 flex-none cursor-pointer items-center justify-center rounded-control text-slate-400 transition active:scale-95 disabled:cursor-default md:size-9 md:hover:bg-slate-100';
 
-// Thẻ hãng: logo lớn, bấm vào thẻ mở chi tiết; sao đặt hãng mặc định, thùng rác xóa
+// Thẻ hãng: logo lớn, bấm vào thẻ mở chi tiết; sao đặt hãng mặc định, thùng rác xóa (hãng chỉ đọc không có hai nút này)
 export function BrandCard({ brand: b, brands, canFavorite, onDelete, onOpen }: Props) {
   const fav = useBrandFavorite(b, brands);
+  const { isReadOnly } = useCatalogReadOnly();
+  const readOnly = isReadOnly(b);
 
   return (
     <div className="relative flex h-full flex-col rounded-block border border-slate-200 bg-white transition md:hover:border-primary">
@@ -47,25 +50,27 @@ export function BrandCard({ brand: b, brands, canFavorite, onDelete, onOpen }: P
         </span>
         {!!b.barLengthMm && <span className="text-xs text-slate-500">Cây {b.barLengthMm.toLocaleString('vi-VN')} mm</span>}
       </button>
-      <div className="flex items-center justify-between border-t border-slate-100 px-1">
-        <button
-          type="button"
-          disabled={!canFavorite || fav.pending}
-          onClick={fav.toggle}
-          aria-label={fav.on ? `Bỏ hãng mặc định ${b.name}` : `Đặt ${b.name} làm hãng mặc định`}
-          title={fav.on ? 'Hãng mặc định khi vào trang. Bấm để bỏ.' : 'Đặt làm hãng mặc định khi vào trang'}
-          className={ACTION}
-        >
-          <Star size={16} className={cn(fav.on && 'fill-amber-400 text-amber-400')} />
-        </button>
-        <span className="flex items-center">
+      <div className="flex min-h-11 items-center border-t border-slate-100 px-1 md:min-h-9">
+        {!readOnly && (
+          <button
+            type="button"
+            disabled={!canFavorite || fav.pending}
+            onClick={fav.toggle}
+            aria-label={fav.on ? `Bỏ hãng mặc định ${b.name}` : `Đặt ${b.name} làm hãng mặc định`}
+            title={fav.on ? 'Hãng mặc định khi vào trang. Bấm để bỏ.' : 'Đặt làm hãng mặc định khi vào trang'}
+            className={ACTION}
+          >
+            <Star size={16} className={cn(fav.on && 'fill-amber-400 text-amber-400')} />
+          </button>
+        )}
+        <span className="ml-auto flex items-center">
           {b.website && (
             <a href={b.website} target="_blank" rel="noreferrer" aria-label={`Website ${b.name}`} title={b.website} className={ACTION}>
               <ExternalLink size={14} />
             </a>
           )}
           {b.isSystem && <CopyToOrg variant="card" kind="brand" id={b.id} name={b.name} />}
-          {onDelete && !b.isSystem && (
+          {onDelete && !readOnly && (
             <button
               type="button"
               aria-label={`Xóa ${b.name}`}

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
+import { useCatalogReadOnly } from '@/hooks';
 import type { Brand, DoorSeries } from '@/types';
 import { CopyToOrg, SystemTag } from '../../_components/shared-catalog';
 import { jointLabel } from './format';
@@ -21,6 +22,8 @@ interface Props {
 export function SeriesDrawer({ series: s, brands, canEdit, canDelete, onClose, onDelete }: Props) {
   const [editing, setEditing] = useState(false);
   const [pending, setPending] = useState(false);
+  const { isReadOnly } = useCatalogReadOnly();
+  const readOnly = isReadOnly(s);
 
   const close = () => {
     setEditing(false);
@@ -39,12 +42,12 @@ export function SeriesDrawer({ series: s, brands, canEdit, canDelete, onClose, o
               !editing && (
                 <>
                   {s.isSystem && <CopyToOrg variant="icon" kind="series" id={s.id} name={s.name} onCopied={close} />}
-                  {canEdit && !s.isSystem && (
+                  {canEdit && !readOnly && (
                     <IconAction label="Sửa" onClick={() => setEditing(true)}>
                       <Pencil size={16} />
                     </IconAction>
                   )}
-                  {canDelete && !s.isSystem && (
+                  {canDelete && !readOnly && (
                     <IconAction label="Xóa" danger onClick={() => onDelete(s)}>
                       <Trash2 size={16} />
                     </IconAction>

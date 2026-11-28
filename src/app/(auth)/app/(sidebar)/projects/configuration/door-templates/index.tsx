@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import { deleteDoor, getBrands, getDoors, getDoorSeriesList } from '@/actions';
 import { DoorStudioModal } from '@/components';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, StatGrid, TabState } from '@/components-remake';
-import { useCan } from '@/hooks';
+import { useCan, useCatalogReadOnly } from '@/hooks';
 import { getDefaultBrandId, normalizeDoorType, type Door } from '@/types';
 import { includesSearchText, showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
@@ -32,6 +32,7 @@ const NO_SERIES = 'Chưa phân hệ nhôm';
 // Mẫu cửa dựng sẵn theo hãng; hãng chọn trong bộ lọc
 export default function DoorTemplatesTab() {
   const { can } = useCan();
+  const { isReadOnly } = useCatalogReadOnly();
   const [search, setSearch] = useState('');
   const [pickedBrandId, setPickedBrandId] = useState<number | null>(null);
   const [filter, setFilter] = useState<Record<string, string>>({});
@@ -45,7 +46,7 @@ export default function DoorTemplatesTab() {
   });
   const brands = useMemo(() => brandsQuery.data ?? [], [brandsQuery.data]);
   const sortedBrands = useMemo(() => [...brands].sort((a, b) => a.name.localeCompare(b.name, 'vi', { sensitivity: 'base' })), [brands]);
-  const brandId = pickedBrandId ?? getDefaultBrandId(sortedBrands);
+  const brandId = pickedBrandId ?? getDefaultBrandId(sortedBrands, isReadOnly);
 
   const seriesQuery = useQuery({
     queryKey: ['door-series', brandId],

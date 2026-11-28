@@ -2,6 +2,7 @@
 
 import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
+import { useCatalogReadOnly } from '@/hooks';
 import { getDoorTypeConfig, type Door } from '@/types';
 import { DoorPreview } from './door-card';
 import { CopyToOrg, SystemTag } from '../../_components/shared-catalog';
@@ -19,6 +20,8 @@ interface Props {
 
 // Xem nhanh một mẫu cửa; Sửa và Sao chép mở trình thiết kế cửa
 export function DoorTemplateDrawer({ door: d, canCreate, canEdit, canDelete, onClose, onEdit, onCopy, onDelete }: Props) {
+  const { isReadOnly } = useCatalogReadOnly();
+  const readOnly = isReadOnly(d);
   return (
     <Drawer isOpen={!!d} onClose={onClose} label="Chi tiết mẫu cửa">
       {d && (
@@ -30,17 +33,17 @@ export function DoorTemplateDrawer({ door: d, canCreate, canEdit, canDelete, onC
             actions={
               <>
                 {d.isSystem && <CopyToOrg variant="icon" kind="door" id={d.id} name={d.name} onCopied={onClose} />}
-                {canCreate && !d.isSystem && (
+                {canCreate && !readOnly && (
                   <IconAction label="Sao chép" onClick={() => onCopy(d)}>
                     <Copy size={16} />
                   </IconAction>
                 )}
-                {canEdit && !d.isSystem && (
+                {canEdit && !readOnly && (
                   <IconAction label="Sửa" onClick={() => onEdit(d)}>
                     <Pencil size={16} />
                   </IconAction>
                 )}
-                {canDelete && !d.isSystem && (
+                {canDelete && !readOnly && (
                   <IconAction label="Xóa" danger onClick={() => onDelete(d)}>
                     <Trash2 size={16} />
                   </IconAction>

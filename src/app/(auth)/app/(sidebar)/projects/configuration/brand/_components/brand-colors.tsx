@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { deleteBrandColor, getBrandColors } from '@/actions';
 import { ConfirmDelete, SearchField, SectionAdd, TabState, Tag } from '@/components-remake';
-import { useCan } from '@/hooks';
+import { useCan, useCatalogReadOnly } from '@/hooks';
 import type { Brand, BrandColor } from '@/types';
 import { formatCurrency, showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
@@ -15,6 +15,7 @@ import { surfaceLabel } from './format';
 // Hệ màu và đơn giá sơn theo kg của một hãng nhôm
 export function BrandColors({ brand }: { brand: Brand }) {
   const { can } = useCan();
+  const { isReadOnly } = useCatalogReadOnly();
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<BrandColor | null>(null);
   const [adding, setAdding] = useState(false);
@@ -41,8 +42,9 @@ export function BrandColors({ brand }: { brand: Brand }) {
     onError: (e) => showErrorToast(e, 'Không thể xóa màu'),
   });
 
-  const canUpdate = can('catalog:update') && !brand.isSystem;
-  const canDelete = can('catalog:delete') && !brand.isSystem;
+  const readOnly = isReadOnly(brand);
+  const canUpdate = can('catalog:update') && !readOnly;
+  const canDelete = can('catalog:delete') && !readOnly;
 
   return (
     <div className="flex flex-col gap-3 pt-2">
@@ -50,7 +52,7 @@ export function BrandColors({ brand }: { brand: Brand }) {
         <div className="min-w-0 flex-1">
           <SearchField label="Tìm màu" placeholder="Tìm mã hoặc tên màu" value={search} onChange={setSearch} />
         </div>
-        {can('catalog:create') && !brand.isSystem && <SectionAdd label="Thêm màu" onClick={() => setAdding(true)} />}
+        {can('catalog:create') && !readOnly && <SectionAdd label="Thêm màu" onClick={() => setAdding(true)} />}
       </div>
 
       <TabState

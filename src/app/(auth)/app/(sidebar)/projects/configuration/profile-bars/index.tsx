@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import { bulkDeleteProfileBars, deleteProfileBar, exportProfileBarsExcel, getBrands, getDoorSeriesList, getProfileBars } from '@/actions';
 import { BulkDeleteButtons, BulkDeleteConfirm, useCatalogBulkDelete } from '@/components/catalog';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, StatGrid, TabState } from '@/components-remake';
-import { useCan, useDebounce } from '@/hooks';
+import { useCan, useCatalogReadOnly, useDebounce } from '@/hooks';
 import { getDefaultBrandId, type ProfileBar } from '@/types';
 import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
@@ -20,6 +20,7 @@ import { ProfileBarExcelDrawer } from './_components/modals';
 // Thanh profile theo hãng và hệ nhôm; hãng và hệ nhôm chọn trong bộ lọc
 export default function ProfileBarsTab() {
   const { can } = useCan();
+  const { isReadOnly } = useCatalogReadOnly();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Record<string, string>>({});
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -35,7 +36,7 @@ export default function ProfileBarsTab() {
   });
   const brands = useMemo(() => brandsQuery.data ?? [], [brandsQuery.data]);
   const sortedBrands = useMemo(() => [...brands].sort((a, b) => a.name.localeCompare(b.name, 'vi', { sensitivity: 'base' })), [brands]);
-  const brandId = filter.brand ? Number(filter.brand) : getDefaultBrandId(sortedBrands);
+  const brandId = filter.brand ? Number(filter.brand) : getDefaultBrandId(sortedBrands, isReadOnly);
   const seriesId = filter.series ? Number(filter.series) : null;
 
   const seriesQuery = useQuery({

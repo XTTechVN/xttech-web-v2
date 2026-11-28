@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, Tabs, Tag } from '@/components-remake';
+import { useCatalogReadOnly } from '@/hooks';
 import type { Brand } from '@/types';
 import { CopyToOrg, SystemTag } from '../../_components/shared-catalog';
 import { BrandColors } from './brand-colors';
@@ -27,6 +28,8 @@ export function BrandDrawer({ brand: b, brands, canEdit, canDelete, onClose, onD
   const [tab, setTab] = useState<Tab>('info');
   const [editing, setEditing] = useState(false);
   const [pending, setPending] = useState(false);
+  const { isReadOnly } = useCatalogReadOnly();
+  const readOnly = isReadOnly(b);
 
   const close = () => {
     setEditing(false);
@@ -50,12 +53,12 @@ export function BrandDrawer({ brand: b, brands, canEdit, canDelete, onClose, onD
               current === 'info' && (
                 <>
                   {b.isSystem && <CopyToOrg variant="icon" kind="brand" id={b.id} name={b.name} onCopied={close} />}
-                  {canEdit && !b.isSystem && (
+                  {canEdit && !readOnly && (
                     <IconAction label="Sửa" onClick={() => setEditing(true)}>
                       <Pencil size={16} />
                     </IconAction>
                   )}
-                  {canDelete && !b.isSystem && (
+                  {canDelete && !readOnly && (
                     <IconAction label="Xóa" danger onClick={() => onDelete(b)}>
                       <Trash2 size={16} />
                     </IconAction>
@@ -111,7 +114,7 @@ export function BrandDrawer({ brand: b, brands, canEdit, canDelete, onClose, onD
                       </InfoRow>
                       <InfoRow label="Ghi chú">{b.description || '–'}</InfoRow>
                     </DrawerSection>
-                    {canEdit && !b.isSystem && (
+                    {canEdit && !readOnly && (
                       <div className="mt-4">
                         <BrandFavorite brand={b} brands={brands} />
                       </div>

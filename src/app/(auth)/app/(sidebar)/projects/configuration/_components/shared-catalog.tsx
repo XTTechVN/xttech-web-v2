@@ -5,11 +5,12 @@ import { Copy } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { copyCatalogItem, type CatalogKind } from '@/actions';
 import { IconAction, Tag } from '@/components-remake';
-import { useCan } from '@/hooks';
+import { useCan, useCatalogReadOnly } from '@/hooks';
 import { showErrorToast } from '@/utils';
 import { cn } from '@/utils/cn';
 
 // Danh mục dùng chung của nền tảng: nhãn "Hệ thống" + nút sao chép về doanh nghiệp (cần quyền tạo danh mục, `catalog:create`)
+// Quản trị nền tảng sửa thẳng bản gốc nên không có nút sao chép về doanh nghiệp
 export function SystemTag() {
   return <Tag tone="teal">Hệ thống</Tag>;
 }
@@ -26,6 +27,7 @@ interface Props {
 
 export function CopyToOrg({ kind, id, name, onCopied, variant }: Props) {
   const { can } = useCan();
+  const { isPlatformAdmin } = useCatalogReadOnly();
   const qc = useQueryClient();
   const copy = useMutation({
     mutationFn: () => copyCatalogItem(kind, id),
@@ -37,7 +39,7 @@ export function CopyToOrg({ kind, id, name, onCopied, variant }: Props) {
     onError: (e) => showErrorToast(e, 'Không sao chép được'),
   });
 
-  if (!can('catalog:create')) return null;
+  if (isPlatformAdmin || !can('catalog:create')) return null;
   const label = `Sao chép ${name} về doanh nghiệp để chỉnh riêng`;
   if (variant === 'icon') {
     return (

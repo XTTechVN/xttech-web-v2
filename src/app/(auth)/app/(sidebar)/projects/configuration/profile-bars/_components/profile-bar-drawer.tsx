@@ -2,6 +2,7 @@
 
 import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
+import { useCatalogReadOnly } from '@/hooks';
 import type { ProfileBar, ProfileBarVariant } from '@/types';
 import { CopyToOrg, SystemTag } from '../../_components/shared-catalog';
 import { BAR_TYPE_MAP } from './profile-bar-config';
@@ -49,6 +50,8 @@ function VariantSpecs({ bar, variant }: { bar: ProfileBar; variant: ProfileBarVa
 export function ProfileBarDrawer({ bar: b, canCreate, canEdit, canDelete, onClose, onEdit, onCopy, onDelete }: Props) {
   const variants = b?.variants ?? [];
   const combos = b && !b.isFullCompanion ? groupCompanionsByWay(b.companions ?? [], b.code, b.name) : [];
+  const { isReadOnly } = useCatalogReadOnly();
+  const readOnly = isReadOnly(b);
 
   return (
     <Drawer isOpen={!!b} onClose={onClose} label="Chi tiết thanh profile">
@@ -61,17 +64,17 @@ export function ProfileBarDrawer({ bar: b, canCreate, canEdit, canDelete, onClos
             actions={
               <>
                 {b.isSystem && <CopyToOrg variant="icon" kind="profile-bar" id={b.id} name={b.name} onCopied={onClose} />}
-                {canCreate && !b.isSystem && (
+                {canCreate && !readOnly && (
                   <IconAction label="Sao chép" onClick={() => onCopy(b)}>
                     <Copy size={16} />
                   </IconAction>
                 )}
-                {canEdit && !b.isSystem && (
+                {canEdit && !readOnly && (
                   <IconAction label="Sửa" onClick={() => onEdit(b)}>
                     <Pencil size={16} />
                   </IconAction>
                 )}
-                {canDelete && !b.isSystem && (
+                {canDelete && !readOnly && (
                   <IconAction label="Xóa" danger onClick={() => onDelete(b)}>
                     <Trash2 size={16} />
                   </IconAction>

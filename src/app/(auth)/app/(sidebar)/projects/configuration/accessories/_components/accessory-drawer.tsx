@@ -2,6 +2,7 @@
 
 import { Pencil, Trash2 } from 'lucide-react';
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
+import { useCatalogReadOnly } from '@/hooks';
 import { formatAccessoryUnit, type Accessory, type Brand } from '@/types';
 import { formatCurrency } from '@/utils';
 import { accessoryImage, colorLabel } from './accessory-list';
@@ -20,6 +21,8 @@ interface Props {
 // Xem nhanh một phụ kiện; Sửa mở drawer form riêng
 export function AccessoryDrawer({ accessory: a, brands, canEdit, canDelete, onClose, onEdit, onDelete }: Props) {
   const image = a && accessoryImage(a);
+  const { isReadOnly } = useCatalogReadOnly();
+  const readOnly = isReadOnly(a);
   return (
     <Drawer isOpen={!!a} onClose={onClose} label="Chi tiết phụ kiện">
       {a && (
@@ -31,12 +34,12 @@ export function AccessoryDrawer({ accessory: a, brands, canEdit, canDelete, onCl
             actions={
               <>
                 {a.isSystem && <CopyToOrg variant="icon" kind="accessory" id={a.id} name={a.name} onCopied={onClose} />}
-                {canEdit && !a.isSystem && (
+                {canEdit && !readOnly && (
                   <IconAction label="Sửa" onClick={() => onEdit(a)}>
                     <Pencil size={16} />
                   </IconAction>
                 )}
-                {canDelete && !a.isSystem && (
+                {canDelete && !readOnly && (
                   <IconAction label="Xóa" danger onClick={() => onDelete(a)}>
                     <Trash2 size={16} />
                   </IconAction>

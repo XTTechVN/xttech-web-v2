@@ -1,6 +1,6 @@
 'use client';
 
-import { useCan } from '@/hooks';
+import { useCan, useCatalogReadOnly } from '@/hooks';
 import React, { useState, useMemo, useCallback } from 'react';
 import { Columns, Layers, Sparkles, Filter, X } from 'lucide-react';
 import { TableData, TableAction } from '@/components/table';
@@ -70,6 +70,7 @@ const Table: React.FC<TableProps> = ({
   onChangeSeriesId,
 }) => {
   const { can } = useCan();
+  const { isReadOnly } = useCatalogReadOnly();
   const [search, setSearch] = useQueryParam('search');
   const [internalBrandId, setInternalBrandId] = useState<number | undefined>(undefined);
   const [internalSeriesId, setInternalSeriesId] = useState<number | undefined>(undefined);
@@ -158,7 +159,7 @@ const Table: React.FC<TableProps> = ({
         minWidth: '200px',
         cell: (row: Door) => (
           <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-            {can('catalog:update') && (
+            {can('catalog:update') && !isReadOnly(row) && (
               <button
                 type="button"
                 title="Mở Studio thiết kế cửa"
@@ -180,14 +181,14 @@ const Table: React.FC<TableProps> = ({
             </button>
             <TableAction
               onView={() => onEditClick(row)}
-              onEdit={can('catalog:update') ? () => onEditClick(row) : undefined}
-              onDelete={can('catalog:delete') ? () => onDeleteClick(row) : undefined}
+              onEdit={can('catalog:update') && !isReadOnly(row) ? () => onEditClick(row) : undefined}
+              onDelete={can('catalog:delete') && !isReadOnly(row) ? () => onDeleteClick(row) : undefined}
             />
           </div>
         ),
       },
     ],
-    [onEditClick, onDeleteClick, onStudioClick, onViewBOMClick, can],
+    [onEditClick, onDeleteClick, onStudioClick, onViewBOMClick, can, isReadOnly],
   );
 
   const renderCard = useCallback(
@@ -210,14 +211,16 @@ const Table: React.FC<TableProps> = ({
           </div>
 
           <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-gray-100">
-            <button
-              type="button"
-              onClick={() => onStudioClick(row)}
-              className="px-2.5 py-1 text-xs font-semibold rounded-control bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-colors flex items-center gap-1 cursor-pointer"
-            >
-              <Sparkles size={12} />
-              Studio
-            </button>
+            {can('catalog:update') && !isReadOnly(row) && (
+              <button
+                type="button"
+                onClick={() => onStudioClick(row)}
+                className="px-2.5 py-1 text-xs font-semibold rounded-control bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-colors flex items-center gap-1 cursor-pointer"
+              >
+                <Sparkles size={12} />
+                Studio
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onViewBOMClick(row)}
@@ -230,7 +233,7 @@ const Table: React.FC<TableProps> = ({
         </div>
       );
     },
-    [onStudioClick, onViewBOMClick],
+    [onStudioClick, onViewBOMClick, can, isReadOnly],
   );
 
   const hasActiveFilters = Boolean(brandId || seriesId || search);

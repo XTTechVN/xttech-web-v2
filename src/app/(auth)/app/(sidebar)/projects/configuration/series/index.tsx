@@ -6,7 +6,7 @@ import { CheckCircle2, Layers, PauseCircle, Plus, Tag as TagIcon } from 'lucide-
 import toast from 'react-hot-toast';
 import { deleteDoorSeries, getBrands, getDoorSeriesList } from '@/actions';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, StatGrid, TabState } from '@/components-remake';
-import { useCan } from '@/hooks';
+import { useCan, useCatalogReadOnly } from '@/hooks';
 import { getDefaultBrandId, type DoorSeries } from '@/types';
 import { includesSearchText, showErrorToast } from '@/utils';
 import { BrandTiles } from '../../_components';
@@ -18,6 +18,7 @@ import { SeriesList } from './_components/series-list';
 // Hệ nhôm theo từng hãng; hãng chọn trong bộ lọc
 export default function SeriesTab() {
   const { can } = useCan();
+  const { isReadOnly } = useCatalogReadOnly();
   const [search, setSearch] = useState('');
   const [pickedBrandId, setPickedBrandId] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -36,7 +37,7 @@ export default function SeriesTab() {
   const brands = useMemo(() => brandsQuery.data ?? [], [brandsQuery.data]);
   const all = useMemo(() => seriesQuery.data ?? [], [seriesQuery.data]);
   const sortedBrands = useMemo(() => [...brands].sort((a, b) => a.name.localeCompare(b.name, 'vi', { sensitivity: 'base' })), [brands]);
-  const brandId = pickedBrandId ?? getDefaultBrandId(sortedBrands);
+  const brandId = pickedBrandId ?? getDefaultBrandId(sortedBrands, isReadOnly);
 
   const kw = search.trim();
   const rows = useMemo(

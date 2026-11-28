@@ -2,6 +2,7 @@
 
 import { Pencil, Star, Trash2 } from 'lucide-react';
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
+import { useCatalogReadOnly } from '@/hooks';
 import type { Glass, GlassCategory } from '@/types';
 import { formatCurrency } from '@/utils';
 import { glassTypeOf } from './format';
@@ -21,6 +22,8 @@ interface Props {
 
 // Xem nhanh một quy cách; Sửa mở drawer form riêng
 export function GlassDrawer({ glass: g, categories, canEdit, canDelete, settingDefault, onClose, onEdit, onDelete, onSetDefault }: Props) {
+  const { isReadOnly } = useCatalogReadOnly();
+  const readOnly = isReadOnly(g);
   return (
     <Drawer isOpen={!!g} onClose={onClose} label="Chi tiết quy cách">
       {g && (
@@ -32,17 +35,17 @@ export function GlassDrawer({ glass: g, categories, canEdit, canDelete, settingD
             actions={
               <>
                 {g.isSystem && <CopyToOrg variant="icon" kind="glass" id={g.id} name={g.code || g.name} onCopied={onClose} />}
-                {canEdit && !g.isDefault && !g.isSystem && (
+                {canEdit && !g.isDefault && !readOnly && (
                   <IconAction label="Đặt làm mặc định" disabled={settingDefault} onClick={() => onSetDefault(g)}>
                     <Star size={16} />
                   </IconAction>
                 )}
-                {canEdit && !g.isSystem && (
+                {canEdit && !readOnly && (
                   <IconAction label="Sửa" onClick={() => onEdit(g)}>
                     <Pencil size={16} />
                   </IconAction>
                 )}
-                {canDelete && !g.isSystem && (
+                {canDelete && !readOnly && (
                   <IconAction label="Xóa" danger onClick={() => onDelete(g)}>
                     <Trash2 size={16} />
                   </IconAction>

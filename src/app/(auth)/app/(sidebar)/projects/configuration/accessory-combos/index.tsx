@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import { deleteAccessoryCombo, getAccessoryCombos, getBrands, updateAccessoryCombo } from '@/actions';
 import { ComboModal } from '@/components';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, StatGrid, TabState } from '@/components-remake';
-import { useCan, useDebounce } from '@/hooks';
+import { useCan, useCatalogReadOnly, useDebounce } from '@/hooks';
 import { COMBO_APPLY_FOR_OPTIONS, COMBO_DOOR_TYPE_OPTIONS, getDefaultBrandId, type AccessoryCombo } from '@/types';
 import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
@@ -23,6 +23,7 @@ const refreshCombos = () => {
 // Combo phụ kiện theo hãng; hãng chọn trong bộ lọc
 export default function AccessoryCombosTab() {
   const { can } = useCan();
+  const { isReadOnly } = useCatalogReadOnly();
   const [search, setSearch] = useState('');
   const [pickedBrandId, setPickedBrandId] = useState<number | null>(null);
   const [filter, setFilter] = useState<Record<string, string>>({});
@@ -40,7 +41,7 @@ export default function AccessoryCombosTab() {
   });
   const brands = useMemo(() => brandsQuery.data ?? [], [brandsQuery.data]);
   const sortedBrands = useMemo(() => [...brands].sort((a, b) => a.name.localeCompare(b.name, 'vi', { sensitivity: 'base' })), [brands]);
-  const brandId = pickedBrandId ?? getDefaultBrandId(sortedBrands);
+  const brandId = pickedBrandId ?? getDefaultBrandId(sortedBrands, isReadOnly);
 
   // Tìm theo mã, tên, mô tả và lọc theo loại cửa ở server (như bản cũ)
   const kw = useDebounce(search.trim(), 300);

@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import { bulkDeleteAccessories, deleteAccessory, deleteAccessoryCategory, exportAccessoriesExcel, getAccessories, getAccessoryCategories, getBrands } from '@/actions';
 import { BulkDeleteButtons, useCatalogBulkDelete } from '@/components/catalog';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, StatGrid, TabState } from '@/components-remake';
-import { useCan, useDebounce } from '@/hooks';
+import { useCan, useCatalogReadOnly, useDebounce } from '@/hooks';
 import { getDefaultBrandId, type Accessory, type AccessoryCategory } from '@/types';
 import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
@@ -30,6 +30,7 @@ const refreshAccessories = () => {
 // Phụ kiện, roan và keo theo hãng; hãng chọn trong bộ lọc
 export default function AccessoriesTab() {
   const { can } = useCan();
+  const { isReadOnly } = useCatalogReadOnly();
   const [search, setSearch] = useState('');
   const [pickedBrandId, setPickedBrandId] = useState<number | null>(null);
   const [filter, setFilter] = useState<Record<string, string>>({});
@@ -53,7 +54,7 @@ export default function AccessoriesTab() {
   });
   const brands = useMemo(() => brandsQuery.data ?? [], [brandsQuery.data]);
   const sortedBrands = useMemo(() => [...brands].sort((a, b) => a.name.localeCompare(b.name, 'vi', { sensitivity: 'base' })), [brands]);
-  const brandId = pickedBrandId ?? getDefaultBrandId(sortedBrands);
+  const brandId = pickedBrandId ?? getDefaultBrandId(sortedBrands, isReadOnly);
   const categoryId = filter.category ? Number(filter.category) : null;
 
   const categoriesQuery = useQuery({
