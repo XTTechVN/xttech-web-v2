@@ -30,6 +30,15 @@ export const labelOf = (list: { value: string; label: string }[], v: string) => 
 
 // YYYY-MM-DD (hoặc ISO) → DD/MM/YYYY, không qua Date để khỏi lệch múi giờ
 export const fmtDate = (d?: string | null) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '–');
+
+const p2 = (n: number) => String(n).padStart(2, '0');
+/** Ngày giờ ISO (UTC) → DD/MM/YYYY HH:mm theo giờ máy; cắt chuỗi như fmtDate sẽ lùi ngày với giờ 00:00–07:00 ở Việt Nam */
+export const fmtDateTime = (d?: string | null) => {
+  if (!d) return '–';
+  const t = new Date(d);
+  if (Number.isNaN(t.getTime())) return d;
+  return `${p2(t.getDate())}/${p2(t.getMonth() + 1)}/${t.getFullYear()} ${p2(t.getHours())}:${p2(t.getMinutes())}`;
+};
 export const fmtRange = (r: Pick<LeaveRequest, 'startDate' | 'endDate'>) =>
   r.startDate === r.endDate ? fmtDate(r.startDate) : `${fmtDate(r.startDate)} → ${fmtDate(r.endDate)}`;
 

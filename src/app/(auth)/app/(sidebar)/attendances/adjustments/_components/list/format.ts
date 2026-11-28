@@ -19,6 +19,15 @@ export const TYPES = [
 // workDate dạng YYYY-MM-DD → DD/MM/YYYY (không qua Date để khỏi lệch múi giờ)
 export const fmtDate = (d?: string | null) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '–');
 
+const p2 = (n: number) => String(n).padStart(2, '0');
+/** Ngày giờ ISO (UTC) → DD/MM/YYYY HH:mm theo giờ máy; cắt chuỗi như fmtDate sẽ lùi ngày với giờ 00:00–07:00 ở Việt Nam */
+export const fmtDateTime = (d?: string | null) => {
+  if (!d) return '–';
+  const t = new Date(d);
+  if (Number.isNaN(t.getTime())) return d;
+  return `${p2(t.getDate())}/${p2(t.getMonth() + 1)}/${t.getFullYear()} ${p2(t.getHours())}:${p2(t.getMinutes())}`;
+};
+
 export const hhmm = (v?: string | null) => (v ? (v.includes('T') ? v.substring(11, 16) : v.substring(0, 5)) : '');
 
 export const personName = (u?: Pick<UserResponse, 'fullName'> | null) => u?.fullName || 'Chưa cập nhật';

@@ -10,7 +10,7 @@ import { useCan } from '@/hooks';
 import type { Attendance, AttendanceStatus } from '@/types';
 import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
-import { hhmm } from './format';
+import { hhmm, personName } from './format';
 
 export const ATTENDANCE_FORM_ID = 'attendance-form';
 
@@ -48,12 +48,20 @@ export function AttendanceForm({ initial, onDone, onPendingChange }: Props) {
   const [note, setNote] = useState(initial?.note ?? '');
   const [errors, setErrors] = useState<{ userId?: string; workDate?: string }>({});
 
-  const users = useQuery({ queryKey: ['users', 'attendance-form'], queryFn: () => getUsers({ limit: 100 }), enabled: pickUser });
+  const users = useQuery({ queryKey: ['users', 'attendance-form'], queryFn: () => getUsers({ limit: 9999 }), enabled: pickUser });
   const userOptions = (users.data?.items ?? []).map((u) => ({ value: u.id, label: u.fullName || u.username }));
 
   const save = useMutation({
     mutationFn: () => {
-      const common = { workDate, checkIn: checkIn || null, checkOut: checkOut || null, status: status as AttendanceStatus, note };
+      // Giờ chỉ gửi khi người dùng đổi; không đổi thì giữ nguyên giá trị gốc (ô chỉ hiện HH:MM nên gửi lại sẽ mất giây)
+      const keep = (now: string, old?: string | null) => (initial && now === time(old) ? (old ?? null) : now || null);
+      const common = {
+        workDate,
+        checkIn: keep(checkIn, initial?.checkIn),
+        checkOut: keep(checkOut, initial?.checkOut),
+        status: status as AttendanceStatus,
+        note,
+      };
       return initial
         ? updateAttendance(initial.id, { ...initial, ...common, totalHours: Number(hours) || 0 })
         : createAttendance({ userId, ...common });
@@ -83,6 +91,7 @@ export function AttendanceForm({ initial, onDone, onPendingChange }: Props) {
           {errors.userId && <span className="mt-1.5 block text-xs text-red-500">{errors.userId}</span>}
         </div>
       )}
+      {initial && <Input label="Nhân sự" fullWidth disabled value={personName(initial)} />}
       <DateTimeField label="Ngày làm việc *" value={workDate} onChange={setWorkDate} error={errors.workDate} />
       <div className="grid grid-cols-2 gap-3">
         <DateTimeField label="Giờ vào" mode="time" value={checkIn} onChange={setCheckIn} />

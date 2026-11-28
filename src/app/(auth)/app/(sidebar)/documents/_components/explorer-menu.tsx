@@ -68,9 +68,9 @@ interface Params {
 }
 
 function folderItems(f: DocumentCategory, p: Params): MenuItem[] {
-  const can = currentCan();
   const owner = p.isFolderOwnerOrAdmin(f);
-  const canEdit = (owner || f.permission === 'edit') && can('document_category:update');
+  // Sửa, chia sẻ, xóa thư mục: Backend kiểm chủ sở hữu hoặc quyền được chia sẻ, giao diện không đòi mã quyền quản trị.
+  const canEdit = owner || f.permission === 'edit';
   const a = p.modals.actions;
   return [
     item('Mở thư mục', <FolderOpen size={I} />, () => p.onNavigateFolder(f.id), { shortcut: 'Enter' }),
@@ -79,7 +79,7 @@ function folderItems(f: DocumentCategory, p: Params): MenuItem[] {
     ...(p.hasClipboard && canEdit
       ? [item('Dán vào thư mục này', <ClipboardPaste size={I} />, () => p.onPasteIntoFolder(f), { shortcut: 'Ctrl+V', dividerAfter: true })]
       : []),
-    ...(owner && can('document_category:share') ? [item('Chia sẻ', <Share2 size={I} />, () => a.openShareFolder(f))] : []),
+    ...(owner ? [item('Chia sẻ', <Share2 size={I} />, () => a.openShareFolder(f))] : []),
     ...(canEdit
       ? [
           item('Đổi tên / sửa', <Pencil size={I} />, () => a.openEditFolder(f), { shortcut: 'F2' }),
@@ -87,7 +87,7 @@ function folderItems(f: DocumentCategory, p: Params): MenuItem[] {
           item('Di chuyển…', <FolderInput size={I} />, () => a.openMoveFolder(f), { dividerAfter: true }),
         ]
       : []),
-    ...(owner && can('document_category:delete') ? [item('Xoá thư mục', <Trash2 size={I} />, () => a.openDeleteFolder(f.id, f.name), { danger: true, shortcut: 'Del' })] : []),
+    ...(owner ? [item('Xoá thư mục', <Trash2 size={I} />, () => a.openDeleteFolder(f.id, f.name), { danger: true, shortcut: 'Del' })] : []),
   ];
 }
 

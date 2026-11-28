@@ -5,8 +5,9 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, Download, ExternalLink, Printer } from 'lucide-react';
 import { markDocumentAsRead } from '@/actions';
 import type { DocumentItem } from '@/types';
-import { getFileUrl } from '@/utils';
-import { FileViewer } from './file-viewer';
+import { toast } from 'react-hot-toast';
+import { api, getFileUrl } from '@/utils';
+import { FileViewer, kindOf } from './file-viewer';
 
 const ICON_BTN = 'flex size-11 flex-none items-center justify-center rounded-full text-slate-500 active:bg-slate-200 md:hover:bg-slate-200';
 const size = (n?: number) => (n ? (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`) : '');
@@ -34,10 +35,31 @@ export function ViewerOverlay({ doc, onClose, onDetail }: { doc: DocumentItem | 
   const v = doc.currentVersion;
   const url = getFileUrl(v?.downloadUrl ?? v?.fileUrl ?? v?.filePath);
 
-  const print = () => {
-    const w = window.open(url, '_blank');
-    w?.focus();
-    w?.print();
+  // In đúng nội dung đang xem: tải tệp về blob cùng nguồn rồi in trong khung ẩn (mở thẳng URL sẽ in trang trống hoặc sai nội dung).
+  // Word / Excel không in trực tiếp được nên mở tab mới để người dùng in từ ứng dụng của họ.
+  const print = async () => {
+    const kind = kindOf(v?.fileName ?? '', v?.mimeType);
+    if (kind !== 'html' && kind !== 'pdf' && kind !== 'image') return void window.open(url, '_blank', 'noopener,noreferrer');
+    try {
+      const res = await api.get<ArrayBuffer>(url, { responseType: 'arraybuffer' });
+      const type = kind === 'html' ? 'text/html;charset=utf-8' : kind === 'pdf' ? 'application/pdf' : v?.mimeType || 'image/*';
+      const blobUrl = URL.createObjectURL(new Blob([res.data], { type }));
+      const frame = document.createElement('iframe');
+      frame.setAttribute('aria-hidden', 'true');
+      frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+      frame.onload = () => {
+        frame.contentWindow?.focus();
+        frame.contentWindow?.print();
+        setTimeout(() => {
+          frame.remove();
+          URL.revokeObjectURL(blobUrl);
+        }, 60_000);
+      };
+      frame.src = blobUrl;
+      document.body.appendChild(frame);
+    } catch {
+      toast.error('Không in được tài liệu này');
+    }
   };
 
   return createPortal(
@@ -65,7 +87,7 @@ export function ViewerOverlay({ doc, onClose, onDetail }: { doc: DocumentItem | 
         {url && (
           <>
             <span className="hidden md:contents">
-              <button type="button" onClick={print} aria-label="In" className={ICON_BTN}>
+              <button type="button" onClick={() => void print()} aria-label="In" className={ICON_BTN}>
                 <Printer size={18} />
               </button>
               <a href={url} target="_blank" rel="noreferrer" aria-label="Mở trong tab mới" className={ICON_BTN}>

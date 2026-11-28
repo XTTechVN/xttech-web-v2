@@ -7,8 +7,6 @@ import { LeftTag, deletedDay, kindLabel } from './trash-list';
 
 interface Props {
   item: TrashItem | null;
-  canRestore: boolean;
-  canPurge: boolean;
   restoring: boolean;
   onClose: () => void;
   onRestore: (i: TrashItem) => void;
@@ -16,7 +14,7 @@ interface Props {
 }
 
 // Xem nhanh một mục đã xóa; khôi phục hoặc xóa vĩnh viễn
-export function TrashDrawer({ item: i, canRestore, canPurge, restoring, onClose, onRestore, onPurge }: Props) {
+export function TrashDrawer({ item: i, restoring, onClose, onRestore, onPurge }: Props) {
   return (
     <Drawer isOpen={!!i} onClose={onClose} label="Chi tiết mục đã xóa">
       {i && (
@@ -27,16 +25,12 @@ export function TrashDrawer({ item: i, canRestore, canPurge, restoring, onClose,
             onClose={onClose}
             actions={
               <>
-                {canRestore && (
-                  <IconAction label="Khôi phục" disabled={restoring} onClick={() => onRestore(i)}>
-                    <RotateCcw size={16} />
-                  </IconAction>
-                )}
-                {canPurge && (
-                  <IconAction label="Xóa vĩnh viễn" danger onClick={() => onPurge(i)}>
-                    <Trash2 size={16} />
-                  </IconAction>
-                )}
+                <IconAction label="Khôi phục" disabled={restoring} onClick={() => onRestore(i)}>
+                  <RotateCcw size={16} />
+                </IconAction>
+                <IconAction label="Xóa vĩnh viễn" danger onClick={() => onPurge(i)}>
+                  <Trash2 size={16} />
+                </IconAction>
               </>
             }
           />

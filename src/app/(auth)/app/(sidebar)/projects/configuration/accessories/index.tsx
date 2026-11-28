@@ -139,10 +139,7 @@ export default function AccessoriesTab() {
             <BrandTiles
               brands={sortedBrands}
               value={brandId}
-              onChange={(id) => {
-                setPickedBrandId(id);
-                setFilter({});
-              }}
+              onChange={setPickedBrandId}
             />
           }
           value={filter}

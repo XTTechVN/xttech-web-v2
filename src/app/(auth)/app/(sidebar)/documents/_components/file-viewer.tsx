@@ -14,10 +14,10 @@ interface Props {
   fill?: boolean;
 }
 
-type Kind = 'image' | 'pdf' | 'html' | 'word' | 'excel' | 'other';
+export type Kind = 'image' | 'pdf' | 'html' | 'word' | 'excel' | 'other';
 const MAX_ROWS = 500;
 
-function kindOf(name: string, mime = ''): Kind {
+export function kindOf(name: string, mime = ''): Kind {
   const ext = getFileExtension(name).toLowerCase();
   const m = mime.toLowerCase();
   if (m.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp'].includes(ext)) return 'image';

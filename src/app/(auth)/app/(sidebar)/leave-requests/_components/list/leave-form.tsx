@@ -56,7 +56,7 @@ export function LeaveForm({ initial, onDone, onPendingChange }: Props) {
   const byShift = duration === DurationType.CUSTOM_SHIFT;
   const lastDay = fullDay ? end : start;
 
-  const users = useQuery({ queryKey: ['users', 'leave-form'], queryFn: () => getUsers({ limit: 100 }), enabled: pickUser });
+  const users = useQuery({ queryKey: ['users', 'leave-form'], queryFn: () => getUsers({ limit: 9999 }), enabled: pickUser });
   const userOptions = (users.data?.items ?? []).map((u) => ({ value: String(u.id), label: personName(u) }));
 
   // Ca làm việc theo phòng ban của người làm đơn
@@ -142,6 +142,8 @@ export function LeaveForm({ initial, onDone, onPendingChange }: Props) {
             loading={users.isLoading}
             onChange={(v) => {
               setUserId(v);
+              // Ca làm việc thuộc phòng ban của người cũ: đổi người thì phải chọn lại (Backend không kiểm)
+              if (v !== userId) setShiftId('');
               touch('userId');
             }}
           />

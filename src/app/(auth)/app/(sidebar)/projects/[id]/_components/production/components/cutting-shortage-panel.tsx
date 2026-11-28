@@ -33,13 +33,13 @@ export function CuttingShortagePanel({
   const [internalReceiptOpen, setInternalReceiptOpen] = useState(false);
   const isReceiptOpen = onOpenReceipt ? false : internalReceiptOpen;
 
-  const { data: itemsData } = useQuery({
-    queryKey: ['warehouse_items_for_receipt'],
+  const { data: itemsData, isPending: itemsPending } = useQuery({
+    queryKey: ['warehouse', 'items-for-receipt'],
     queryFn: () => getWarehouseItems({ limit: 200 }),
     enabled: isReceiptOpen,
   });
-  const { data: suppliersData } = useQuery({
-    queryKey: ['warehouse_suppliers_for_receipt'],
+  const { data: suppliersData, isPending: suppliersPending } = useQuery({
+    queryKey: ['warehouse', 'suppliers-for-receipt'],
     queryFn: () => getWarehouseSuppliers({ limit: 100 }),
     enabled: isReceiptOpen,
   });
@@ -116,6 +116,7 @@ export function CuttingShortagePanel({
           setInternalReceiptOpen(false);
           queryClient.invalidateQueries({ queryKey: ['order_shortage', projectId, orderId] });
         }}
+        loading={itemsPending || suppliersPending}
         items={itemsData?.items ?? []}
         suppliers={suppliersData?.items ?? []}
         initialItems={buildShortagePurchaseItems(shortages, `#${projectId}`)}

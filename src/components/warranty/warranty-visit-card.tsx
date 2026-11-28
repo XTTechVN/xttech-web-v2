@@ -5,6 +5,7 @@ import { CalendarClock, CheckCircle2, Phone, Play, User } from 'lucide-react';
 import { Image as AntdImage } from 'antd';
 import { Badge } from '../badge';
 import { Button } from '../button';
+import { useCan } from '@/hooks';
 import { BASE_MINIO_URL, WARRANTY_ISSUE_TAG_MAP, WARRANTY_VISIT_STATUS_MAP } from '@/config';
 import type { EvidenceMediaItem, WarrantyVisit } from '@/types';
 
@@ -99,8 +100,14 @@ export function WarrantyVisitCard({
   onCancel,
   onPreviewVideo,
 }: WarrantyVisitCardProps) {
+  const { can, me } = useCan();
   const status = WARRANTY_VISIT_STATUS_MAP[visit.status];
   const isOpen = visit.status === 'scheduled' || visit.status === 'in_progress';
+  // Bắt đầu, hoàn thành, sửa phiếu: người được giao hoặc nhân viên bảo hành (có `warranty:start`); Backend kiểm lại.
+  // Hủy: chỉ nhân viên bảo hành (`warranty:cancel`). Không đòi quyền chung `warranty:update` vì người được giao không có quyền đó.
+  const isAssignee = !!visit.assigneeId && String(visit.assigneeId) === String(me?.user.id);
+  const canAct = isAssignee || can('warranty:start');
+  const canCancel = can('warranty:cancel');
 
   return (
     <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs">
@@ -118,22 +125,28 @@ export function WarrantyVisitCard({
             </Badge>
           )}
         </div>
-        {isOpen && (
+        {isOpen && (canAct || canCancel) && (
           <div className="flex flex-wrap gap-1.5">
-            {visit.status === 'scheduled' && (
+            {canAct && visit.status === 'scheduled' && (
               <Button size="xs" variant="outline" onClick={() => onStart(visit.id)}>
                 Bắt đầu KT
               </Button>
             )}
-            <Button size="xs" onClick={() => onComplete(visit)}>
-              Kiểm tra & Hoàn thành
-            </Button>
-            <Button size="xs" variant="outline" onClick={() => onEdit(visit)}>
-              Sửa lịch
-            </Button>
-            <Button size="xs" variant="ghost" onClick={() => onCancel(visit.id)}>
-              Hủy
-            </Button>
+            {canAct && (
+              <>
+                <Button size="xs" onClick={() => onComplete(visit)}>
+                  Kiểm tra & Hoàn thành
+                </Button>
+                <Button size="xs" variant="outline" onClick={() => onEdit(visit)}>
+                  Sửa lịch
+                </Button>
+              </>
+            )}
+            {canCancel && (
+              <Button size="xs" variant="ghost" onClick={() => onCancel(visit.id)}>
+                Hủy
+              </Button>
+            )}
           </div>
         )}
       </div>

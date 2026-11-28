@@ -2,6 +2,16 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-11-28 (Đ4: sửa lỗi sau merge `rbac` vào `re_project`)
+### Fixed
+- **Tài liệu:** chia sẻ tài liệu gửi kèm người đã được chia sẻ (Backend thay thế cả danh sách nên trước đây xóa mất người cũ, D1); trình duyệt từ trang chi tiết có chọn người phê duyệt, văn bản cơ chế chỉ liệt kê người có `document:approve` (D2); nút In trong khung xem toàn màn hình in đúng nội dung tệp qua khung ẩn (C4); khôi phục nút "In A4" ở `HtmlViewer` (C4); thêm nút "Nạp lại mẫu" ở soạn văn bản A4 (C5).
+- **Tin tức công khai:** nút xóa bình luận tải `/me` khi mở thẳng/F5 và nhận quản trị nền tảng (D4). **Quên mật khẩu:** thêm `layout.tsx` có `noindex` và tiêu đề (D21).
+- **Cấu hình danh mục:** hãng `both` thuộc cả hai nhóm khi đặt hãng mặc định (B7); chọn hệ nhôm lần đầu ở Thanh profile không bị xóa (B10); đổi hãng không xóa bộ lọc ở Phụ kiện và Combo (B12); Cửa nhập NCC tìm, lọc, phân trang ("Xem thêm") ở Backend, không cắt 500 mẫu (B9).
+- **Kho ↔ Sản xuất:** lập kế hoạch cắt, cắt/nhập và chuyển tiến độ làm mới nhóm khóa `['warehouse']` (C1); phiếu mua bù chỉ dựng form khi vật tư và NCC đã tải (C2); danh sách vật tư/NCC của phiếu mua bù dùng khóa `['warehouse', ...]` nên NCC tạo nhanh hiện ngay (C3).
+- **Nhân sự:** chấm công mặc định xem mọi ngày, thêm chọn nhanh Tất cả/Tháng này/Tháng trước/Năm nay, tính ngày theo giờ máy thay vì UTC (A2); sửa chấm công giữ nguyên giờ nếu không đổi và hiện tên nhân sự (A3); khiếu nại làm mới chấm công và số liệu sau tạo/duyệt (A5); hiện ngày giờ duyệt theo giờ máy, người duyệt của đơn nghỉ (A6); đổi người làm đơn nghỉ xóa ca cũ (A17); danh sách chọn nhân sự tải 9999 thay vì 100 ở chấm công, khiếu nại, nghỉ phép (A27).
+### Changed (nút không còn đòi quyền cũ, theo bảng cổng route §4.2 của kế hoạch merge)
+- Thùng rác: khôi phục, xóa vĩnh viễn, dọn sạch hiện cho người có `trash:read`; Backend kiểm chủ sở hữu hoặc quản trị. Thư mục: sửa, chia sẻ, xóa theo chủ sở hữu hoặc quyền được chia sẻ, bỏ `document_category:update/share/delete`. Ban hành tài liệu: người tạo hoặc người duyệt (không còn chỉ `document:publish`). Bảo hành: bắt đầu, hoàn thành, sửa phiếu cho người được giao hoặc nhân viên bảo hành (`warranty:start`); hủy chỉ `warranty:cancel`.
+
 ## [Unreleased] - 2026-11-28
 ### Changed (Tài liệu quy ước giao diện & phân quyền)
 - Thêm `docs/conventions/ui-rbac.md` và mục 5 trong `AGENTS.md`: chuẩn `components-remake`, cổng quyền `useCan` / `_can`, quy tắc cho màn hình cũ; thêm `CLAUDE.md`. Không đổi code ứng dụng.

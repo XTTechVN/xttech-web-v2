@@ -67,13 +67,13 @@ export function CuttingPlanModal({ projectId, order, onClose }: CuttingPlanModal
   const shortage = useOrderShortage(projectId, orderId, shouldCheckStock);
 
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
-  const { data: itemsData } = useQuery({
-    queryKey: ['warehouse_items_for_receipt'],
+  const { data: itemsData, isPending: itemsPending } = useQuery({
+    queryKey: ['warehouse', 'items-for-receipt'],
     queryFn: () => getWarehouseItems({ limit: 200 }),
     enabled: isReceiptOpen,
   });
-  const { data: suppliersData } = useQuery({
-    queryKey: ['warehouse_suppliers_for_receipt'],
+  const { data: suppliersData, isPending: suppliersPending } = useQuery({
+    queryKey: ['warehouse', 'suppliers-for-receipt'],
     queryFn: () => getWarehouseSuppliers({ limit: 100 }),
     enabled: isReceiptOpen,
   });
@@ -282,10 +282,11 @@ export function CuttingPlanModal({ projectId, order, onClose }: CuttingPlanModal
           onSuccess={() => {
             setIsReceiptOpen(false);
             queryClient.invalidateQueries({ queryKey: ['order_shortage', projectId, orderId] });
-            queryClient.invalidateQueries({ queryKey: ['warehouse_items'] });
+            queryClient.invalidateQueries({ queryKey: ['warehouse'] });
             queryClient.invalidateQueries({ queryKey: ['cutting_plan', projectId, orderId] });
             toast.success('Nhập kho thành công! Có thể tiến hành tạo phiếu xuất kho.');
           }}
+          loading={itemsPending || suppliersPending}
           items={itemsData?.items ?? []}
           suppliers={suppliersData?.items ?? []}
           initialItems={buildShortagePurchaseItems(shortage.shortages, `#${projectId}`)}

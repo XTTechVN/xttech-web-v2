@@ -79,10 +79,13 @@ export function ShareSheet({ folder, doc, onClose }: Props) {
     setBusy(true);
     try {
       if (doc) {
+        // Backend thay thế toàn bộ danh sách người nhận: phải gửi kèm người đã được chia sẻ, nếu không họ bị xóa.
+        const keptUsers = list.map((s) => String(s.userId ?? s.user?.id ?? '')).filter(Boolean);
+        const keptDepts = list.map((s) => (s.departmentId ? String(s.departmentId) : '')).filter(Boolean);
         await shareDocument(doc.id, {
           shareScope: target === 'all' ? 'all' : target === 'department' ? 'department' : 'user',
-          recipientUserIds: target === 'user' ? users : [],
-          recipientDepartmentIds: target === 'department' ? depts : [],
+          recipientUserIds: target === 'all' ? [] : [...new Set([...keptUsers, ...(target === 'user' ? users : [])])],
+          recipientDepartmentIds: target === 'all' ? [] : [...new Set([...keptDepts, ...(target === 'department' ? depts : [])])],
           permission: perm,
         });
       } else if (folder) {

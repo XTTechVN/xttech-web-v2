@@ -292,6 +292,8 @@ export interface AttendanceAdjustmentRequest {
     status: AdjustmentStatus;
     workDate: string;
     reviewedBy?: string | null;
+    /** Người duyệt: chỉ có khi Backend trả kèm (hiện mới có `reviewedBy`) */
+    reviewer?: UserResponse | null;
     reviewedAt?: string | null;
     reviewNote?: string | null;
     createdAt: string;

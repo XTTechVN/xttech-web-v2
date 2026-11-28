@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
-import { ZoomIn, ZoomOut, RotateCcw, Download } from 'lucide-react';
+import { Printer, ZoomIn, ZoomOut, RotateCcw, Download } from 'lucide-react';
 
 interface HtmlViewerProps {
   buffer: ArrayBuffer | null;
@@ -29,6 +29,15 @@ export const HtmlViewer: React.FC<HtmlViewerProps> = ({
       return '';
     }
   }, [buffer]);
+
+  // In đúng nội dung văn bản trong khung (không in cả trang)
+  const handlePrint = () => {
+    const win = iframeRef.current?.contentWindow;
+    if (win) {
+      win.focus();
+      win.print();
+    }
+  };
 
   if (isLoading) {
     return (
@@ -87,6 +96,15 @@ export const HtmlViewer: React.FC<HtmlViewerProps> = ({
             title="Mặc định 100%"
           >
             <RotateCcw size={13} />
+          </button>
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="ml-1 inline-flex h-9 items-center gap-1.5 rounded-control bg-primary px-3 text-xs font-medium text-white cursor-pointer md:hover:bg-primary/90 active:bg-primary/90"
+            title="In văn bản khổ A4"
+          >
+            <Printer size={13} />
+            <span>In A4</span>
           </button>
         </div>
       </div>

@@ -44,7 +44,7 @@ export function AdjustmentForm({ initial, attendance, onDone, onPendingChange }:
   const [reason, setReason] = useState(initial?.reason ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const users = useQuery({ queryKey: ['users', 'adjustment-form'], queryFn: () => getUsers({ limit: 100 }), enabled: pickUser });
+  const users = useQuery({ queryKey: ['users', 'adjustment-form'], queryFn: () => getUsers({ limit: 9999 }), enabled: pickUser });
   const userOptions = (users.data?.items ?? []).map((u) => ({ value: String(u.id), label: personName(u) }));
 
   const needIn = touchesIn(type);
@@ -73,7 +73,7 @@ export function AdjustmentForm({ initial, attendance, onDone, onPendingChange }:
       });
     },
     onSuccess: () => {
-      ['adjustment-requests', 'adjustments', 'attendances'].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
+      ['adjustment-requests', 'adjustments', 'adjustments-stats', 'attendances', 'attendances-stats'].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
       toast.success(initial ? 'Cập nhật khiếu nại thành công' : 'Gửi khiếu nại thành công');
       onDone();
     },

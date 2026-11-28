@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import dayjs from 'dayjs';
-import { Chip, Select } from '@/components-remake';
+import { Button, Chip, Select } from '@/components-remake';
 import { RichTextEditor } from '@/components/rich-text-editor/rich-text-editor';
 import {
   ADMINISTRATIVE_TEMPLATES,
@@ -128,6 +128,19 @@ export const OnlineA4Composer: React.FC<OnlineA4ComposerProps> = ({
             }}
           />
         </div>
+        <Button
+          variant="outline"
+          className="xl:flex-none"
+          onClick={() => {
+            const tpl = ADMINISTRATIVE_TEMPLATES.find((t) => t.id === selectedTplId);
+            if (!tpl) return;
+            // Nạp lại ghi đè nội dung đang soạn nên hỏi trước khi có chữ
+            if (bodyHtml.replace(/<[^>]*>/g, '').trim() && !window.confirm('Nạp lại mẫu sẽ thay toàn bộ nội dung đang soạn. Tiếp tục?')) return;
+            handleApplyTemplate(tpl);
+          }}
+        >
+          Nạp lại mẫu
+        </Button>
         <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 xl:w-72 xl:flex-none">
           <Chip selected={activeSubTab === 'edit'} onClick={() => setActiveSubTab('edit')}>
             Soạn

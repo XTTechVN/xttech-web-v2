@@ -12,7 +12,7 @@ import type { LeaveRequest } from '@/types';
 import { getFileUrl, showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
 import { LEAVE_FORM_ID, LeaveForm } from './leave-form';
-import { DURATIONS, LEAVE_TYPES, daysText, fmtDate, fmtRange, isPending, labelOf, personName, statusOf } from './format';
+import { DURATIONS, LEAVE_TYPES, daysText, fmtDateTime, fmtRange, isPending, labelOf, personName, statusOf } from './format';
 
 interface Props {
   request: LeaveRequest | null;
@@ -140,7 +140,7 @@ export function LeaveDrawer({ request: r, showUser, shiftName, onClose, onDelete
                   {r.reviewedAt && (
                     <DrawerSection title="Phản hồi">
                       <InfoRow label="Người duyệt">{personName(r.reviewer)}</InfoRow>
-                      <InfoRow label="Ngày duyệt">{fmtDate(r.reviewedAt)}</InfoRow>
+                      <InfoRow label="Ngày giờ duyệt">{fmtDateTime(r.reviewedAt)}</InfoRow>
                       {r.reviewNote && <InfoRow label="Ghi chú">{r.reviewNote}</InfoRow>}
                     </DrawerSection>
                   )}

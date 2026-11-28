@@ -102,7 +102,8 @@ export default function ProfileBarsTab() {
           ]}
           after={<BrandTiles brands={sortedBrands} value={brandId} onChange={(id) => setFilter({ brand: String(id) })} />}
           value={brandId ? { ...filter, brand: String(brandId) } : filter}
-          onChange={(next) => setFilter(next.brand !== filter.brand ? { ...next, series: '' } : next)}
+          // So với hãng đang hiển thị (có thể là hãng mặc định, chưa nằm trong filter): lần chọn hệ đầu tiên không được bị xóa
+          onChange={(next) => setFilter((next.brand ?? '') !== (brandId ? String(brandId) : '') ? { ...next, series: '' } : next)}
         />
         <div className="ml-auto flex flex-none items-center gap-2">
           {can('catalog:export') && (

@@ -1,19 +1,21 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Plus, Store, Tag as TagIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { deleteSupplierDoor, getSupplierDoors, getWarehouseSuppliers } from '@/actions';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, StatGrid, TabState } from '@/components-remake';
-import { useCan } from '@/hooks';
+import { useCan, useDebounce } from '@/hooks';
 import type { SupplierDoor } from '@/types';
-import { includesSearchText, showErrorToast } from '@/utils';
+import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
 import { SupplierDoorDrawer } from './_components/supplier-door-drawer';
 import { SupplierDoorFormDrawer } from './_components/supplier-door-form-drawer';
 import { SupplierDoorList } from './_components/supplier-door-list';
 import { SUPPLIER_DOOR_STATUS_FILTER_OPTIONS } from './_constants/supplier-doors.constants';
+
+const PAGE = 30;
 
 // Cửa mua nguyên bộ từ nhà cung cấp, kèm đơn giá tham khảo
 export default function SupplierDoorsTab() {
@@ -24,28 +26,35 @@ export default function SupplierDoorsTab() {
   const [form, setForm] = useState<{ door: SupplierDoor | null } | null>(null);
   const [deleting, setDeleting] = useState<SupplierDoor | null>(null);
 
-  const doorsQuery = useQuery({
+  const kw = useDebounce(search.trim(), 300);
+
+  // Danh sách tìm, lọc và phân trang ở Backend (không cắt ở 500 mẫu); số liệu thẻ lấy riêng
+  const doorsQuery = useInfiniteQuery({
+    queryKey: ['supplier-doors', kw, filter.supplier, filter.status],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      getSupplierDoors({
+        offset: pageParam,
+        limit: PAGE,
+        search: kw || undefined,
+        supplierId: filter.supplier ? Number(filter.supplier) : undefined,
+        isActive: filter.status ? filter.status === 'true' : undefined,
+      }),
+    getNextPageParam: (last) => (last?.meta?.next ? (last.meta.offset ?? 0) + (last.meta.limit ?? PAGE) : undefined),
+  });
+  const statsQuery = useQuery({
     queryKey: ['supplier-doors-stats'],
-    queryFn: () => getSupplierDoors({ limit: 500 }),
+    queryFn: () => getSupplierDoors({ limit: 9999 }),
   });
   const suppliersQuery = useQuery({
     queryKey: ['warehouse-suppliers', 'door_set'],
     queryFn: () => getWarehouseSuppliers({ supplier_type: 'door_set', limit: 200 }),
   });
 
-  const all = useMemo(() => doorsQuery.data?.items ?? [], [doorsQuery.data]);
-  const kw = search.trim();
-  const rows = useMemo(
-    () =>
-      all.filter(
-        (d) =>
-          (!filter.supplier || d.supplierId === Number(filter.supplier)) &&
-          (!filter.status || String(d.isActive) === filter.status) &&
-          (!kw || includesSearchText(d.name, kw) || includesSearchText(d.code, kw)),
-      ),
-    [all, filter, kw],
-  );
-  const selected = useMemo(() => all.find((d) => d.id === selectedId) ?? null, [all, selectedId]);
+  const rows = useMemo(() => doorsQuery.data?.pages.flatMap((p) => p?.items ?? []) ?? [], [doorsQuery.data]);
+  const total = doorsQuery.data?.pages[0]?.meta?.total ?? rows.length;
+  const all = useMemo(() => statsQuery.data?.items ?? [], [statsQuery.data]);
+  const selected = useMemo(() => rows.find((d) => d.id === selectedId) ?? null, [rows, selectedId]);
   const filtered = !!kw || !!filter.supplier || !!filter.status;
 
   const remove = useMutation({
@@ -65,7 +74,7 @@ export default function SupplierDoorsTab() {
   };
 
   const stats = [
-    { label: 'Tổng mẫu cửa NCC', value: doorsQuery.data?.meta.total ?? all.length, icon: Store },
+    { label: 'Tổng mẫu cửa NCC', value: statsQuery.data?.meta.total ?? all.length, icon: Store },
     { label: 'Đang sử dụng', value: all.filter((d) => d.isActive).length, icon: CheckCircle2 },
     { label: 'Nhà cung cấp', value: new Set(all.map((d) => d.supplierId)).size, icon: TagIcon },
   ];
@@ -106,6 +115,13 @@ export default function SupplierDoorsTab() {
         }
       >
         <SupplierDoorList rows={rows} onOpen={(d) => setSelectedId(d.id)} />
+        {doorsQuery.hasNextPage && (
+          <div className="flex justify-center pt-3">
+            <Button variant="outline" loading={doorsQuery.isFetchingNextPage} onClick={() => doorsQuery.fetchNextPage()}>
+              {`Xem thêm (${total - rows.length})`}
+            </Button>
+          </div>
+        )}
       </TabState>
 
       <SupplierDoorDrawer

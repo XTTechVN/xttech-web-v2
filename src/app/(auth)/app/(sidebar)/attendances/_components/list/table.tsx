@@ -19,7 +19,7 @@ import { AttendanceDrawer } from './detail-drawer';
 import AttendanceFormDrawer from './form-modal';
 import { DepartmentSections } from './department-sections';
 import { personName } from './format';
-import { currentMonth, PeriodBar, periodRange, type Period } from './period-bar';
+import { defaultPeriod, isDefaultPeriod, localDay, PeriodBar, periodRange, type Period } from './period-bar';
 import { AttendanceList } from './list';
 
 const PAGE = 30;
@@ -40,7 +40,7 @@ const STATUS_GROUP: FilterGroup = {
 const isoDay = (offset = 0) => {
   const d = new Date();
   d.setDate(d.getDate() + offset);
-  return d.toISOString().slice(0, 10);
+  return localDay(d);
 };
 const isAbsent = (r: Attendance) => r.status?.toLowerCase() === 'absent';
 const isLateOrEarly = (r: Attendance) =>
@@ -57,9 +57,8 @@ const Table = () => {
   const [search, setSearch] = useState('');
   const keyword = useDebounce(search.trim(), 300);
   const [filters, setFilters] = useState<Record<string, string>>({});
-  const [period, setPeriod] = useState<Period>(() => ({ mode: 'month', month: currentMonth(), from: '', to: '' }));
+  const [period, setPeriod] = useState<Period>(defaultPeriod);
   const range = useMemo(() => periodRange(period), [period]);
-  const isDefaultPeriod = period.mode === 'month' && period.month === currentMonth();
   const [groupBy, setGroupBy] = useState('');
   const [limits, setLimits] = useState<Record<number, number>>({});
 
@@ -240,10 +239,10 @@ const Table = () => {
             value={filters}
             onChange={setFilters}
             extra={{
-              count: (groupBy ? 1 : 0) + (isDefaultPeriod ? 0 : 1),
+              count: (groupBy ? 1 : 0) + (isDefaultPeriod(period) ? 0 : 1),
               onReset: () => {
                 setGroupBy('');
-                setPeriod({ mode: 'month', month: currentMonth(), from: '', to: '' });
+                setPeriod(defaultPeriod());
               },
               node: (
                 <>

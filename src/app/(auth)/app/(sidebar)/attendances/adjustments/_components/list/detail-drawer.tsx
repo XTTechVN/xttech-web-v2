@@ -11,7 +11,7 @@ import { getRequestTypeLabel, type AttendanceAdjustmentRequest } from '@/types';
 import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
 import { ADJUSTMENT_FORM_ID, AdjustmentForm } from './adjustment-form';
-import { fmtDate, hhmm, personName, statusOf, touchesIn, touchesOut } from './format';
+import { fmtDate, fmtDateTime, hhmm, personName, statusOf, touchesIn, touchesOut } from './format';
 
 interface Props {
   request: AttendanceAdjustmentRequest | null;
@@ -45,7 +45,8 @@ export function AdjustmentDrawer({ request: r, showUser, canManage, canReview, o
   const submit = useMutation({
     mutationFn: (status: Review) => updateAdjustmentRequest(Number(r?.id), { status, reviewNote: note.trim() }),
     onSuccess: (_, status) => {
-      ['adjustments', 'adjustment-requests'].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
+      // Duyệt có thể sửa bản ghi chấm công nên làm mới cả chấm công và số liệu
+      ['adjustments', 'adjustments-stats', 'adjustment-requests', 'attendances', 'attendances-stats'].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
       toast.success(status === 'approved' ? 'Đã duyệt khiếu nại' : 'Đã từ chối khiếu nại');
       close();
     },
@@ -136,7 +137,8 @@ export function AdjustmentDrawer({ request: r, showUser, canManage, canReview, o
                   </DrawerSection>
                   {(r.reviewedAt || r.reviewNote) && (
                     <DrawerSection title="Phản hồi">
-                      {r.reviewedAt && <InfoRow label="Ngày duyệt">{fmtDate(r.reviewedAt)}</InfoRow>}
+                      {r.reviewer && <InfoRow label="Người duyệt">{personName(r.reviewer)}</InfoRow>}
+                      {r.reviewedAt && <InfoRow label="Ngày giờ duyệt">{fmtDateTime(r.reviewedAt)}</InfoRow>}
                       {r.reviewNote && <InfoRow label="Ghi chú">{r.reviewNote}</InfoRow>}
                     </DrawerSection>
                   )}

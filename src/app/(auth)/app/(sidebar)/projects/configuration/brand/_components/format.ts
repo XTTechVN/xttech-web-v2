@@ -27,8 +27,13 @@ export function logoSrc(b: Pick<Brand, 'logoPath' | 'updatedAt'>) {
 }
 
 // Hãng yêu thích được chọn sẵn khi vào trang; mỗi nhóm (nhôm, phụ kiện) chỉ có một
-export const groupOf = (b: Pick<Brand, 'brandType'>) => (b.brandType === 'accessory' ? 'accessory' : 'aluminum');
-export const favoritesOf = (brands: Brand[], b: Brand) => brands.filter((x) => x.id !== b.id && groupOf(x) === groupOf(b) && isBrandFavorite(x));
+// Hãng `both` thuộc cả hai nhóm; hãng chưa có loại tính là nhóm nhôm
+export const groupsOf = (b: Pick<Brand, 'brandType'>): string[] =>
+  b.brandType === 'both' ? ['aluminum', 'accessory'] : b.brandType === 'accessory' ? ['accessory'] : ['aluminum'];
+export const favoritesOf = (brands: Brand[], b: Brand) => {
+  const groups = groupsOf(b);
+  return brands.filter((x) => x.id !== b.id && isBrandFavorite(x) && groupsOf(x).some((g) => groups.includes(g)));
+};
 
 export function refreshBrands() {
   ['brands', 'brands-picker', 'brands-list'].forEach((key) => queryClient.invalidateQueries({ queryKey: [key] }));

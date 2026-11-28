@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { MessageSquare, Send, Trash2, User } from 'lucide-react';
@@ -9,7 +9,7 @@ import { ConfirmActionModal } from '@/components/documents';
 import { createPublicNewsComment, deleteNewsComment, getPublicNewsComments } from '@/actions';
 import { PUBLIC_NEWS_QUERY_KEYS } from '@/config';
 import { useCan } from '@/hooks';
-import { useAuthStore } from '@/stores';
+import { useAuthStore, useMeStore } from '@/stores';
 import queryClient from '@/utils/query';
 import { showErrorToast, showSuccessToast } from '@/utils';
 import type { NewsArticle, NewsComment, NewsCommentCreate } from '@/types';
@@ -51,8 +51,15 @@ function CommentAvatar({ commentId, authorName }: { commentId: number; authorNam
 }
 
 export function NewsCommentsSection({ slug, articleId, commentCount }: NewsCommentsSectionProps) {
-  const { user } = useAuthStore();
-  const isManager = useCan().can('news:moderate');
+  const { user, isAuthenticated } = useAuthStore();
+  const { can, me, isPending, isLoading: meLoading } = useCan();
+  // Trang công khai không nằm trong layout /app nên không ai tải /me: mở thẳng hoặc F5 thì nút xóa bị mất.
+  const needsMe = isAuthenticated && isPending && !meLoading;
+  useEffect(() => {
+    if (needsMe) void useMeStore.getState().load();
+  }, [needsMe]);
+  // Quản trị nền tảng không có danh sách quyền trong /me nên xét riêng.
+  const isManager = can('news:moderate') || !!me?.isPlatformAdmin;
   const [authorName, setAuthorName] = useState(() => user?.fullName || user?.username || '');
   const [content, setContent] = useState('');
   const [nameError, setNameError] = useState('');

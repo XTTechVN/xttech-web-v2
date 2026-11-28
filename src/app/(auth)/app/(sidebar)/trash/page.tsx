@@ -16,7 +16,8 @@ import { TrashList } from './_components/trash-list';
 
 type Confirm = { kind: 'purge'; item: TrashItem } | { kind: 'empty' };
 
-// Thùng rác tài liệu: khôi phục, xóa vĩnh viễn từng mục hoặc dọn sạch
+// Thùng rác tài liệu: khôi phục, xóa vĩnh viễn từng mục hoặc dọn sạch.
+// Chỉ cần quyền xem thùng rác; Backend kiểm chủ sở hữu hoặc quản trị cho từng thao tác nên giao diện không đòi mã quyền khôi phục/xóa.
 export default function TrashPage() {
   const { can, isReady } = useCan();
   const [search, setSearch] = useState('');
@@ -59,7 +60,7 @@ export default function TrashPage() {
       <PageHeading title="Thùng rác" description="Mục đã xóa sẽ tự mất sau một thời gian." />
       <div className="mb-4 flex items-center gap-2">
         <SearchField value={search} onChange={setSearch} label="Tìm mục đã xóa" placeholder="Tìm theo mã hoặc tên..." />
-        {can('trash:purge') && items.length > 0 && (
+        {items.length > 0 && (
           <Button variant="outline" icon={<Trash2 size={16} />} iconOnly="mobile" className="ml-auto flex-none" onClick={() => setConfirm({ kind: 'empty' })}>
             Dọn sạch
           </Button>
@@ -78,8 +79,6 @@ export default function TrashPage() {
 
       <TrashDrawer
         item={selected}
-        canRestore={can('trash:restore')}
-        canPurge={can('trash:purge')}
         restoring={restore.isPending}
         onClose={() => setSelectedKey(null)}
         onRestore={(i) => restore.mutate(i)}

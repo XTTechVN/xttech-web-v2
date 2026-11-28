@@ -17,13 +17,14 @@ import {
   submitDocument,
 } from '@/actions';
 import { useCan } from '@/hooks';
-import { APPROVAL_STATUS_MAP, DOCUMENT_STATUS_MAP, DOCUMENT_TYPE_MAP, SHARE_SCOPE_MAP } from '@/types';
+import { APPROVAL_STATUS_MAP, DOCUMENT_STATUS_MAP, DOCUMENT_TYPE_MAP, SHARE_SCOPE_MAP, isRuleDocumentType } from '@/types';
 import { getFileUrl } from '@/utils';
-import { Button, ConfirmDelete, TabState, Tag } from '@/components-remake';
+import { Button, ConfirmDelete, Select, TabState, Tag } from '@/components-remake';
 import { Textarea } from '@/components';
 import { AccessDenied } from '@/components/access-denied';
 import { showErrorToast } from '@/utils';
 import { FileViewer } from '../_components/file-viewer';
+import { useShareOptions } from '../_components/use-share-options';
 
 const day = (s?: string | null) => (s ? new Date(s).toLocaleDateString('vi-VN') : '–');
 const size = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
@@ -39,6 +40,12 @@ export default function DocumentPage() {
   const [deleting, setDeleting] = useState(false);
   const q = useQuery({ queryKey: ['document', id], queryFn: () => getDocumentById(id), enabled: isReady && can('document:read') });
   const d = q.data;
+  const isRule = isRuleDocumentType(d?.documentType);
+  const canSubmit = !!d && (d.approvalStatus === 'draft' || d.approvalStatus === 'rejected') && (d.createdById === me?.user.id || isWide('document:submit'));
+  // Gửi duyệt bắt buộc có người duyệt (Backend trả 400 nếu thiếu); văn bản cơ chế chỉ chọn người có quyền duyệt.
+  const approverOpts = useShareOptions(canSubmit, d?.createdById, { ruleApprovers: isRule, departments: false }).approvers;
+  const [pickedApprover, setPickedApprover] = useState<string | null>(null);
+  const approverId = pickedApprover ?? (d?.approverId ? String(d.approverId) : '');
 
   useEffect(() => {
     if (d?.isRead === false) markDocumentAsRead(d.id).then(() => qc.invalidateQueries({ queryKey: ['documents'] }));
@@ -52,7 +59,7 @@ export default function DocumentPage() {
   const fail = (e: unknown) => showErrorToast(e, 'Có lỗi xảy ra');
   const flow = useMutation({
     mutationFn: (step: 'submit' | 'approve' | 'reject' | 'publish') => {
-      if (step === 'submit') return submitDocument(id);
+      if (step === 'submit') return submitDocument(id, { approverId });
       if (step === 'publish') return publishDocument(id);
       return reviewDocument(id, {
         approvalStatus: step === 'approve' ? 'approved' : 'rejected',
@@ -103,6 +110,9 @@ export default function DocumentPage() {
   const v = d?.currentVersion ?? d?.versions?.find((x) => x.isCurrent);
   const url = getFileUrl(v?.downloadUrl ?? v?.fileUrl ?? v?.filePath);
   const isCreator = !!d && d.createdById === me?.user.id;
+  // Ban hành: người tạo hoặc người duyệt; văn bản cơ chế phạm vi toàn công ty cần quản trị (Backend kiểm lại).
+  const canPublish =
+    can('document:publish') || ((isCreator || d?.approverId === me?.user.id) && !(isRule && d?.shareScope === 'all'));
   const busy = flow.isPending || ack.isPending || remove.isPending;
   const stats = d?.recipientStats;
   const rows: [string, string][] = d
@@ -220,10 +230,19 @@ export default function DocumentPage() {
           )}
 
           <div className="flex flex-col gap-2">
-            {(d.approvalStatus === 'draft' || d.approvalStatus === 'rejected') && (isCreator || isWide('document:submit')) && (
-              <Button disabled={busy} onClick={() => flow.mutate('submit')}>
-                Trình duyệt
-              </Button>
+            {canSubmit && (
+              <>
+                <Select
+                  label="Người phê duyệt"
+                  value={approverId}
+                  options={approverOpts.map((o) => ({ value: o.value, label: o.label, hint: o.sub }))}
+                  onChange={setPickedApprover}
+                  placeholder="Chọn người phê duyệt"
+                />
+                <Button disabled={busy || !approverId} onClick={() => flow.mutate('submit')}>
+                  Trình duyệt
+                </Button>
+              </>
             )}
             {d.approvalStatus === 'pending' && (d.approverId === me?.user.id || isWide('document:approve')) && (
               <>
@@ -246,7 +265,7 @@ export default function DocumentPage() {
                 </div>
               </>
             )}
-            {d.approvalStatus === 'approved' && d.status !== 'published' && can('document:publish') && (
+            {d.approvalStatus === 'approved' && d.status !== 'published' && canPublish && (
               <Button disabled={busy} onClick={() => flow.mutate('publish')}>
                 Ban hành
               </Button>
