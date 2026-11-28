@@ -75,6 +75,8 @@ export function RuleDetail({ doc, context, busy, handlers }: Props) {
   // Số người đã đọc và lịch sử xử lý là dữ liệu quản lý: chỉ quản trị, người soạn và người phê duyệt xem
   const isOwner = [doc.createdById, doc.approverId].some((id) => id != null && String(id) === String(context.currentUserId));
   const canTrack = context.isManager || isOwner;
+  // Văn bản này thay thế những văn bản nào (có thể nhiều)
+  const replaced = doc.supersedesDocs?.length ? doc.supersedesDocs : doc.supersedesDoc ? [doc.supersedesDoc] : [];
   const issued = ['published', 'superseded', 'expired'].includes(doc.status);
 
   return (
@@ -86,7 +88,7 @@ export function RuleDetail({ doc, context, busy, handlers }: Props) {
             <TypeTag type={doc.documentType} />
             <StatusTag status={doc.status} />
           </p>
-          {doc.summary && !(doc.supersedesDoc && doc.summary.includes(doc.supersedesDoc.code)) && <p className="mt-2 text-sm text-slate-600 [overflow-wrap:anywhere]">{doc.summary}</p>}
+          {doc.summary && !replaced.some((r) => doc.summary?.includes(r.code)) && <p className="mt-2 text-sm text-slate-600 [overflow-wrap:anywhere]">{doc.summary}</p>}
           <div className="mt-3 flex flex-col gap-1.5 empty:hidden">
             {doc.status === 'draft' && doc.approvalNote && (
               <p className={NOTE}>
@@ -96,10 +98,17 @@ export function RuleDetail({ doc, context, busy, handlers }: Props) {
             {doc.status === 'pending' && doc.createdById === context.currentUserId && (
               <p className={NOTE}>Đang chờ {doc.approver?.fullName || 'người phê duyệt'} xem xét. Người soạn không thể tự phê duyệt.</p>
             )}
-            {doc.supersedesDoc && (
-              <p className={LINK_NOTE}>
-                Thay thế <span className="text-slate-900">[{doc.supersedesDoc.code}]</span> {doc.supersedesDoc.title}
-              </p>
+            {replaced.length > 0 && (
+              <div className={LINK_NOTE}>
+                <p>Thay thế {replaced.length} văn bản:</p>
+                <ul className="mt-0.5 list-disc pl-5">
+                  {replaced.map((r) => (
+                    <li key={r.id}>
+                      <span className="text-slate-900">[{r.code}]</span> {r.title}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
             {doc.supersededByDoc && (
               <p className={LINK_NOTE}>

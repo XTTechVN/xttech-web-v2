@@ -17,19 +17,13 @@ import {
   Trash2,
   XCircle,
 } from 'lucide-react';
+import type { MenuItem } from '@/components/context-panel';
 import type { DocumentModalsHook } from '@/hooks';
 import type { ExplorerContextMenuState } from '@/hooks/use-document-explorer-actions';
 import type { DocumentCategory, DocumentItem } from '@/types';
 import { currentCan, getDocumentPermissions, getFileUrl } from '@/utils';
 
-export interface MenuItem {
-  label: string;
-  icon: React.ReactNode;
-  shortcut?: string;
-  onClick: () => void;
-  danger?: boolean;
-  dividerAfter?: boolean;
-}
+export type { MenuItem };
 
 const I = 16;
 const item = (label: string, icon: React.ReactNode, onClick: () => void, o: Partial<MenuItem> = {}): MenuItem => ({ label, icon, onClick, ...o });

@@ -34,6 +34,8 @@ interface Props<T> {
   /** Không truyền = dòng không bấm được */
   onOpen?: (row: T) => void;
   selection?: RowSelection<T>;
+  /** Bấm chuột phải lên một dòng (menu thao tác) */
+  onContextMenu?: (row: T, e: React.MouseEvent) => void;
 }
 
 function Check({ checked, partial, disabled, label, onChange }: { checked: boolean; partial?: boolean; disabled?: boolean; label: string; onChange: () => void }) {
@@ -56,7 +58,7 @@ function Check({ checked, partial, disabled, label, onChange }: { checked: boole
 const TH = 'px-4 py-3 text-left text-xs font-medium text-slate-500';
 
 // Từ 1024px: bảng thật (cột phụ từ 1280px); dưới đó: thẻ gọn. Dùng chung cho các tab kho.
-export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: openRow, selection }: Props<T>) {
+export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: openRow, selection, onContextMenu }: Props<T>) {
   const selectable = (r: T) => selection?.isSelectable?.(r) ?? true;
   // Đang chọn nhiều: bấm dòng chỉ đổi lựa chọn
   const onOpen = selection ? undefined : openRow;
@@ -90,6 +92,7 @@ export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: ope
             <tr
               key={rowKey(r)}
               onClick={clickable ? () => onRowClick(r) : undefined}
+              onContextMenu={onContextMenu ? (e) => onContextMenu(r, e) : undefined}
               className={cn(clickable && (selectable(r) || !selection) && 'cursor-pointer hover:bg-slate-50/60', selection?.isSelected(r) && 'bg-primary/5')}
             >
               {selection && (
@@ -114,7 +117,7 @@ export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: ope
 
       <ul className="divide-y divide-slate-100 lg:hidden">
         {rows.map((r) => (
-          <li key={rowKey(r)} className={cn(selection?.isSelected(r) && 'bg-primary/5')}>
+          <li key={rowKey(r)} onContextMenu={onContextMenu ? (e) => onContextMenu(r, e) : undefined} className={cn(selection?.isSelected(r) && 'bg-primary/5')}>
             {selection ? (
               <div className="flex items-start gap-3 px-3 py-3">
                 <span className="pt-1">

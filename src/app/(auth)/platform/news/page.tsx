@@ -19,6 +19,24 @@ const LIMIT = 20;
 const GROUPS: FilterGroup[] = [
   { key: 'status', label: 'Trạng thái', options: NEWS_STATUS_OPTIONS },
   { key: 'category', label: 'Chuyên mục', options: NEWS_CATEGORY_OPTIONS },
+  {
+    key: 'featured',
+    label: 'Tiêu điểm',
+    side: false,
+    options: [
+      { value: 'true', label: 'Bài tiêu điểm' },
+      { value: 'false', label: 'Bài viết thường' },
+    ],
+  },
+  {
+    key: 'sort',
+    label: 'Sắp xếp',
+    side: false,
+    options: [
+      { value: 'popular', label: 'Xem nhiều nhất' },
+      { value: 'hot', label: 'Nhiều lượt thích nhất' },
+    ],
+  },
 ];
 const categoryLabel = (c: string) => NEWS_CATEGORY_OPTIONS.find((o) => o.value === c)?.label ?? c;
 
@@ -47,11 +65,13 @@ export default function PlatformNewsPage() {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const status = filters.status ?? '';
   const category = filters.category ?? '';
+  const featured = filters.featured ?? '';
+  const sort = filters.sort ?? '';
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const term = useDebounce(search.trim(), 300);
 
   const q = useInfiniteQuery({
-    queryKey: ['admin-news', term, status, category],
+    queryKey: ['admin-news', term, status, category, featured, sort],
     queryFn: ({ pageParam }) =>
       getAdminNewsList({
         offset: pageParam,
@@ -59,6 +79,9 @@ export default function PlatformNewsPage() {
         search: term || undefined,
         status: (status as NewsStatus) || undefined,
         category: (category as NewsCategory) || undefined,
+        isFeatured: featured ? featured === 'true' : undefined,
+        popular: sort === 'popular' ? true : undefined,
+        hot: sort === 'hot' ? true : undefined,
       }),
     initialPageParam: 0,
     getNextPageParam: (last) => (last.meta?.next ? last.meta.offset + last.meta.limit : undefined),
@@ -67,7 +90,7 @@ export default function PlatformNewsPage() {
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   const total = q.data?.pages[0]?.meta?.total ?? items.length;
   const selected = items.find((a) => a.id === selectedId) ?? null;
-  const filtered = !!(term || status || category);
+  const filtered = !!(term || status || category || featured || sort);
 
   if (!isReady)
     return (

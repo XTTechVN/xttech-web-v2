@@ -25,6 +25,7 @@ export function RoleDrawer({ role, open, onClose }: Props) {
   const { can } = useCan();
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState('');
+  const [desc, setDesc] = useState('');
   const id = role?.id ?? '';
   const detail = useQuery({ queryKey: ['access-role', id], queryFn: () => getAccessRole(id), enabled: open && !!id });
   const catalog = useQuery({ queryKey: ['permission-catalog'], queryFn: getPermissionCatalog, staleTime: Infinity, enabled: open });
@@ -36,9 +37,9 @@ export function RoleDrawer({ role, open, onClose }: Props) {
   };
   const fail = (e: unknown) => toast.error(messageOf(e));
   const rename = useMutation({
-    mutationFn: () => renameAccessRole(id, { name: name.trim(), description: detail.data?.description ?? undefined }),
+    mutationFn: () => renameAccessRole(id, { name: name.trim(), description: desc.trim() || undefined }),
     onSuccess: () => {
-      done('Đã đổi tên');
+      done('Đã cập nhật vai trò');
       setRenaming(false);
       onClose();
     },
@@ -87,9 +88,11 @@ export function RoleDrawer({ role, open, onClose }: Props) {
             {role.memberCount} thành viên · {role.permissionCount} quyền
           </p>
 
+          {role.description && !renaming && <p className="text-sm text-rm-text [overflow-wrap:anywhere]">{role.description}</p>}
+
           {renaming ? (
             <form
-              className="flex gap-2"
+              className="flex flex-col gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
                 rename.mutate();
@@ -99,9 +102,26 @@ export function RoleDrawer({ role, open, onClose }: Props) {
                 Tên vai trò
               </label>
               <input id="role-rename" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required autoFocus className={INPUT} />
-              <button type="submit" disabled={busy || !name.trim()} className={BTN_PRIMARY}>
-                Lưu
-              </button>
+              <label htmlFor="role-rename-desc" className="sr-only">
+                Mô tả vai trò
+              </label>
+              <textarea
+                id="role-rename-desc"
+                value={desc}
+                onChange={(e) => setDesc(e.target.value)}
+                maxLength={255}
+                rows={2}
+                placeholder="Mô tả vai trò (không bắt buộc)"
+                className={`${INPUT} h-auto py-2`}
+              />
+              <div className="flex gap-2">
+                <button type="submit" disabled={busy || !name.trim()} className={BTN_PRIMARY}>
+                  Lưu
+                </button>
+                <button type="button" disabled={busy} onClick={() => setRenaming(false)} className={BTN_LINE}>
+                  Hủy
+                </button>
+              </div>
             </form>
           ) : (
             <div className="flex flex-wrap gap-2">
@@ -115,11 +135,12 @@ export function RoleDrawer({ role, open, onClose }: Props) {
                   type="button"
                   onClick={() => {
                     setName(role.name);
+                    setDesc(role.description ?? '');
                     setRenaming(true);
                   }}
                   className={BTN_LINE}
                 >
-                  Đổi tên
+                  Đổi tên và mô tả
                 </button>
               )}
               {!role.isSystem && can('role:delete') && (

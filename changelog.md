@@ -2,6 +2,14 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-11-28 (Đ5c: khôi phục nghiệp vụ nhóm Hệ thống, Tài liệu, Văn bản, Vai trò sau merge `rbac`)
+### Added & Fixed
+- **Tin tức quản trị nền tảng (D3, D5, D6):** drawer bài viết có liên kết công khai, ảnh bìa, nội dung xem trước (qua `sanitizeNewsHtml`) và danh sách bình luận (xóa cần `news:moderate`, hoặc quản trị nền tảng); danh sách lọc thêm Tiêu điểm và sắp xếp Xem nhiều nhất / Nhiều lượt thích nhất. **Phiên bản app (D25):** để trống ghi chú thì dùng "Cập nhật tối ưu ứng dụng".
+- **Thùng rác (D7, D8):** duyệt theo cây thư mục (đường dẫn, nút lên thư mục cha, mục lồng nhau), chọn nhiều, khôi phục và xóa vĩnh viễn hàng loạt (mục bị Backend từ chối được báo riêng, mục còn lại vẫn xử lý), menu chuột phải và nút "ba chấm" cho điện thoại, phím tắt Ctrl+A, Esc, Delete, Enter, lọc loại (Tất cả, Thư mục, Tài liệu), tìm theo mã, tên, thư mục, người xóa. Nút chỉ đòi `trash:read`. Mới: `src/components/context-panel/` (chuyển từ `documents/_components`), `DataTable` có prop `onContextMenu`, `ConfirmDiscard` ở `components-remake`.
+- **Chi tiết tài liệu (D9, D10, D11):** "Duyệt và ban hành ngay" chỉ hiện khi người dùng đồng thời là người duyệt và được ban hành theo logic nút Ban hành (người tạo hoặc người duyệt, văn bản cơ chế toàn công ty cần `document:publish`); thêm tiến trình duyệt, người duyệt, thời điểm duyệt, lý do từ chối, phòng ban nhận, giờ đọc của từng người nhận; phiên bản có số hiệu tùy chọn, ghi chú thay đổi, dung lượng và chặn tệp trên 50MB.
+- **Văn bản ban hành (D13, D14, D15):** người quản lý lọc theo phòng ban và cá nhân nhận; danh sách hiện khoảng hiệu lực, "Còn N ngày hết hiệu lực" (30 ngày), phạm vi, tiến độ đọc hoặc trạng thái "Cần xác nhận / Đã xác nhận"; chi tiết liệt kê đủ các văn bản bị thay thế.
+- **Vai trò (D16) và hỏi khi đóng form (D23):** tìm vai trò theo tên và mô tả; nhập, sửa, hiện mô tả vai trò; đóng form tạo vai trò, form gửi đề xuất, sửa đề xuất, soạn phản hồi đang nhập dở thì hỏi xác nhận.
+
 ## [Unreleased] - 2026-11-28 (Đ5b: khôi phục nghiệp vụ nhóm Danh mục, Dự án, Kho sau merge `rbac`)
 ### Added & Fixed
 - **Xóa hàng loạt (B1):** Phụ kiện, Kính, Thanh profile có nút "Xóa hàng loạt" (quyền `catalog:delete`): bật cột checkbox, chọn tất cả, bấm dòng để chọn, ẩn Excel/Thêm trong lúc chọn; loại dòng `isSystem`; xác nhận nêu số lượng, hãng, riêng Phụ kiện cảnh báo combo bị xóa theo. Mới: `DataTable` có prop `selection`, `src/components/catalog/` (`useCatalogBulkDelete`, `BulkDeleteButtons`, `BulkDeleteConfirm`).

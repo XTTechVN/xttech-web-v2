@@ -2,8 +2,16 @@
 
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import type { MenuItem } from './explorer-menu';
 import { cn } from '@/utils/cn';
+
+export interface MenuItem {
+  label: string;
+  icon: React.ReactNode;
+  shortcut?: string;
+  onClick: () => void;
+  danger?: boolean;
+  dividerAfter?: boolean;
+}
 
 interface Props {
   open: boolean;

@@ -14,3 +14,4 @@ export * from './confirm-delete';
 export * from './search-field';
 export * from './data-table';
 export * from './tab-state';
+export * from './confirm-discard';

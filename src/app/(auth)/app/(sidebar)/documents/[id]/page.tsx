@@ -4,11 +4,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Download, ExternalLink, Paperclip } from 'lucide-react';
+import { ArrowLeft, Download, ExternalLink } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import {
   acknowledgeDocument,
-  createDocumentVersion,
   deleteDocument,
   getDocumentById,
   markDocumentAsRead,
@@ -17,7 +16,7 @@ import {
   submitDocument,
 } from '@/actions';
 import { useCan } from '@/hooks';
-import { APPROVAL_STATUS_MAP, DOCUMENT_STATUS_MAP, DOCUMENT_TYPE_MAP, SHARE_SCOPE_MAP, isRuleDocumentType } from '@/types';
+import { APPROVAL_STATUS_MAP, DOCUMENT_STATUS_MAP, DOCUMENT_TYPE_MAP, isRuleDocumentType } from '@/types';
 import { getFileUrl } from '@/utils';
 import { Button, ConfirmDelete, Select, TabState, Tag } from '@/components-remake';
 import { Textarea } from '@/components';
@@ -25,8 +24,10 @@ import { AccessDenied } from '@/components/access-denied';
 import { showErrorToast } from '@/utils';
 import { FileViewer } from '../_components/file-viewer';
 import { useShareOptions } from '../_components/use-share-options';
+import { DocInfo } from './_components/doc-info';
+import { DocRecipients } from './_components/doc-recipients';
+import { DocVersions } from './_components/doc-versions';
 
-const day = (s?: string | null) => (s ? new Date(s).toLocaleDateString('vi-VN') : '–');
 const size = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
 
 // Xem trước và chi tiết tài liệu: nội dung tệp, thông tin, phiên bản, người nhận đã đọc, và các thao tác theo quyền.
@@ -35,7 +36,6 @@ export default function DocumentPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const { can, isWide, me, isReady } = useCan();
-  const [verFile, setVerFile] = useState<File | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const q = useQuery({ queryKey: ['document', id], queryFn: () => getDocumentById(id), enabled: isReady && can('document:read') });
@@ -44,6 +44,8 @@ export default function DocumentPage() {
   const canSubmit = !!d && (d.approvalStatus === 'draft' || d.approvalStatus === 'rejected') && (d.createdById === me?.user.id || isWide('document:submit'));
   // Gửi duyệt bắt buộc có người duyệt (Backend trả 400 nếu thiếu); văn bản cơ chế chỉ chọn người có quyền duyệt.
   const approverOpts = useShareOptions(canSubmit, d?.createdById, { ruleApprovers: isRule, departments: false }).approvers;
+  // Backend không nhận shareScope=private khi ban hành (400); giữ hành vi cũ: private -> toàn công ty.
+  const publishScope = d?.shareScope === 'department' || d?.shareScope === 'user' ? d.shareScope : 'all';
   const [pickedApprover, setPickedApprover] = useState<string | null>(null);
   const approverId = pickedApprover ?? (d?.approverId ? String(d.approverId) : '');
 
@@ -58,12 +60,12 @@ export default function DocumentPage() {
   };
   const fail = (e: unknown) => showErrorToast(e, 'Có lỗi xảy ra');
   const flow = useMutation({
-    mutationFn: (step: 'submit' | 'approve' | 'reject' | 'publish') => {
+    mutationFn: async (step: 'submit' | 'approve' | 'reject' | 'publish' | 'approvePublish') => {
       if (step === 'submit') return submitDocument(id, { approverId });
-      if (step === 'publish') {
-        // Backend không nhận shareScope=private khi ban hành (400); giữ hành vi cũ: private -> toàn công ty.
-        const raw = d?.shareScope;
-        return publishDocument(id, { shareScope: raw === 'department' || raw === 'user' ? raw : 'all' });
+      if (step === 'publish') return publishDocument(id, { shareScope: publishScope });
+      if (step === 'approvePublish') {
+        await reviewDocument(id, { approvalStatus: 'approved' });
+        return publishDocument(id, { shareScope: publishScope });
       }
       return reviewDocument(id, {
         approvalStatus: step === 'approve' ? 'approved' : 'rejected',
@@ -71,21 +73,8 @@ export default function DocumentPage() {
       });
     },
     onSuccess: (_, s) => {
-      toast.success({ submit: 'Đã trình duyệt', approve: 'Đã duyệt', reject: 'Đã từ chối', publish: 'Đã ban hành' }[s]);
+      toast.success({ submit: 'Đã trình duyệt', approve: 'Đã duyệt', reject: 'Đã từ chối', publish: 'Đã ban hành', approvePublish: 'Đã duyệt và ban hành' }[s]);
       setRejecting(null);
-      refresh();
-    },
-    onError: fail,
-  });
-  const version = useMutation({
-    mutationFn: () => {
-      const fd = new FormData();
-      fd.append('file', verFile!);
-      return createDocumentVersion(id, fd);
-    },
-    onSuccess: () => {
-      setVerFile(null);
-      toast.success('Đã tải lên phiên bản mới');
       refresh();
     },
     onError: fail,
@@ -118,18 +107,6 @@ export default function DocumentPage() {
   const canPublish =
     can('document:publish') || ((isCreator || d?.approverId === me?.user.id) && !(isRule && d?.shareScope === 'all'));
   const busy = flow.isPending || ack.isPending || remove.isPending;
-  const stats = d?.recipientStats;
-  const rows: [string, string][] = d
-    ? [
-        ['Mã', d.code],
-        ['Thư mục', d.category?.name ?? 'Thư mục gốc'],
-        ['Phạm vi', SHARE_SCOPE_MAP[d.shareScope] ?? d.shareScope],
-        ['Người tạo', d.createdBy?.fullName ?? '–'],
-        ['Hiệu lực', `${day(d.effectiveDate)} → ${day(d.expirationDate)}`],
-        ['Ngày tạo', day(d.createdAt)],
-      ]
-    : [];
-
   return (
     <div className="mx-auto max-w-4xl p-4 font-body md:p-6 [&_h1]:font-heading [&_h2]:font-heading">
       <Link href="/app/documents" className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm text-slate-500 md:hover:text-slate-900">
@@ -173,65 +150,11 @@ export default function DocumentPage() {
             <p className="rounded-block border border-slate-200/80 bg-white p-4 text-sm text-slate-500">Tài liệu chưa có tệp đính kèm.</p>
           )}
 
-          <dl className="divide-y divide-slate-200 rounded-block border border-slate-200/80 bg-white text-sm">
-            {rows.map(([k, val]) => (
-              <div key={k} className="flex justify-between gap-3 px-3 py-2">
-                <dt className="flex-none text-slate-500">{k}</dt>
-                <dd className="min-w-0 truncate text-right">{val}</dd>
-              </div>
-            ))}
-          </dl>
+          <DocInfo d={d} />
 
-          {stats && (isCreator || isWide('document:update')) && (
-            <section aria-label="Người nhận">
-              <h2 className="mb-2 text-sm font-semibold">Người nhận</h2>
-              <p className="rounded-block border border-slate-200/80 bg-white p-3 text-sm">
-                Đã đọc <strong className="text-green-600">{stats.readCount}</strong>/{stats.totalRecipients} · Chưa đọc{' '}
-                <strong className="text-amber-700">{stats.unreadCount}</strong>
-              </p>
-              {(d.recipients?.length ?? 0) > 0 && (
-                <ul className="mt-2 divide-y divide-slate-200 rounded-block border border-slate-200/80 bg-white">
-                  {d.recipients!.map((r, i) => (
-                    <li key={r.id ?? i} className="flex min-h-12 items-center gap-3 px-3">
-                      <span className="min-w-0 flex-1 truncate text-sm">{r.user?.fullName || r.fullName || 'Nhân viên'}</span>
-                      <Tag tone={r.isRead ? 'green' : 'slate'}>{r.isRead ? 'Đã đọc' : 'Chưa đọc'}</Tag>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
+          {(isCreator || isWide('document:update')) && <DocRecipients d={d} />}
 
-          {(d.versions?.length ?? 0) > 0 && (
-            <section aria-label="Phiên bản">
-              <h2 className="mb-2 text-sm font-semibold">Phiên bản</h2>
-              <ul className="divide-y divide-slate-200 rounded-block border border-slate-200/80 bg-white text-sm">
-                {d.versions!.map((x) => (
-                  <li key={x.id} className="flex items-center gap-2 px-3 py-2">
-                    <span className="min-w-0 flex-1 truncate">
-                      v{x.versionNumber} · {x.fileName}
-                    </span>
-                    <span className="flex-none text-xs text-slate-500">{x.isCurrent ? 'Hiện hành' : day(x.createdAt)}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {(isCreator || isWide('document:update')) && (
-            <div className="flex flex-col gap-2">
-              <label htmlFor="dv-file" className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-primary">
-                <Paperclip size={16} className="flex-none" aria-hidden="true" />
-                <span className="min-w-0 truncate">{verFile ? verFile.name : 'Tải lên phiên bản mới'}</span>
-              </label>
-              <input id="dv-file" type="file" className="sr-only" onChange={(e) => setVerFile(e.target.files?.[0] ?? null)} />
-              {verFile && (
-                <Button variant="outline" loading={version.isPending} onClick={() => version.mutate()}>
-                  Lưu phiên bản
-                </Button>
-              )}
-            </div>
-          )}
+          <DocVersions documentId={id} versions={d.versions ?? []} canUpload={isCreator || isWide('document:update')} onChanged={refresh} />
 
           <div className="flex flex-col gap-2">
             {canSubmit && (
@@ -267,6 +190,11 @@ export default function DocumentPage() {
                     Duyệt
                   </Button>
                 </div>
+                {canPublish && rejecting === null && (
+                  <Button variant="outline" disabled={busy} onClick={() => flow.mutate('approvePublish')}>
+                    Duyệt và ban hành ngay
+                  </Button>
+                )}
               </>
             )}
             {d.approvalStatus === 'approved' && d.status !== 'published' && canPublish && (

@@ -9,6 +9,7 @@ import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/compon
 import { createAppVersion } from '@/actions';
 
 const MAX_MB = 100;
+const DEFAULT_NOTE = 'Cập nhật tối ưu ứng dụng';
 const messageOf = (e: unknown) => (e instanceof Error && e.message ? e.message : 'Không phát hành được, thử lại sau.');
 
 interface Props {
@@ -54,7 +55,7 @@ export function ReleaseDrawer({ isOpen, onClose }: Props) {
         .split('\n')
         .map((l) => l.trim().replace(/^[-*•]\s*/, ''))
         .filter(Boolean);
-      form.append('changelog', JSON.stringify(lines));
+      form.append('changelog', JSON.stringify(lines.length > 0 ? lines : [DEFAULT_NOTE]));
       return createAppVersion(form);
     },
     onSuccess: () => {
@@ -127,7 +128,7 @@ export function ReleaseDrawer({ isOpen, onClose }: Props) {
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="rel-note" className="text-sm font-medium text-slate-700">
-              Nội dung cập nhật (mỗi dòng một ý)
+              Nội dung cập nhật (mỗi dòng một ý, để trống thì dùng ghi chú mặc định)
             </label>
             <Textarea
               id="rel-note"

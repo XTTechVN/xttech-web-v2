@@ -1,106 +1,159 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { Trash2 } from 'lucide-react';
-import toast from 'react-hot-toast';
-import { emptyTrash, getTrashItems, purgeTrashItem, restoreTrashItem } from '@/actions';
-import { Button, ConfirmDelete, PageHeading, SearchField, TabState } from '@/components-remake';
+import { useCallback, useState } from 'react';
+import { ConfirmDelete, PageHeading, TabState } from '@/components-remake';
 import { AccessDenied } from '@/components/access-denied';
+import { ContextPanel } from '@/components/context-panel';
 import { useCan } from '@/hooks';
 import type { TrashItem } from '@/types';
-import { includesSearchText, showErrorToast } from '@/utils';
-import queryClient from '@/utils/query';
+import { TrashBreadcrumb } from './_components/trash-breadcrumb';
 import { TrashDrawer } from './_components/trash-drawer';
 import { TrashList } from './_components/trash-list';
+import { TrashToolbar } from './_components/trash-toolbar';
+import { useTrashActions } from './_hooks/use-trash-actions';
+import { useTrashExplorer } from './_hooks/use-trash-explorer';
+import { itemKey, itemName } from './_utils/trash-helpers';
+import { buildTrashMenu } from './_utils/trash-menu';
 
-type Confirm = { kind: 'purge'; item: TrashItem } | { kind: 'empty' };
+interface Menu {
+  x: number;
+  y: number;
+  targets: TrashItem[] | null;
+}
 
-// Thùng rác tài liệu: khôi phục, xóa vĩnh viễn từng mục hoặc dọn sạch.
+const CONFIRM_TITLE = { empty: 'Dọn sạch thùng rác', restore: 'Khôi phục', purge: 'Xóa vĩnh viễn' } as const;
+
+// Thùng rác tài liệu: duyệt theo cây thư mục, chọn nhiều, khôi phục / xóa vĩnh viễn hàng loạt, menu chuột phải.
 // Chỉ cần quyền xem thùng rác; Backend kiểm chủ sở hữu hoặc quản trị cho từng thao tác nên giao diện không đòi mã quyền khôi phục/xóa.
 export default function TrashPage() {
   const { can, isReady } = useCan();
-  const [search, setSearch] = useState('');
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const ex = useTrashExplorer();
+  const { selection } = ex;
+  const [detailKey, setDetailKey] = useState<string | null>(null);
+  const [menu, setMenu] = useState<Menu | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const dismissMenu = useCallback(() => {
+    const open = menu !== null;
+    if (open) setMenu(null);
+    return open;
+  }, [menu]);
 
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['trash'], queryFn: getTrashItems, enabled: isReady && can('trash:read') });
-  const items = useMemo(() => data ?? [], [data]);
-  const kw = search.trim();
-  const rows = useMemo(() => items.filter((i) => !kw || includesSearchText(i.title, kw) || includesSearchText(i.code, kw)), [items, kw]);
-  const selected = useMemo(() => items.find((i) => `${i.itemType}-${i.id}` === selectedKey) ?? null, [items, selectedKey]);
-
-  const done = (msg: string) => {
-    queryClient.invalidateQueries({ queryKey: ['trash'] });
-    toast.success(msg);
-    setSelectedKey(null);
-    setConfirm(null);
-  };
-  const restore = useMutation({
-    mutationFn: (i: TrashItem) => restoreTrashItem({ itemType: i.itemType, itemId: i.id }),
-    onSuccess: () => done('Đã khôi phục'),
-    onError: (e) => showErrorToast(e, 'Không thể khôi phục'),
-  });
-  const purge = useMutation({
-    mutationFn: (i: TrashItem) => purgeTrashItem({ itemType: i.itemType, itemId: i.id }),
-    onSuccess: () => done('Đã xóa vĩnh viễn'),
-    onError: (e) => showErrorToast(e, 'Không thể xóa vĩnh viễn'),
-  });
-  const empty = useMutation({
-    mutationFn: emptyTrash,
-    onSuccess: () => done('Đã dọn sạch thùng rác'),
-    onError: (e) => showErrorToast(e, 'Không thể dọn thùng rác'),
+  const act = useTrashActions({
+    selectedItems: ex.selectedItems,
+    orderedKeys: ex.orderedKeys,
+    selectAll: selection.selectAll,
+    clearSelection: selection.clearSelection,
+    openFolder: ex.setFolderId,
+    blocked: !!detailKey,
+    onEscape: dismissMenu,
   });
 
   if (!isReady) return null;
   if (!can('trash:read')) return <AccessDenied />;
 
+  const detail = ex.rows.find((i) => itemKey(i) === detailKey) ?? null;
+  const atRoot = ex.folderId === null;
+  const openMenu = (i: TrashItem, x: number, y: number) => {
+    const keys = selection.handleContextMenuSelect(i.itemType, i.id);
+    const targets = ex.rows.filter((r) => keys.has(itemKey(r)));
+    setMenu({ x, y, targets: targets.length > 0 ? targets : [i] });
+  };
+  const built = menu
+    ? buildTrashMenu({
+        targets: menu.targets,
+        rowCount: ex.rows.length,
+        selectedCount: ex.selectedItems.length,
+        canEmpty: atRoot,
+        onOpenFolder: (i) => ex.setFolderId(i.id),
+        onDetail: (i) => setDetailKey(itemKey(i)),
+        onRestore: act.askRestore,
+        onPurge: act.askPurge,
+        onSelectAll: () => selection.selectAll(ex.orderedKeys),
+        onClearSelection: selection.clearSelection,
+        onEmpty: act.askEmpty,
+      })
+    : { items: [] };
+
+  const c = act.confirm;
+  const first = c?.items[0];
+  const subject =
+    c && c.items.length === 1 && first ? (
+      <strong className="font-semibold text-slate-900 [overflow-wrap:anywhere]">{itemName(first)}</strong>
+    ) : (
+      `${c?.items.length ?? 0} mục đã chọn`
+    );
+  let confirmBody: React.ReactNode = null;
+  if (c?.kind === 'empty') confirmBody = `Xóa vĩnh viễn toàn bộ ${ex.totalAtRoot} mục trong thùng rác?`;
+  else if (c?.kind === 'purge') confirmBody = <>Xóa vĩnh viễn {subject}?</>;
+  else if (c?.kind === 'restore') confirmBody = <>Khôi phục {subject}?</>;
+
   return (
     <div className="p-4 font-body md:p-6 [&_h1]:font-heading [&_h2]:font-heading [&_h3]:font-heading">
       <PageHeading title="Thùng rác" description="Mục đã xóa sẽ tự mất sau một thời gian." />
-      <div className="mb-4 flex items-center gap-2">
-        <SearchField value={search} onChange={setSearch} label="Tìm mục đã xóa" placeholder="Tìm theo mã hoặc tên..." />
-        {items.length > 0 && (
-          <Button variant="outline" icon={<Trash2 size={16} />} iconOnly="mobile" className="ml-auto flex-none" onClick={() => setConfirm({ kind: 'empty' })}>
-            Dọn sạch
-          </Button>
-        )}
+      <TrashBreadcrumb trail={ex.breadcrumbs} onGoRoot={() => ex.setFolderId(null)} onGoTo={ex.setFolderId} onBack={ex.goBack} />
+      <TrashToolbar
+        search={ex.search}
+        onSearch={ex.setSearch}
+        typeFilter={ex.typeFilter}
+        onType={ex.setTypeFilter}
+        selectedCount={ex.selectedItems.length}
+        onClearSelection={selection.clearSelection}
+        onRestoreSelected={() => act.askRestore(ex.selectedItems)}
+        onPurgeSelected={() => act.askPurge(ex.selectedItems)}
+        canEmpty={atRoot && ex.totalAtRoot > 0}
+        onEmpty={act.askEmpty}
+        busy={act.run.isPending}
+      />
+
+      <div
+        className="min-h-48"
+        onContextMenu={(e) => {
+          e.preventDefault();
+          setMenu({ x: e.clientX, y: e.clientY, targets: null });
+        }}
+      >
+        <TabState
+          loading={ex.loading}
+          error={ex.error}
+          onRetry={ex.refetch}
+          empty={ex.rows.length === 0}
+          emptyText={ex.filtered ? 'Không có mục nào khớp bộ lọc.' : atRoot ? 'Thùng rác trống.' : 'Thư mục này không có mục nào.'}
+        >
+          <TrashList
+            rows={ex.rows}
+            selected={selection.selectedItemKeys}
+            onToggle={(i) => selection.toggleSelectItem(i.itemType, i.id)}
+            onToggleAll={() => (ex.selectedItems.length === ex.rows.length ? selection.clearSelection() : selection.selectAll(ex.orderedKeys))}
+            onOpenFolder={(i) => ex.setFolderId(i.id)}
+            onMenu={openMenu}
+          />
+        </TabState>
       </div>
 
-      <TabState
-        loading={isLoading}
-        error={isError}
-        onRetry={() => refetch()}
-        empty={rows.length === 0}
-        emptyText={kw ? 'Không có mục nào khớp từ khóa.' : 'Thùng rác trống.'}
-      >
-        <TrashList rows={rows} onOpen={(i) => setSelectedKey(`${i.itemType}-${i.id}`)} />
-      </TabState>
-
+      <ContextPanel open={!!menu} x={menu?.x ?? 0} y={menu?.y ?? 0} title={built.title} items={built.items} onClose={closeMenu} />
       <TrashDrawer
-        item={selected}
-        restoring={restore.isPending}
-        onClose={() => setSelectedKey(null)}
-        onRestore={(i) => restore.mutate(i)}
-        onPurge={(item) => {
-          setSelectedKey(null);
-          setConfirm({ kind: 'purge', item });
+        item={detail}
+        restoring={act.run.isPending}
+        onClose={() => setDetailKey(null)}
+        onRestore={(i) => {
+          setDetailKey(null);
+          act.askRestore([i]);
+        }}
+        onPurge={(i) => {
+          setDetailKey(null);
+          act.askPurge([i]);
         }}
       />
       <ConfirmDelete
-        isOpen={!!confirm}
-        title={confirm?.kind === 'empty' ? 'Dọn sạch thùng rác' : 'Xóa vĩnh viễn'}
-        pending={purge.isPending || empty.isPending}
-        onClose={() => setConfirm(null)}
-        onConfirm={() => (confirm?.kind === 'purge' ? purge.mutate(confirm.item) : empty.mutate())}
+        isOpen={!!c}
+        title={c ? CONFIRM_TITLE[c.kind] : ''}
+        pending={act.run.isPending}
+        confirmLabel={c ? CONFIRM_TITLE[c.kind] : undefined}
+        warning={c?.kind === 'restore' ? '' : undefined}
+        onClose={() => act.setConfirm(null)}
+        onConfirm={() => c && act.run.mutate(c)}
       >
-        {confirm?.kind === 'purge' ? (
-          <>
-            Xóa vĩnh viễn <strong className="font-semibold text-slate-900 [overflow-wrap:anywhere]">{confirm.item.title}</strong>?
-          </>
-        ) : (
-          `Xóa vĩnh viễn ${items.length} mục trong thùng rác?`
-        )}
+        {confirmBody}
       </ConfirmDelete>
     </div>
   );

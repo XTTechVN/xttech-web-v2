@@ -11,6 +11,7 @@ import { useCan, useDebounce } from '@/hooks';
 import { DOCUMENT_TYPE_MAP, RULE_FILTER_TYPES, type GetDocumentRulesParams, type RulesScope } from '@/types';
 import { RULES_QUERY_KEYS } from '@/utils';
 import { RuleList } from './_components/rule-list';
+import { useRulesShareOptions } from './_hooks/use-rules-share-options';
 import { CURRENT_STATUS_OPTIONS, RULES_PAGE_SIZE, SCOPE_BY_TAB, expandDocumentTypes, type RulesTab } from './_utils/rules-constants';
 
 const SCOPES: { value: RulesScope; label: string }[] = [
@@ -42,6 +43,8 @@ export default function RulesPage() {
   const kw = useDebounce(search.trim(), 300);
 
   const canRead = isReady && can('rule:read');
+  // Lọc theo phòng ban / cá nhân nhận chỉ dành cho người quản lý văn bản
+  const { employeeOptions, departmentOptions } = useRulesShareOptions(canRead && isManager);
   const summary = useQuery({ queryKey: RULES_QUERY_KEYS.summary, queryFn: getDocumentRulesSummary, enabled: canRead, refetchInterval: 60_000 });
   const s = summary.data;
 
@@ -61,6 +64,8 @@ export default function RulesPage() {
     search: kw || undefined,
     documentTypes: current ? expandDocumentTypes(filter.type || '') : undefined,
     status: current ? filter.status || undefined : undefined,
+    departmentIds: current && isManager ? filter.dept || undefined : undefined,
+    recipientUserIds: current && isManager ? filter.user || undefined : undefined,
     isRead: current && filter.flag === 'unread' ? false : undefined,
     expiringSoon: current && filter.flag === 'expiring' ? true : undefined,
     offset: 0,
@@ -106,6 +111,12 @@ export default function RulesPage() {
               { key: 'type', label: 'Loại văn bản', options: RULE_FILTER_TYPES.map((k) => ({ value: k, label: DOCUMENT_TYPE_MAP[k].label })) },
               { key: 'status', label: 'Trạng thái', options: CURRENT_STATUS_OPTIONS.filter((o) => o.value) },
               { key: 'flag', label: 'Lưu ý', options: FLAGS },
+              ...(isManager
+                ? [
+                    { key: 'dept', label: 'Phòng ban nhận', options: departmentOptions.map((o) => ({ value: o.value, label: o.label, hint: o.subLabel })) },
+                    { key: 'user', label: 'Cá nhân nhận', options: employeeOptions.map((o) => ({ value: o.value, label: o.label, hint: o.subLabel })) },
+                  ]
+                : []),
             ]}
             value={filter}
             onChange={(f) => {

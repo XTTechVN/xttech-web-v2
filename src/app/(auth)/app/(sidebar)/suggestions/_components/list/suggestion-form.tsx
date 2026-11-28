@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState, type MutableRefObject } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Paperclip, X } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -22,12 +22,14 @@ interface Props {
   initial?: Suggestion;
   onDone: () => void;
   onPendingChange: (pending: boolean) => void;
+  /** Cờ "đang nhập dở" để nơi chứa form hỏi lại trước khi đóng */
+  dirtyRef?: MutableRefObject<boolean>;
 }
 
 const nameOf = (path: string) => path.split('/').pop() || 'Tệp đính kèm';
 
 // Gửi hoặc sửa đề xuất. API thay toàn bộ tệp khi sửa, nên tệp cũ còn giữ được tải lại thành File trước khi gửi.
-export function SuggestionForm({ initial, onDone, onPendingChange }: Props) {
+export function SuggestionForm({ initial, onDone, onPendingChange, dirtyRef }: Props) {
   const [title, setTitle] = useState(initial?.title ?? '');
   const [type, setType] = useState(initial?.type ?? 'other');
   const [content, setContent] = useState(initial?.content ?? '');
@@ -35,6 +37,16 @@ export function SuggestionForm({ initial, onDone, onPendingChange }: Props) {
   const [kept, setKept] = useState(initial?.attachments ?? []);
   const [files, setFiles] = useState<File[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const dirty =
+    title.trim() !== (initial?.title ?? '') ||
+    content.trim() !== (initial?.content ?? '') ||
+    type !== (initial?.type ?? 'other') ||
+    files.length > 0 ||
+    kept.length !== (initial?.attachments?.length ?? 0);
+  useEffect(() => {
+    if (dirtyRef) dirtyRef.current = dirty;
+  }, [dirty, dirtyRef]);
 
   const touch = (k: string) => setErrors((e) => (e[k] ? { ...e, [k]: '' } : e));
 

@@ -2,14 +2,16 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Pencil, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button, ConfirmDelete, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
 import { NEWS_CATEGORY_OPTIONS } from '@/config';
-import { deleteNewsArticle, updateNewsArticleStatus } from '@/actions';
+import { deleteNewsArticle, getAdminNewsDetail, updateNewsArticleStatus } from '@/actions';
 import { showErrorToast } from '@/utils';
 import type { NewsArticle } from '@/types';
+import { NewsComments } from './news-comments';
+import { NewsPreview } from './news-preview';
 import { refreshNews } from './refresh';
 import { usePlatformCan } from '../../_components/use-platform-can';
 
@@ -25,12 +27,19 @@ interface Props {
 }
 
 // Chi tiết nhanh một bài viết: đổi trạng thái, ghim tiêu điểm; sửa nội dung ở trang riêng
-export function NewsDrawer({ article: a, onClose }: Props) {
+export function NewsDrawer({ article: item, onClose }: Props) {
   const { can } = usePlatformCan();
   const [confirming, setConfirming] = useState(false);
   const canUpdate = can('news:update');
   const canPublish = can('news:publish');
   const canDelete = can('news:delete');
+  // Bản đầy đủ (nội dung, ảnh bìa); lúc chờ dùng tạm bản trong danh sách
+  const detail = useQuery({
+    queryKey: ['admin-news-detail', item?.id],
+    queryFn: () => getAdminNewsDetail(item!.id),
+    enabled: !!item && can('news:read'),
+  });
+  const a = detail.data ?? item;
 
   const patch = useMutation({
     mutationFn: (body: { status?: 'draft' | 'published'; isFeatured?: boolean }) => updateNewsArticleStatus(a!.id, body),
@@ -52,7 +61,7 @@ export function NewsDrawer({ article: a, onClose }: Props) {
   });
 
   return (
-    <Drawer isOpen={!!a} onClose={onClose} label="Chi tiết bài viết">
+    <Drawer isOpen={!!item} onClose={onClose} label="Chi tiết bài viết">
       {a && (
         <>
           <DrawerHeader
@@ -93,11 +102,8 @@ export function NewsDrawer({ article: a, onClose }: Props) {
                 <InfoRow label="Cập nhật">{new Date(a.updatedAt).toLocaleString('vi-VN')}</InfoRow>
                 <InfoRow label="Đường dẫn">{a.slug}</InfoRow>
               </DrawerSection>
-              {a.summary && (
-                <DrawerSection title="Tóm tắt">
-                  <p className="text-sm text-slate-900 [overflow-wrap:anywhere]">{a.summary}</p>
-                </DrawerSection>
-              )}
+              <NewsPreview article={a} />
+              <NewsComments articleId={a.id} />
             </div>
           </DrawerBody>
           {(canPublish || canUpdate) && (

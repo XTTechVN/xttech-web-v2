@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Paperclip, Pencil, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { reviewSuggestion } from '@/actions';
 import { Textarea } from '@/components';
-import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
+import { Button, ConfirmDiscard, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
 import type { Suggestion } from '@/types';
 import { getFileUrl, showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
@@ -32,8 +32,15 @@ export function SuggestionDrawer({ suggestion: s, showUser, canEdit, canDelete, 
   const [pending, setPending] = useState(false);
   const [review, setReview] = useState<Review | null>(null);
   const [note, setNote] = useState('');
+  const [asking, setAsking] = useState(false);
+  const dirty = useRef(false);
+
+  // Đóng khi đang sửa hoặc đang soạn phản hồi dở thì hỏi lại; xử lý xong (onDone, onSuccess) thì đóng thẳng
+  const requestClose = () => ((editing && dirty.current) || (!!review && note.trim()) ? setAsking(true) : close());
 
   const close = () => {
+    setAsking(false);
+    dirty.current = false;
     setEditing(false);
     setReview(null);
     setNote('');
@@ -61,13 +68,13 @@ export function SuggestionDrawer({ suggestion: s, showUser, canEdit, canDelete, 
   const status = s && statusOf(s.status);
 
   return (
-    <Drawer isOpen={!!s} onClose={close} label="Chi tiết đề xuất" width={480}>
+    <Drawer isOpen={!!s} onClose={requestClose} label="Chi tiết đề xuất" width={480}>
       {s && status && (
         <>
           <DrawerHeader
             compact
             title={editing ? 'Chỉnh sửa đề xuất' : review ? (review === 'approve' ? 'Duyệt đề xuất' : 'Từ chối đề xuất') : 'Đề xuất'}
-            onClose={close}
+            onClose={requestClose}
             actions={
               !editing &&
               !review && (
@@ -89,7 +96,7 @@ export function SuggestionDrawer({ suggestion: s, showUser, canEdit, canDelete, 
           <DrawerBody>
             <div className="pt-4">
               {editing ? (
-                <SuggestionForm key={s.id} initial={s} onDone={close} onPendingChange={setPending} />
+                <SuggestionForm key={s.id} initial={s} onDone={close} onPendingChange={setPending} dirtyRef={dirty} />
               ) : review ? (
                 <Textarea
                   label="Nội dung phản hồi *"
@@ -195,6 +202,7 @@ export function SuggestionDrawer({ suggestion: s, showUser, canEdit, canDelete, 
           )}
         </>
       )}
+      <ConfirmDiscard isOpen={asking} onKeep={() => setAsking(false)} onDiscard={close} />
     </Drawer>
   );
 }
