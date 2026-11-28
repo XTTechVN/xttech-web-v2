@@ -9,14 +9,15 @@ export const dayTime = (s?: string | null) =>
 export function DocInfo({ d }: { d: DocumentItem }) {
   const rows: [string, string][] = [
     ['Mã', d.code],
-    ['Thư mục', d.category?.name ?? 'Thư mục gốc'],
+    ['Thư mục', d.category?.name ?? d.categoryName ?? 'Thư mục gốc'],
     ['Phạm vi', SHARE_SCOPE_MAP[d.shareScope] ?? d.shareScope],
     ['Người tạo', d.createdBy?.fullName ?? '–'],
     ['Trạng thái duyệt', APPROVAL_STATUS_MAP[d.approvalStatus]?.label ?? d.approvalStatus],
   ];
   if (d.approver?.fullName) rows.push(['Người duyệt', d.approver.fullName]);
   if (d.approvedAt) rows.push(['Duyệt lúc', dayTime(d.approvedAt)]);
-  if (d.issuingDepartment?.name) rows.push(['Phòng ban ban hành', d.issuingDepartment.name]);
+  const issuingDept = d.issuingDepartment?.name ?? d.issuingDepartmentName;
+  if (issuingDept) rows.push(['Phòng ban ban hành', issuingDept]);
   rows.push(['Hiệu lực', `${day(d.effectiveDate)} → ${day(d.expirationDate)}`], ['Ngày tạo', dayTime(d.createdAt)]);
 
   return (

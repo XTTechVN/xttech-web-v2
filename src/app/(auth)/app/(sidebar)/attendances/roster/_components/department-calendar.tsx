@@ -34,7 +34,7 @@ export const DepartmentCalendar: React.FC<DepartmentCalendarProps> = ({ departme
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { user } = useAuthStore();
-  const [selectedDeptId, setSelectedDeptId] = useState<number | undefined>(user?.positions[0].departmentId ?? undefined);
+  const [selectedDeptId, setSelectedDeptId] = useState<number | undefined>(user?.positions?.[0]?.departmentId ?? undefined);
   const activeDeptId = selectedDeptId !== undefined ? selectedDeptId : departmentId;
   const currentMonthStr = currentMonth.format('YYYY-MM');
 
