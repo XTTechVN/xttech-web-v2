@@ -2,7 +2,7 @@
 
 import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
-import type { ProfileBar } from '@/types';
+import type { ProfileBar, ProfileBarVariant } from '@/types';
 import { CopyToOrg, SystemTag } from '../../_components/shared-catalog';
 import { BAR_TYPE_MAP } from './profile-bar-config';
 import { groupCompanionsByWay } from './profile-companion-utils';
@@ -17,6 +17,32 @@ interface Props {
   onEdit: (b: ProfileBar) => void;
   onCopy: (b: ProfileBar) => void;
   onDelete: (b: ProfileBar) => void;
+}
+
+const SPEC_FIELDS = [
+  ['sectionHeightMm', 'Cao'],
+  ['deductSashMm', 'Trừ cánh'],
+  ['deductMullionMm', 'Trừ đố'],
+  ['deductBeadMm', 'Trừ nẹp'],
+  ['deductGlassMm', 'Trừ kính'],
+] as const;
+
+// Thông số của biến thể: giá trị ghi đè in đậm màu chủ đạo, còn lại lấy theo thanh gốc
+function VariantSpecs({ bar, variant }: { bar: ProfileBar; variant: ProfileBarVariant }) {
+  return (
+    <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs tabular-nums text-slate-500">
+      {SPEC_FIELDS.map(([key, label]) => {
+        const own = variant[key];
+        const over = own !== null && own !== undefined && own > 0;
+        const val = over ? own : bar[key];
+        return (
+          <span key={key} className={over ? 'font-semibold text-primary' : undefined}>
+            {label} {val && val > 0 ? val : '–'}
+          </span>
+        );
+      })}
+    </span>
+  );
 }
 
 // Xem nhanh một thanh profile. Sửa/sao chép dùng form đầy đủ nên đóng drawer rồi mở form.
@@ -91,6 +117,7 @@ export function ProfileBarDrawer({ bar: b, canCreate, canEdit, canDelete, onClos
                       <InfoRow key={v.id ?? i} label={BAR_TYPE_MAP[v.role?.toUpperCase()] || v.role}>
                         {v.code || `${b.code}-${v.role}`}
                         {v.name ? ` · ${v.name}` : ''}
+                        <VariantSpecs bar={b} variant={v} />
                       </InfoRow>
                     ))}
                   </DrawerSection>
@@ -100,6 +127,7 @@ export function ProfileBarDrawer({ bar: b, canCreate, canEdit, canDelete, onClos
                   <DrawerSection title={`Combine (${combos.length})`}>
                     {combos.map((g) => (
                       <InfoRow key={g.groupId} label={g.code || `${b.code}+combine`}>
+                        {g.name && <span className="mb-0.5 block font-medium">{g.name}</span>}
                         {g.items.map((it) => `${it.companionCode || 'Thanh kèm'} · ${it.offsetMm ?? 0}mm × ${it.qty ?? 1}`).join('; ')}
                       </InfoRow>
                     ))}

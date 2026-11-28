@@ -17,6 +17,7 @@ const Dot = ({ hex }: { hex?: string | null }) => (
 );
 
 const COLUMNS: Column<WarehouseOffcut>[] = [
+  { key: 'id', header: 'Mã', className: 'w-20 font-mono tabular-nums text-slate-500', render: (o) => `#${o.id}` },
   {
     key: 'bar',
     header: 'Thanh nhôm',
@@ -66,7 +67,7 @@ export function OffcutList({ rows }: { rows: WarehouseOffcut[] }) {
             <strong className="flex-none font-semibold tabular-nums text-slate-900">{num(o.lengthMm)} mm</strong>
           </p>
           <p className="truncate text-xs text-slate-500">
-            {[o.location, `Thu hồi ${fmtDate(o.createdAt)}`, o.reservedByPlanId ? `Kế hoạch #${o.reservedByPlanId}` : null]
+            {[`#${o.id}`, o.location, `Thu hồi ${fmtDate(o.createdAt)}`, o.reservedByPlanId ? `Kế hoạch #${o.reservedByPlanId}` : null]
               .filter(Boolean)
               .join(' · ')}
           </p>

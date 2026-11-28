@@ -10,7 +10,7 @@ import type { ShortageCheckResponse, WarehouseReceiptItemCreatePayload } from '@
 import { showErrorToast } from '@/utils';
 import { toDisplayUnit } from '../../_utils/unit-mapping';
 import { buildShortagePurchaseItems, getPurchasableShortages } from '../../_utils/shortage-purchase';
-import { num } from '../format';
+import { money, num } from '../format';
 
 interface Props {
   isOpen: boolean;
@@ -124,6 +124,11 @@ export default function ShortageDrawer({ isOpen, onClose, canCreateReceipt, onCr
                       <p className="text-xs text-slate-500">
                         Cần {num(s.requiredQty)} · Tồn {num(s.currentStock)} · Giữ chỗ {num(s.reservedQty)} · Khả dụng {num(s.availableQty)}
                       </p>
+                      {s.isConfigured !== false && !!s.estimatedPrice && (
+                        <p className="text-xs text-slate-500">
+                          Đơn giá dự kiến <span className="font-medium tabular-nums text-slate-700">{money(s.estimatedPrice)}</span>
+                        </p>
+                      )}
                     </li>
                   ))}
                 </ul>

@@ -10,6 +10,7 @@ import { WAREHOUSE_ITEM_TYPE_MAP } from '@/config';
 import { useCan } from '@/hooks';
 import type { WarehouseItem, WarehouseReceiptItemCreatePayload } from '@/types';
 import { includesSearchText, showErrorToast } from '@/utils';
+import { toDisplayUnit } from '../../_utils';
 import { refreshWarehouse } from '../format';
 import { TabState } from '@/components-remake';
 import { ItemDrawer } from './item-drawer';
@@ -119,11 +120,37 @@ export function StockTab({ items, loading, error, onRetry, onCreateReceipt }: Pr
       <ConfirmDelete
         isOpen={!!deleting}
         title="Xác nhận xóa mặt hàng"
+        warning=""
         pending={isPending}
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && remove(deleting.id)}
       >
-        Xóa mặt hàng <strong className="font-semibold text-slate-900 [overflow-wrap:anywhere]">{deleting?.itemName}</strong> khỏi kho?
+        {deleting && (
+          <>
+            Xóa mặt hàng <strong className="font-semibold text-slate-900 [overflow-wrap:anywhere]">{deleting.itemName}</strong> khỏi kho?
+            <span className="mt-3 flex flex-col gap-1.5 rounded-control border border-slate-200 bg-slate-50 p-3 text-xs">
+              <span className="flex justify-between gap-2">
+                <span className="text-slate-500">Mã vật tư</span>
+                <span className="font-mono font-semibold text-slate-900">{deleting.itemCode}</span>
+              </span>
+              <span className="flex justify-between gap-2">
+                <span className="text-slate-500">Tồn kho thực tế</span>
+                <span className="font-semibold tabular-nums text-slate-900">
+                  {deleting.currentStock.toLocaleString('vi-VN')} {toDisplayUnit(deleting.unit)}
+                </span>
+              </span>
+              {deleting.reservedQty > 0 && (
+                <span className="flex justify-between gap-2 text-amber-700">
+                  <span>Đang giữ chỗ sản xuất</span>
+                  <span className="font-semibold tabular-nums">
+                    {deleting.reservedQty.toLocaleString('vi-VN')} {toDisplayUnit(deleting.unit)}
+                  </span>
+                </span>
+              )}
+            </span>
+            <span className="mt-2 block text-xs italic text-slate-500">Hệ thống chặn xóa nếu mặt hàng còn tồn kho thực tế hoặc đang được giữ chỗ trong các dự án.</span>
+          </>
+        )}
       </ConfirmDelete>
     </div>
   );

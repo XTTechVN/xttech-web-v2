@@ -42,6 +42,8 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
   const [length, setLength] = useState(String(initial?.standardLengthMm || 6000));
   const [cost, setCost] = useState(String(initial?.costPrice ?? 0));
   const [minStock, setMinStock] = useState(String(initial?.minStockLevel ?? 5));
+  // Chế độ thư viện: giá vốn tự tính nhưng cho ghi đè; đổi lựa chọn thì tính lại
+  const [costOverride, setCostOverride] = useState<string | null>(null);
   const [stock, setStock] = useState('0');
   const [location, setLocation] = useState(initial?.location ?? (edit ? '' : 'Giá A1'));
   const [sel, setSel] = useState({ brand: '', profile: '', color: '', accessory: '' });
@@ -94,8 +96,23 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
       cost: String(accessory.costPrice || 0),
     };
   }
-  const v = auto ?? { code, name, unit, length, cost };
-  const locked = lib; // thư viện: ô tự điền bị khóa
+  const v = auto ? { ...auto, cost: costOverride ?? auto.cost } : { code, name, unit, length, cost };
+  const locked = lib; // thư viện: mã, tên, đơn vị, chiều dài tự điền bị khóa (giá vốn vẫn sửa được)
+  const pickLib = (next: Partial<typeof sel>) => {
+    setSel({ ...sel, ...next });
+    setCostOverride(null);
+  };
+  // Chuyển sang nhập tay: giữ lại giá trị đang hiện từ thư viện
+  const switchToManual = () => {
+    if (auto) {
+      setCode(auto.code);
+      setName(auto.name);
+      setUnit(auto.unit);
+      setLength(auto.length);
+    }
+    setCost(v.cost);
+    setFromLibrary(false);
+  };
 
   const save = useMutation({
     mutationFn: async () => {
@@ -170,6 +187,7 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
                   onClick={() => {
                     setType(t.value);
                     setUnit(t.unit);
+                    setCostOverride(null);
                   }}
                 >
                   {t.label}
@@ -182,7 +200,7 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
               <Chip selected={fromLibrary} onClick={() => setFromLibrary(true)}>
                 Chọn từ thư viện
               </Chip>
-              <Chip selected={!fromLibrary} onClick={() => setFromLibrary(false)}>
+              <Chip selected={!fromLibrary} onClick={switchToManual}>
                 Nhập tay
               </Chip>
             </div>
@@ -197,7 +215,7 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
             label="Hãng nhôm"
             value={String(brand?.id ?? '')}
             options={(brands.data?.items ?? []).map((b) => ({ value: String(b.id), label: b.name }))}
-            onChange={(id) => setSel({ ...sel, brand: id, profile: '', color: '' })}
+            onChange={(id) => pickLib({ brand: id, profile: '', color: '' })}
             loading={brands.isLoading}
           />
           <Select
@@ -205,7 +223,7 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
             label="Thanh profile"
             value={String(profile?.id ?? '')}
             options={(profiles.data?.items ?? []).map((p) => ({ value: String(p.id), label: p.name, hint: `${p.code} · ${p.weightPerM || 0} kg/m` }))}
-            onChange={(id) => setSel({ ...sel, profile: id })}
+            onChange={(id) => pickLib({ profile: id })}
             loading={profiles.isLoading}
           />
           <Select
@@ -213,7 +231,7 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
             label="Màu sắc"
             value={String(color?.id ?? '')}
             options={(colors.data?.items ?? []).map((c) => ({ value: String(c.id), label: c.isDefault ? `${c.name} (mặc định)` : c.name }))}
-            onChange={(id) => setSel({ ...sel, color: id })}
+            onChange={(id) => pickLib({ color: id })}
             loading={colors.isLoading}
           />
         </>
@@ -228,7 +246,7 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
             label: a.name,
             hint: `${a.code || 'ACC'} · ${num(a.costPrice)} đ`,
           }))}
-          onChange={(id) => setSel({ ...sel, accessory: id })}
+          onChange={(id) => pickLib({ accessory: id })}
           loading={accessories.isLoading}
         />
       )}
@@ -261,9 +279,9 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
         <Select side label="Đơn vị tính" value={v.unit} options={STANDARD_UNIT_OPTIONS} onChange={setUnit} disabled={locked} />
         {type === 'profile'
           ? numField('Chiều dài (mm)', v.length, setLength, undefined, locked)
-          : numField('Giá vốn (đ)', v.cost, setCost, 'cost', locked)}
+          : numField('Giá vốn (đ)', v.cost, lib ? setCostOverride : setCost, 'cost')}
       </div>
-      {type === 'profile' && numField('Giá vốn (đ)', v.cost, setCost, 'cost', locked)}
+      {type === 'profile' && numField('Giá vốn (đ)', v.cost, lib ? setCostOverride : setCost, 'cost')}
       <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
         {numField('Định mức tối thiểu', minStock, setMinStock)}
         {!edit && numField('Tồn ban đầu', stock, setStock)}

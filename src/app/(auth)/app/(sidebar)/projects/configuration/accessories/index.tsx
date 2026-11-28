@@ -4,13 +4,15 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Download, Layers, PauseCircle, Plus, Settings2, Upload, Wrench } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { deleteAccessory, deleteAccessoryCategory, exportAccessoriesExcel, getAccessories, getAccessoryCategories, getBrands } from '@/actions';
+import { bulkDeleteAccessories, deleteAccessory, deleteAccessoryCategory, exportAccessoriesExcel, getAccessories, getAccessoryCategories, getBrands } from '@/actions';
+import { BulkDeleteButtons, useCatalogBulkDelete } from '@/components/catalog';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, StatGrid, TabState } from '@/components-remake';
 import { useCan, useDebounce } from '@/hooks';
 import { getDefaultBrandId, type Accessory, type AccessoryCategory } from '@/types';
 import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
 import { BrandTiles } from '../../_components';
+import { AccessoryBulkConfirm } from './_components/accessory-bulk-confirm';
 import { AccessoryCategoryManagerDrawer } from './_components/accessory-category-manager-drawer';
 import { AccessoryDeleteConfirm } from './_components/accessory-delete-confirm';
 import { AccessoryDrawer } from './_components/accessory-drawer';
@@ -79,6 +81,14 @@ export default function AccessoriesTab() {
   const selected = useMemo(() => rows.find((a) => a.id === selectedId) ?? null, [rows, selectedId]);
   const brandName = brands.find((b) => b.id === brandId)?.name;
 
+  const bulk = useCatalogBulkDelete({
+    rows,
+    canDelete: can('catalog:delete'),
+    remove: (ids) => bulkDeleteAccessories({ ids }),
+    onDeleted: refreshAccessories,
+    noun: 'phụ kiện',
+  });
+
   const remove = useMutation({
     mutationFn: (id: number) => deleteAccessory(id),
     onSuccess: () => {
@@ -146,22 +156,23 @@ export default function AccessoriesTab() {
           onChange={setFilter}
         />
         <div className="ml-auto flex flex-none items-center gap-2">
-          {can('catalog:export') && (
+          <BulkDeleteButtons bulk={bulk} />
+          {!bulk.isBulkMode && can('catalog:export') && (
             <Button variant="outline" icon={<Download size={16} />} iconOnly="mobile" loading={exporting} onClick={exportExcel}>
               Xuất Excel
             </Button>
           )}
-          {can('catalog:import') && (
+          {!bulk.isBulkMode && can('catalog:import') && (
             <Button variant="outline" icon={<Upload size={16} />} iconOnly="mobile" onClick={() => setExcelOpen(true)}>
               Nhập Excel
             </Button>
           )}
-          {can('catalog:update') && (
+          {!bulk.isBulkMode && can('catalog:update') && (
             <Button variant="outline" icon={<Settings2 size={16} />} iconOnly="mobile" onClick={() => setManaging(true)}>
               Danh mục
             </Button>
           )}
-          {can('catalog:create') && (
+          {!bulk.isBulkMode && can('catalog:create') && (
             <Button icon={<Plus size={18} />} iconOnly="mobile" onClick={() => openForm(null)}>
               Thêm phụ kiện
             </Button>
@@ -190,7 +201,7 @@ export default function AccessoriesTab() {
               )
             }
           >
-            <AccessoryList rows={rows} onOpen={(a) => setSelectedId(a.id)} />
+            <AccessoryList rows={rows} onOpen={(a) => setSelectedId(a.id)} selection={bulk.rowSelection} />
           </TabState>
         </div>
       </div>
@@ -240,6 +251,7 @@ export default function AccessoriesTab() {
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && remove.mutate(deleting.id)}
       />
+      <AccessoryBulkConfirm bulk={bulk} brandName={brandName} />
       <ConfirmDelete
         isOpen={!!deletingCategory}
         title="Xác nhận xóa danh mục"

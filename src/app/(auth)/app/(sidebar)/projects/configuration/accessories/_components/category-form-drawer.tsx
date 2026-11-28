@@ -52,7 +52,7 @@ export function CategoryFormDrawer({ isOpen, onClose, category }: CategoryFormDr
       reset({
         code: '',
         name: '',
-        sortOrder: 0,
+        sortOrder: 1,
         description: '',
         isActive: true,
       });

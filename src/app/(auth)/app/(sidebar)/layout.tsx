@@ -10,7 +10,7 @@ import { usePathname } from 'next/navigation';
 import toast from 'react-hot-toast';
 
 // Components
-import { Sidebar, SidebarItemProps, SidebarMenuButton, UserMenu, XTLogo } from '@/components';
+import { Sidebar, SidebarItemProps, SidebarMenuButton, SupportCard, UserMenu, XTLogo } from '@/components';
 
 // Hooks & Actions
 import { useLocationTracker, useMyTodayAttendance } from '@/hooks';
@@ -99,7 +99,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         variant="light"
         className="hidden md:flex h-full rounded-none border-y-0 border-l-0 border-r border-slate-200 shadow-none bg-white shrink-0"
         activeId={activeMenu}
-        footer={<UserMenu />}
+        footer={
+          <div className="flex flex-col gap-2">
+            <SupportCard />
+            <UserMenu />
+          </div>
+        }
         brand={sidebarConfig.brand}
         sections={sidebarConfig.sections}
         onItemSelect={sidebarConfig.onItemSelect}
@@ -114,11 +119,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             className="relative h-full w-72 rounded-none border-y-0 border-l-0 border-r border-slate-200 shadow-2xl bg-white z-10 animate-in slide-in-from-left duration-300"
             activeId={activeMenu}
             footer={
-              <UserMenu
-                onNavigate={() => {
-                  setIsMobileOpen(false);
-                }}
-              />
+              <div className="flex flex-col gap-2">
+                <SupportCard />
+                <UserMenu
+                  onNavigate={() => {
+                    setIsMobileOpen(false);
+                  }}
+                />
+              </div>
             }
             brand={sidebarConfig.brand}
             sections={sidebarConfig.sections}

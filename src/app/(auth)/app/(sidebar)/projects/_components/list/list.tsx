@@ -3,7 +3,7 @@
 import { ChevronRight } from 'lucide-react';
 import { Tag } from '@/components-remake';
 import type { Project } from '@/types';
-import { codeOf, scaleText, statusOf } from './format';
+import { codeOf, fmtDate, scaleText, statusOf } from './format';
 
 const TH = 'px-4 py-3 text-left text-xs font-medium text-slate-500';
 
@@ -40,6 +40,9 @@ export function ProjectList({ rows, onOpen }: Props) {
             <th scope="col" className={`${TH} hidden w-44 xl:table-cell`}>
               Quy mô
             </th>
+            <th scope="col" className={`${TH} hidden w-32 xl:table-cell`}>
+              Ngày tạo
+            </th>
             <th scope="col" className="w-10">
               <span className="sr-only">Chi tiết</span>
             </th>
@@ -69,6 +72,7 @@ export function ProjectList({ rows, onOpen }: Props) {
                 <Status row={r} />
               </td>
               <td className="hidden whitespace-nowrap px-4 py-3 text-sm tabular-nums text-slate-600 xl:table-cell">{scaleText(r)}</td>
+              <td className="hidden whitespace-nowrap px-4 py-3 text-sm tabular-nums text-slate-600 xl:table-cell">{fmtDate(r.createdAt)}</td>
               <td className="pr-3 text-slate-400">
                 <ChevronRight size={16} />
               </td>
@@ -97,6 +101,7 @@ export function ProjectList({ rows, onOpen }: Props) {
               </p>
               <p className="line-clamp-1 text-xs text-slate-600 [overflow-wrap:anywhere]">
                 {scaleText(r)}
+                {r.createdAt && ` · Tạo ${fmtDate(r.createdAt)}`}
                 {r.address && ` · ${r.address}`}
               </p>
             </button>

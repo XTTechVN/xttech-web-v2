@@ -7,9 +7,9 @@ import toast from 'react-hot-toast';
 import { deleteAccessoryCombo, getAccessoryCombos, getBrands, updateAccessoryCombo } from '@/actions';
 import { ComboModal } from '@/components';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, StatGrid, TabState } from '@/components-remake';
-import { useCan } from '@/hooks';
+import { useCan, useDebounce } from '@/hooks';
 import { COMBO_APPLY_FOR_OPTIONS, COMBO_DOOR_TYPE_OPTIONS, getDefaultBrandId, type AccessoryCombo } from '@/types';
-import { includesSearchText, showErrorToast } from '@/utils';
+import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
 import { BrandTiles } from '../../_components';
 import { ComboDrawer } from './_components/combo-drawer';
@@ -42,27 +42,27 @@ export default function AccessoryCombosTab() {
   const sortedBrands = useMemo(() => [...brands].sort((a, b) => a.name.localeCompare(b.name, 'vi', { sensitivity: 'base' })), [brands]);
   const brandId = pickedBrandId ?? getDefaultBrandId(sortedBrands);
 
+  // Tìm theo mã, tên, mô tả và lọc theo loại cửa ở server (như bản cũ)
+  const kw = useDebounce(search.trim(), 300);
   const combosQuery = useQuery({
-    queryKey: ['accessory-combos', brandId],
-    queryFn: async () => (await getAccessoryCombos({ brandId: brandId || undefined, limit: 9999, offset: 0 })).items || [],
+    queryKey: ['accessory-combos', brandId, kw, filter.applyFor ?? '', filter.doorType ?? ''],
+    queryFn: async () =>
+      (
+        await getAccessoryCombos({
+          brandId: brandId || undefined,
+          search: kw || undefined,
+          applyFor: filter.applyFor || undefined,
+          doorType: filter.doorType || undefined,
+          limit: 9999,
+          offset: 0,
+        })
+      ).items || [],
     enabled: brandId !== null,
   });
-  const all = useMemo(() => combosQuery.data ?? [], [combosQuery.data]);
-
-  const kw = search.trim();
-  const rows = useMemo(
-    () =>
-      all.filter(
-        (c) =>
-          (!filter.applyFor || (c.applyFor || 'khung') === filter.applyFor) &&
-          (!filter.doorType || (c.doorTypes ?? []).includes(filter.doorType)) &&
-          (!kw || includesSearchText(c.name, kw) || includesSearchText(c.code, kw)),
-      ),
-    [all, filter, kw],
-  );
-  const selected = useMemo(() => all.find((c) => c.id === selectedId) ?? null, [all, selectedId]);
+  const rows = useMemo(() => combosQuery.data ?? [], [combosQuery.data]);
+  const selected = useMemo(() => rows.find((c) => c.id === selectedId) ?? null, [rows, selectedId]);
   const brandName = brands.find((b) => b.id === brandId)?.name;
-  const filtered = !!kw || !!filter.applyFor || !!filter.doorType;
+  const filtered = !!search.trim() || !!filter.applyFor || !!filter.doorType;
 
   const remove = useMutation({
     mutationFn: (id: number) => deleteAccessoryCombo(id),
@@ -85,10 +85,10 @@ export default function AccessoryCombosTab() {
   };
 
   const stats = [
-    { label: 'Gói của hãng', value: all.length, icon: Layers },
-    { label: 'Đang hoạt động', value: all.filter((c) => c.isActive).length, icon: CheckCircle2 },
-    { label: 'Tạm ngưng', value: all.filter((c) => !c.isActive).length, icon: PauseCircle },
-    { label: 'Mặc định', value: all.filter((c) => c.isDefault).length, icon: Star },
+    { label: 'Gói của hãng', value: rows.length, icon: Layers },
+    { label: 'Đang hoạt động', value: rows.filter((c) => c.isActive).length, icon: CheckCircle2 },
+    { label: 'Tạm ngưng', value: rows.filter((c) => !c.isActive).length, icon: PauseCircle },
+    { label: 'Mặc định', value: rows.filter((c) => c.isDefault).length, icon: Star },
   ];
 
   return (

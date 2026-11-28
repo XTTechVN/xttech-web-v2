@@ -67,6 +67,7 @@ export function ProjectDrawer({ project: p, canEdit, canDelete, onClose, onDelet
                     <InfoRow label="Khách hàng">{p.customer?.name || '–'}</InfoRow>
                     <InfoRow label="Điện thoại">{p.customer?.phone || '–'}</InfoRow>
                     <InfoRow label="Địa chỉ">{p.address || '–'}</InfoRow>
+                    <InfoRow label="Ngày tạo">{fmtDate(p.createdAt)}</InfoRow>
                     <InfoRow label="Ngày bắt đầu">{fmtDate(p.startDate)}</InfoRow>
                     <InfoRow label="Dự kiến xong">{fmtDate(p.targetDate)}</InfoRow>
                     {p.note && <InfoRow label="Ghi chú">{p.note}</InfoRow>}

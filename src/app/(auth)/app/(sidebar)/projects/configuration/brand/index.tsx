@@ -36,7 +36,7 @@ export default function BrandTab() {
   const kw = search.trim();
   const rows = useMemo(
     () =>
-      brands.filter((b) => (!filters.type || inGroup(b, filters.type)) && (!kw || includesSearchText(b.name, kw) || includesSearchText(b.code, kw))),
+      brands.filter((b) => (!filters.type || inGroup(b, filters.type)) && (!kw || includesSearchText(b.name, kw) || includesSearchText(b.code, kw) || includesSearchText(b.originCountry, kw))),
     [brands, filters, kw],
   );
   const sections = useMemo(
@@ -64,7 +64,7 @@ export default function BrandTab() {
   return (
     <div className="flex flex-col gap-4 px-4 pb-4 md:px-6 md:pb-6">
       <div className="flex items-center gap-2">
-        <SearchField value={search} onChange={setSearch} label="Tìm thương hiệu" placeholder="Tìm theo mã hoặc tên hãng..." />
+        <SearchField value={search} onChange={setSearch} label="Tìm thương hiệu" placeholder="Tìm theo mã, tên hoặc xuất xứ..." />
         <div className="ml-auto flex flex-none items-center gap-2">
           <FilterDrawer groups={GROUPS} value={filters} onChange={setFilters} />
           {can('catalog:create') && (

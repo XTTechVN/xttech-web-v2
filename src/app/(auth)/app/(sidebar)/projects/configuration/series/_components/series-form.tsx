@@ -131,19 +131,17 @@ export function SeriesForm({ brands, defaultBrandId, initial, onDone, onPendingC
         value={description}
         onChange={(e) => setDescription(e.target.value)}
       />
-      {initial && (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-slate-500">Trạng thái</span>
-          <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2">
-            <Chip selected={active} onClick={() => setActive(true)}>
-              Hoạt động
-            </Chip>
-            <Chip selected={!active} onClick={() => setActive(false)}>
-              Tạm ngưng
-            </Chip>
-          </div>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-xs font-medium text-slate-500">Trạng thái</span>
+        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2">
+          <Chip selected={active} onClick={() => setActive(true)}>
+            Hoạt động
+          </Chip>
+          <Chip selected={!active} onClick={() => setActive(false)}>
+            Tạm ngưng
+          </Chip>
         </div>
-      )}
+      </div>
     </form>
   );
 }

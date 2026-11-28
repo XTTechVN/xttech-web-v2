@@ -1,8 +1,10 @@
 'use client';
 
+import { useMemo, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
-import { Drawer, DrawerBody, DrawerHeader, SectionAdd, Tag } from '@/components-remake';
+import { Drawer, DrawerBody, DrawerHeader, SearchField, SectionAdd, Tag } from '@/components-remake';
 import type { AccessoryCategory } from '@/types';
+import { includesSearchText } from '@/utils';
 
 interface Props {
   isOpen: boolean;
@@ -20,18 +22,29 @@ const ROW_BTN = 'flex size-11 flex-none cursor-pointer items-center justify-cent
 
 // Quản lý danh mục phụ kiện: danh sách theo thứ tự hiển thị; thêm/sửa mở drawer con
 export function AccessoryCategoryManagerDrawer({ isOpen, onClose, categories, canCreate, canUpdate, canDelete, onAdd, onEdit, onDelete }: Props) {
-  const rows = [...categories].sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0));
+  const [search, setSearch] = useState('');
+  const kw = search.trim();
+  const rows = useMemo(
+    () =>
+      [...categories]
+        .filter((c) => !kw || includesSearchText(c.name, kw) || includesSearchText(c.code, kw) || includesSearchText(c.description, kw))
+        .sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0)),
+    [categories, kw],
+  );
   return (
     <Drawer isOpen={isOpen} onClose={onClose} label="Quản lý danh mục phụ kiện" width={520}>
       <DrawerHeader compact title="Danh mục phụ kiện" onClose={onClose} />
       <DrawerBody>
         <div className="py-3">
+          <div className="mb-3 flex">
+            <SearchField value={search} onChange={setSearch} label="Tìm danh mục" placeholder="Tìm theo mã, tên hoặc mô tả..." />
+          </div>
           <div className="mb-1 flex items-center justify-between gap-2">
             <p className="text-xs text-slate-500">{rows.length} danh mục</p>
             {canCreate && <SectionAdd label="Thêm danh mục" onClick={onAdd} />}
           </div>
           {rows.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-500">Chưa có danh mục nào.</p>
+            <p className="py-8 text-center text-sm text-slate-500">{kw ? 'Không có danh mục khớp từ khóa.' : 'Chưa có danh mục nào.'}</p>
           ) : (
             <ul className="divide-y divide-slate-100">
               {rows.map((c) => (

@@ -13,6 +13,17 @@ export interface Column<T> {
   render: (row: T) => React.ReactNode;
 }
 
+/** Chế độ chọn nhiều dòng (xóa hàng loạt): thêm cột checkbox, bấm dòng = chọn thay vì mở chi tiết */
+export interface RowSelection<T> {
+  isSelected: (row: T) => boolean;
+  /** Dòng không chọn được (vd bản ghi hệ thống) hiện checkbox mờ */
+  isSelectable?: (row: T) => boolean;
+  onToggle: (row: T) => void;
+  allSelected: boolean;
+  partial: boolean;
+  onToggleAll: () => void;
+}
+
 interface Props<T> {
   caption: string;
   rows: T[];
@@ -22,18 +33,46 @@ interface Props<T> {
   card: (row: T) => React.ReactNode;
   /** Không truyền = dòng không bấm được */
   onOpen?: (row: T) => void;
+  selection?: RowSelection<T>;
+}
+
+function Check({ checked, partial, disabled, label, onChange }: { checked: boolean; partial?: boolean; disabled?: boolean; label: string; onChange: () => void }) {
+  return (
+    <input
+      type="checkbox"
+      aria-label={label}
+      checked={checked}
+      disabled={disabled}
+      ref={(el) => {
+        if (el) el.indeterminate = !!partial && !checked;
+      }}
+      onClick={(e) => e.stopPropagation()}
+      onChange={onChange}
+      className="size-4 cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-40"
+    />
+  );
 }
 
 const TH = 'px-4 py-3 text-left text-xs font-medium text-slate-500';
 
 // Từ 1024px: bảng thật (cột phụ từ 1280px); dưới đó: thẻ gọn. Dùng chung cho các tab kho.
-export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen }: Props<T>) {
+export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: openRow, selection }: Props<T>) {
+  const selectable = (r: T) => selection?.isSelectable?.(r) ?? true;
+  // Đang chọn nhiều: bấm dòng chỉ đổi lựa chọn
+  const onOpen = selection ? undefined : openRow;
+  const onRowClick = (r: T) => (selection ? selectable(r) && selection.onToggle(r) : openRow?.(r));
+  const clickable = !!selection || !!openRow;
   return (
     <div className="overflow-hidden rounded-block border border-slate-200/80 bg-white">
       <table className="hidden w-full lg:table">
         <caption className="sr-only">{caption}</caption>
         <thead className="border-b border-slate-200/80 bg-slate-50">
           <tr>
+            {selection && (
+              <th scope="col" className="w-10 pl-4">
+                <Check checked={selection.allSelected} partial={selection.partial} label="Chọn tất cả" onChange={selection.onToggleAll} />
+              </th>
+            )}
             {columns.map((c) => (
               <th key={c.key} scope="col" className={cn(TH, c.wide && 'hidden xl:table-cell', c.className)}>
                 {c.header}
@@ -48,7 +87,16 @@ export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen }: P
         </thead>
         <tbody className="divide-y divide-slate-100">
           {rows.map((r) => (
-            <tr key={rowKey(r)} onClick={onOpen && (() => onOpen(r))} className={cn(onOpen && 'cursor-pointer hover:bg-slate-50/60')}>
+            <tr
+              key={rowKey(r)}
+              onClick={clickable ? () => onRowClick(r) : undefined}
+              className={cn(clickable && (selectable(r) || !selection) && 'cursor-pointer hover:bg-slate-50/60', selection?.isSelected(r) && 'bg-primary/5')}
+            >
+              {selection && (
+                <td className="pl-4">
+                  <Check checked={selection.isSelected(r)} disabled={!selectable(r)} label="Chọn dòng" onChange={() => selection.onToggle(r)} />
+                </td>
+              )}
               {columns.map((c) => (
                 <td key={c.key} className={cn('px-4 py-3 text-sm text-slate-600', c.wide && 'hidden xl:table-cell', c.className)}>
                   {c.render(r)}
@@ -66,8 +114,15 @@ export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen }: P
 
       <ul className="divide-y divide-slate-100 lg:hidden">
         {rows.map((r) => (
-          <li key={rowKey(r)}>
-            {onOpen ? (
+          <li key={rowKey(r)} className={cn(selection?.isSelected(r) && 'bg-primary/5')}>
+            {selection ? (
+              <div className="flex items-start gap-3 px-3 py-3">
+                <span className="pt-1">
+                  <Check checked={selection.isSelected(r)} disabled={!selectable(r)} label="Chọn dòng" onChange={() => selection.onToggle(r)} />
+                </span>
+                <div className="min-w-0 flex-1">{card(r)}</div>
+              </div>
+            ) : onOpen ? (
               <button type="button" onClick={() => onOpen(r)} className="block w-full cursor-pointer px-3 py-3 text-left active:bg-slate-50">
                 {card(r)}
               </button>

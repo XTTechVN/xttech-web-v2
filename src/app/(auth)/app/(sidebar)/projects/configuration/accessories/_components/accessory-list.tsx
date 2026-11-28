@@ -1,6 +1,6 @@
 'use client';
 
-import { DataTable, Tag, type Column } from '@/components-remake';
+import { DataTable, Tag, type Column, type RowSelection } from '@/components-remake';
 import { ACCESSORY_COLOR_MAP, formatAccessoryUnit, type Accessory } from '@/types';
 import { formatCurrency } from '@/utils';
 import { BASE_MINIO_URL } from '@/config';
@@ -51,9 +51,10 @@ const COLUMNS: Column<Accessory>[] = [
 interface Props {
   rows: Accessory[];
   onOpen: (a: Accessory) => void;
+  selection?: RowSelection<Accessory>;
 }
 
-export function AccessoryList({ rows, onOpen }: Props) {
+export function AccessoryList({ rows, onOpen, selection }: Props) {
   return (
     <DataTable
       caption="Danh sách phụ kiện, roan và keo của hãng đang chọn. Bấm vào một dòng để xem chi tiết."
@@ -61,6 +62,7 @@ export function AccessoryList({ rows, onOpen }: Props) {
       rowKey={(a) => a.id}
       columns={COLUMNS}
       onOpen={onOpen}
+      selection={selection}
       card={(a) => (
         <div className="flex items-start gap-3">
           <AccessoryThumb accessory={a} />

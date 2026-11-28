@@ -2,6 +2,17 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-11-28 (Đ5b: khôi phục nghiệp vụ nhóm Danh mục, Dự án, Kho sau merge `rbac`)
+### Added & Fixed
+- **Xóa hàng loạt (B1):** Phụ kiện, Kính, Thanh profile có nút "Xóa hàng loạt" (quyền `catalog:delete`): bật cột checkbox, chọn tất cả, bấm dòng để chọn, ẩn Excel/Thêm trong lúc chọn; loại dòng `isSystem`; xác nhận nêu số lượng, hãng, riêng Phụ kiện cảnh báo combo bị xóa theo. Mới: `DataTable` có prop `selection`, `src/components/catalog/` (`useCatalogBulkDelete`, `BulkDeleteButtons`, `BulkDeleteConfirm`).
+- **Cột hãng (B6):** `BrandTiles` có ô tìm hãng (tên, mã) và sao đặt/bỏ hãng mặc định tại chỗ (mỗi nhóm một hãng, cần `catalog:update`, hãng hệ thống báo phải sao chép trước). `groupsOf`/`favoritesOf` chuyển lên `src/types/brand.ts` (`brandGroupsOf`, `otherFavoritesOf`).
+- **Hãng (B13):** tìm thêm theo xuất xứ. **Form hãng, hệ nhôm (B16):** có chọn Hoạt động/Tạm ngưng ngay khi tạo; form hãng có nút "Bỏ logo vừa chọn".
+- **Combo (B8):** tìm (mã, tên, mô tả) và lọc Dành cho, Loại cửa gọi ở Backend. **Danh mục phụ kiện (B14):** quản lý có ô tìm; danh mục mới mặc định thứ tự 1.
+- **Thanh profile (B11):** drawer hiện thông số từng biến thể (cao, 4 giá trị trừ; giá trị ghi đè in đậm) và tên nhóm combine.
+- **Dự án (B18, B19):** thêm cột và dòng "Ngày tạo" ở danh sách và drawer; hàng đợi bảo hành hiện địa chỉ công trình.
+- **Kho:** phiếu mua bù và phiếu nhập sửa được màu (gợi ý màu nhôm) và ĐVT ở mọi dòng (B4); thêm mặt hàng từ thư viện cho ghi đè giá vốn và giữ giá trị khi chuyển sang nhập tay (B5); xác nhận xóa mặt hàng hiện mã, tồn, giữ chỗ và quy tắc chặn xóa (B20); kiểm tra thiếu hụt hiện đơn giá dự kiến (B21); nhôm thừa có mã `#id` (B22).
+- **Khung điều hướng:** thẻ "Hỗ trợ kỹ thuật" (nhóm Zalo) ở chân sidebar, desktop và mobile (C8); menu "Lịch sử chấm công" (`attendance:read`) (C10).
+
 ## [Unreleased] - 2026-11-28 (Đ5a: khôi phục nghiệp vụ nhóm Nhân sự sau merge `rbac`)
 ### Added & Fixed
 - **Chung:** `Select` của `components-remake` có ô tìm (bỏ dấu, không phân biệt hoa thường, Enter chọn dòng đầu) tự bật khi hơn 10 lựa chọn, tắt/bật bằng `searchable`; áp cả menu, ngăn kéo đáy và drawer con, nên bộ lọc Nhân sự, Phòng ban cũng tìm được (A26, B2).

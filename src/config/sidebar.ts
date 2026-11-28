@@ -2,6 +2,7 @@ import React from 'react';
 import {
   LayoutDashboard,
   CalendarCheck,
+  History,
   FileText,
   Compass,
   Users,
@@ -153,6 +154,13 @@ export const rawSidebarSections: SidebarSectionWithAccess[] = [
         label: 'Chấm công',
         icon: React.createElement(CalendarCheck, { size: 18 }),
         href: '/app/attendances',
+        permissions: ['attendance:read'],
+      },
+      {
+        id: 'attendances-payroll',
+        label: 'Lịch sử chấm công',
+        icon: React.createElement(History, { size: 18 }),
+        href: '/app/attendances/payroll',
         permissions: ['attendance:read'],
       },
       {

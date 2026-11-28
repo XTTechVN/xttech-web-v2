@@ -8,6 +8,7 @@ import { Button, IconAction, Select } from '@/components-remake';
 import type { ReceiptType, WarehouseItem, WarehouseItemType } from '@/types';
 import { downloadReceiptTemplateExcel, parseReceiptExcelFile, toDisplayUnit } from '../../_utils';
 import { STANDARD_UNIT_OPTIONS } from '../../_utils/unit-mapping';
+import { RECEIPT_COLOR_SUGGESTIONS } from '../../_constants/receipt.constants';
 import { money } from '../format';
 import { ItemPicker } from './item-picker';
 
@@ -50,6 +51,7 @@ interface Props {
   errors?: string;
 }
 
+const COLOR_LIST_ID = 'receipt-color-suggestions';
 const numberInput = { type: 'number', inputMode: 'decimal', min: 0, step: 'any', fullWidth: true } as const;
 
 // Các dòng vật tư của phiếu: mỗi dòng một thẻ, chọn từ kho hoặc nhập tay; có nhập/xuất file Excel
@@ -135,6 +137,11 @@ export function ReceiptLines({ rows, items, receiptType, onChange, errors }: Pro
         </div>
       </div>
 
+      <datalist id={COLOR_LIST_ID}>
+        {RECEIPT_COLOR_SUGGESTIONS.map((c) => (
+          <option key={c} value={c} />
+        ))}
+      </datalist>
       <ul className="flex flex-col gap-3">
         {rows.map((r, idx) => (
           <li key={r.id} className="flex flex-col gap-3 rounded-block border border-slate-200/80 p-3">
@@ -164,14 +171,22 @@ export function ReceiptLines({ rows, items, receiptType, onChange, errors }: Pro
 
             {r.manual && (
               <>
-                <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
-                  <Input label="Mã vật tư *" fullWidth value={r.itemCode} onChange={(e) => patch(r.id, { itemCode: e.target.value })} />
-                  <Select side label="Đơn vị" value={r.unit} options={STANDARD_UNIT_OPTIONS} onChange={(unit) => patch(r.id, { unit })} />
-                </div>
+                <Input label="Mã vật tư *" fullWidth value={r.itemCode} onChange={(e) => patch(r.id, { itemCode: e.target.value })} />
                 <Input label="Tên vật tư *" fullWidth value={r.itemName} onChange={(e) => patch(r.id, { itemName: e.target.value })} />
-                <Input label="Màu sắc" fullWidth value={r.colorName ?? ''} onChange={(e) => patch(r.id, { colorName: e.target.value })} />
               </>
             )}
+            <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
+              <Input
+                label="Màu sắc"
+                fullWidth
+                list={COLOR_LIST_ID}
+                value={r.colorName ?? ''}
+                placeholder="Màu nhôm"
+                // Gõ màu khác thì bỏ màu của mặt hàng trong kho, tránh lệch tên và mã màu
+                onChange={(e) => patch(r.id, { colorName: e.target.value, colorId: undefined })}
+              />
+              <Select side label="Đơn vị" value={r.unit} options={STANDARD_UNIT_OPTIONS} onChange={(unit) => patch(r.id, { unit })} />
+            </div>
             <button
               type="button"
               onClick={() => patch(r.id, r.manual ? { manual: false } : { manual: true, itemId: undefined })}

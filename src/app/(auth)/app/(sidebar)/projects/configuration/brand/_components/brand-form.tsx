@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { ImagePlus } from 'lucide-react';
+import { ImagePlus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { createBrand, updateBrand } from '@/actions';
 import { Input, Textarea } from '@/components';
@@ -42,6 +42,12 @@ export function BrandForm({ initial, onDone, onPendingChange }: Props) {
     if (preview) URL.revokeObjectURL(preview);
     setFile(f);
     setPreview(URL.createObjectURL(f));
+  };
+
+  const clearPicked = () => {
+    if (preview) URL.revokeObjectURL(preview);
+    setFile(null);
+    setPreview(null);
   };
 
   const save = useMutation({
@@ -98,6 +104,11 @@ export function BrandForm({ initial, onDone, onPendingChange }: Props) {
           <Button variant="outline" icon={<ImagePlus size={16} />} onClick={() => fileRef.current?.click()}>
             {initial?.logoPath || preview ? 'Đổi logo' : 'Chọn logo'}
           </Button>
+          {file && (
+            <Button variant="ghost" icon={<X size={16} />} onClick={clearPicked}>
+              Bỏ logo vừa chọn
+            </Button>
+          )}
           <span className="max-w-full truncate text-xs text-slate-500">{file ? file.name : 'PNG, JPG, WEBP hoặc SVG, nên là ảnh vuông'}</span>
         </div>
       </div>
@@ -151,19 +162,17 @@ export function BrandForm({ initial, onDone, onPendingChange }: Props) {
         onChange={(e) => setWebsite(e.target.value)}
       />
       <Textarea label="Ghi chú" rows={3} fullWidth value={description} onChange={(e) => setDescription(e.target.value)} />
-      {initial && (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-slate-500">Trạng thái</span>
-          <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2">
-            <Chip selected={active} onClick={() => setActive(true)}>
-              Hoạt động
-            </Chip>
-            <Chip selected={!active} onClick={() => setActive(false)}>
-              Tạm ngưng
-            </Chip>
-          </div>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-xs font-medium text-slate-500">Trạng thái</span>
+        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2">
+          <Chip selected={active} onClick={() => setActive(true)}>
+            Hoạt động
+          </Chip>
+          <Chip selected={!active} onClick={() => setActive(false)}>
+            Tạm ngưng
+          </Chip>
         </div>
-      )}
+      </div>
     </form>
   );
 }

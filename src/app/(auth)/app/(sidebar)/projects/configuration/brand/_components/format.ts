@@ -1,4 +1,4 @@
-import { isBrandFavorite, type Brand } from '@/types';
+import type { Brand } from '@/types';
 import { getFileUrl } from '@/utils';
 import queryClient from '@/utils/query';
 
@@ -25,15 +25,6 @@ export function logoSrc(b: Pick<Brand, 'logoPath' | 'updatedAt'>) {
   const url = getFileUrl(b.logoPath);
   return b.updatedAt ? `${url}${url.includes('?') ? '&' : '?'}t=${new Date(b.updatedAt).getTime()}` : url;
 }
-
-// Hãng yêu thích được chọn sẵn khi vào trang; mỗi nhóm (nhôm, phụ kiện) chỉ có một
-// Hãng `both` thuộc cả hai nhóm; hãng chưa có loại tính là nhóm nhôm
-export const groupsOf = (b: Pick<Brand, 'brandType'>): string[] =>
-  b.brandType === 'both' ? ['aluminum', 'accessory'] : b.brandType === 'accessory' ? ['accessory'] : ['aluminum'];
-export const favoritesOf = (brands: Brand[], b: Brand) => {
-  const groups = groupsOf(b);
-  return brands.filter((x) => x.id !== b.id && isBrandFavorite(x) && groupsOf(x).some((g) => groups.includes(g)));
-};
 
 export function refreshBrands() {
   ['brands', 'brands-picker', 'brands-list'].forEach((key) => queryClient.invalidateQueries({ queryKey: [key] }));

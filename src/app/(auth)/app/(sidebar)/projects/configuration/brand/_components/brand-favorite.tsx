@@ -5,9 +5,9 @@ import { Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { updateBrand } from '@/actions';
 import { Button } from '@/components-remake';
-import { isBrandFavorite, type Brand } from '@/types';
+import { isBrandFavorite, otherFavoritesOf, type Brand } from '@/types';
 import { showErrorToast } from '@/utils';
-import { favoritesOf, refreshBrands } from './format';
+import { refreshBrands } from './format';
 
 interface Props {
   brand: Brand;
@@ -21,7 +21,7 @@ export function useBrandFavorite(brand: Brand, brands: Brand[]) {
   const toggle = useMutation({
     mutationFn: async () => {
       if (on) return updateBrand(brand.id, { sortOrder: 0 });
-      await Promise.all(favoritesOf(brands, brand).map((b) => updateBrand(b.id, { sortOrder: 0 })));
+      await Promise.all(otherFavoritesOf(brands, brand).map((b) => updateBrand(b.id, { sortOrder: 0 })));
       return updateBrand(brand.id, { sortOrder: 1 });
     },
     onSuccess: () => {

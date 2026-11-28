@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Download, Grid2x2, Layers, PanelTop, Plus, Settings2, Square, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { deleteGlass, deleteGlassCategory, exportGlassGasketsExcel, getGlassCategories, getGlasses, setDefaultGlass } from '@/actions';
+import { bulkDeleteGlasses, deleteGlass, deleteGlassCategory, exportGlassGasketsExcel, getGlassCategories, getGlasses, setDefaultGlass } from '@/actions';
+import { BulkDeleteButtons, BulkDeleteConfirm, useCatalogBulkDelete } from '@/components/catalog';
 import { Button, ConfirmDelete, SearchField, StatGrid, TabState } from '@/components-remake';
 import { useCan } from '@/hooks';
 import type { Glass, GlassCategory } from '@/types';
@@ -68,6 +69,14 @@ export default function GlassGasketsTab() {
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['glasses'] });
 
+  const bulk = useCatalogBulkDelete({
+    rows,
+    canDelete: can('catalog:delete'),
+    remove: (ids) => bulkDeleteGlasses({ ids }),
+    onDeleted: refresh,
+    noun: 'quy cách',
+  });
+
   const remove = useMutation({
     mutationFn: (id: number) => deleteGlass(id),
     onSuccess: () => {
@@ -126,22 +135,23 @@ export default function GlassGasketsTab() {
       <div className="flex items-center gap-2">
         <SearchField value={search} onChange={setSearch} label="Tìm quy cách" placeholder="Tìm theo mã hoặc tên quy cách..." />
         <div className="ml-auto flex flex-none items-center gap-2">
-          {can('catalog:export') && (
+          <BulkDeleteButtons bulk={bulk} />
+          {!bulk.isBulkMode && can('catalog:export') && (
             <Button variant="outline" icon={<Download size={16} />} iconOnly="mobile" loading={exporting} onClick={exportExcel}>
               Xuất Excel
             </Button>
           )}
-          {can('catalog:import') && (
+          {!bulk.isBulkMode && can('catalog:import') && (
             <Button variant="outline" icon={<Upload size={16} />} iconOnly="mobile" onClick={() => setExcelOpen(true)}>
               Nhập Excel
             </Button>
           )}
-          {can('catalog:update') && (
+          {!bulk.isBulkMode && can('catalog:update') && (
             <Button variant="outline" icon={<Settings2 size={16} />} iconOnly="mobile" onClick={() => setManaging(true)}>
               Nhóm chủng loại
             </Button>
           )}
-          {can('catalog:create') && (
+          {!bulk.isBulkMode && can('catalog:create') && (
             <Button icon={<Plus size={18} />} iconOnly="mobile" onClick={() => openForm(null)}>
               {ADD_LABEL[type]}
             </Button>
@@ -178,7 +188,7 @@ export default function GlassGasketsTab() {
               )
             }
           >
-            <GlassList rows={rows} categories={categories} onOpen={(g) => setSelectedId(g.id)} />
+            <GlassList rows={rows} categories={categories} onOpen={(g) => setSelectedId(g.id)} selection={bulk.rowSelection} />
           </TabState>
         </div>
       </div>
@@ -225,6 +235,7 @@ export default function GlassGasketsTab() {
       >
         Xóa quy cách <strong className="font-semibold text-slate-900 [overflow-wrap:anywhere]">{deleting?.name}</strong> ({deleting?.code})?
       </ConfirmDelete>
+      <BulkDeleteConfirm bulk={bulk} />
       <ConfirmDelete
         isOpen={!!deletingCategory}
         title="Xác nhận xóa nhóm chủng loại"

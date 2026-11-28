@@ -124,7 +124,10 @@ export function WarrantyQueueSection() {
               <div className="flex min-w-0 items-center gap-2 text-xs">
                 <Building2 size={14} className="flex-none text-slate-500" />
                 <span className="flex-none font-medium tabular-nums text-primary">{visit.projectCode}</span>
-                <span className="min-w-0 flex-1 truncate text-slate-700">{visit.projectName}</span>
+                <span className="min-w-0 flex-1 truncate text-slate-700" title={visit.projectAddress ? `${visit.projectName ?? ''} (${visit.projectAddress})` : (visit.projectName ?? undefined)}>
+                  {visit.projectName}
+                  {visit.projectAddress && <span className="text-slate-500"> ({visit.projectAddress})</span>}
+                </span>
                 <Link
                   href={`/app/projects/${visit.projectId}`}
                   className="flex flex-none items-center gap-1 font-medium text-primary md:hover:underline"

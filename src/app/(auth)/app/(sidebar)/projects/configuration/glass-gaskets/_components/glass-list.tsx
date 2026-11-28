@@ -1,6 +1,6 @@
 'use client';
 
-import { DataTable, Tag, type Column } from '@/components-remake';
+import { DataTable, Tag, type Column, type RowSelection } from '@/components-remake';
 import type { Glass, GlassCategory } from '@/types';
 import { formatCurrency } from '@/utils';
 import { glassTypeOf } from './format';
@@ -13,9 +13,10 @@ interface Props {
   rows: Glass[];
   categories: GlassCategory[];
   onOpen: (g: Glass) => void;
+  selection?: RowSelection<Glass>;
 }
 
-export function GlassList({ rows, categories, onOpen }: Props) {
+export function GlassList({ rows, categories, onOpen, selection }: Props) {
   const catName = (g: Glass) => categories.find((c) => c.id === g.categoryId)?.name;
 
   const columns: Column<Glass>[] = [
@@ -55,6 +56,7 @@ export function GlassList({ rows, categories, onOpen }: Props) {
       rowKey={(g) => g.id}
       columns={columns}
       onOpen={onOpen}
+      selection={selection}
       card={(g) => (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-start justify-between gap-2">

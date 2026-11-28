@@ -1,6 +1,6 @@
 'use client';
 
-import { DataTable, Tag, type Column } from '@/components-remake';
+import { DataTable, Tag, type Column, type RowSelection } from '@/components-remake';
 import type { ProfileBar } from '@/types';
 import { BAR_TYPE_MAP } from './profile-bar-config';
 import { SystemTag } from '../../_components/shared-catalog';
@@ -67,9 +67,10 @@ const COLUMNS: Column<ProfileBar>[] = [
 interface Props {
   rows: ProfileBar[];
   onOpen: (b: ProfileBar) => void;
+  selection?: RowSelection<ProfileBar>;
 }
 
-export function ProfileBarList({ rows, onOpen }: Props) {
+export function ProfileBarList({ rows, onOpen, selection }: Props) {
   return (
     <DataTable
       caption="Danh sách thanh profile của hãng đang chọn. Bấm vào một dòng để xem chi tiết."
@@ -77,6 +78,7 @@ export function ProfileBarList({ rows, onOpen }: Props) {
       rowKey={(b) => b.id}
       columns={COLUMNS}
       onOpen={onOpen}
+      selection={selection}
       card={(b) => (
         <div className="flex items-start gap-3">
           <SectionThumb bar={b} />

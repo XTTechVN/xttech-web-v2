@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Download, Layers, Plus, Ruler, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { deleteProfileBar, exportProfileBarsExcel, getBrands, getDoorSeriesList, getProfileBars } from '@/actions';
+import { bulkDeleteProfileBars, deleteProfileBar, exportProfileBarsExcel, getBrands, getDoorSeriesList, getProfileBars } from '@/actions';
+import { BulkDeleteButtons, BulkDeleteConfirm, useCatalogBulkDelete } from '@/components/catalog';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, StatGrid, TabState } from '@/components-remake';
 import { useCan, useDebounce } from '@/hooks';
 import { getDefaultBrandId, type ProfileBar } from '@/types';
@@ -52,6 +53,14 @@ export default function ProfileBarsTab() {
   const rows = useMemo(() => barsQuery.data ?? [], [barsQuery.data]);
   const selected = useMemo(() => rows.find((b) => b.id === selectedId) ?? null, [rows, selectedId]);
   const brandName = brands.find((b) => b.id === brandId)?.name;
+
+  const bulk = useCatalogBulkDelete({
+    rows,
+    canDelete: can('catalog:delete'),
+    remove: (ids) => bulkDeleteProfileBars({ ids }),
+    onDeleted: () => queryClient.invalidateQueries({ queryKey: ['profile-bars'] }),
+    noun: 'thanh profile',
+  });
 
   const remove = useMutation({
     mutationFn: (id: number) => deleteProfileBar(id),
@@ -106,17 +115,18 @@ export default function ProfileBarsTab() {
           onChange={(next) => setFilter((next.brand ?? '') !== (brandId ? String(brandId) : '') ? { ...next, series: '' } : next)}
         />
         <div className="ml-auto flex flex-none items-center gap-2">
-          {can('catalog:export') && (
+          <BulkDeleteButtons bulk={bulk} />
+          {!bulk.isBulkMode && can('catalog:export') && (
             <Button variant="outline" icon={<Download size={16} />} iconOnly="mobile" loading={exporting} onClick={exportExcel}>
               Xuất Excel
             </Button>
           )}
-          {can('catalog:import') && (
+          {!bulk.isBulkMode && can('catalog:import') && (
             <Button variant="outline" icon={<Upload size={16} />} iconOnly="mobile" onClick={() => setExcelOpen(true)}>
               Nhập Excel
             </Button>
           )}
-          {can('catalog:create') && (
+          {!bulk.isBulkMode && can('catalog:create') && (
             <>
               <Button icon={<Plus size={18} />} iconOnly="mobile" onClick={() => openForm(null, false)}>
                 Thêm thanh profile
@@ -147,7 +157,7 @@ export default function ProfileBarsTab() {
               )
             }
           >
-            <ProfileBarList rows={rows} onOpen={(b) => setSelectedId(b.id)} />
+            <ProfileBarList rows={rows} onOpen={(b) => setSelectedId(b.id)} selection={bulk.rowSelection} />
           </TabState>
         </div>
       </div>
@@ -174,6 +184,7 @@ export default function ProfileBarsTab() {
         defaultBrandId={brandId}
       />
       <ProfileBarExcelDrawer isOpen={excelOpen} onClose={() => setExcelOpen(false)} brands={brands} defaultBrandId={brandId} />
+      <BulkDeleteConfirm bulk={bulk} brandName={brandName} />
       <ConfirmDelete
         isOpen={!!deleting}
         title="Xác nhận xóa thanh profile"
