@@ -60,7 +60,11 @@ export default function DocumentPage() {
   const flow = useMutation({
     mutationFn: (step: 'submit' | 'approve' | 'reject' | 'publish') => {
       if (step === 'submit') return submitDocument(id, { approverId });
-      if (step === 'publish') return publishDocument(id);
+      if (step === 'publish') {
+        // Backend không nhận shareScope=private khi ban hành (400); giữ hành vi cũ: private -> toàn công ty.
+        const raw = d?.shareScope;
+        return publishDocument(id, { shareScope: raw === 'department' || raw === 'user' ? raw : 'all' });
+      }
       return reviewDocument(id, {
         approvalStatus: step === 'approve' ? 'approved' : 'rejected',
         approvalNote: step === 'reject' ? rejecting?.trim() : undefined,
