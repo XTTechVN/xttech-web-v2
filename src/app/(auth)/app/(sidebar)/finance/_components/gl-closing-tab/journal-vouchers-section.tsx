@@ -21,6 +21,7 @@ import {
   unpostVoucher,
 } from '@/actions';
 import { VOUCHER_STATUS_OPTIONS } from '@/config/finance';
+import { useCan } from '@/hooks';
 import type {
   AccountingRegime,
   VoucherStatus,
@@ -53,6 +54,7 @@ export function JournalVouchersSection({
   onOpenVoucherDetail,
   onVoucherChanged,
 }: JournalVouchersSectionProps) {
+  const { can } = useCan();
   const [search, setSearch] = useState('');
   const [voucherTypeFilter, setVoucherTypeFilter] = useState<string | undefined>('general_journal');
   const [statusFilter, setStatusFilter] = useState<string | undefined>();
@@ -190,12 +192,16 @@ export function JournalVouchersSection({
           <TableFilters filters={filters} />
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <Button variant="outline" size="sm" onClick={onOpenOpeningBalance} leftIcon={<Scale size={14} />}>
-            Số dư đầu kỳ
-          </Button>
-          <Button variant="primary" size="sm" onClick={onCreateJournalVoucher} leftIcon={<Plus size={14} />}>
-            Lập chứng từ PKT
-          </Button>
+          {(can('finance_setting:manage') || can('finance_voucher:post')) && (
+            <Button variant="outline" size="sm" onClick={onOpenOpeningBalance} leftIcon={<Scale size={14} />}>
+              Số dư đầu kỳ
+            </Button>
+          )}
+          {can('finance_voucher:create') && (
+            <Button variant="primary" size="sm" onClick={onCreateJournalVoucher} leftIcon={<Plus size={14} />}>
+              Lập chứng từ PKT
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"

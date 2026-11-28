@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { CheckCircle2, Eye, SlidersHorizontal, Zap } from 'lucide-react';
 import { Badge, Button } from '@/components';
 import { SOURCE_TYPE_MAP, VOUCHER_TYPE_MAP } from '@/config/finance';
+import { useCan } from '@/hooks';
 import type { Account, SourceQueueItem, SourceQueueType } from '@/types';
 import { formatCurrency } from '@/utils';
 import { SUGGESTED_INVOICE_BADGE_MAP } from './ar-ap-tab.constants';
@@ -25,6 +26,7 @@ export function SourceQueueTable({
   onConfigureItem,
   onQuickImport,
 }: SourceQueueTableProps) {
+  const canCreate = useCan().can('finance_voucher:create');
   const accountCodeById = useMemo(
     () => new Map(accounts.map((acc) => [acc.id, acc.accountCode])),
     [accounts],
@@ -125,7 +127,7 @@ export function SourceQueueTable({
                         >
                           Xem CT
                         </Button>
-                      ) : (
+                      ) : canCreate ? (
                         <div className="flex items-center justify-end gap-1.5">
                           <Button
                             variant="outline"
@@ -145,7 +147,7 @@ export function SourceQueueTable({
                             Import Nháp
                           </Button>
                         </div>
-                      )}
+                      ) : null}
                     </td>
                   </tr>
                 );
@@ -193,7 +195,7 @@ export function SourceQueueTable({
                   <Button variant="outline" size="xs" onClick={() => onOpenVoucherDetail(item.existingVoucherId!)}>
                     {item.existingVoucherNo || 'Xem chứng từ'}
                   </Button>
-                ) : (
+                ) : canCreate ? (
                   <div className="flex gap-1.5">
                     <Button variant="outline" size="xs" onClick={() => onConfigureItem(item)}>
                       Sửa
@@ -202,7 +204,7 @@ export function SourceQueueTable({
                       Import Nháp
                     </Button>
                   </div>
-                )}
+                ) : null}
               </div>
             </div>
           );

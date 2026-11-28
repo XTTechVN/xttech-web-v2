@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { Plus, Wallet } from 'lucide-react';
 import { Badge, Button, ConfirmActionModal, TableSearch } from '@/components';
 import { deleteBankAccount } from '@/actions';
+import { useCan } from '@/hooks';
 import type { BankAccount } from '@/types';
 import { includesSearchText, showErrorToast, showSuccessToast } from '@/utils';
 import { BankAccountsTable } from './bank-accounts-table';
@@ -21,6 +22,7 @@ export function FundsBanksSection({
   onCreateBankAccount,
   onEditBankAccount,
 }: FundsBanksSectionProps) {
+  const canManage = useCan().can('finance_setting:manage');
   const [search, setSearch] = useState('');
   const [deletingBank, setDeletingBank] = useState<BankAccount | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -83,9 +85,11 @@ export function FundsBanksSection({
           onChange={setSearch}
           className="w-80"
         />
-        <Button variant="primary" size="sm" onClick={onCreateBankAccount} leftIcon={<Plus size={14} />}>
-          Thêm TK Ngân hàng
-        </Button>
+        {canManage && (
+          <Button variant="primary" size="sm" onClick={onCreateBankAccount} leftIcon={<Plus size={14} />}>
+            Thêm TK Ngân hàng
+          </Button>
+        )}
       </div>
 
       <BankAccountsTable

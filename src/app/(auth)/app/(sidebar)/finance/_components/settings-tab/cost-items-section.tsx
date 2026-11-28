@@ -17,6 +17,7 @@ import {
   COST_GROUP_MAP,
   COST_GROUP_OPTIONS,
 } from '@/config/finance';
+import { useCan } from '@/hooks';
 import type { CostItem } from '@/types';
 import { includesSearchText, showErrorToast, showSuccessToast } from '@/utils';
 
@@ -33,6 +34,7 @@ export function CostItemsSection({
   onCreateCostItem,
   onEditCostItem,
 }: CostItemsSectionProps) {
+  const canManage = useCan().can('finance_setting:manage');
   const [search, setSearch] = useState('');
   const [flowFilter, setFlowFilter] = useState<string | undefined>();
   const [groupFilter, setGroupFilter] = useState<string | undefined>();
@@ -101,14 +103,16 @@ export function CostItemsSection({
           />
           <TableFilters filters={filters} />
         </div>
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={onCreateCostItem}
-          leftIcon={<Plus size={14} />}
-        >
-          Thêm khoản mục
-        </Button>
+        {canManage && (
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={onCreateCostItem}
+            leftIcon={<Plus size={14} />}
+          >
+            Thêm khoản mục
+          </Button>
+        )}
       </div>
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
@@ -155,17 +159,21 @@ export function CostItemsSection({
                     </td>
                     <td className="p-3 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <Button variant="ghost" size="xs" onClick={() => onEditCostItem(item)}>
-                          <Edit2 size={13} />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          onClick={() => setDeletingItem(item)}
-                          className="text-rose-600"
-                        >
-                          <Trash2 size={13} />
-                        </Button>
+                        {canManage && (
+                          <>
+                            <Button variant="ghost" size="xs" onClick={() => onEditCostItem(item)}>
+                              <Edit2 size={13} />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              onClick={() => setDeletingItem(item)}
+                              className="text-rose-600"
+                            >
+                              <Trash2 size={13} />
+                            </Button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>

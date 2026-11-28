@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { ChevronDown, ChevronRight, Edit2, FolderTree, Plus, Trash2 } from 'lucide-react';
 import { Badge, Button } from '@/components';
 import { ACCOUNT_CATEGORY_MAP, ACCOUNT_NATURE_MAP } from '@/config/finance';
+import { useCan } from '@/hooks';
 import type { Account } from '@/types';
 import { cn } from '@/utils';
 import type { FlattenedAccountRow } from '../../_utils';
@@ -24,6 +25,7 @@ export function CoaTreeTable({
   onEditAccount,
   onDeleteAccount,
 }: CoaTreeTableProps) {
+  const canManage = useCan().can('finance_setting:manage');
   const postableCount = useMemo(() => rows.filter((r) => r.node.isPostable).length, [rows]);
 
   return (
@@ -111,16 +113,20 @@ export function CoaTreeTable({
                       </td>
                       <td className="p-3 text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <Button variant="ghost" size="xs" onClick={() => onCreateAccount(node)} title="Thêm tài khoản con">
-                            <Plus size={13} />
-                          </Button>
-                          <Button variant="ghost" size="xs" onClick={() => onEditAccount(node)} title="Sửa tài khoản">
-                            <Edit2 size={13} />
-                          </Button>
-                          {!node.isSystem && !hasChildren && (
-                            <Button variant="ghost" size="xs" onClick={() => onDeleteAccount(node)} title="Xóa tài khoản" className="text-rose-600">
-                              <Trash2 size={13} />
-                            </Button>
+                          {canManage && (
+                            <>
+                              <Button variant="ghost" size="xs" onClick={() => onCreateAccount(node)} title="Thêm tài khoản con">
+                                <Plus size={13} />
+                              </Button>
+                              <Button variant="ghost" size="xs" onClick={() => onEditAccount(node)} title="Sửa tài khoản">
+                                <Edit2 size={13} />
+                              </Button>
+                              {!node.isSystem && !hasChildren && (
+                                <Button variant="ghost" size="xs" onClick={() => onDeleteAccount(node)} title="Xóa tài khoản" className="text-rose-600">
+                                  <Trash2 size={13} />
+                                </Button>
+                              )}
+                            </>
                           )}
                         </div>
                       </td>
@@ -155,8 +161,12 @@ export function CoaTreeTable({
               </div>
             </div>
             <div className="flex items-center gap-1 shrink-0">
-              <Button variant="ghost" size="xs" onClick={() => onCreateAccount(node)}><Plus size={13} /></Button>
-              <Button variant="ghost" size="xs" onClick={() => onEditAccount(node)}><Edit2 size={13} /></Button>
+              {canManage && (
+                <>
+                  <Button variant="ghost" size="xs" onClick={() => onCreateAccount(node)}><Plus size={13} /></Button>
+                  <Button variant="ghost" size="xs" onClick={() => onEditAccount(node)}><Edit2 size={13} /></Button>
+                </>
+              )}
             </div>
           </div>
         ))}

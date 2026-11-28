@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowDownLeft, ArrowUpRight, BookOpen, Wallet } from 'lucide-react';
 import { Badge, Button, Tabs, type TabItem } from '@/components';
 import { getCashbookReport } from '@/actions/finance';
+import { useCan } from '@/hooks';
 import { formatCurrency } from '@/utils/currency';
 import type { VoucherSummary, VoucherType } from '@/types';
 import { getCurrentMonthDateRange } from '../overview-tab';
@@ -29,6 +30,7 @@ export function CashTab({
   onOpenVoucherDetail,
   onVoidVoucher,
 }: CashTabProps) {
+  const canCreate = useCan().can('finance_voucher:create');
   const [subTab, setSubTab] = useState<CashSubTabKey>('vouchers');
   const defaultRange = getCurrentMonthDateRange();
 
@@ -100,24 +102,28 @@ export function CashTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              leftIcon={<ArrowDownLeft size={13} />}
-              onClick={() => onCreateVoucher({ mode: 'workshop', voucherType: 'cash_receipt' })}
-            >
-              Phiếu Thu
-            </Button>
-            <Button
-              type="button"
-              size="xs"
-              variant="primary"
-              leftIcon={<ArrowUpRight size={13} />}
-              onClick={() => onCreateVoucher({ mode: 'workshop', voucherType: 'cash_payment' })}
-            >
-              Phiếu Chi
-            </Button>
+            {canCreate && (
+              <>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  leftIcon={<ArrowDownLeft size={13} />}
+                  onClick={() => onCreateVoucher({ mode: 'workshop', voucherType: 'cash_receipt' })}
+                >
+                  Phiếu Thu
+                </Button>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="primary"
+                  leftIcon={<ArrowUpRight size={13} />}
+                  onClick={() => onCreateVoucher({ mode: 'workshop', voucherType: 'cash_payment' })}
+                >
+                  Phiếu Chi
+                </Button>
+              </>
+            )}
             <Button
               type="button"
               size="xs"

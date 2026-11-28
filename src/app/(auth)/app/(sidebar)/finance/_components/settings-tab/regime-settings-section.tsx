@@ -14,6 +14,7 @@ import {
 } from '@/components';
 import { seedFinanceDefaults, updateFinanceSetting } from '@/actions';
 import { ACCOUNTING_REGIME_MAP, ACCOUNTING_REGIME_OPTIONS } from '@/config/finance';
+import { useCan } from '@/hooks';
 import type {
   AccountingRegime,
   FinanceSeedResult,
@@ -34,6 +35,7 @@ export function RegimeSettingsSection({
   onRefreshMaster,
   onOpenOpeningBalance,
 }: RegimeSettingsSectionProps) {
+  const canManage = useCan().can('finance_setting:manage');
   const [regime, setRegime] = useState<AccountingRegime>(setting?.accountingRegime || 'tt99');
   const [fiscalStartMonth, setFiscalStartMonth] = useState(String(setting?.fiscalYearStartMonth ?? 1));
   const [nonCashThreshold, setNonCashThreshold] = useState<number>(setting?.nonCashVatThreshold ?? 5_000_000);
@@ -98,86 +100,92 @@ export function RegimeSettingsSection({
   return (
     <div className="space-y-4">
       <form onSubmit={handleSave} className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div>
-            <div className="flex items-center gap-1.5">
-              <h4 className="text-sm font-bold text-slate-900">Chế độ Kế toán &amp; Ngưỡng Thuế Doanh nghiệp</h4>
-              <RegimeHelpTooltip />
+        <fieldset disabled={!canManage} className="min-w-0 space-y-4 border-0 p-0 m-0">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h4 className="text-sm font-bold text-slate-900">Chế độ Kế toán &amp; Ngưỡng Thuế Doanh nghiệp</h4>
+                <RegimeHelpTooltip />
+              </div>
+              <p className="text-xs text-slate-500">
+                Lựa chọn Thông tư 99/2025 hoặc Thông tư 133 áp dụng cho toàn hệ thống sổ sách và báo cáo
+              </p>
             </div>
-            <p className="text-xs text-slate-500">
-              Lựa chọn Thông tư 99/2025 hoặc Thông tư 133 áp dụng cho toàn hệ thống sổ sách và báo cáo
-            </p>
+            <Badge variant="primary" size="md">
+              Hiện tại: {(ACCOUNTING_REGIME_MAP[setting?.accountingRegime || 'tt99'] ?? ACCOUNTING_REGIME_MAP.tt99).shortLabel}
+            </Badge>
           </div>
-          <Badge variant="primary" size="md">
-            Hiện tại: {(ACCOUNTING_REGIME_MAP[setting?.accountingRegime || 'tt99'] ?? ACCOUNTING_REGIME_MAP.tt99).shortLabel}
-          </Badge>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {ACCOUNTING_REGIME_OPTIONS.map((opt) => {
-            const meta = ACCOUNTING_REGIME_MAP[opt.value];
-            const active = regime === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setRegime(opt.value)}
-                className={cn(
-                  'p-4 rounded-xl border text-left transition cursor-pointer',
-                  active ? 'border-primary bg-primary/5 ring-1 ring-primary/30' : 'border-slate-200 hover:border-slate-300 bg-white',
-                )}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-slate-900">{meta.label}</span>
-                  {active && <CheckCircle2 size={16} className="text-primary shrink-0" />}
-                </div>
-                <p className="text-xs text-slate-500 mt-1">{meta.description}</p>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <Select
-            label="Tháng bắt đầu năm tài chính"
-            value={fiscalStartMonth}
-            onChange={(e) => setFiscalStartMonth(e.target.value)}
-            options={Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `Tháng ${i + 1}` }))}
-            fullWidth
-          />
-          <CurrencyInput label="Ngưỡng thanh toán không dùng tiền mặt (VNĐ)" value={nonCashThreshold} onChange={setNonCashThreshold} fullWidth />
-          <Input label="TK Tiền mặt mặc định" value={defaultCashCode} onChange={(e) => setDefaultCashCode(e.target.value)} fullWidth />
-          <Input label="TK Ngân hàng mặc định" value={defaultBankCode} onChange={(e) => setDefaultBankCode(e.target.value)} fullWidth />
-          <Input label="TK GTGT Đầu vào mặc định" value={defaultVatInCode} onChange={(e) => setDefaultVatInCode(e.target.value)} fullWidth />
-          <Input label="TK GTGT Đầu ra mặc định" value={defaultVatOutCode} onChange={(e) => setDefaultVatOutCode(e.target.value)} fullWidth />
-          <CurrencyInput label="Ngưỡng chứng từ nội bộ Mức TB (VNĐ)" value={nonInvoiceMedium} onChange={setNonInvoiceMedium} fullWidth />
-          <CurrencyInput label="Ngưỡng chứng từ nội bộ Mức Lớn (VNĐ)" value={nonInvoiceLarge} onChange={setNonInvoiceLarge} fullWidth />
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <div className="text-xs font-bold text-slate-900">
-              Bắt buộc tách quyền Người lập ≠ Người ghi sổ (Maker-Checker)
-            </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">
-              Khi bật: người lập chứng từ chỉ có thể Lưu nháp; phải do một nhân sự khác có quyền Ghi sổ kiểm tra và Post GL.
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {ACCOUNTING_REGIME_OPTIONS.map((opt) => {
+              const meta = ACCOUNTING_REGIME_MAP[opt.value];
+              const active = regime === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setRegime(opt.value)}
+                  className={cn(
+                    'p-4 rounded-xl border text-left transition cursor-pointer',
+                    active ? 'border-primary bg-primary/5 ring-1 ring-primary/30' : 'border-slate-200 hover:border-slate-300 bg-white',
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-slate-900">{meta.label}</span>
+                    {active && <CheckCircle2 size={16} className="text-primary shrink-0" />}
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">{meta.description}</p>
+                </button>
+              );
+            })}
           </div>
-          <Switch
-            label={enforceMakerChecker ? 'Đang bật' : 'Đang tắt'}
-            checked={enforceMakerChecker}
-            onChange={(e) => setEnforceMakerChecker(e.target.checked)}
-          />
-        </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100">
-          <Button type="button" variant="outline" size="sm" onClick={() => setConfirmSeedOpen(true)} leftIcon={<Sparkles size={14} />}>
-            Khởi tạo / Bổ sung Dữ liệu Chuẩn ({regime.toUpperCase()})
-          </Button>
-          <Button type="submit" variant="primary" size="sm" loading={saving} leftIcon={<Save size={14} />}>
-            Lưu thiết lập kế toán
-          </Button>
-        </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <Select
+              label="Tháng bắt đầu năm tài chính"
+              value={fiscalStartMonth}
+              onChange={(e) => setFiscalStartMonth(e.target.value)}
+              options={Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `Tháng ${i + 1}` }))}
+              fullWidth
+            />
+            <CurrencyInput label="Ngưỡng thanh toán không dùng tiền mặt (VNĐ)" value={nonCashThreshold} onChange={setNonCashThreshold} fullWidth />
+            <Input label="TK Tiền mặt mặc định" value={defaultCashCode} onChange={(e) => setDefaultCashCode(e.target.value)} fullWidth />
+            <Input label="TK Ngân hàng mặc định" value={defaultBankCode} onChange={(e) => setDefaultBankCode(e.target.value)} fullWidth />
+            <Input label="TK GTGT Đầu vào mặc định" value={defaultVatInCode} onChange={(e) => setDefaultVatInCode(e.target.value)} fullWidth />
+            <Input label="TK GTGT Đầu ra mặc định" value={defaultVatOutCode} onChange={(e) => setDefaultVatOutCode(e.target.value)} fullWidth />
+            <CurrencyInput label="Ngưỡng chứng từ nội bộ Mức TB (VNĐ)" value={nonInvoiceMedium} onChange={setNonInvoiceMedium} fullWidth />
+            <CurrencyInput label="Ngưỡng chứng từ nội bộ Mức Lớn (VNĐ)" value={nonInvoiceLarge} onChange={setNonInvoiceLarge} fullWidth />
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-bold text-slate-900">
+                Bắt buộc tách quyền Người lập ≠ Người ghi sổ (Maker-Checker)
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5">
+                Khi bật: người lập chứng từ chỉ có thể Lưu nháp; phải do một nhân sự khác có quyền Ghi sổ kiểm tra và Post GL.
+              </div>
+            </div>
+            <Switch
+              label={enforceMakerChecker ? 'Đang bật' : 'Đang tắt'}
+              checked={enforceMakerChecker}
+              onChange={(e) => setEnforceMakerChecker(e.target.checked)}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100">
+            {canManage && (
+              <>
+                <Button type="button" variant="outline" size="sm" onClick={() => setConfirmSeedOpen(true)} leftIcon={<Sparkles size={14} />}>
+                  Khởi tạo / Bổ sung Dữ liệu Chuẩn ({regime.toUpperCase()})
+                </Button>
+                <Button type="submit" variant="primary" size="sm" loading={saving} leftIcon={<Save size={14} />}>
+                  Lưu thiết lập kế toán
+                </Button>
+              </>
+            )}
+          </div>
+        </fieldset>
       </form>
 
       {seedResult && (

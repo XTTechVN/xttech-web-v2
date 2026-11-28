@@ -18,6 +18,7 @@ import {
   OVERHEAD_ALLOCATION_BASIS_MAP,
   OVERHEAD_ALLOCATION_BASIS_OPTIONS,
 } from '@/config/finance';
+import { useCan } from '@/hooks';
 import type { FiscalYearConfig, OverheadAllocationBasis } from '@/types';
 import { formatCurrency, getErrorMessage, showErrorToast, showSuccessToast } from '@/utils';
 import { ComparativeBaselinesModal } from '../modals';
@@ -31,6 +32,8 @@ function FiscalYearEditorForm({
   year: number;
   onOpenBaselines: () => void;
 }) {
+  const { can } = useCan();
+  const canManage = can('finance_setting:manage') || can('finance_period:lock');
   const queryClient = useQueryClient();
   const initialBasis: OverheadAllocationBasis =
     config?.overheadAllocationBasis || 'direct_cost_621_622';
@@ -77,113 +80,117 @@ function FiscalYearEditorForm({
 
   return (
     <form onSubmit={handleSave} className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h4 className="text-sm font-bold text-slate-900">
-            Cấu hình Tiêu thức Phân bổ 627/154 &amp; Tham số TNDN Năm {year}
-          </h4>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Tiêu thức phân bổ chi phí sản xuất chung được khóa cố định theo năm tài chính để đảm bảo nhất quán giá thành công trình.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge variant={OVERHEAD_ALLOCATION_BASIS_MAP[initialBasis].variant} size="sm">
-            {OVERHEAD_ALLOCATION_BASIS_MAP[initialBasis].shortLabel}
-          </Badge>
-          {config?.basisChangedMidYear && (
-            <Badge variant="warning" size="sm">
-              Đã đổi tiêu thức giữa năm
+      <fieldset disabled={!canManage} className="min-w-0 space-y-4 border-0 p-0 m-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="text-sm font-bold text-slate-900">
+              Cấu hình Tiêu thức Phân bổ 627/154 &amp; Tham số TNDN Năm {year}
+            </h4>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Tiêu thức phân bổ chi phí sản xuất chung được khóa cố định theo năm tài chính để đảm bảo nhất quán giá thành công trình.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant={OVERHEAD_ALLOCATION_BASIS_MAP[initialBasis].variant} size="sm">
+              {OVERHEAD_ALLOCATION_BASIS_MAP[initialBasis].shortLabel}
             </Badge>
+            {config?.basisChangedMidYear && (
+              <Badge variant="warning" size="sm">
+                Đã đổi tiêu thức giữa năm
+              </Badge>
+            )}
+          </div>
+        </div>
+
+        {config?.basisChangedMidYear && config.basisChangeDisclosure && (
+          <Alert
+            variant="warning"
+            title="Thuyết minh thay đổi chính sách phân bổ giữa năm"
+            icon={<AlertTriangle size={15} />}
+          >
+            {config.basisChangeDisclosure}
+          </Alert>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Select
+            label="Tiêu thức phân bổ chi phí chung (TK 627 / 154) *"
+            value={basis}
+            onChange={(e) => setBasis(e.target.value as OverheadAllocationBasis)}
+            options={OVERHEAD_ALLOCATION_BASIS_OPTIONS}
+            disabled={saving}
+            fullWidth
+          />
+          <Input
+            label="Thuế suất TNDN áp dụng (%) — tham khảo năm"
+            type="number"
+            min={0}
+            max={50}
+            step={0.5}
+            value={citRate}
+            onChange={(e) => setCitRate(e.target.value)}
+            disabled={saving}
+            fullWidth
+          />
+          <CurrencyInput
+            label="Tổng doanh thu năm liền kề trước (VNĐ)"
+            value={priorRevenue}
+            onChange={setPriorRevenue}
+            disabled={saving}
+            fullWidth
+          />
+          <CurrencyInput
+            label="Số lỗ kết chuyển từ các năm trước (VNĐ)"
+            value={lossCarryforward}
+            onChange={setLossCarryforward}
+            disabled={saving}
+            fullWidth
+          />
+          <CurrencyInput
+            label="Thuế GTGT còn được khấu trừ kỳ trước chuyển sang — Chỉ tiêu [22] (VNĐ)"
+            value={openingVatCredit22}
+            onChange={setOpeningVatCredit22}
+            disabled={saving}
+            fullWidth
+          />
+        </div>
+
+        {priorRevenue > 0 && (
+          <div className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-600">
+            Doanh thu năm trước: <strong>{formatCurrency(priorRevenue)}</strong> — theo Luật TNDN 67/2025/QH15: ≤ 3 tỷ (15%), &gt; 3–50 tỷ (17%), &gt; 50 tỷ (20%).
+          </div>
+        )}
+
+        <Input
+          label={
+            isBasisModified
+              ? 'Lý do thay đổi tiêu thức phân bổ (Bắt buộc ≥ 5 ký tự) *'
+              : 'Ghi chú điều chỉnh cấu hình (Tùy chọn)'
+          }
+          value={reason}
+          placeholder="VD: Thống nhất phân bổ theo chi phí NVL + Nhân công trực tiếp từ kỳ kế toán..."
+          onChange={(e) => setReason(e.target.value)}
+          disabled={saving}
+          fullWidth
+        />
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onOpenBaselines}
+            leftIcon={<FileSpreadsheet size={14} />}
+          >
+            Số liệu so sánh năm trước (B01 / B02 / B03)
+          </Button>
+          {canManage && (
+            <Button type="submit" variant="primary" size="sm" loading={saving} leftIcon={<Save size={14} />}>
+              Lưu cấu hình Năm {year}
+            </Button>
           )}
         </div>
-      </div>
-
-      {config?.basisChangedMidYear && config.basisChangeDisclosure && (
-        <Alert
-          variant="warning"
-          title="Thuyết minh thay đổi chính sách phân bổ giữa năm"
-          icon={<AlertTriangle size={15} />}
-        >
-          {config.basisChangeDisclosure}
-        </Alert>
-      )}
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Select
-          label="Tiêu thức phân bổ chi phí chung (TK 627 / 154) *"
-          value={basis}
-          onChange={(e) => setBasis(e.target.value as OverheadAllocationBasis)}
-          options={OVERHEAD_ALLOCATION_BASIS_OPTIONS}
-          disabled={saving}
-          fullWidth
-        />
-        <Input
-          label="Thuế suất TNDN áp dụng (%) — tham khảo năm"
-          type="number"
-          min={0}
-          max={50}
-          step={0.5}
-          value={citRate}
-          onChange={(e) => setCitRate(e.target.value)}
-          disabled={saving}
-          fullWidth
-        />
-        <CurrencyInput
-          label="Tổng doanh thu năm liền kề trước (VNĐ)"
-          value={priorRevenue}
-          onChange={setPriorRevenue}
-          disabled={saving}
-          fullWidth
-        />
-        <CurrencyInput
-          label="Số lỗ kết chuyển từ các năm trước (VNĐ)"
-          value={lossCarryforward}
-          onChange={setLossCarryforward}
-          disabled={saving}
-          fullWidth
-        />
-        <CurrencyInput
-          label="Thuế GTGT còn được khấu trừ kỳ trước chuyển sang — Chỉ tiêu [22] (VNĐ)"
-          value={openingVatCredit22}
-          onChange={setOpeningVatCredit22}
-          disabled={saving}
-          fullWidth
-        />
-      </div>
-
-      {priorRevenue > 0 && (
-        <div className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-600">
-          Doanh thu năm trước: <strong>{formatCurrency(priorRevenue)}</strong> — theo Luật TNDN 67/2025/QH15: ≤ 3 tỷ (15%), &gt; 3–50 tỷ (17%), &gt; 50 tỷ (20%).
-        </div>
-      )}
-
-      <Input
-        label={
-          isBasisModified
-            ? 'Lý do thay đổi tiêu thức phân bổ (Bắt buộc ≥ 5 ký tự) *'
-            : 'Ghi chú điều chỉnh cấu hình (Tùy chọn)'
-        }
-        value={reason}
-        placeholder="VD: Thống nhất phân bổ theo chi phí NVL + Nhân công trực tiếp từ kỳ kế toán..."
-        onChange={(e) => setReason(e.target.value)}
-        disabled={saving}
-        fullWidth
-      />
-
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onOpenBaselines}
-          leftIcon={<FileSpreadsheet size={14} />}
-        >
-          Số liệu so sánh năm trước (B01 / B02 / B03)
-        </Button>
-        <Button type="submit" variant="primary" size="sm" loading={saving} leftIcon={<Save size={14} />}>
-          Lưu cấu hình Năm {year}
-        </Button>
-      </div>
+      </fieldset>
     </form>
   );
 }

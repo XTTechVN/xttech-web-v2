@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import { Building2, Edit2, Trash2 } from 'lucide-react';
 import { Badge, Button } from '@/components';
+import { useCan } from '@/hooks';
 import type { BankAccount } from '@/types';
 import { formatCurrency } from '@/utils';
 
@@ -17,6 +18,7 @@ export function BankAccountsTable({
   onEditBankAccount,
   onDeleteBankAccount,
 }: BankAccountsTableProps) {
+  const canManage = useCan().can('finance_setting:manage');
   const { totalOpeningBalance, totalCurrentBalance } = useMemo(
     () =>
       bankAccounts.reduce(
@@ -87,17 +89,21 @@ export function BankAccountsTable({
                   </td>
                   <td className="p-3 text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <Button variant="ghost" size="xs" onClick={() => onEditBankAccount(b)}>
-                        <Edit2 size={13} />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        onClick={() => onDeleteBankAccount(b)}
-                        className="text-rose-600"
-                      >
-                        <Trash2 size={13} />
-                      </Button>
+                      {canManage && (
+                        <>
+                          <Button variant="ghost" size="xs" onClick={() => onEditBankAccount(b)}>
+                            <Edit2 size={13} />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => onDeleteBankAccount(b)}
+                            className="text-rose-600"
+                          >
+                            <Trash2 size={13} />
+                          </Button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>

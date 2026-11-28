@@ -19,6 +19,7 @@ import {
   markPeriodTaxFiled,
   unlockPeriod,
 } from '@/actions';
+import { useCan } from '@/hooks';
 import type { PeriodLock } from '@/types';
 import { getErrorMessage, showErrorToast, showSuccessToast } from '@/utils';
 import { MarkTaxFiledModal } from '../modals';
@@ -29,6 +30,7 @@ interface PeriodLocksSectionProps {
 }
 
 export function PeriodLocksSection({ refreshSignal = 0 }: PeriodLocksSectionProps) {
+  const canLockPeriod = useCan().can('finance_period:lock');
   const currentYear = dayjs().year();
   const [year, setYear] = useState<number>(currentYear);
   const [note, setNote] = useState('');
@@ -205,7 +207,7 @@ export function PeriodLocksSection({ refreshSignal = 0 }: PeriodLocksSectionProp
                       <ShieldAlert size={12} />
                       Khóa cứng vĩnh viễn
                     </span>
-                  ) : (
+                  ) : canLockPeriod ? (
                     <>
                       {isLocked ? (
                         <Button
@@ -235,7 +237,7 @@ export function PeriodLocksSection({ refreshSignal = 0 }: PeriodLocksSectionProp
                         Đã nộp tờ khai
                       </Button>
                     </>
-                  )}
+                  ) : null}
                 </div>
               </div>
             );

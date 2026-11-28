@@ -17,6 +17,7 @@ import {
   VOUCHER_TYPE_MAP,
   VOUCHER_TYPE_OPTIONS,
 } from '@/config/finance';
+import { useCan } from '@/hooks';
 import type { AutoPostingTemplate } from '@/types';
 import { includesSearchText, showErrorToast, showSuccessToast } from '@/utils';
 import {
@@ -37,6 +38,7 @@ export function TemplatesSection({
   onCreateAutoPosting,
   onEditAutoPosting,
 }: TemplatesSectionProps) {
+  const canManage = useCan().can('finance_setting:manage');
   const [search, setSearch] = useState('');
   const [voucherTypeFilter, setVoucherTypeFilter] = useState<string | undefined>();
   const [regimeFilter, setRegimeFilter] = useState<string | undefined>();
@@ -117,14 +119,16 @@ export function TemplatesSection({
           />
           <TableFilters filters={filters} />
         </div>
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={onCreateAutoPosting}
-          leftIcon={<Plus size={14} />}
-        >
-          Thêm mẫu định khoản
-        </Button>
+        {canManage && (
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={onCreateAutoPosting}
+            leftIcon={<Plus size={14} />}
+          >
+            Thêm mẫu định khoản
+          </Button>
+        )}
       </div>
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
@@ -188,23 +192,27 @@ export function TemplatesSection({
                       </td>
                       <td className="p-3 text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            onClick={() => onEditAutoPosting(t)}
-                            title="Sửa mẫu"
-                          >
-                            <Edit2 size={13} />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            onClick={() => setDeletingItem(t)}
-                            title="Xóa mẫu"
-                            className="text-rose-600"
-                          >
-                            <Trash2 size={13} />
-                          </Button>
+                          {canManage && (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="xs"
+                                onClick={() => onEditAutoPosting(t)}
+                                title="Sửa mẫu"
+                              >
+                                <Edit2 size={13} />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="xs"
+                                onClick={() => setDeletingItem(t)}
+                                title="Xóa mẫu"
+                                className="text-rose-600"
+                              >
+                                <Trash2 size={13} />
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>

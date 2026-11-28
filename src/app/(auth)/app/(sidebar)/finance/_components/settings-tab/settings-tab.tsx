@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   Building2,
   CalendarRange,
@@ -13,6 +14,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { Tabs, type TabItem } from '@/components';
+import { useCan } from '@/hooks';
 import type {
   Account,
   AutoPostingTemplate,
@@ -76,6 +78,7 @@ export function SettingsTab({
   onCreateAutoPosting,
   onEditAutoPosting,
 }: SettingsTabProps) {
+  const { can } = useCan();
   const [subTab, setSubTab] = useState<SettingsSubTabKey>('regime');
 
   const tabItems: TabItem[] = useMemo(
@@ -101,6 +104,14 @@ export function SettingsTab({
             </h3>
             <p className="text-xs text-slate-500">
               Quản lý Thông tư 99/133, Hồ sơ Người nộp thuế, Hệ thống Tài khoản phân cấp, Quỹ tiền mặt TK 1111, Ngân hàng, Khoản mục &amp; Mẫu định khoản
+              {can('role:read') && (
+                <>
+                  {' '}• Quyền tài chính được cấp ở{' '}
+                  <Link href="/app/access/roles" className="font-semibold text-primary underline">
+                    màn Vai trò
+                  </Link>
+                </>
+              )}
             </p>
           </div>
         </div>

@@ -18,6 +18,7 @@ import {
   unpostVoucher,
 } from '@/actions/finance';
 import { VOUCHER_STATUS_OPTIONS } from '@/config/finance';
+import { useCan } from '@/hooks';
 import { formatCurrency } from '@/utils/currency';
 import { showErrorToast, showSuccessToast } from '@/utils/error';
 import type {
@@ -54,6 +55,7 @@ export function BankVouchersPanel({
   onOpenVoucherDetail,
   onVoidVoucher,
 }: BankVouchersPanelProps) {
+  const canCreate = useCan().can('finance_voucher:create');
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<string | undefined>(undefined);
@@ -225,24 +227,28 @@ export function BankVouchersPanel({
           <TableFilters filters={filters} />
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
-            leftIcon={<ArrowDownLeft size={14} />}
-            onClick={() => onCreateVoucher('bank_receipt', selectedBankId || undefined)}
-          >
-            Lập Báo Có
-          </Button>
-          <Button
-            type="button"
-            size="xs"
-            variant="primary"
-            leftIcon={<ArrowUpRight size={14} />}
-            onClick={() => onCreateVoucher('bank_payment', selectedBankId || undefined)}
-          >
-            Lập Ủy nhiệm chi
-          </Button>
+          {canCreate && (
+            <>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                leftIcon={<ArrowDownLeft size={14} />}
+                onClick={() => onCreateVoucher('bank_receipt', selectedBankId || undefined)}
+              >
+                Lập Báo Có
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="primary"
+                leftIcon={<ArrowUpRight size={14} />}
+                onClick={() => onCreateVoucher('bank_payment', selectedBankId || undefined)}
+              >
+                Lập Ủy nhiệm chi
+              </Button>
+            </>
+          )}
         </div>
       </div>
 

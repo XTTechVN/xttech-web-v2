@@ -14,6 +14,7 @@ import {
   Skeleton,
 } from '@/components';
 import { executeClosing, getClosingPreview } from '@/actions';
+import { useCan } from '@/hooks';
 import type { ClosingExecuteResponse, ClosingPreview } from '@/types';
 import { showErrorToast, showSuccessToast } from '@/utils';
 import { CitEstimateCard } from './cit-estimate-card';
@@ -29,6 +30,7 @@ export function ClosingWizardSection({
   onOpenVoucherDetail,
   onClosingExecuted,
 }: ClosingWizardSectionProps) {
+  const canPost = useCan().can('finance_voucher:post');
   const now = dayjs();
   const [year, setYear] = useState<number>(now.year());
   const [month, setMonth] = useState<number>(now.month() + 1);
@@ -129,6 +131,7 @@ export function ClosingWizardSection({
               variant="primary"
               size="sm"
               disabled={
+                !canPost ||
                 Boolean(preview?.isPeriodLocked) ||
                 Boolean(preview?.hasUnallocatedOverhead) ||
                 loadingPreview

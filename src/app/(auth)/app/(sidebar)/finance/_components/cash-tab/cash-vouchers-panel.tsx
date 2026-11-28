@@ -18,6 +18,7 @@ import {
   unpostVoucher,
 } from '@/actions/finance';
 import { VOUCHER_STATUS_OPTIONS } from '@/config/finance';
+import { useCan } from '@/hooks';
 import { formatCurrency } from '@/utils/currency';
 import { showErrorToast, showSuccessToast } from '@/utils/error';
 import type { VoucherStatus, VoucherSummary, VoucherType } from '@/types';
@@ -43,6 +44,7 @@ export function CashVouchersPanel({
   onOpenVoucherDetail,
   onVoidVoucher,
 }: CashVouchersPanelProps) {
+  const canCreate = useCan().can('finance_voucher:create');
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<string | undefined>(undefined);
@@ -203,24 +205,28 @@ export function CashVouchersPanel({
           <TableFilters filters={filters} />
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
-            leftIcon={<ArrowDownLeft size={14} />}
-            onClick={() => onCreateVoucher('cash_receipt')}
-          >
-            Lập Phiếu Thu
-          </Button>
-          <Button
-            type="button"
-            size="xs"
-            variant="primary"
-            leftIcon={<ArrowUpRight size={14} />}
-            onClick={() => onCreateVoucher('cash_payment')}
-          >
-            Lập Phiếu Chi
-          </Button>
+          {canCreate && (
+            <>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                leftIcon={<ArrowDownLeft size={14} />}
+                onClick={() => onCreateVoucher('cash_receipt')}
+              >
+                Lập Phiếu Thu
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="primary"
+                leftIcon={<ArrowUpRight size={14} />}
+                onClick={() => onCreateVoucher('cash_payment')}
+              >
+                Lập Phiếu Chi
+              </Button>
+            </>
+          )}
         </div>
       </div>
 

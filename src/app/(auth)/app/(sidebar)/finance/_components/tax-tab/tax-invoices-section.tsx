@@ -14,6 +14,7 @@ import {
   type ITableFilterProps,
 } from '@/components';
 import { deleteTaxInvoice, getTaxInvoices, getTaxInvoiceWarnings } from '@/actions';
+import { useCan } from '@/hooks';
 import type {
   Account,
   FinanceTabKey,
@@ -47,6 +48,8 @@ export function TaxInvoicesSection({
   onOpenVoucherDetail,
   onNavigateTab,
 }: TaxInvoicesSectionProps) {
+  const { can } = useCan();
+  const canCreate = can('finance_voucher:create');
   const now = dayjs();
   const currentQuarter = Math.ceil((now.month() + 1) / 3);
   const [search, setSearch] = useState('');
@@ -132,30 +135,34 @@ export function TaxInvoicesSection({
           <TableFilters filters={filters} />
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setImportExcelOpen(true)}
-            leftIcon={<FileSpreadsheet size={14} />}
-          >
-            Nhập Excel GDT
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => { setEditingInvoice(null); setInitialXmlMode(true); setDrawerOpen(true); }}
-            leftIcon={<FileCode2 size={14} />}
-          >
-            Tải XML HĐĐT
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => { setEditingInvoice(null); setInitialXmlMode(false); setDrawerOpen(true); }}
-            leftIcon={<Plus size={14} />}
-          >
-            Thêm hóa đơn
-          </Button>
+          {canCreate && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setImportExcelOpen(true)}
+                leftIcon={<FileSpreadsheet size={14} />}
+              >
+                Nhập Excel GDT
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => { setEditingInvoice(null); setInitialXmlMode(true); setDrawerOpen(true); }}
+                leftIcon={<FileCode2 size={14} />}
+              >
+                Tải XML HĐĐT
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => { setEditingInvoice(null); setInitialXmlMode(false); setDrawerOpen(true); }}
+                leftIcon={<Plus size={14} />}
+              >
+                Thêm hóa đơn
+              </Button>
+            </>
+          )}
           <Button
             variant="outline"
             size="sm"

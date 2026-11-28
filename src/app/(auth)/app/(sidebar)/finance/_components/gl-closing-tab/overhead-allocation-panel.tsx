@@ -18,6 +18,7 @@ import {
   previewOverheadAllocation,
 } from '@/actions';
 import { OVERHEAD_ALLOCATION_BASIS_MAP } from '@/config/finance';
+import { useCan } from '@/hooks';
 import type {
   OverheadAllocationPreview,
   OverheadAllocationRun,
@@ -35,6 +36,7 @@ export function OverheadAllocationPanel({
   onOpenVoucherDetail,
   onAllocated,
 }: OverheadAllocationPanelProps) {
+  const canPost = useCan().can('finance_voucher:post');
   const queryClient = useQueryClient();
   const now = dayjs();
   const [year, setYear] = useState<number>(now.year());
@@ -165,7 +167,7 @@ export function OverheadAllocationPanel({
           <Button
             variant="primary"
             size="sm"
-            disabled={!canExecute}
+            disabled={!canExecute || !canPost}
             onClick={() => setConfirmOpen(true)}
             leftIcon={<Play size={14} />}
           >

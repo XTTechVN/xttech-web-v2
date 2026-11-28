@@ -110,29 +110,33 @@ export function JournalVouchersTable({
                         </Button>
                         {v.status === 'draft' && (
                           <>
-                            <Button
-                              variant="ghost"
-                              size="xs"
-                              disabled={busyId === v.id}
-                              onClick={() => onPost(v.id)}
-                              title="Ghi sổ cái"
-                              className="text-emerald-700"
-                            >
-                              <CheckCircle2 size={14} />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="xs"
-                              disabled={busyId === v.id}
-                              onClick={() => onDelete(v)}
-                              title="Xóa chứng từ nháp"
-                              className="text-rose-600"
-                            >
-                              <Trash2 size={14} />
-                            </Button>
+                            {v._can?.post && (
+                              <Button
+                                variant="ghost"
+                                size="xs"
+                                disabled={busyId === v.id}
+                                onClick={() => onPost(v.id)}
+                                title="Ghi sổ cái"
+                                className="text-emerald-700"
+                              >
+                                <CheckCircle2 size={14} />
+                              </Button>
+                            )}
+                            {v._can?.delete && (
+                              <Button
+                                variant="ghost"
+                                size="xs"
+                                disabled={busyId === v.id}
+                                onClick={() => onDelete(v)}
+                                title="Xóa chứng từ nháp"
+                                className="text-rose-600"
+                              >
+                                <Trash2 size={14} />
+                              </Button>
+                            )}
                           </>
                         )}
-                        {v.status === 'posted' && (
+                        {v.status === 'posted' && v._can?.unpost && (
                           <Button
                             variant="ghost"
                             size="xs"
@@ -195,7 +199,7 @@ export function JournalVouchersTable({
                 <Button variant="outline" size="xs" onClick={() => onOpenVoucherDetail(v.id)}>
                   Chi tiết
                 </Button>
-                {v.status === 'draft' && (
+                {v.status === 'draft' && v._can?.post && (
                   <Button variant="primary" size="xs" disabled={busyId === v.id} onClick={() => onPost(v.id)}>
                     Ghi sổ
                   </Button>

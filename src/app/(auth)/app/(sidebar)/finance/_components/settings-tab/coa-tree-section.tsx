@@ -11,6 +11,7 @@ import {
 } from '@/components';
 import { deleteAccount } from '@/actions';
 import { ACCOUNT_CATEGORY_OPTIONS } from '@/config/finance';
+import { useCan } from '@/hooks';
 import type { Account, AccountCategory } from '@/types';
 import { showErrorToast, showSuccessToast } from '@/utils';
 import {
@@ -35,6 +36,7 @@ export function CoaTreeSection({
   onCreateAccount,
   onEditAccount,
 }: CoaTreeSectionProps) {
+  const canManage = useCan().can('finance_setting:manage');
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string | undefined>();
   const [postableFilter, setPostableFilter] = useState<string | undefined>();
@@ -121,9 +123,11 @@ export function CoaTreeSection({
           <Button variant="outline" size="xs" onClick={() => setExpandedIds(new Set())}>
             Thu gọn hết
           </Button>
-          <Button variant="primary" size="sm" onClick={() => onCreateAccount()} leftIcon={<Plus size={14} />}>
-            Thêm tài khoản
-          </Button>
+          {canManage && (
+            <Button variant="primary" size="sm" onClick={() => onCreateAccount()} leftIcon={<Plus size={14} />}>
+              Thêm tài khoản
+            </Button>
+          )}
         </div>
       </div>
 

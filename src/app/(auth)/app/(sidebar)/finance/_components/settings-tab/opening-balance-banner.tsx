@@ -3,6 +3,7 @@
 import React from 'react';
 import { Scale } from 'lucide-react';
 import { Button } from '@/components';
+import { useCan } from '@/hooks';
 
 interface OpeningBalanceBannerProps {
   onOpenOpeningBalance: () => void;
@@ -11,6 +12,7 @@ interface OpeningBalanceBannerProps {
 export function OpeningBalanceBanner({
   onOpenOpeningBalance,
 }: OpeningBalanceBannerProps) {
+  const { can } = useCan();
   return (
     <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div className="flex items-start gap-3">
@@ -26,11 +28,13 @@ export function OpeningBalanceBanner({
           </p>
         </div>
       </div>
-      <div className="flex items-center shrink-0">
-        <Button variant="primary" size="sm" onClick={onOpenOpeningBalance} leftIcon={<Scale size={14} />}>
-          Thiết lập Số dư đầu kỳ
-        </Button>
-      </div>
+      {(can('finance_setting:manage') || can('finance_voucher:post')) && (
+        <div className="flex items-center shrink-0">
+          <Button variant="primary" size="sm" onClick={onOpenOpeningBalance} leftIcon={<Scale size={14} />}>
+            Thiết lập Số dư đầu kỳ
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

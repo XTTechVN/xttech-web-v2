@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { Edit2, Eye, Trash2 } from 'lucide-react';
 import { Badge, Button } from '@/components';
 import { TAX_INVOICE_DIRECTION_MAP, VAT_RATE_MAP } from '@/config/finance';
+import { useCan } from '@/hooks';
 import type { TaxInvoice, TaxInvoiceStatus } from '@/types';
 import { formatCurrency } from '@/utils';
 import { INVOICE_DEDUCTIBLE_BADGE_MAP, INVOICE_STATUS_MAP } from './tax-tab.constants';
@@ -21,6 +22,9 @@ export function TaxInvoicesTable({
   onDelete,
   onOpenVoucherDetail,
 }: TaxInvoicesTableProps) {
+  const { can } = useCan();
+  const canUpdate = can('finance_voucher:update');
+  const canDelete = can('finance_voucher:delete');
   const totals = useMemo(
     () =>
       invoices.reduce(
@@ -127,18 +131,22 @@ export function TaxInvoicesTable({
                     </td>
                     <td className="p-3 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <Button variant="ghost" size="xs" onClick={() => onEdit(inv)} title="Sửa">
-                          <Edit2 size={14} />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          onClick={() => onDelete(inv)}
-                          title="Xóa"
-                          className="text-rose-600"
-                        >
-                          <Trash2 size={14} />
-                        </Button>
+                        {canUpdate && (
+                          <Button variant="ghost" size="xs" onClick={() => onEdit(inv)} title="Sửa">
+                            <Edit2 size={14} />
+                          </Button>
+                        )}
+                        {canDelete && (
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => onDelete(inv)}
+                            title="Xóa"
+                            className="text-rose-600"
+                          >
+                            <Trash2 size={14} />
+                          </Button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -210,12 +218,16 @@ export function TaxInvoicesTable({
                   <span className="text-[11px] text-slate-400">Chưa gắn CT</span>
                 )}
                 <div className="flex items-center gap-2">
-                  <Button variant="outline" size="xs" onClick={() => onEdit(inv)}>
-                    Sửa
-                  </Button>
-                  <Button variant="danger" size="xs" onClick={() => onDelete(inv)}>
-                    Xóa
-                  </Button>
+                  {canUpdate && (
+                    <Button variant="outline" size="xs" onClick={() => onEdit(inv)}>
+                      Sửa
+                    </Button>
+                  )}
+                  {canDelete && (
+                    <Button variant="danger" size="xs" onClick={() => onDelete(inv)}>
+                      Xóa
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>

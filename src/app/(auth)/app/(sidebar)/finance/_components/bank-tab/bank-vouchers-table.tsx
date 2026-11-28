@@ -136,25 +136,29 @@ export function BankVouchersTable({
                           </button>
                           {v.status === 'draft' && (
                             <>
-                              <button
-                                type="button"
-                                onClick={() => onEditVoucher(v)}
-                                className="p-1.5 text-slate-500 hover:text-sky-600 rounded cursor-pointer"
-                                title="Sửa"
-                              >
-                                <Edit3 size={14} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => onPostVoucher(v)}
-                                className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded cursor-pointer"
-                                title="Ghi sổ cái"
-                              >
-                                <BookCheck size={14} />
-                              </button>
+                              {v._can?.update && (
+                                <button
+                                  type="button"
+                                  onClick={() => onEditVoucher(v)}
+                                  className="p-1.5 text-slate-500 hover:text-sky-600 rounded cursor-pointer"
+                                  title="Sửa"
+                                >
+                                  <Edit3 size={14} />
+                                </button>
+                              )}
+                              {v._can?.post && (
+                                <button
+                                  type="button"
+                                  onClick={() => onPostVoucher(v)}
+                                  className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded cursor-pointer"
+                                  title="Ghi sổ cái"
+                                >
+                                  <BookCheck size={14} />
+                                </button>
+                              )}
                             </>
                           )}
-                          {v.status === 'posted' && (
+                          {v.status === 'posted' && v._can?.unpost && (
                             <button
                               type="button"
                               onClick={() => onUnpostVoucher(v)}
@@ -164,7 +168,7 @@ export function BankVouchersTable({
                               <RotateCcw size={14} />
                             </button>
                           )}
-                          {v.status !== 'voided' && (
+                          {v.status !== 'voided' && v._can?.void && (
                             <button
                               type="button"
                               onClick={() => onVoidVoucher(v)}
