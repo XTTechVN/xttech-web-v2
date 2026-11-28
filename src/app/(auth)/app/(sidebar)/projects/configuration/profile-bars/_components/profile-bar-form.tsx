@@ -1,23 +1,27 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
-import { Input, Button } from '@/components';
+import { Input } from '@/components';
+import { Select } from '@/components-remake';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import queryClient from '@/utils/query';
 import toast from 'react-hot-toast';
 import { showErrorToast } from '@/utils';
 import { createProfileBar, updateProfileBar, getDoorSeriesList, getProfileSections, getProfileBars } from '@/actions';
 import type { ProfileBar, ProfileBarCreate, ProfileBarVariant, ProfileBarCompanion, Brand, ProfileSection } from '@/types';
-import { ProfileSectionLibraryModal } from './profile-section-library-modal';
+import { ProfileSectionLibraryDrawer } from './profile-section-library-drawer';
 import { ProfileSectionPicker } from './profile-section-picker';
 import { ProfileVariantsSection } from './profile-variants-section';
 import { ProfileCompanionsSection } from './profile-companions-section';
-import { BAR_TYPE_OPTIONS, DEFAULT_VALUES, DEDUCTION_FIELDS, SELECT_CLASS } from './profile-bar-config';
+import { BAR_TYPE_OPTIONS, DEFAULT_VALUES, DEDUCTION_FIELDS } from './profile-bar-config';
 import { buildProfileBarPayload, cloneVariants, cloneCompanions } from './profile-bar-payload';
+
+export const PROFILE_BAR_FORM_ID = 'profile-bar-form';
 
 interface ProfileBarFormProps {
   isOpen: boolean;
+  onPendingChange: (pending: boolean) => void;
   onClose: () => void;
   profileBar: ProfileBar | null;
   isCopy: boolean;
@@ -52,7 +56,7 @@ function buildInitialValues(profileBar: ProfileBar | null, isCopy: boolean, bran
   };
 }
 
-export function ProfileBarForm({ isOpen, onClose, profileBar, isCopy, brands, defaultBrandId }: ProfileBarFormProps) {
+export function ProfileBarForm({ isOpen, onPendingChange, onClose, profileBar, isCopy, brands, defaultBrandId }: ProfileBarFormProps) {
   const isEdit = Boolean(profileBar) && !isCopy;
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
   // undefined = chưa người dùng chọn (dùng mặt cắt gốc); null = đã gỡ
@@ -108,6 +112,8 @@ export function ProfileBarForm({ isOpen, onClose, profileBar, isCopy, brands, de
     onError: (err) => showErrorToast(err, isEdit ? 'Lỗi khi cập nhật thanh profile' : 'Lỗi khi lưu thanh profile mới'),
   });
 
+  useEffect(() => onPendingChange(isPending), [isPending, onPendingChange]);
+
   const onSubmit = (data: ProfileBarCreate) => {
     const payload = buildProfileBarPayload(
       { ...data, seriesId: Number(data.seriesId) || filteredSeries[0]?.id || 0 },
@@ -123,11 +129,9 @@ export function ProfileBarForm({ isOpen, onClose, profileBar, isCopy, brands, de
     saveMutate(payload);
   };
 
-  const submitLabel = isEdit ? 'Lưu thay đổi' : isCopy ? 'Tạo bản sao' : 'Thêm profile';
-
   return (
     <>
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 text-slate-800">
+      <form id={PROFILE_BAR_FORM_ID} onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 text-slate-800">
         <ProfileSectionPicker
           section={selectedSection}
           onOpenLibrary={() => setIsLibraryOpen(true)}
@@ -138,27 +142,26 @@ export function ProfileBarForm({ isOpen, onClose, profileBar, isCopy, brands, de
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label className={LABEL_CLASS}>Hãng nhôm <span className="text-rose-500">*</span></label>
-            <select
-              {...register('brandId', { required: true })}
-              onChange={(e) => {
-                const bId = Number(e.target.value);
-                setValue('brandId', bId);
-                setValue('seriesId', seriesList.find((s) => s.brandId === bId)?.id || 0);
-                setCompanions([]);
-              }}
-              className={SELECT_CLASS}
-            >
-              {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className={LABEL_CLASS}>Serie cửa <span className="text-rose-500">*</span></label>
-            <select {...register('seriesId', { required: true })} className={SELECT_CLASS}>
-              {filteredSeries.length === 0 ? <option value={0}>Chưa có hệ nhôm</option> : filteredSeries.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          </div>
+          <Select
+            side
+            label="Hãng nhôm *"
+            value={String(selectedBrandId || '')}
+            options={brands.map((b) => ({ value: String(b.id), label: b.name }))}
+            onChange={(v) => {
+              const bId = Number(v);
+              setValue('brandId', bId);
+              setValue('seriesId', seriesList.find((x) => x.brandId === bId)?.id || 0);
+              setCompanions([]);
+            }}
+          />
+          <Select
+            side
+            label="Serie cửa *"
+            value={String(watchedSeriesId || '')}
+            options={filteredSeries.map((x) => ({ value: String(x.id), label: x.name }))}
+            onChange={(v) => setValue('seriesId', Number(v))}
+            placeholder="Chưa có hệ nhôm"
+          />
           <div>
             <label className={LABEL_CLASS}>Chiều dài (mm)</label>
             <Input type="number" placeholder="5800" className="h-9 text-xs" {...register('barLengthMm')} />
@@ -167,29 +170,36 @@ export function ProfileBarForm({ isOpen, onClose, profileBar, isCopy, brands, de
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className={LABEL_CLASS}>Mã thanh <span className="text-rose-500">*</span></label>
+            <label className={LABEL_CLASS}>
+              Mã thanh <span className="text-rose-500">*</span>
+            </label>
             <Input placeholder="VD: C3209" required className="h-9 text-xs" {...register('code', { required: true })} />
           </div>
           <div>
-            <label className={LABEL_CLASS}>Tên thanh <span className="text-rose-500">*</span></label>
+            <label className={LABEL_CLASS}>
+              Tên thanh <span className="text-rose-500">*</span>
+            </label>
             <Input placeholder="VD: Khung bao" required className="h-9 text-xs" {...register('name', { required: true })} />
           </div>
-          <div>
-            <label className={LABEL_CLASS}>Phân loại <span className="text-rose-500">*</span></label>
-            <select {...register('barType', { required: true })} className={SELECT_CLASS}>
-              {BAR_TYPE_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
-            </select>
-          </div>
+          <Select
+            side
+            label="Phân loại *"
+            value={watch('barType')}
+            options={BAR_TYPE_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+            onChange={(v) => setValue('barType', v)}
+          />
         </div>
 
-        <div className="p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/90 space-y-3">
+        <div className="p-3.5 bg-slate-50/80 rounded-block border border-slate-200/90 space-y-3">
           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
             <span className="text-primary">📐</span>
             <span>Thông số kích thước & tỷ trọng</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Tỷ trọng (kg/m) <span className="text-rose-500">*</span></label>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                Tỷ trọng (kg/m) <span className="text-rose-500">*</span>
+              </label>
               <Input type="number" step="0.001" placeholder="VD: 0.802" className="h-8 text-xs bg-white" {...register('weightPerM')} />
             </div>
             <div>
@@ -228,7 +238,13 @@ export function ProfileBarForm({ isOpen, onClose, profileBar, isCopy, brands, de
           companions={companions}
           onChange={setCompanions}
           availableBars={candidateBars}
-          parent={{ id: isEdit ? profileBar?.id : undefined, code: watchedCode, name: watchedName, brandId: selectedBrandId, seriesId: watchedSeriesId }}
+          parent={{
+            id: isEdit ? profileBar?.id : undefined,
+            code: watchedCode,
+            name: watchedName,
+            brandId: selectedBrandId,
+            seriesId: watchedSeriesId,
+          }}
           isFullCompanion={isFullCompanion}
         />
 
@@ -236,14 +252,9 @@ export function ProfileBarForm({ isOpen, onClose, profileBar, isCopy, brands, de
           <input type="checkbox" {...register('isActive')} className={CHECKBOX_CLASS} />
           <span className="font-semibold">Kích hoạt hoạt động thanh profile này</span>
         </label>
-
-        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-          <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={isPending}>Hủy</Button>
-          <Button type="submit" variant="primary" size="sm" loading={isPending} className="px-5 font-semibold">{submitLabel}</Button>
-        </div>
       </form>
 
-      <ProfileSectionLibraryModal
+      <ProfileSectionLibraryDrawer
         isOpen={isLibraryOpen}
         onClose={() => setIsLibraryOpen(false)}
         onSelect={(sec) => {

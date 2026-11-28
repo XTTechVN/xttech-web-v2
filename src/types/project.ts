@@ -35,6 +35,7 @@ export interface ProjectFloorItem {
 }
 
 export interface Project {
+  _can?: { update?: boolean; delete?: boolean };
   id: number;
   code: string;
   name: string;
@@ -49,6 +50,7 @@ export interface Project {
   defaultColorId: number | null;
   startDate: string | null;
   targetDate: string | null;
+  expectedDate?: string | null;
   handoverDate: string | null;
   warrantyMonths?: number;
   warrantyStartDate?: string | null;

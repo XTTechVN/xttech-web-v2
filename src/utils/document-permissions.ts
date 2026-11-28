@@ -1,3 +1,5 @@
+import { createCan } from '@/hooks/use-can';
+import { useMeStore } from '@/stores';
 import type { DocumentItem } from '@/types';
 
 const AVATAR_STYLES = [
@@ -104,7 +106,7 @@ function hasRecipientEditRight(
   return rPerm === 'edit' || rPerm === 'EDIT' || (myRec as any)?.canEdit === true;
 }
 
-export function getDocumentPermissions(
+function computeDocumentPermissions(
   doc: DocumentItem | null | undefined,
   currentUser?: { id?: string | number; email?: string } | null,
   context?: {
@@ -161,35 +163,6 @@ export function getDocumentPermissions(
   };
 }
 
-const extractEmployeeRoles = (emp: any): { code?: string; name?: string }[] => {
-  if (!emp) return [];
-  const roles: { code?: string; name?: string }[] = [];
-  if (Array.isArray(emp.roles)) {
-    emp.roles.forEach((r: any) => {
-      roles.push(typeof r === 'string' ? { code: r, name: r } : { code: r?.code, name: r?.name });
-    });
-  }
-  if (typeof emp.role === 'string') roles.push({ code: emp.role, name: emp.role });
-  else if (emp.role && typeof emp.role === 'object') roles.push({ code: emp.role.code, name: emp.role.name });
-  return roles;
-};
-
-const VALID_APPROVER_CODES = new Set([
-  'admin', 'hr', 'super', 'supper', 'super_admin', 'supper_admin', 'admin_hr',
-]);
-const VALID_APPROVER_NAMES = new Set(['admin', 'hr', 'quản trị', 'quản trị viên', 'nhân sự']);
-
-export const isApproverEligible = (emp: any): boolean => {
-  const roles = extractEmployeeRoles(emp);
-  return roles.some(({ code, name }) => {
-    const c = (code || '').toLowerCase().trim();
-    const n = (name || '').toLowerCase().trim();
-    if (VALID_APPROVER_CODES.has(c) || VALID_APPROVER_NAMES.has(n)) return true;
-    if (c.includes('admin') || n.includes('admin') || n.includes('quản trị')) return true;
-    return (c.includes('hr') || n.includes('nhân sự')) && !n.includes('nhân viên') && !c.includes('employee');
-  });
-};
-
 export const getApproverRoleBadge = (emp: any): string => {
   if (Array.isArray(emp?.roles) && emp.roles.length > 0) {
     const names = emp.roles.map((r: any) => (typeof r === 'string' ? r : r.name || r.code)).filter(Boolean);
@@ -199,3 +172,19 @@ export const getApproverRoleBadge = (emp: any): string => {
   if (emp?.role && typeof emp.role === 'object') return emp.role.name || emp.role.code || '';
   return 'Cán bộ duyệt';
 };
+
+// Quyền theo bản ghi (chủ sở hữu, thư mục chia sẻ) còn phải có quyền hành động tương ứng của vai trò
+export function getDocumentPermissions(...args: Parameters<typeof computeDocumentPermissions>): DocumentPermissionsResult {
+  const result = computeDocumentPermissions(...args);
+  const { can } = createCan(useMeStore.getState().me?.permissions ?? []);
+  return {
+    ...result,
+    canEdit: result.canEdit && can('document:update'),
+    canMove: result.canMove && can('document:update'),
+    canDelete: result.canDelete && can('document:delete'),
+    canShare: result.canShare && can('document:update'),
+  };
+}
+
+// Hàm kiểm quyền cho code không phải hook (menu dựng ở hàm thuần)
+export const currentCan = () => createCan(useMeStore.getState().me?.permissions ?? []).can;

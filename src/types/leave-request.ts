@@ -29,6 +29,7 @@ export enum LeaveRequestStatus {
 
 // Kiểu dữ liệu đơn xin nghỉ phép
 export interface LeaveRequest {
+  _can?: Partial<Record<'update' | 'delete' | 'review', boolean>>;
   id: string | number;
   userId: string;
   leaveType: LeaveType | string;
@@ -56,6 +57,7 @@ export type LeaveRequests = LeaveRequest;
 export interface LeaveRequestsQueryParams {
   offset?: number;
   limit?: number;
+  userId?: string;
   status?: LeaveRequestStatus | string;
   leaveType?: LeaveType | string;
   leave_type?: LeaveType | string;

@@ -2,6 +2,10 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-11-28
+### Changed (Tài liệu quy ước giao diện & phân quyền)
+- Thêm `docs/conventions/ui-rbac.md` và mục 5 trong `AGENTS.md`: chuẩn `components-remake`, cổng quyền `useCan` / `_can`, quy tắc cho màn hình cũ; thêm `CLAUDE.md`. Không đổi code ứng dụng.
+
 ## [Unreleased] - 2026-11-26
 ### Added & Changed (Đảo khung / Đảo cánh — Door Studio CAD 2D/3D Sync & Validation)
 - **Đồng bộ giải tích trừ Đảo khung CAD 2D & 3D**:

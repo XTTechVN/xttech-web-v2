@@ -1,82 +1,20 @@
-  'use client';
+'use client';
 
-  // Thành phần dùng chung cho toàn trang
-  import { Heading } from '@/components';
+import { PageHeading } from '@/components-remake';
+import { AccessDenied } from '@/components/access-denied';
+import { useCan } from '@/hooks';
+import DepartmentTable from './_components/list/table';
 
-  // Các thành phần dùng riêng cho phòng ban
-  import StatCart from './_components/stats-card';
-  import ActionBar from './_components/action-bar';
-  import Table from './_components/table';
+const Page = () => {
+  const { can, isReady } = useCan();
+  if (!isReady) return null;
+  if (!can('department:read')) return <AccessDenied />;
+  return (
+    <div className="p-4 font-body md:p-6 [&_h1]:font-heading [&_h2]:font-heading [&_h3]:font-heading">
+      <PageHeading title="Phòng ban" description="Cơ cấu phòng ban, thành viên và chức vụ." />
+      <DepartmentTable />
+    </div>
+  );
+};
 
-  // icons thư viện lucide - react
-  import { Building2, Users, UserCheck, Briefcase } from 'lucide-react';
-
-  // API Actions & React Query
-  import { getEmployees } from '@/actions/employee';
-  import { getDepartments } from '@/actions/department';
-
-  import { useQuery } from '@tanstack/react-query';
-
-  const Page = () => {
-
-    // Lấy tổng số phòng ban
-    const { data: departmentData } = useQuery({
-      queryKey: ['departments', 'total'],
-      queryFn: () => getDepartments({ limit: 1 }),
-    });
-
-    // Lấy tổng số nhân viên
-    const { data: employeeData } = useQuery({
-      queryKey: ['employees', 'total'],
-      queryFn: () => getEmployees({ limit: 1 }),
-    });
-
-    const totalDepartments = departmentData?.meta?.total || 0;
-    const activeDepartments = departmentData?.meta?.total || 0;
-    const totalEmployees = employeeData?.meta?.total || 0;
-
-    // Dữ liệu mockup cho stat - card
-    const departmentStats = [
-      {
-        title: 'Tổng số phòng ban',
-        value: Number(totalDepartments),
-        icon: <Building2 />,
-        trend: 10,
-        trendDirection: 'up' as const,
-      },
-      {
-        title: 'Tổng số nhân sự',
-        value: totalEmployees,
-        icon: <Users />,
-        trend: 15,
-        trendDirection: 'up' as const,
-      },
-      {
-        title: 'Đang hoạt động',
-        value: Number(activeDepartments),
-        icon: <UserCheck />,
-        trend: 2,
-        trendDirection: 'up' as const,
-      },
-      {
-        title: 'Phòng ban mới',
-        value: Number(totalDepartments),
-        icon: <Briefcase />,
-        trend: 0,
-        trendDirection: 'up' as const,
-      },
-    ];
-    return (
-      <div className="p-4 flex flex-col gap-4">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {departmentStats.map((stat, index) => (
-            <StatCart key={index} title={stat.title} value={stat.value} icon={stat.icon} trend={stat.trend} trendDirection={stat.trendDirection} />
-          ))}
-        </div>
-        <ActionBar />
-        <Table />
-      </div>
-    );
-  };
-
-  export default Page;
+export default Page;

@@ -133,7 +133,7 @@ export function ProgressUpdateModal({
               type="button"
               disabled={isUploading}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-primary hover:text-primary-hover disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-primary hover:text-primary-hover disabled:opacity-50"
             >
               <Upload size={13} />
               <span>Thêm ảnh / video</span>
@@ -156,7 +156,7 @@ export function ProgressUpdateModal({
             onDrop={handleDrop}
             onClick={() => !isUploading && evidenceMedia.length === 0 && fileInputRef.current?.click()}
             className={cn(
-              'rounded-lg border-2 border-dashed p-3 transition-all',
+              'rounded-control border-2 border-dashed p-3 transition-all',
               isDragging
                 ? 'border-primary bg-primary/5 ring-2 ring-primary/20'
                 : 'border-slate-200 hover:border-primary/40 bg-slate-50/40',
@@ -174,7 +174,7 @@ export function ProgressUpdateModal({
                   {evidenceMedia.map((item, idx) => (
                     <div
                       key={`${item.url}-${idx}`}
-                      className="group relative flex aspect-square items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-white"
+                      className="group relative flex aspect-square items-center justify-center overflow-hidden rounded-control border border-slate-200 bg-white"
                     >
                       {item.type === 'video' ? (
                         <div className="flex flex-col items-center gap-1 text-slate-500">
@@ -202,7 +202,7 @@ export function ProgressUpdateModal({
                     </div>
                   ))}
                 </div>
-                <p className="text-center text-[11px] text-slate-400">
+                <p className="text-center text-xs text-slate-400">
                   Kéo thả thêm ảnh/video vào khung này hoặc bấm &quot;Thêm ảnh / video&quot;
                 </p>
               </div>
@@ -214,7 +214,7 @@ export function ProgressUpdateModal({
                 <p className="text-xs font-medium text-slate-600">
                   Kéo thả ảnh/video vào đây hoặc <span className="font-semibold text-primary">bấm để chọn tệp</span>
                 </p>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-xs text-slate-400">
                   Hỗ trợ tải lên nhiều hình ảnh &amp; video nghiệm thu cùng lúc
                 </span>
               </div>
@@ -222,17 +222,17 @@ export function ProgressUpdateModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-between rounded-lg border border-slate-200/80 bg-slate-50 p-3">
+        <div className="flex items-center justify-between rounded-control border border-slate-200/80 bg-slate-50 p-3">
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-slate-500">Mốc hiện tại:</span>
-            <span className="text-xs font-bold text-slate-700">
+            <span className="text-xs font-semibold text-slate-700">
               {currentStep ? PROGRESS_STEP_LABEL[currentStep] : '---'}
             </span>
           </div>
           <ArrowRight size={14} className="text-primary" />
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-slate-500">Chuyển sang:</span>
-            <span className="text-xs font-bold text-primary">
+            <span className="text-xs font-semibold text-primary">
               {targetStep ? PROGRESS_STEP_LABEL[targetStep] : '---'}
             </span>
           </div>
@@ -242,11 +242,11 @@ export function ProgressUpdateModal({
           <label className="mb-1.5 block text-xs font-semibold text-slate-700">
             Các bộ cửa áp dụng ({selectedPositions.length} cửa):
           </label>
-          <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/50 p-2">
+          <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto rounded-control border border-slate-200 bg-slate-50/50 p-2">
             {selectedPositions.map((pos) => (
               <span
                 key={pos.id}
-                className="inline-flex items-center rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-bold text-slate-700 shadow-2xs"
+                className="inline-flex items-center rounded border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-700"
               >
                 {pos.code}
               </span>
