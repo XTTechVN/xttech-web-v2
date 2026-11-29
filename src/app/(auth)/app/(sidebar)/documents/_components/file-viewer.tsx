@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
 import { api, getFileExtension } from '@/utils';
 import { cn } from '@/utils/cn';
 import { BTN_PRIMARY } from './form';
+import { WordViewer } from './word-viewer';
 
 interface Props {
   url: string;
@@ -26,36 +27,6 @@ export function kindOf(name: string, mime = ''): Kind {
   if (m.includes('word') || ext === 'docx' || ext === 'doc') return 'word';
   if (m.includes('sheet') || m.includes('excel') || ['xlsx', 'xls', 'csv'].includes(ext)) return 'excel';
   return 'other';
-}
-
-function Word({ buffer }: { buffer: ArrayBuffer }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [error, setError] = useState('');
-  const head = new Uint8Array(buffer.slice(0, 2));
-  const oldFormat = head[0] === 0xd0 && head[1] === 0xcf;
-  useEffect(() => {
-    if (oldFormat) return;
-    let live = true;
-    import('docx-preview')
-      .then(
-        ({ renderAsync }) =>
-          box.current && live && renderAsync(buffer, box.current, undefined, { inWrapper: false, breakPages: true, useBase64URL: true }),
-      )
-      .catch(() => live && setError('Không xem trực tiếp được tệp Word này, hãy tải về máy.'));
-    const el = box.current;
-    return () => {
-      live = false;
-      if (el) el.innerHTML = '';
-    };
-  }, [buffer, oldFormat]);
-  const msg = oldFormat ? 'Tệp Word cũ (.doc) không xem trực tiếp được, hãy tải về máy.' : error;
-  return msg ? (
-    <p role="alert" className="p-4 text-sm text-red-600">
-      {msg}
-    </p>
-  ) : (
-    <div ref={box} className="overflow-x-auto bg-white p-2" />
-  );
 }
 
 const colLabel = (i: number) => {
@@ -268,6 +239,6 @@ export function FileViewer({ url, fileName, mimeType, fill }: Props) {
     );
   if (kind === 'pdf') return <iframe title={fileName} src={blobUrl} className={cn(tall, 'w-full border-0')} />;
   if (kind === 'html') return <iframe title={fileName} srcDoc={html} sandbox="allow-same-origin" className={cn(tall, 'w-full border-0 bg-white')} />;
-  if (kind === 'word') return <Word buffer={buffer} />;
+  if (kind === 'word') return <WordViewer buffer={buffer} fill={fill} />;
   return <Excel buffer={buffer} fill={fill} />;
 }

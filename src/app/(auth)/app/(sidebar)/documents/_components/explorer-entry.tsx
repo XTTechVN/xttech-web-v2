@@ -114,7 +114,7 @@ export function EntryTile({ e, selected, cut, picking, onOpen, onMenu, onActivat
       onContextMenu={onMenu}
       data-selected={selected}
       className={cn(
-        'flex select-none items-center rounded-block border bg-white pl-3 transition-[background-color] duration-200',
+        'flex select-none items-center rounded-block border bg-white pl-3',
         selected ? 'border-primary bg-primary/10 ring-1 ring-primary' : 'border-slate-200',
         drag.over && 'border-primary bg-primary/10 ring-2 ring-primary',
         cut && 'opacity-50',
@@ -151,9 +151,10 @@ export function EntryRow({ e, selected, cut, picking, onOpen, onMenu, onActivate
       onClick={onOpen}
       data-selected={selected}
       className={cn(
-        'cursor-pointer select-none border-t border-slate-200 transition-[background-color] duration-200 md:hover:bg-slate-50',
+        'cursor-pointer select-none border-t border-slate-200 md:hover:bg-slate-50',
         drag.over && 'bg-primary/10',
-        selected && 'bg-primary/10 shadow-[inset_3px_0_0_var(--color-primary)]',
+        // giữ nền chọn cả khi con trỏ còn nằm trên dòng, nếu không nhấp xong chưa thấy sáng
+        selected && 'bg-primary/10 shadow-[inset_3px_0_0_var(--color-primary)] md:hover:bg-primary/10',
         cut && 'opacity-50',
       )}
     >
@@ -199,7 +200,7 @@ export function EntryCard({ e, selected, cut, picking, onOpen, onMenu, onActivat
       onContextMenu={onMenu}
       data-selected={selected}
       className={cn(
-        'relative flex select-none overflow-hidden rounded-block border bg-white transition-[background-color] duration-200',
+        'relative flex select-none overflow-hidden rounded-block border bg-white',
         folder ? 'items-center' : 'flex-col',
         selected ? 'border-primary bg-primary/10 ring-1 ring-primary' : 'border-slate-200',
         drag.over && 'border-primary bg-primary/10 ring-2 ring-primary',

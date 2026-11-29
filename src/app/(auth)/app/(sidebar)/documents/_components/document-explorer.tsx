@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ClipboardPaste,
@@ -68,6 +68,7 @@ export function DocumentExplorer({ tab, title, description }: Props) {
     }
   };
   const drag = useRef(0);
+  const pickedOnPress = useRef<string | null>(null);
 
   const {
     search,
@@ -179,6 +180,22 @@ export function DocumentExplorer({ tab, title, description }: Props) {
     onRemoveFromFolder: handleRemoveFromFolder,
   });
 
+  // Nhấn chuột ra ngoài mục (cả sidebar, vùng trống dưới danh sách) thì bỏ chọn
+  useEffect(() => {
+    if (selectedCount === 0) return;
+    const onDown = (ev: PointerEvent) => {
+      if (ev.pointerType !== 'mouse' || ev.button !== 0) return;
+      const el = ev.target as HTMLElement;
+      if (el.closest('[data-explorer-item="true"],button,a,input,select,textarea,label,[role="menu"],[role="toolbar"]')) return;
+      // đang mở hộp thoại / khung xem tệp, hoặc đang kéo thanh cuộn: giữ nguyên lựa chọn
+      if (document.querySelector('[aria-modal="true"]')) return;
+      if (el.scrollHeight > el.clientHeight && el.clientHeight > 0 && ev.offsetX >= el.clientWidth) return;
+      clearSelection();
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [selectedCount, clearSelection]);
+
   if (!isReady) return null;
   if (!can('document:read')) return <AccessDenied />;
 
@@ -187,8 +204,22 @@ export function DocumentExplorer({ tab, title, description }: Props) {
     if (e.kind === 'folder') setCurrentFolderId(e.f.id);
     else modals.actions.openPreviewDoc(e.d);
   };
+  // Chuột: chọn ngay lúc nhấn xuống (không đợi nhả) để mục sáng tức thì.
+  // Mục đã chọn sẵn thì đợi đến click mới thu về một mục, để còn kéo được cả nhóm.
+  const pressSelect = (e: Entry, ev: React.PointerEvent) => {
+    pickedOnPress.current = null;
+    if (ev.button !== 0 || picking || (ev.target as HTMLElement).closest('[data-no-select="true"]')) return;
+    const modified = ev.ctrlKey || ev.metaKey || ev.shiftKey;
+    if (!modified && (selectedItemKeys.has(entryKey(e)) || window.matchMedia('(pointer: coarse)').matches)) return;
+    const { type, id } = keyOf(e);
+    handleSelectItem(ev, type, id);
+    pickedOnPress.current = entryKey(e);
+  };
   // Chuột: một lần nhấp chỉ chọn, nhấp đúp mới mở. Cảm ứng: chạm là mở.
   const open = (e: Entry, ev: React.MouseEvent) => {
+    const done = pickedOnPress.current === entryKey(e);
+    pickedOnPress.current = null;
+    if (done) return;
     const { type, id } = keyOf(e);
     if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return handleSelectItem(ev, type, id);
     if (picking) return toggleSelectItem(type, id);
@@ -213,8 +244,8 @@ export function DocumentExplorer({ tab, title, description }: Props) {
       over: e.kind === 'folder' && dragState.hoverFolderId === e.f.id,
       onPointerDown: (ev: React.PointerEvent) => {
         if (ev.pointerType !== 'mouse') return;
-        const doc = e.kind === 'doc';
-        startDragTracking(ev, { type: doc ? 'document' : 'folder', id: doc ? e.d.id : e.f.id, title: nameOf(e) });
+        startDragTracking(ev, { ...keyOf(e), title: nameOf(e) });
+        pressSelect(e, ev);
       },
     },
   });

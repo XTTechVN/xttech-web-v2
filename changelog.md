@@ -2,6 +2,10 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-11-29 (Quản lý tài liệu: chọn tức thì, bỏ chọn khi nhấn ra ngoài)
+### Fixed
+- Chọn mục bằng chuột ngay lúc nhấn xuống (như bản cũ), bỏ hiệu ứng chuyển màu 200ms; dòng đã chọn ở chế độ danh sách không còn bị nền hover che mất.
+- Nhấn chuột ra ngoài mục (sidebar, vùng trống dưới danh sách) thì bỏ chọn; giữ nguyên khi đang mở hộp thoại hoặc kéo thanh cuộn.
 ## [Unreleased] - 2026-11-29 (Gộp nhiều cửa cùng thiết kế thành 1 card)
 ### Added
 - Hộp chọn mẫu cửa, chọn cửa NCC và khởi tạo vẽ cửa: số lượng N hiện N ô mã (`DoorCodeListInput`), nút "Tự điền các mã tiếp theo", báo trùng ngay (không phân biệt hoa thường, so với mã trong dự án và trong danh sách), hộp "Gộp thành 1 card" mặc định bật (tắt = N cửa độc lập). SL = 1 vẫn gọi `createProjectPosition`; SL >= 2 gọi `POST /projects/{id}/positions/bulk` với `codes` + `groupDoors`. "Vẽ cửa mới" có thêm số lượng; `PositionDrawInitPayload` mang `quantity`, `codes`, `groupDoors`.

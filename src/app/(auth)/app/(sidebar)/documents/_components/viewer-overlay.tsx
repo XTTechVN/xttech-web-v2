@@ -72,8 +72,8 @@ export function ViewerOverlay({ doc, onClose, onDetail }: { doc: DocumentItem | 
           <h1 className="truncate text-sm font-medium">{doc.title}</h1>
           {v && (
             <p className="truncate text-xs text-slate-500">
-              {v.fileName}
-              {size(v.fileSize) && ` · ${size(v.fileSize)}`}
+              {/* tên tệp trùng tiêu đề thì không lặp lại */}
+              {[v.fileName !== doc.title && v.fileName, size(v.fileSize)].filter(Boolean).join(' · ')}
             </p>
           )}
         </div>
