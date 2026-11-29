@@ -215,6 +215,8 @@ export interface ProjectDoorPosition {
   qrCodeToken: string;
   qrUrl?: string | null;
   revision: number;
+  /** UUID nhóm: các cửa cùng thiết kế gộp 1 card (null = cửa đơn, kể cả dữ liệu cũ) */
+  doorGroupId: string | null;
   isMeasured?: boolean;
   measuredAt?: string | null;
   measureNote?: string | null;
@@ -272,7 +274,12 @@ export interface ProjectDoorPositionBulkCreate {
   projectId: number;
   floorId?: number;
   floorName?: string;
-  baseCode: string;
+  /** Sinh mã `{baseCode}-01…`; bắt buộc có `baseCode` hoặc `codes` */
+  baseCode?: string | null;
+  /** Mã từng cửa, độ dài = quantity, 1..50 ký tự, không chứa dấu , hoặc ; */
+  codes?: string[] | null;
+  /** Mặc định true: từ 2 cửa trở lên cùng 1 nhóm (1 card) */
+  groupDoors?: boolean;
   quantity: number;
   description?: string;
   doorType?: string;
@@ -326,6 +333,20 @@ export interface ProjectDoorPositionDuplicate {
   newFloorName?: string;
 }
 
+export interface ProjectDoorPositionGroupMembersCreate {
+  codes: string[];
+}
+
+export interface ProjectDoorPositionGroupDuplicate {
+  codes: string[];
+  floorId?: number;
+}
+
+export interface ProjectDoorPositionGroupDeleteResult {
+  deletedPositionIds: number[];
+  deletedCodes: string[];
+}
+
 export interface MeasurePositionRequest {
   width: number;
   height: number;
@@ -343,6 +364,8 @@ export interface MeasurePositionResponse {
   toleranceExceeded: boolean;
   toleranceDiffMm: number;
   warningMessage?: string | null;
+  /** Kích thước đo khác nhóm nên cửa đã tự tách khỏi nhóm */
+  detachedFromGroup: boolean;
 }
 
 // Module 004: Hợp đồng & Sổ cái thanh toán

@@ -9,19 +9,30 @@ import type { ProjectFloor } from '@/types';
 interface FloorSidebarProps {
   floors: ProjectFloor[];
   selectedFloorId: number | 'all';
+  /** Số cửa (không phải số card) */
   totalCount: number;
+  totalCardCount: number;
   floorCountsMap: Map<number, number>;
+  floorCardCountsMap: Map<number, number>;
   isLoading: boolean;
   onSelectFloor: (floorId: number | 'all') => void;
   onAddFloorClick: () => void;
   onDeleteFloor: (floor: ProjectFloor) => void;
 }
 
+/** "(M card)" chỉ hiện khi có cửa gộp nên số card khác số cửa */
+function CardCount({ cards, doors }: { cards: number; doors: number }) {
+  if (cards === doors) return null;
+  return <span className="text-[11px] font-normal text-slate-400 whitespace-nowrap">({cards} card)</span>;
+}
+
 export function FloorSidebar({
   floors,
   selectedFloorId,
   totalCount,
+  totalCardCount,
   floorCountsMap,
+  floorCardCountsMap,
   isLoading,
   onSelectFloor,
   onAddFloorClick,
@@ -69,6 +80,7 @@ export function FloorSidebar({
             >
               {totalCount}
             </span>
+            <CardCount cards={totalCardCount} doors={totalCount} />
             <span className="w-4 shrink-0" />
           </div>
         </button>
@@ -79,6 +91,7 @@ export function FloorSidebar({
           floors.map((fl) => {
             const isSelected = selectedFloorId === fl.id;
             const count = floorCountsMap.get(fl.id) ?? 0;
+            const cardCount = floorCardCountsMap.get(fl.id) ?? 0;
             return (
               <div
                 key={fl.id}
@@ -105,6 +118,7 @@ export function FloorSidebar({
                   >
                     {count}
                   </span>
+                  <CardCount cards={cardCount} doors={count} />
                   {can('project_floor:delete') && (
                     <button
                       type="button"

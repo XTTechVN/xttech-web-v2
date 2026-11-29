@@ -2,6 +2,19 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-11-29 (Gộp nhiều cửa cùng thiết kế thành 1 card)
+### Added
+- Hộp chọn mẫu cửa, chọn cửa NCC và khởi tạo vẽ cửa: số lượng N hiện N ô mã (`DoorCodeListInput`), nút "Tự điền các mã tiếp theo", báo trùng ngay (không phân biệt hoa thường, so với mã trong dự án và trong danh sách), hộp "Gộp thành 1 card" mặc định bật (tắt = N cửa độc lập). SL = 1 vẫn gọi `createProjectPosition`; SL >= 2 gọi `POST /projects/{id}/positions/bulk` với `codes` + `groupDoors`. "Vẽ cửa mới" có thêm số lượng; `PositionDrawInitPayload` mang `quantity`, `codes`, `groupDoors`.
+- Card gộp (`PositionCard` nhận `PositionGroup`): tiêu đề các mã rút gọn tiền tố chung ("T1-S3, S4, S5", tooltip đủ mã), huy hiệu "×N", m² của 1 cửa kèm dòng "× N cửa = tổng", trạng thái chung hoặc "Nhiều trạng thái". Studio và Sửa áp cho cả nhóm (banner "Áp dụng cho N cửa", ẩn ô mã); Đo đạc và QR chọn từng cửa (QR có danh sách N tem và "In tất cả"); Nhân bản nhập N mã mới; Xóa nêu rõ xóa cả N cửa.
+- Drawer "Quản lý cửa trong nhóm" (`group-members-drawer.tsx`, `group-duplicate-drawer.tsx`): đổi mã từng cửa (chỉ gửi `code` + `revision`), đo đạc/QR/báo giá NCC từng cửa, tách khỏi nhóm, xóa một cửa, thêm cửa vào nhóm.
+- Đo đạc ra kích thước khác nhóm: toast báo cửa đã tách khỏi nhóm (`detachedFromGroup`).
+- Số liệu header và sidebar tầng đếm theo CỬA, kèm "(M card)" khi có cửa gộp. Hộp "Thêm phương án": chọn một cửa thì chọn cả nhóm.
+- Types/actions: `ProjectDoorPosition.doorGroupId`, `ProjectDoorPositionBulkCreate` (`codes`, `groupDoors`, `baseCode` tùy chọn), `MeasurePositionResponse.detachedFromGroup`, `addProjectPositionGroupMembers`, `duplicateProjectPositionGroup`, `deleteProjectPositionGroup`, `detachProjectPosition`. Util `groupPositions`, `formatGroupCodes`, `suggestSequentialCodes`, `validatePositionCodes`, `summarizePositionGroup`, `expandToGroupIds`; hằng/nhãn ở `src/config/position-group.ts`.
+### Changed
+- `PositionEditModal` dựng lại form theo `key` thay vì `useEffect` + `setState`. `PositionMeasureModal`/`PositionQrModal` nhận danh sách cửa của card. `project-floors-positions.tsx` tách `PositionsEmptyState`, `PositionGroupDialogs`, `usePositionGroupActions` (< 300 dòng).
+### Removed
+- `normalizeBulkBaseCode` (sinh mã `{tiền tố}-01…` không còn dùng; mã nhập tường minh từng cửa).
+
 ## [Unreleased] - 2026-11-29 (Báo giá: cảnh báo cửa chưa cấu hình phụ kiện)
 ### Added
 - Dòng cửa trong bảng báo giá hiện cảnh báo hổ phách "Chưa cấu hình phụ kiện" khi cửa tự sản xuất, `accessoryCost === 0`, `accessoriesDetail` rỗng và loại cửa không thuộc nhóm cố định (`FIXED_DOOR_TYPES` ở `src/config/project.ts`: `glass_wall`, `ck`, `vach_kinh`). Backend không còn cộng khoản phụ kiện mặc định 450.000 đ.

@@ -8,6 +8,7 @@ import {
   createProjectFloor,
   deleteProjectFloor,
   getProjectPositions,
+  bulkCreateProjectPositions,
   createProjectPosition,
   updateProjectPosition,
   deleteProjectPosition,
@@ -21,7 +22,7 @@ import type {
   ProjectDoorPositionUpdate,
 } from '@/types';
 import queryClient from '@/utils/query';
-import { showErrorToast } from '@/utils';
+import { groupPositions, showErrorToast } from '@/utils';
 import {
   generateNextPositionCode,
   type PositionDrawInitPayload,
@@ -64,6 +65,23 @@ export function useProjectPositions(projectId: number) {
     }
     return map;
   }, [allPositions]);
+
+  // Card = 1 cửa đơn hoặc N cửa cùng nhóm. Số liệu hiển thị tính theo CỬA, kèm số card.
+  const allCards = useMemo(() => groupPositions(allPositions), [allPositions]);
+
+  const floorCardCountsMap = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const card of allCards) {
+      const floorId = card.representative.floorId;
+      if (floorId != null) map.set(floorId, (map.get(floorId) ?? 0) + 1);
+    }
+    return map;
+  }, [allCards]);
+
+  const cards = useMemo(() => {
+    if (selectedFloorId === 'all') return allCards;
+    return allCards.filter((card) => card.representative.floorId === selectedFloorId);
+  }, [allCards, selectedFloorId]);
 
   const positions = useMemo(() => {
     if (selectedFloorId === 'all') return allPositions;
@@ -158,6 +176,12 @@ export function useProjectPositions(projectId: number) {
         toast.error('Dung sai vượt ngưỡng hợp đồng!', { duration: 5000 });
       } else {
         toast.success('Đã lưu số đo thực tế');
+      }
+      if (res.detachedFromGroup) {
+        toast(`Cửa ${res.positionCode} có kích thước khác nhóm nên đã tách khỏi nhóm.`, {
+          icon: 'ℹ️',
+          duration: 6000,
+        });
       }
     },
     onError: (err) => showErrorToast(err, 'Lỗi lưu kích thước đo đạc'),
@@ -310,13 +334,45 @@ export function useProjectPositions(projectId: number) {
         systemConfig: saveData.systemConfig,
       });
       invalidatePositionsAndProject();
-      toast.success(isOutsourced ? 'Đã lưu phác thảo 2D cửa NCC' : 'Đã cập nhật bản vẽ vị trí cửa dự án');
+      const groupSize =
+        allCards.find((card) => card.representative.id === editingStudioPosition.id)?.members.length ?? 1;
+      const groupNote = groupSize > 1 ? ` (áp dụng cho ${groupSize} cửa trong nhóm)` : '';
+      toast.success(
+        `${isOutsourced ? 'Đã lưu phác thảo 2D cửa NCC' : 'Đã cập nhật bản vẽ vị trí cửa dự án'}${groupNote}`,
+      );
       return;
     }
 
     const finalCode = saveData.code.trim() || pendingDrawInit?.code || generateNextPositionCode(allPositions);
     const targetFloorId =
       pendingDrawInit?.floorId ?? (typeof selectedFloorId === 'number' ? selectedFloorId : floors[0]?.id);
+    const quantity = pendingDrawInit?.quantity ?? 1;
+    if (quantity > 1 && pendingDrawInit) {
+      // Mã đầu có thể được sửa trong Studio; các mã còn lại giữ như đã nhập ở bước khởi tạo
+      const codes = [finalCode, ...pendingDrawInit.codes.slice(1)];
+      const createdList = await bulkCreateProjectPositions(projectId, {
+        projectId,
+        codes,
+        groupDoors: pendingDrawInit.groupDoors,
+        quantity,
+        floorId: targetFloorId ? Number(targetFloorId) : undefined,
+        templateDoorId: studioTemplateDoorId ?? undefined,
+        description: saveData.name.trim() || pendingDrawInit.description || finalCode,
+        doorType: saveData.type || pendingDrawInit.doorType || 'casement_door',
+        width: saveData.width,
+        height: saveData.height,
+        brandId: pendingDrawInit.brandId ?? studioDoor?.doorSeries?.brandId ?? undefined,
+        doorSeriesId: saveData.doorSeriesId || pendingDrawInit.doorSeriesId || undefined,
+        systemConfig: saveData.systemConfig,
+      });
+      invalidatePositionsAndProject();
+      toast.success(
+        createdList[0]?.doorGroupId
+          ? `Đã thêm ${createdList.length} cửa vào dự án (gộp 1 card)`
+          : `Đã thêm ${createdList.length} cửa vào dự án`,
+      );
+      return;
+    }
     const created = await createProjectPosition(projectId, {
       projectId,
       code: finalCode,
@@ -343,8 +399,11 @@ export function useProjectPositions(projectId: number) {
     floors,
     allPositions,
     positions,
+    allCards,
+    cards,
     hasOutsourcedDoors,
     floorCountsMap,
+    floorCardCountsMap,
     selectedFloorId,
     setSelectedFloorId,
     currentFloorName,

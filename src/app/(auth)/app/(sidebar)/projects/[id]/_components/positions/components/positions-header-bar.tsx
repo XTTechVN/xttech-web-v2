@@ -7,7 +7,9 @@ import { FileSpreadsheet, PenTool, Plus, Store } from 'lucide-react';
 import { Button } from '@/components';
 
 interface PositionsHeaderBarProps {
+  /** Số cửa (không phải số card) */
   positionsCount: number;
+  cardsCount: number;
   currentFloorName: string;
   hasOutsourcedDoors: boolean;
   onOpenDrawInit: () => void;
@@ -18,6 +20,7 @@ interface PositionsHeaderBarProps {
 
 export function PositionsHeaderBar({
   positionsCount,
+  cardsCount,
   currentFloorName,
   hasOutsourcedDoors,
   onOpenDrawInit,
@@ -31,6 +34,9 @@ export function PositionsHeaderBar({
       <div>
         <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
           <span>{positionsCount} vị trí cửa</span>
+          {cardsCount !== positionsCount && (
+            <span className="text-xs text-slate-500 font-normal">({cardsCount} card)</span>
+          )}
           <span className="text-xs text-slate-400 font-normal">({currentFloorName})</span>
         </h3>
       </div>

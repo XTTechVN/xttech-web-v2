@@ -16,13 +16,12 @@ import type {
   ProjectFloor,
   SupplierDoor,
 } from '@/types';
-import { showErrorToast } from '@/utils';
+import { clampPositionQuantity, hasPositionCodeErrors, showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
 import {
   SupplierDoorCatalogGrid,
   SupplierDoorInfoStep,
 } from '../components/supplier-picker';
-import { normalizeBulkBaseCode } from '../components/template-door-info-step';
 import { generateNextPositionCode } from './position-draw-init-modal';
 
 interface SupplierDoorPickerModalProps {
@@ -57,7 +56,9 @@ function SupplierDoorPickerInner({
   const [step, setStep] = useState<'select' | 'info'>('select');
   const [selectedDoor, setSelectedDoor] = useState<SupplierDoor | null>(null);
   const [supplierId, setSupplierId] = useState<string>('');
-  const [code, setCode] = useState<string>(() => generateNextPositionCode(existingPositions));
+  const [codes, setCodes] = useState<string[]>(() => [generateNextPositionCode(existingPositions)]);
+  const [groupDoors, setGroupDoors] = useState<boolean>(true);
+  const existingCodes = useMemo(() => existingPositions.map((p) => p.code), [existingPositions]);
   const [floorId, setFloorId] = useState<string>(defaultFloorId);
   const [width, setWidth] = useState<number>(900);
   const [height, setHeight] = useState<number>(2200);
@@ -84,14 +85,15 @@ function SupplierDoorPickerInner({
       const parsedSupplierId = supplierId ? Number(supplierId) : selectedDoor?.supplierId;
       if (!parsedSupplierId) throw new Error('Vui lòng chọn nhà cung cấp');
       const parsedCost = Number(supplierCostValue.replace(/[^\d.]/g, '')) || 0;
-      const validQty = Math.max(1, Math.min(100, Math.floor(Number(quantity) || 1)));
+      const validQty = clampPositionQuantity(quantity);
+      const trimmedCodes = codes.slice(0, validQty).map((c) => c.trim());
       const visualMode = selectedDoor?.imagePath ? ('catalog_image' as const) : ('cad' as const);
       const parsedFloorId = floorId ? Number(floorId) : undefined;
 
       if (validQty === 1) {
         const created = await createProjectPosition(projectId, {
           projectId,
-          code: code.trim(),
+          code: trimmedCodes[0] ?? '',
           floorId: parsedFloorId,
           description: description.trim() || selectedDoor?.name || 'Cửa nhập NCC',
           doorType: selectedDoor?.doorType || 'casement_door',
@@ -111,7 +113,8 @@ function SupplierDoorPickerInner({
       const items = await bulkCreateProjectPositions(projectId, {
         projectId,
         floorId: parsedFloorId,
-        baseCode: normalizeBulkBaseCode(code),
+        codes: trimmedCodes,
+        groupDoors,
         quantity: validQty,
         description: description.trim() || selectedDoor?.name || 'Cửa nhập NCC',
         doorType: selectedDoor?.doorType || 'casement_door',
@@ -130,7 +133,11 @@ function SupplierDoorPickerInner({
     onSuccess: ({ items, openSketchAfter }) => {
       queryClient.invalidateQueries({ queryKey: ['project_positions', projectId] });
       queryClient.invalidateQueries({ queryKey: ['project', projectId] });
-      toast.success(`Đã thêm ${items.length} bộ cửa nhập NCC vào dự án`);
+      toast.success(
+        items.length > 1 && items[0]?.doorGroupId
+          ? `Đã thêm ${items.length} bộ cửa nhập NCC vào dự án (gộp 1 card)`
+          : `Đã thêm ${items.length} bộ cửa nhập NCC vào dự án`,
+      );
       onClose();
       if (openSketchAfter && items[0]) {
         onOpenSketchAfterCreate?.(items[0]);
@@ -156,7 +163,9 @@ function SupplierDoorPickerInner({
   };
 
   const handleSubmit = (openSketchAfter: boolean) => {
-    if (!code.trim()) return toast.error('Vui lòng nhập mã vị trí cửa');
+    if (hasPositionCodeErrors(codes, quantity, existingCodes)) {
+      return toast.error('Mã vị trí cửa phải đủ, không trùng nhau và không trùng mã đã có trong dự án');
+    }
     if (width <= 0 || height <= 0) return toast.error('Kích thước phải lớn hơn 0');
     if (!supplierId && !selectedDoor?.supplierId) return toast.error('Vui lòng chọn nhà cung cấp');
     createOutsourcedMutate(openSketchAfter);
@@ -186,8 +195,11 @@ function SupplierDoorPickerInner({
           floors={floors}
           supplierId={supplierId}
           onChangeSupplierId={setSupplierId}
-          code={code}
-          onChangeCode={setCode}
+          codes={codes}
+          onChangeCodes={setCodes}
+          existingCodes={existingCodes}
+          groupDoors={groupDoors}
+          onChangeGroupDoors={setGroupDoors}
           floorId={floorId}
           onChangeFloorId={setFloorId}
           width={width}

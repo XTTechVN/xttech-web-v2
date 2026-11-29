@@ -3,9 +3,10 @@
 import React from 'react';
 import { ArrowLeft, PenTool, RotateCcw, Store } from 'lucide-react';
 import { Button, Input, Select, Switch } from '@/components';
-import { POSITION_COST_STATUS_MAP } from '@/config';
+import { POSITION_COST_STATUS_MAP, POSITION_QUANTITY_MAX, POSITION_QUANTITY_MIN } from '@/config';
 import type { PositionCostStatus, ProjectFloor, SupplierDoor, WarehouseSupplier } from '@/types';
-import { getFileUrl } from '@/utils';
+import { clampPositionQuantity, getFileUrl } from '@/utils';
+import { DoorCodeListInput } from '../door-code-list-input';
 
 interface SupplierDoorInfoStepProps {
   selectedDoor: SupplierDoor | null;
@@ -13,8 +14,12 @@ interface SupplierDoorInfoStepProps {
   floors: ProjectFloor[];
   supplierId: string;
   onChangeSupplierId: (value: string) => void;
-  code: string;
-  onChangeCode: (value: string) => void;
+  codes: string[];
+  onChangeCodes: (codes: string[]) => void;
+  /** Mã đã có trong dự án, dùng kiểm trùng */
+  existingCodes: string[];
+  groupDoors: boolean;
+  onChangeGroupDoors: (value: boolean) => void;
   floorId: string;
   onChangeFloorId: (value: string) => void;
   width: number;
@@ -44,8 +49,11 @@ export function SupplierDoorInfoStep({
   floors,
   supplierId,
   onChangeSupplierId,
-  code,
-  onChangeCode,
+  codes,
+  onChangeCodes,
+  existingCodes,
+  groupDoors,
+  onChangeGroupDoors,
   floorId,
   onChangeFloorId,
   width,
@@ -114,14 +122,6 @@ export function SupplierDoorInfoStep({
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        <Input
-          label={isBulk ? 'Tiền tố mã cửa *' : 'Mã vị trí cửa *'}
-          value={code}
-          onChange={(e) => onChangeCode(e.target.value)}
-          placeholder={isBulk ? 'VD: CN' : 'VD: D1-01'}
-          required
-        />
-
         <Select
           label="Tầng / Khu vực"
           value={floorId}
@@ -186,10 +186,10 @@ export function SupplierDoorInfoStep({
         <Input
           label="Số lượng bộ (1 - 100)"
           type="number"
-          min={1}
-          max={100}
+          min={POSITION_QUANTITY_MIN}
+          max={POSITION_QUANTITY_MAX}
           value={quantity}
-          onChange={(e) => onChangeQuantity(Math.max(1, Math.min(100, Number(e.target.value) || 1)))}
+          onChange={(e) => onChangeQuantity(clampPositionQuantity(Number(e.target.value)))}
           className="tabular-nums text-right"
         />
 
@@ -221,6 +221,17 @@ export function SupplierDoorInfoStep({
           <Switch
             checked={isInstallationIncluded}
             onChange={(e) => onChangeInstallationIncluded(e.target.checked)}
+          />
+        </div>
+
+        <div className="sm:col-span-2">
+          <DoorCodeListInput
+            quantity={quantity}
+            codes={codes}
+            onChangeCodes={onChangeCodes}
+            existingCodes={existingCodes}
+            groupDoors={groupDoors}
+            onChangeGroupDoors={onChangeGroupDoors}
           />
         </div>
 

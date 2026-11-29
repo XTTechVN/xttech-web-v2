@@ -5,7 +5,10 @@ import { useQuery } from '@tanstack/react-query';
 import { PenTool } from 'lucide-react';
 import { getBrands, getDoorSeriesList, getProject } from '@/actions';
 import { Button, Input, Modal, Select } from '@/components';
+import { POSITION_QUANTITY_MAX, POSITION_QUANTITY_MIN } from '@/config';
 import type { Brand, DoorSeries, ProjectDoorPosition, ProjectFloor } from '@/types';
+import { clampPositionQuantity, hasPositionCodeErrors } from '@/utils';
+import { DoorCodeListInput } from '../components/door-code-list-input';
 
 const DOOR_TYPE_OPTIONS = [
   { value: 'casement_door', label: 'Cửa đi mở quay' },
@@ -20,7 +23,14 @@ const DOOR_TYPE_OPTIONS = [
 ];
 
 export interface PositionDrawInitPayload {
+  /** Mã cửa đầu tiên (= codes[0]) */
   code: string;
+  /** Số cửa tạo từ bản vẽ này (1..100) */
+  quantity: number;
+  /** Mã từng cửa, độ dài = quantity */
+  codes: string[];
+  /** Từ 2 cửa trở lên: gộp 1 card (true) hoặc N cửa độc lập (false) */
+  groupDoors: boolean;
   description: string;
   floorId?: number;
   brandId: number | null;
@@ -62,6 +72,7 @@ interface PositionDrawInitFormProps {
   floors: ProjectFloor[];
   selectedFloorId: number | 'all';
   suggestedCode: string;
+  existingCodes: string[];
   onConfirm: (payload: PositionDrawInitPayload) => void;
 }
 
@@ -71,9 +82,12 @@ function PositionDrawInitForm({
   floors,
   selectedFloorId,
   suggestedCode,
+  existingCodes,
   onConfirm,
 }: PositionDrawInitFormProps) {
-  const [code, setCode] = useState<string>(suggestedCode);
+  const [codes, setCodes] = useState<string[]>([suggestedCode]);
+  const [quantity, setQuantity] = useState<number>(1);
+  const [groupDoors, setGroupDoors] = useState<boolean>(true);
   const [description, setDescription] = useState<string>('');
   const [floorId, setFloorId] = useState<number>(
     typeof selectedFloorId === 'number' ? selectedFloorId : floors[0]?.id || 0,
@@ -147,9 +161,10 @@ function PositionDrawInitForm({
     return seriesList[0]?.id ?? undefined;
   }, [selectedSeriesId, defaultProjectSeriesId, seriesList]);
 
-  const trimmedCode = code.trim();
   const isValid =
-    Boolean(trimmedCode) &&
+    !hasPositionCodeErrors(codes, quantity, existingCodes) &&
+    quantity >= POSITION_QUANTITY_MIN &&
+    quantity <= POSITION_QUANTITY_MAX &&
     Number(width) >= 100 &&
     Number(height) >= 100 &&
     Boolean(effectiveBrandId) &&
@@ -165,8 +180,14 @@ function PositionDrawInitForm({
       description.trim() ||
       `${typeLabel}${chosenSeries?.code ? ` ${chosenSeries.code}` : ''}`;
 
+    const validQty = clampPositionQuantity(quantity);
+    const trimmedCodes = codes.slice(0, validQty).map((c) => c.trim());
+
     onConfirm({
-      code: trimmedCode,
+      code: trimmedCodes[0] ?? '',
+      quantity: validQty,
+      codes: trimmedCodes,
+      groupDoors,
       description: finalDescription,
       floorId: floorId > 0 ? floorId : undefined,
       brandId: effectiveBrandId,
@@ -225,16 +246,7 @@ function PositionDrawInitForm({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-        <Input
-          label="Mã vị trí cửa (Code) *"
-          placeholder="VD: D-01"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          autoFocus
-          fullWidth
-        />
-
-        {floors.length > 0 ? (
+        {floors.length > 0 && (
           <Select
             label="Tầng bố trí *"
             value={floorId ? String(floorId) : ''}
@@ -245,27 +257,17 @@ function PositionDrawInitForm({
             }))}
             fullWidth
           />
-        ) : (
-          <Select
-            label="Loại cửa"
-            value={doorType}
-            onChange={(e) => setDoorType(e.target.value)}
-            options={DOOR_TYPE_OPTIONS}
-            fullWidth
-          />
         )}
+        <Select
+          label="Loại cửa"
+          value={doorType}
+          onChange={(e) => setDoorType(e.target.value)}
+          options={DOOR_TYPE_OPTIONS}
+          fullWidth
+        />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
-        {floors.length > 0 && (
-          <Select
-            label="Loại cửa"
-            value={doorType}
-            onChange={(e) => setDoorType(e.target.value)}
-            options={DOOR_TYPE_OPTIONS}
-            fullWidth
-          />
-        )}
         <Input
           type="number"
           label="Rộng (mm) *"
@@ -282,7 +284,29 @@ function PositionDrawInitForm({
           onChange={(e) => setHeight(Number(e.target.value))}
           fullWidth
         />
+        <Input
+          type="number"
+          label="Số lượng bộ *"
+          min={POSITION_QUANTITY_MIN}
+          max={POSITION_QUANTITY_MAX}
+          value={quantity || ''}
+          onChange={(e) => {
+            const raw = e.target.value;
+            setQuantity(raw === '' ? 0 : Math.min(POSITION_QUANTITY_MAX, Math.max(0, Math.floor(Number(raw)))));
+          }}
+          fullWidth
+        />
       </div>
+
+      <DoorCodeListInput
+        quantity={quantity}
+        codes={codes}
+        onChangeCodes={setCodes}
+        existingCodes={existingCodes}
+        groupDoors={groupDoors}
+        onChangeGroupDoors={setGroupDoors}
+        autoFocusFirst
+      />
 
       <Input
         label="Mô tả / Vị trí lắp đặt"
@@ -323,6 +347,7 @@ export function PositionDrawInitModal({
     () => generateNextPositionCode(existingPositions),
     [existingPositions],
   );
+  const existingCodes = useMemo(() => existingPositions.map((p) => p.code), [existingPositions]);
 
   return (
     <Modal
@@ -340,6 +365,7 @@ export function PositionDrawInitModal({
           floors={floors}
           selectedFloorId={selectedFloorId}
           suggestedCode={suggestedCode}
+          existingCodes={existingCodes}
           onConfirm={onConfirm}
         />
       )}

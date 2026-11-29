@@ -7,7 +7,7 @@ import { Layers, Plus, Trash2 } from 'lucide-react';
 import { cancelDesignOption, createDesignOption, getDesignOptions, getProjectPositions } from '@/actions';
 import { Button, Input, Modal, Select } from '@/components';
 import { useCan } from '@/hooks/use-can';
-import { showErrorToast } from '@/utils';
+import { expandToGroupIds, showErrorToast } from '@/utils';
 import type { DesignOption, DesignOptionCreatePayload } from '@/types';
 import { invalidateQuotationQueries } from '../../hooks/use-active-quotation';
 
@@ -133,8 +133,12 @@ function CreateOptionForm({
     onError: (err) => showErrorToast(err, 'Không tạo được phương án'),
   });
 
+  // Cửa cùng nhóm (cùng 1 card) luôn được chọn hoặc bỏ chọn cùng nhau: nhóm nằm trọn trong một phương án
   const toggle = (id: number) =>
-    setMovedIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+    setMovedIds((ids) => {
+      const groupIds = expandToGroupIds(movable, id);
+      return ids.includes(id) ? ids.filter((x) => !groupIds.includes(x)) : [...new Set([...ids, ...groupIds])];
+    });
 
   return (
     <div className="space-y-4">
@@ -173,6 +177,9 @@ function CreateOptionForm({
             ))}
             {!movable.length && <p className="px-3 py-3 text-slate-400">Không còn cửa đang thiết kế để chuyển.</p>}
           </div>
+          {movable.some((p) => p.doorGroupId) && (
+            <p className="text-xs text-slate-500">Các cửa cùng nhóm (cùng 1 card) được chọn cùng nhau.</p>
+          )}
           <p className="text-xs text-slate-500">
             Sau khi tạo, dùng &quot;Thêm phương án&quot; lần nữa để nhân bản sang phương án khác và đổi hệ nhôm.
           </p>

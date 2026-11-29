@@ -1,19 +1,16 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { bulkCreateProjectPositions, createProjectPosition } from '@/actions';
 import { Modal } from '@/components';
 import type { Door, ProjectDoorPosition, ProjectFloor } from '@/types';
 import queryClient from '@/utils/query';
-import { showErrorToast } from '@/utils';
+import { clampPositionQuantity, showErrorToast } from '@/utils';
 import { TemplateDoorCatalogGrid } from './components/template-door-catalog-grid';
 import { TemplateDoorFilterBar } from './components/template-door-filter-bar';
-import {
-  normalizeBulkBaseCode,
-  TemplateDoorInfoStep,
-} from './components/template-door-info-step';
+import { TemplateDoorInfoStep } from './components/template-door-info-step';
 import { useTemplateDoorPicker } from './hooks/use-template-door-picker';
 
 export interface TemplateDoorPickerModalProps {
@@ -36,11 +33,13 @@ export function TemplateDoorPickerModal({
   defaultSeriesId,
   floors = [],
   selectedFloorId = 'all',
+  existingPositions = [],
   onSelectDoor,
 }: TemplateDoorPickerModalProps) {
   const [step, setStep] = useState<'select' | 'info'>('select');
   const [selectedDoor, setSelectedDoor] = useState<Door | null>(null);
-  const [newCode, setNewCode] = useState('');
+  const [codes, setCodes] = useState<string[]>(['']);
+  const [groupDoors, setGroupDoors] = useState(true);
   const [description, setDescription] = useState('');
   const [targetFloorId, setTargetFloorId] = useState<number>(0);
   const [width, setWidth] = useState<number>(1200);
@@ -54,10 +53,13 @@ export function TemplateDoorPickerModal({
     propDefaultSeriesId: defaultSeriesId,
   });
 
+  const existingCodes = useMemo(() => existingPositions.map((p) => p.code), [existingPositions]);
+
   const handleClose = () => {
     setStep('select');
     setSelectedDoor(null);
-    setNewCode('');
+    setCodes(['']);
+    setGroupDoors(true);
     setDescription('');
     setQuantity(1);
     onClose();
@@ -69,7 +71,8 @@ export function TemplateDoorPickerModal({
       const rawConfig = (selectedDoor.systemConfig || {}) as Record<string, unknown>;
       const validWidth = Number(width) > 0 ? Number(width) : Number(rawConfig.w) || 1200;
       const validHeight = Number(height) > 0 ? Number(height) : Number(rawConfig.h) || 2200;
-      const validQty = Math.max(1, Math.min(100, Math.floor(Number(quantity) || 1)));
+      const validQty = clampPositionQuantity(quantity);
+      const trimmedCodes = codes.slice(0, validQty).map((code) => code.trim());
 
       const clonedConfig: Record<string, unknown> = {
         ...structuredClone(rawConfig),
@@ -82,7 +85,7 @@ export function TemplateDoorPickerModal({
       if (validQty === 1) {
         const created = await createProjectPosition(projectId, {
           projectId,
-          code: newCode.trim(),
+          code: trimmedCodes[0] ?? '',
           floorId: targetFloorId ? Number(targetFloorId) : undefined,
           templateDoorId: selectedDoor.id,
           description: description.trim() || selectedDoor.name,
@@ -98,7 +101,8 @@ export function TemplateDoorPickerModal({
 
       return bulkCreateProjectPositions(projectId, {
         projectId,
-        baseCode: normalizeBulkBaseCode(newCode),
+        codes: trimmedCodes,
+        groupDoors,
         quantity: validQty,
         floorId: targetFloorId ? Number(targetFloorId) : undefined,
         templateDoorId: selectedDoor.id,
@@ -125,6 +129,8 @@ export function TemplateDoorPickerModal({
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       if (createdList.length === 1) {
         toast.success(`Đã thêm cửa ${createdList[0].code} vào dự án`);
+      } else if (createdList[0]?.doorGroupId) {
+        toast.success(`Đã thêm ${createdList.length} cửa vào dự án (gộp 1 card)`);
       } else {
         toast.success(`Đã thêm hàng loạt ${createdList.length} bộ cửa vào dự án`);
       }
@@ -142,7 +148,8 @@ export function TemplateDoorPickerModal({
       handleClose();
     } else if (projectId) {
       setSelectedDoor(door);
-      setNewCode('');
+      setCodes(['']);
+      setGroupDoors(true);
       setDescription(door.name || '');
       setWidth(defaultW);
       setHeight(defaultH);
@@ -168,8 +175,11 @@ export function TemplateDoorPickerModal({
       {step === 'info' ? (
         <TemplateDoorInfoStep
           selectedDoor={selectedDoor}
-          newCode={newCode}
-          onChangeCode={setNewCode}
+          codes={codes}
+          onChangeCodes={setCodes}
+          existingCodes={existingCodes}
+          groupDoors={groupDoors}
+          onChangeGroupDoors={setGroupDoors}
           targetFloorId={targetFloorId}
           onChangeFloorId={setTargetFloorId}
           floors={floors}
