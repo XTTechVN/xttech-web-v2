@@ -1660,9 +1660,6 @@ export interface StatutoryFormConfig {
   targetHtkkVersion: string;
   excelExportEnabled: boolean;
   xmlExportEnabled: boolean;
-  signoffById?: string | null;
-  signoffByName?: string | null;
-  signoffAt?: string | null;
   note?: string | null;
   createdAt: string;
   updatedAt: string;

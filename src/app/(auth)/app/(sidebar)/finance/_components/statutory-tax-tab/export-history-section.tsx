@@ -58,7 +58,7 @@ export function ExportHistorySection({
   const [previewFiling, setPreviewFiling] = useState<StatutoryFiling | null>(null);
   const { can } = useCan();
   const canExportStatutory = can('finance_statutory:export');
-  const canEditConfigs = can('finance_setting:manage') || can('finance_tax:approve_filing');
+  const canEditConfigs = can('finance_form_config:manage');
 
   const { data: configs = [] } = useQuery({
     queryKey: ['finance', 'statutory', 'form-configs'],
@@ -200,12 +200,12 @@ export function ExportHistorySection({
       <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
         <div className="flex items-center gap-2 font-bold text-slate-900">
           <ShieldCheck size={16} className="text-primary" />
-          <span>Ký duyệt mở khóa Kết xuất Excel &amp; XML HTKK (Kế toán trưởng)</span>
+          <span>Mở khóa Kết xuất Excel &amp; XML HTKK (cấu hình dùng chung cho mọi doanh nghiệp)</span>
         </div>
 
         {!canEditConfigs && (
-          <Alert variant="info" title="Chỉ Kế toán trưởng hoặc Quản trị tài chính có quyền mở khóa kết xuất">
-            Việc bật Xuất XML HTKK cần xác nhận sau khi đã kiểm thử đọc vào phần mềm HTKK.
+          <Alert variant="info" title="Cấu hình kết xuất do quản trị nền tảng quản lý">
+            Các mẫu biểu dùng chung cho mọi doanh nghiệp; bạn chỉ xem được trạng thái, không tự bật hay tắt.
           </Alert>
         )}
 
@@ -252,7 +252,7 @@ export function ExportHistorySection({
         variant="primary"
         confirmText="Xác nhận bật Xuất XML HTKK"
         title={`Mở khóa Xuất XML HTKK cho ${confirmXmlCfg?.formCode || ''}`}
-        description="Lưu ý: Hãy đảm bảo đã kiểm thử nạp thử nghiệm file XML mẫu trên phần mềm HTKK (5.8.4) khớp toàn bộ thẻ chỉ tiêu trước khi kích hoạt xuất chính thức."
+        description="Lưu ý: thay đổi này áp dụng cho MỌI doanh nghiệp. Hãy đảm bảo đã kiểm thử nạp thử nghiệm file XML mẫu trên phần mềm HTKK (5.8.4) khớp toàn bộ thẻ chỉ tiêu trước khi kích hoạt xuất chính thức."
         loading={Boolean(updatingCode)}
         onConfirm={() => {
           if (confirmXmlCfg) void handleToggleConfig(confirmXmlCfg, 'xmlExportEnabled');

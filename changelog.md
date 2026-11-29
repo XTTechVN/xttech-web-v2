@@ -2,6 +2,11 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-11-29 (14 mẫu tờ khai dùng chung từ org `system`)
+### Changed
+- Công tắc bật/tắt Excel, XML HTKK của mẫu tờ khai (tab BCTC & Thuế > Lịch sử xuất) chỉ sửa được khi có `finance_form_config:manage` (quản trị nền tảng); doanh nghiệp chỉ xem, có ghi chú cấu hình dùng chung. Hộp xác nhận bật XML nêu rõ thay đổi áp dụng cho mọi doanh nghiệp.
+- Bỏ `signoffById`, `signoffByName`, `signoffAt` khỏi `StatutoryFormConfig`. Sinh lại `src/generated/permissions.ts` (mã quyền mới `finance_form_config:manage`).
+
 ## [Unreleased] - 2026-11-29 (Dọn code chết của phần kế toán sau `qa-reviewer`)
 ### Removed
 - `src/actions/finance`: `getAccount`, `getAccountTree`, `getBankAccount`, `getTaxInvoice` (không còn nơi gọi). `src/types/finance.ts`: các bí danh `VoucherLineResponse`, `TaxInvoiceResponse`, `OpeningBalanceUpsertRequest`, `SourceQueueImportRequest`, `ClosingPreviewResponse`, `ClosingExecuteRequest`, `CashbookReportResponse`, `TrialBalanceResponse`. `src/config/finance.ts`: `REPORT_VIEW_MODE_OPTIONS`. Không đổi hành vi; `tsc` và ESLint sạch.
