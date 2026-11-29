@@ -2,6 +2,10 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-11-29 (Thiết kế dự án: ngăn kéo nhóm cửa tự mở, không tắt được)
+### Fixed
+- Tab Thiết kế không còn tự mở ngăn kéo "Quản lý cửa trong nhóm" / "Nhân bản card" khi dự án có card cửa đơn (`doorGroupId = null` bị khớp với trạng thái đóng).
+
 ## [Unreleased] - 2026-11-29 (Quản lý tài liệu: chọn tức thì, bỏ chọn khi nhấn ra ngoài)
 ### Fixed
 - Chọn mục bằng chuột ngay lúc nhấn xuống (như bản cũ), bỏ hiệu ứng chuyển màu 200ms; dòng đã chọn ở chế độ danh sách không còn bị nền hover che mất.

@@ -29,9 +29,11 @@ export function PositionGroupDialogs({
   onSupplierQuote,
 }: PositionGroupDialogsProps) {
   const existingCodes = useMemo(() => allPositions.map((p) => p.code), [allPositions]);
-  // Tra lại theo mã nhóm để drawer luôn thấy dữ liệu mới nhất sau khi thêm, xóa, tách cửa
-  const membersGroup = allCards.find((card) => card.groupId === actions.membersGroupId) ?? null;
-  const duplicateGroup = allCards.find((card) => card.groupId === actions.duplicateGroupId) ?? null;
+  // Tra lại theo mã nhóm để drawer luôn thấy dữ liệu mới nhất sau khi thêm, xóa, tách cửa.
+  // null = đóng: card cửa đơn cũng có groupId null nên không được đem đi so khớp
+  const findCard = (groupId: string | null) => (groupId ? (allCards.find((card) => card.groupId === groupId) ?? null) : null);
+  const membersGroup = findCard(actions.membersGroupId);
+  const duplicateGroup = findCard(actions.duplicateGroupId);
   const groupToDelete = actions.groupToDelete;
   const deleteLabel = formatGroupCodes(groupToDelete?.members.map((p) => p.code) ?? []);
 
