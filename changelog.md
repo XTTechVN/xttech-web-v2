@@ -2,6 +2,10 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-11-29 (Dọn code chết của phần kế toán sau `qa-reviewer`)
+### Removed
+- `src/actions/finance`: `getAccount`, `getAccountTree`, `getBankAccount`, `getTaxInvoice` (không còn nơi gọi). `src/types/finance.ts`: các bí danh `VoucherLineResponse`, `TaxInvoiceResponse`, `OpeningBalanceUpsertRequest`, `SourceQueueImportRequest`, `ClosingPreviewResponse`, `ClosingExecuteRequest`, `CashbookReportResponse`, `TrialBalanceResponse`. `src/config/finance.ts`: `REPORT_VIEW_MODE_OPTIONS`. Không đổi hành vi; `tsc` và ESLint sạch.
+
 ## [Unreleased] - 2026-11-28 (Merge kế toán: phân quyền Tài chính qua `useCan` và `_can`)
 ### Changed
 - Bỏ màn phân quyền tài chính riêng (`user-permissions-section.tsx`, action và type cũ); quyền quản lý qua màn Vai trò. Sinh lại `src/generated/*` (15 mã quyền tài chính).

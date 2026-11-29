@@ -9,7 +9,6 @@ import type {
   AccountCreate,
   AccountingRegime,
   AccountQueryParams,
-  AccountTreeNode,
   AccountUpdate,
   ArApAgingQueryParams,
   ArApAgingReport,
@@ -157,24 +156,6 @@ export const getAccounts = async (
   return normalizePaginatedResponse<Account>(response.data);
 };
 
-export const getAccountTree = async (
-  params?: Omit<AccountQueryParams, 'tree' | 'limit' | 'offset'>,
-): Promise<AccountTreeNode[]> => {
-  const response = await api.get<AccountTreeNode[] | { items?: AccountTreeNode[] }>(
-    `${FINANCE_BASE}/accounts/tree`,
-    { params },
-  );
-  if (Array.isArray(response.data)) {
-    return response.data;
-  }
-  return response.data?.items || [];
-};
-
-export const getAccount = async (accountId: number): Promise<Account> => {
-  const response = await api.get<Account>(`${FINANCE_BASE}/accounts/${accountId}`);
-  return response.data;
-};
-
 export const createAccount = async (data: AccountCreate): Promise<Account> => {
   const response = await api.post<Account>(`${FINANCE_BASE}/accounts`, data);
   return response.data;
@@ -203,13 +184,6 @@ export const getBankAccounts = async (
 ): Promise<BaseResponseWithPagination<BankAccount>> => {
   const response = await api.get(`${FINANCE_BASE}/bank-accounts`, { params });
   return normalizePaginatedResponse<BankAccount>(response.data);
-};
-
-export const getBankAccount = async (bankAccountId: number): Promise<BankAccount> => {
-  const response = await api.get<BankAccount>(
-    `${FINANCE_BASE}/bank-accounts/${bankAccountId}`,
-  );
-  return response.data;
 };
 
 export const createBankAccount = async (
@@ -467,11 +441,6 @@ export const getTaxInvoices = async (
 ): Promise<BaseResponseWithPagination<TaxInvoice>> => {
   const response = await api.get(`${FINANCE_BASE}/tax-invoices`, { params });
   return normalizePaginatedResponse<TaxInvoice>(response.data);
-};
-
-export const getTaxInvoice = async (invoiceId: number): Promise<TaxInvoice> => {
-  const response = await api.get<TaxInvoice>(`${FINANCE_BASE}/tax-invoices/${invoiceId}`);
-  return response.data;
 };
 
 export const createTaxInvoice = async (data: TaxInvoiceCreate): Promise<TaxInvoice> => {

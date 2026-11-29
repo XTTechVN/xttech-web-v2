@@ -445,8 +445,6 @@ export interface VoucherLine {
   isTaxDeductible: boolean;
 }
 
-export type VoucherLineResponse = VoucherLine;
-
 export interface VoucherLineInput {
   lineOrder?: number;
   lineKind?: VoucherLineKind;
@@ -515,8 +513,6 @@ export interface TaxInvoice {
   updatedAt: string;
   deletedAt?: string | null;
 }
-
-export type TaxInvoiceResponse = TaxInvoice;
 
 export interface TaxInvoiceCreate {
   voucherId?: number | null;
@@ -869,8 +865,6 @@ export interface OpeningBalanceUpsertPayload {
   entries: OpeningBalanceInputItem[];
 }
 
-export type OpeningBalanceUpsertRequest = OpeningBalanceUpsertPayload;
-
 export interface PeriodLock {
   id: number;
   year: number;
@@ -956,8 +950,6 @@ export interface SourceQueueImportPayload {
   autoPost?: boolean;
 }
 
-export type SourceQueueImportRequest = SourceQueueImportPayload;
-
 export interface ClosingPreviewLine {
   accountId: number;
   accountCode: string;
@@ -991,8 +983,6 @@ export interface ClosingPreview {
   hasUnallocatedOverhead?: boolean;
 }
 
-export type ClosingPreviewResponse = ClosingPreview;
-
 export interface ClosingExecutePayload {
   year: number;
   month: number;
@@ -1000,8 +990,6 @@ export interface ClosingExecutePayload {
   description?: string;
   autoPost?: boolean;
 }
-
-export type ClosingExecuteRequest = ClosingExecutePayload;
 
 export interface ClosingExecuteResponse {
   vouchers: VoucherDetail[];
@@ -1054,8 +1042,6 @@ export interface CashbookReport {
   pendingDraftAmount: number;
   items: CashbookEntry[];
 }
-
-export type CashbookReportResponse = CashbookReport;
 
 export interface GeneralLedgerQueryParams {
   accountId?: number;
@@ -1144,8 +1130,6 @@ export interface TrialBalanceReport {
   totalClosingDebit: number;
   totalClosingCredit: number;
 }
-
-export type TrialBalanceResponse = TrialBalanceReport;
 
 export interface ProjectPnlQueryParams {
   fromDate?: string;

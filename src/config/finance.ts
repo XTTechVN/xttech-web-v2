@@ -334,12 +334,6 @@ export const REPORT_VIEW_MODE_MAP: Record<ReportViewMode, FinanceDictItem> = {
   },
 };
 
-export const REPORT_VIEW_MODE_OPTIONS: Array<{ value: ReportViewMode; label: string }> = [
-  { value: 'all', label: REPORT_VIEW_MODE_MAP.all.label },
-  { value: 'tax_deductible_only', label: REPORT_VIEW_MODE_MAP.tax_deductible_only.label },
-  { value: 'non_deductible_only', label: REPORT_VIEW_MODE_MAP.non_deductible_only.label },
-];
-
 export const TAX_DEDUCTIBLE_BADGE_MAP: Record<'true' | 'false', FinanceDictItem> = {
   true: {
     label: 'Được trừ thuế',
