@@ -51,6 +51,21 @@ export interface QuotationExtraGlassDetailSnapshot {
   unitPrice: number;
 }
 
+export interface QuotationAccessoryDetailSnapshot {
+  accessoryId: number | null;
+  comboId: number | null;
+  comboName: string | null;
+  code: string | null;
+  name: string;
+  category: string | null;
+  brandName: string | null;
+  unit: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  note: string | null;
+}
+
 export interface QuotationDoorItemSnapshot {
   positionId: number;
   positionCode: string;
@@ -82,6 +97,7 @@ export interface QuotationDoorItemSnapshot {
   extraGlassSuggestedPrice?: number;
   extraGlassSellingPrice?: number;
   extraGlassesDetail?: QuotationExtraGlassDetailSnapshot[];
+  accessoriesDetail?: QuotationAccessoryDetailSnapshot[];
   fulfillmentType: DoorFulfillmentType;
   supplierId: number | null;
   supplierName: string | null;

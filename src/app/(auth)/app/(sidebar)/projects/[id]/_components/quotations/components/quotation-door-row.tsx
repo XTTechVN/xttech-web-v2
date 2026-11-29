@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { DOOR_FULFILLMENT_TYPE_MAP, POSITION_COST_STATUS_MAP } from '@/config';
+import { DOOR_FULFILLMENT_TYPE_MAP, FIXED_DOOR_TYPES, POSITION_COST_STATUS_MAP } from '@/config';
 import type { QuotationDoorItemSnapshot } from '@/types';
 import { formatCurrency, formatMoneyInput, onlyDigits } from '@/utils';
 import { isSeparatedManual } from '../utils/quotation-form-utils';
@@ -34,6 +34,11 @@ export function QuotationDoorRow({ item, isSeparated, isLocked, drafts }: Quotat
   const isLiveManual = drafts.isManualLive(item);
   const costPerM2 = item.areaM2 > 0 ? Math.round(item.costPrice / item.areaM2) : item.costPrice;
   const extraGlasses = item.extraGlassesDetail ?? [];
+  const isMissingAccessories =
+    !isOutsourced &&
+    item.accessoryCost === 0 &&
+    (item.accessoriesDetail?.length ?? 0) === 0 &&
+    !FIXED_DOOR_TYPES.has(item.doorType ?? '');
   const hasSeparatedDraft = drafts.doorTotalDrafts[id] !== undefined || drafts.accDrafts[id] !== undefined;
   const useSuggestedExtra = isSeparated
     ? (hasSeparatedDraft || !isManual)
@@ -62,6 +67,9 @@ export function QuotationDoorRow({ item, isSeparated, isLocked, drafts }: Quotat
               </span>
             )}
           </div>
+        )}
+        {isMissingAccessories && (
+          <div className="mt-1 text-xs text-amber-600">Chưa cấu hình phụ kiện</div>
         )}
         {extraGlasses.length > 0 && (
           <div className="mt-1 space-y-0.5 text-xs text-slate-600">

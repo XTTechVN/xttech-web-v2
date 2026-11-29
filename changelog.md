@@ -2,6 +2,16 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-11-29 (Báo giá: cảnh báo cửa chưa cấu hình phụ kiện)
+### Added
+- Dòng cửa trong bảng báo giá hiện cảnh báo hổ phách "Chưa cấu hình phụ kiện" khi cửa tự sản xuất, `accessoryCost === 0`, `accessoriesDetail` rỗng và loại cửa không thuộc nhóm cố định (`FIXED_DOOR_TYPES` ở `src/config/project.ts`: `glass_wall`, `ck`, `vach_kinh`). Backend không còn cộng khoản phụ kiện mặc định 450.000 đ.
+- `QuotationDoorItemSnapshot.accessoriesDetail?` và kiểu `QuotationAccessoryDetailSnapshot` (khớp schema Backend). Không đổi hợp đồng API.
+
+## [Unreleased] - 2026-11-29 (Door Studio: số lượng cho combo phụ kiện)
+### Added
+- Tab Phụ kiện: mỗi combo đã chọn có bộ -/số/+ (1..99). Giá combo hiển thị, tổng "Tạm tính" và số lượng món trong "Xem chi tiết" nhân theo số lượng combo.
+- `useDoorStudioState`: state `selectedComboQuantities`, handler `handleSetComboQty` / `handleUpdateComboQty`; gửi `systemConfig.selectedComboQuantities` (chỉ combo đang chọn) khi tính BOM và khi lưu; nạp lại từ cấu hình đã lưu. `selectedComboIds` giữ nguyên.
+
 ## [Unreleased] - 2026-11-29 (14 mẫu tờ khai dùng chung từ org `system`)
 ### Changed
 - Công tắc bật/tắt Excel, XML HTKK của mẫu tờ khai (tab BCTC & Thuế > Lịch sử xuất) chỉ sửa được khi có `finance_form_config:manage` (quản trị nền tảng); doanh nghiệp chỉ xem, có ghi chú cấu hình dùng chung. Hộp xác nhận bật XML nêu rõ thay đổi áp dụng cho mọi doanh nghiệp.

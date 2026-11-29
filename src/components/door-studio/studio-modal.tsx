@@ -225,6 +225,11 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
             combos={state.availableCombos}
             selectedComboIds={state.selectedComboIds}
             onToggleCombo={state.handleToggleCombo}
+            comboQuantity={{
+              quantities: state.selectedComboQuantities,
+              onSet: state.handleSetComboQty,
+              onUpdate: state.handleUpdateComboQty,
+            }}
             accessories={state.availableAccessories}
             brands={state.availableAccessoryBrands}
             selectedAccessories={state.selectedAccessories}

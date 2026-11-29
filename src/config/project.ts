@@ -239,6 +239,9 @@ export const DOOR_FULFILLMENT_TYPE_MAP: Record<
   },
 };
 
+/** Loại cửa cố định (vách kính): không cần phụ kiện nên không cảnh báo "Chưa cấu hình phụ kiện". */
+export const FIXED_DOOR_TYPES: ReadonlySet<string> = new Set(['glass_wall', 'ck', 'vach_kinh']);
+
 export const POSITION_COST_STATUS_MAP: Record<
   PositionCostStatus,
   { label: string; shortLabel: string; variant: NonNullable<BadgeProps['variant']>; badgeClass: string }

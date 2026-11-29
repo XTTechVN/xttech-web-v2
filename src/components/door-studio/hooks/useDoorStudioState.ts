@@ -21,6 +21,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import queryClient from '@/utils/query';
 import toast from 'react-hot-toast';
 import { showErrorToast } from '@/utils';
+import { clampComboQty } from '../panels/accessories/types';
 
 function pickNumber(sources: Array<Record<string, unknown> | undefined>, keys: string[], fallback: number): number {
   for (const src of sources) {
@@ -678,6 +679,7 @@ export function useDoorStudioState({
   const prevSeriesIdRef = useRef<number | undefined>(undefined);
   const wasOpenRef = useRef<boolean>(false);
   const [selectedComboIds, setSelectedComboIds] = useState<number[]>([]);
+  const [selectedComboQuantities, setSelectedComboQuantities] = useState<Record<string, number>>({});
   const [selectedAccessories, setSelectedAccessories] = useState<SelectedAccessoryItem[]>([]);
 
   // Flexible Configurations (Frame & Sash)
@@ -866,6 +868,15 @@ export function useDoorStudioState({
     const activeIds = new Set(combosData.items.map((c) => c.id));
     return deduped.filter((id) => activeIds.has(id));
   }, [selectedComboIds, isCombosLoaded, combosData]);
+
+  // Số lượng từng combo đang chọn (1..99, thiếu key = 1) — gửi lên BE dưới dạng selectedComboQuantities
+  const validSelectedComboQuantities = useMemo(() => {
+    const result: Record<string, number> = {};
+    for (const id of validSelectedComboIds) {
+      result[String(id)] = clampComboQty(selectedComboQuantities[String(id)]);
+    }
+    return result;
+  }, [validSelectedComboIds, selectedComboQuantities]);
 
   // Fetch Individual Accessories
   const { data: accessoriesData } = useQuery({
@@ -1232,13 +1243,22 @@ export function useDoorStudioState({
         setSeriesId(fallbackSeriesId);
         prevSeriesIdRef.current = fallbackSeriesId;
       }
+      let loadedComboIds: number[] = [];
       if (sc.selectedComboIds && Array.isArray(sc.selectedComboIds)) {
-        setSelectedComboIds(sc.selectedComboIds);
+        loadedComboIds = sc.selectedComboIds;
       } else if (sc.selectedComboId) {
-        setSelectedComboIds([sc.selectedComboId]);
-      } else {
-        setSelectedComboIds([]);
+        loadedComboIds = [sc.selectedComboId];
       }
+      setSelectedComboIds(loadedComboIds);
+      const rawComboQtys = sc.selectedComboQuantities;
+      const loadedComboQtys: Record<string, number> = {};
+      if (rawComboQtys && typeof rawComboQtys === 'object' && !Array.isArray(rawComboQtys)) {
+        for (const id of loadedComboIds) {
+          const raw = (rawComboQtys as Record<string, unknown>)[String(id)];
+          if (raw !== undefined) loadedComboQtys[String(id)] = clampComboQty(raw);
+        }
+      }
+      setSelectedComboQuantities(loadedComboQtys);
       if (sc.selectedAccessories && Array.isArray(sc.selectedAccessories)) {
         const cleanAccs = (sc.selectedAccessories as Array<Record<string, unknown>>)
           .filter((a) => Boolean(a && a.accessoryId))
@@ -2180,6 +2200,7 @@ export function useDoorStudioState({
             sashConfig,
             seriesId: effectiveSeriesId,
             selectedComboIds: validSelectedComboIds,
+            selectedComboQuantities: validSelectedComboQuantities,
             selectedComboId: validSelectedComboIds[0] || null,
             selectedAccessories,
           },
@@ -2196,12 +2217,29 @@ export function useDoorStudioState({
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [isOpen, sketchMode, door?.id, initialSystemConfig, w, h, frameShape, aluminumColor, rootCell, frameConfig, sashConfig, effectiveSeriesId, validSelectedComboIds, selectedAccessories]);
+  }, [isOpen, sketchMode, door?.id, initialSystemConfig, w, h, frameShape, aluminumColor, rootCell, frameConfig, sashConfig, effectiveSeriesId, validSelectedComboIds, validSelectedComboQuantities, selectedAccessories]);
 
   const handleToggleCombo = (comboId: number) => {
     setSelectedComboIds((prev) =>
       prev.includes(comboId) ? prev.filter((id) => id !== comboId) : [...prev, comboId]
     );
+    // Bỏ chọn (hoặc chọn lại) combo thì xóa số lượng cũ, quay về mặc định 1
+    setSelectedComboQuantities((prev) => {
+      const key = String(comboId);
+      if (!(key in prev)) return prev;
+      return Object.fromEntries(Object.entries(prev).filter(([k]) => k !== key));
+    });
+  };
+
+  const handleSetComboQty = (comboId: number, qty: number) => {
+    setSelectedComboQuantities((prev) => ({ ...prev, [String(comboId)]: clampComboQty(qty) }));
+  };
+
+  const handleUpdateComboQty = (comboId: number, delta: number) => {
+    setSelectedComboQuantities((prev) => ({
+      ...prev,
+      [String(comboId)]: clampComboQty(clampComboQty(prev[String(comboId)]) + delta),
+    }));
   };
 
   const handleUpdateAccessoryQty = (accessoryId: number, delta: number) => {
@@ -2236,6 +2274,7 @@ export function useDoorStudioState({
 
   const handleClearAllAccessories = () => {
     setSelectedComboIds([]);
+    setSelectedComboQuantities({});
     setSelectedAccessories([]);
   };
 
@@ -2285,6 +2324,7 @@ export function useDoorStudioState({
         sashConfig,
         seriesId: effectiveSeriesId,
         selectedComboIds: validSelectedComboIds,
+        selectedComboQuantities: validSelectedComboQuantities,
         selectedComboId: validSelectedComboIds[0] || null,
         selectedAccessories,
       };
@@ -2388,6 +2428,7 @@ export function useDoorStudioState({
     seriesId: effectiveSeriesId,
     setSeriesId,
     selectedComboIds: validSelectedComboIds,
+    selectedComboQuantities: validSelectedComboQuantities,
     selectedAccessories,
     frameConfig,
     setFrameConfig,
@@ -2449,6 +2490,8 @@ export function useDoorStudioState({
     handleLocalTransposeMullion,
     handleSaveGrille,
     handleToggleCombo,
+    handleSetComboQty,
+    handleUpdateComboQty,
     handleUpdateAccessoryQty,
     handleSetAccessoryQty,
     handleClearAllAccessories,
