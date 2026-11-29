@@ -8,7 +8,7 @@ import { Badge, Button, Modal } from '@/components';
 import { getWarehouseItems, getWarehouseSuppliers } from '@/actions';
 import queryClient from '@/utils/query';
 import type { CuttingPlan, ProductionOrder } from '@/types';
-import { ReceiptFormModal } from '../../../../../warehouse/_components/modals';
+import ReceiptFormDrawer from '../../../../../warehouse/_components/receipts/receipt-form-drawer';
 import {
   buildShortagePurchaseItems,
   getPurchasableShortages,
@@ -26,9 +26,9 @@ interface CuttingPlanModalProps {
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-slate-200/60 bg-slate-50 p-2.5">
-      <span className="block text-[10px] font-bold uppercase text-slate-400">{label}</span>
-      <span className="font-mono text-base font-bold text-slate-800">{value}</span>
+    <div className="rounded-control border border-slate-200/60 bg-slate-50 p-2.5">
+      <span className="block text-xs font-semibold text-slate-400">{label}</span>
+      <span className="tabular-nums text-base font-semibold text-slate-800">{value}</span>
     </div>
   );
 }
@@ -67,13 +67,13 @@ export function CuttingPlanModal({ projectId, order, onClose }: CuttingPlanModal
   const shortage = useOrderShortage(projectId, orderId, shouldCheckStock);
 
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
-  const { data: itemsData } = useQuery({
-    queryKey: ['warehouse_items_for_receipt'],
+  const { data: itemsData, isPending: itemsPending } = useQuery({
+    queryKey: ['warehouse', 'items-for-receipt'],
     queryFn: () => getWarehouseItems({ limit: 200 }),
     enabled: isReceiptOpen,
   });
-  const { data: suppliersData } = useQuery({
-    queryKey: ['warehouse_suppliers_for_receipt'],
+  const { data: suppliersData, isPending: suppliersPending } = useQuery({
+    queryKey: ['warehouse', 'suppliers-for-receipt'],
     queryFn: () => getWarehouseSuppliers({ limit: 100 }),
     enabled: isReceiptOpen,
   });
@@ -145,13 +145,13 @@ export function CuttingPlanModal({ projectId, order, onClose }: CuttingPlanModal
               <Badge variant={isIssued ? 'success' : 'warning'} size="sm">
                 {isIssued ? 'Đã tạo phiếu xuất kho' : 'Bản nháp'}
               </Badge>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-xs text-slate-400">
                 Bản {plan.version} · Mạch cưa {plan.kerfMm} mm
               </span>
             </div>
 
             {plan.isEstimated && (
-              <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
+              <div className="flex items-start gap-2 rounded-control border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
                 <AlertTriangle size={14} className="mt-0.5 shrink-0" />
                 Có cửa chưa có BOM thật hoặc thanh nhôm chưa cấu hình mã kho, kế hoạch dùng số liệu
                 ước tính. Cần kiểm tra trước khi cắt và xuất kho.
@@ -173,9 +173,9 @@ export function CuttingPlanModal({ projectId, order, onClose }: CuttingPlanModal
             <div className="max-h-[45vh] space-y-4 overflow-y-auto pr-1">
               {groups.map((group) => (
                 <section key={group.key} className="space-y-1.5">
-                  <h4 className="text-xs font-bold text-slate-700">
+                  <h4 className="text-xs font-semibold text-slate-700">
                     {group.profileName}{' '}
-                    <span className="font-mono text-slate-400">({group.profileCode})</span> -{' '}
+                    <span className="tabular-nums text-slate-400">({group.profileCode})</span> -{' '}
                     {group.colorName} · {group.bars.length} cây
                   </h4>
                   {group.bars.map((bar, index) => (
@@ -195,7 +195,7 @@ export function CuttingPlanModal({ projectId, order, onClose }: CuttingPlanModal
             </div>
 
             {isOrderCompleted && returnedBarsCount > 0 && !canReturnOffcuts && (
-              <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-800">
+              <div className="flex items-center gap-2 rounded-control border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-800">
                 <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
                 <span>
                   Lệnh sản xuất đã hoàn thành. Hệ thống đã tự động nhập <strong>{returnedBarsCount}</strong> đoạn nhôm dư (≥ 1m) vào kho tái sử dụng.
@@ -204,7 +204,7 @@ export function CuttingPlanModal({ projectId, order, onClose }: CuttingPlanModal
             )}
 
             {canReturnOffcuts && (
-              <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-800">
+              <div className="flex items-center justify-between rounded-control border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-800">
                 <span>
                   {returnedBarsCount > 0
                     ? `Đã tự động nhập ${returnedBarsCount} đoạn. Còn ${returnableBars.length} đoạn dư có thể trả bổ sung:`
@@ -276,18 +276,19 @@ export function CuttingPlanModal({ projectId, order, onClose }: CuttingPlanModal
           )}
         </div>
 
-        <ReceiptFormModal
+        <ReceiptFormDrawer
           isOpen={isReceiptOpen}
           onClose={() => setIsReceiptOpen(false)}
           onSuccess={() => {
             setIsReceiptOpen(false);
             queryClient.invalidateQueries({ queryKey: ['order_shortage', projectId, orderId] });
-            queryClient.invalidateQueries({ queryKey: ['warehouse_items'] });
+            queryClient.invalidateQueries({ queryKey: ['warehouse'] });
             queryClient.invalidateQueries({ queryKey: ['cutting_plan', projectId, orderId] });
             toast.success('Nhập kho thành công! Có thể tiến hành tạo phiếu xuất kho.');
           }}
-          itemsList={itemsData?.items ?? []}
-          suppliersList={suppliersData?.items ?? []}
+          loading={itemsPending || suppliersPending}
+          items={itemsData?.items ?? []}
+          suppliers={suppliersData?.items ?? []}
           initialItems={buildShortagePurchaseItems(shortage.shortages, `#${projectId}`)}
         />
       </div>

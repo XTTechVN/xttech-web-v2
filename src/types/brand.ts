@@ -1,4 +1,6 @@
 export interface Brand {
+  /** Bản ghi dùng chung của nền tảng: org khác chỉ đọc, nhân bản về để chỉnh */
+  isSystem?: boolean;
   id: number;
   code: string;
   name: string;
@@ -97,13 +99,29 @@ export interface BrandColorQueryParams {
   limit?: number;
 }
 
-export function isBrandFavorite(brand: Pick<Brand, 'sortOrder'>): boolean {
-  return (brand.sortOrder ?? 0) > 0;
+/** Lấy từ `useCatalogReadOnly().isReadOnly` */
+type IsBrandReadOnly = (brand: Pick<Brand, 'isSystem'>) => boolean;
+
+// Hãng chỉ đọc không đặt mặc định được (người đang đăng nhập không sửa được), nên không tính là mặc định
+export function isBrandFavorite(brand: Pick<Brand, 'sortOrder' | 'isSystem'>, isReadOnly: IsBrandReadOnly): boolean {
+  return !isReadOnly(brand) && (brand.sortOrder ?? 0) > 0;
 }
 
-export function getDefaultBrandId<T extends Pick<Brand, 'id' | 'sortOrder'>>(
+// Mỗi nhóm (nhôm, phụ kiện) chỉ có một hãng mặc định; hãng `both` thuộc cả hai nhóm, hãng chưa có loại tính là nhóm nhôm
+export const brandGroupsOf = (b: Pick<Brand, 'brandType'>): string[] =>
+  b.brandType === 'both' ? ['aluminum', 'accessory'] : b.brandType === 'accessory' ? ['accessory'] : ['aluminum'];
+
+// Các hãng mặc định khác cùng nhóm với `b` (cần bỏ cờ khi đặt `b` làm mặc định)
+export function otherFavoritesOf<T extends Pick<Brand, 'id' | 'brandType' | 'sortOrder' | 'isSystem'>>(
   brands: T[],
-): number | null {
-  const favoriteBrand = brands.find(isBrandFavorite);
+  b: Pick<Brand, 'id' | 'brandType'>,
+  isReadOnly: IsBrandReadOnly,
+): T[] {
+  const groups = brandGroupsOf(b);
+  return brands.filter((x) => x.id !== b.id && isBrandFavorite(x, isReadOnly) && brandGroupsOf(x).some((g) => groups.includes(g)));
+}
+
+export function getDefaultBrandId<T extends Pick<Brand, 'id' | 'sortOrder' | 'isSystem'>>(brands: T[], isReadOnly: IsBrandReadOnly): number | null {
+  const favoriteBrand = brands.find((x) => isBrandFavorite(x, isReadOnly));
   return favoriteBrand?.id ?? brands[0]?.id ?? null;
 }

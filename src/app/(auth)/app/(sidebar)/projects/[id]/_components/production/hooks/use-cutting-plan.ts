@@ -26,9 +26,8 @@ export function useCuttingPlan(projectId: number, orderId: number | null) {
     queryClient.invalidateQueries({ queryKey });
     queryClient.invalidateQueries({ queryKey: ['production_orders', projectId] });
     queryClient.invalidateQueries({ queryKey: ['order_shortage', projectId, orderId] });
-    queryClient.invalidateQueries({ queryKey: ['warehouse_items'] });
-    queryClient.invalidateQueries({ queryKey: ['warehouse_receipts'] });
-    queryClient.invalidateQueries({ queryKey: ['warehouse_offcuts'] });
+    // Trang Kho dùng khóa ['warehouse', ...]: làm mới cả nhóm để tồn kho, phiếu, nhôm thừa không cũ tới 3 phút
+    queryClient.invalidateQueries({ queryKey: ['warehouse'] });
   };
 
   const createMutation = useMutation({

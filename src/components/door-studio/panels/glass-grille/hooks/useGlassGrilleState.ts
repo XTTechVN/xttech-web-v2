@@ -8,6 +8,7 @@ import { SceneCellNode, GlassGrilleConfig, GlassGrilleMotif } from '../../../stu
 import toast from 'react-hot-toast';
 import { MOTIF_DEFS } from '../../grille-motif-svgs';
 import { DragTarget, SavedTemplateItem, EditingDim } from '../types';
+import { showErrorToast } from '@/utils';
 
 interface UseGlassGrilleStateProps {
   isOpen: boolean;
@@ -138,9 +139,7 @@ export function useGlassGrilleState({
       setTemplateName('');
       toast.success(`Đã lưu mẫu "${created.name}" vào CSDL`);
     },
-    onError: (err: any) => {
-      toast.error(err?.response?.data?.detail || 'Không thể lưu mẫu nan vào CSDL');
-    },
+    onError: (err) => showErrorToast(err, 'Không thể lưu mẫu nan vào CSDL'),
   });
 
   const deletePatternMutation = useMutation({
@@ -149,9 +148,7 @@ export function useGlassGrilleState({
       queryClient.invalidateQueries({ queryKey: ['brass-patterns'] });
       toast.success('Đã xóa mẫu khỏi CSDL');
     },
-    onError: (err: any) => {
-      toast.error(err?.response?.data?.detail || 'Không thể xóa mẫu nan');
-    },
+    onError: (err) => showErrorToast(err, 'Không thể xóa mẫu nan'),
   });
 
   const generateUniformCols = useCallback((cCount: number, currentW: number) => {

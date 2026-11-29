@@ -39,10 +39,8 @@ export function SupplierDoorImagesField({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <label className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
-          Hình ảnh catalog mẫu cửa
-        </label>
-        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary/30 bg-primary/5 text-primary text-xs font-semibold cursor-pointer hover:bg-primary/10 transition-colors">
+        <label className="text-xs font-semibold text-slate-700">Hình ảnh catalog mẫu cửa</label>
+        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control border border-primary/30 bg-primary/5 text-primary text-xs font-semibold cursor-pointer hover:bg-primary/10 transition-colors">
           <Upload className="w-3.5 h-3.5" />
           <span>Tải ảnh lên</span>
           <input type="file" accept="image/*" multiple className="hidden" onChange={onAddFiles} />
@@ -54,8 +52,7 @@ export function SupplierDoorImagesField({
           {existingImages.map((img) => {
             const isPrimary = primaryImageId === img.id;
             return (
-              <div key={img.id} className="relative group rounded-lg border border-slate-200 overflow-hidden aspect-square bg-slate-50">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+              <div key={img.id} className="relative group rounded-control border border-slate-200 overflow-hidden aspect-square bg-slate-50">
                 <img src={getFileUrl(img.imageUrl)} alt={doorName} className="w-full h-full object-cover" />
                 <button
                   type="button"
@@ -82,8 +79,7 @@ export function SupplierDoorImagesField({
           {newImages.map((img, idx) => {
             const isPrimary = primaryImageId === null && newPrimaryIdx === idx;
             return (
-              <div key={img.id} className="relative group rounded-lg border border-primary/30 overflow-hidden aspect-square bg-slate-50">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+              <div key={img.id} className="relative group rounded-control border border-primary/30 overflow-hidden aspect-square bg-slate-50">
                 <img src={img.previewUrl} alt="Ảnh mới" className="w-full h-full object-cover" />
                 <button
                   type="button"

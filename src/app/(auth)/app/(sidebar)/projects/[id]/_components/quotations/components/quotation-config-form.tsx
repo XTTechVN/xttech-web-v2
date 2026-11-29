@@ -277,7 +277,7 @@ function FloorPicker({ floors, selectedIds, isReadOnly, isMissingFloors, onToggl
               type="button"
               disabled={isReadOnly}
               onClick={() => onToggle(floor.id)}
-              className={`px-2.5 py-1 rounded-md text-xs border transition-colors disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${
+              className={`px-2.5 py-1 rounded-control text-xs border transition-colors disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${
                 isActive
                   ? 'bg-primary text-white border-primary'
                   : 'bg-white text-slate-600 border-slate-200 hover:border-primary/40'
@@ -292,7 +292,7 @@ function FloorPicker({ floors, selectedIds, isReadOnly, isMissingFloors, onToggl
         )}
       </div>
       {isMissingFloors && (
-        <span className="text-[11px] text-amber-600 block">Hãy chọn ít nhất 1 tầng để xem giá.</span>
+        <span className="text-xs text-amber-600 block">Hãy chọn ít nhất 1 tầng để xem giá.</span>
       )}
     </div>
   );

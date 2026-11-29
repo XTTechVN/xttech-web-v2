@@ -90,10 +90,10 @@ export const MEDIA_CONTENT_STYLES = `news-rich-media
 export const CONTENT_CLASS = `p-4 text-[13.5px] leading-[1.7] text-slate-800 focus:outline-hidden overflow-y-auto
   [&_p]:my-2 [&_ul]:my-2 [&_ul]:pl-5 [&_ul]:list-disc [&_ol]:my-2 [&_ol]:pl-5 [&_ol]:list-decimal
   [&_li]:my-0.5 [&_strong]:font-bold [&_u]:underline [&_em]:italic
-  [&_h3]:text-[15px] [&_h3]:font-bold [&_h3]:text-slate-900 [&_h3]:my-2.5
+  [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-slate-900 [&_h3]:my-2.5
   [&_h4]:text-[13.5px] [&_h4]:font-bold [&_h4]:text-slate-900 [&_h4]:my-2 ${MEDIA_CONTENT_STYLES}`;
 
-export const PAPER_CONTENT_CLASS = `min-h-[260px] text-[13.5px] leading-[1.7] text-slate-900 focus:outline-hidden font-sans
+export const PAPER_CONTENT_CLASS = `min-h-[260px] text-base leading-[1.7] text-slate-900 focus:outline-hidden font-sans
   [&_p]:my-2 [&_ul]:my-2 [&_ul]:pl-6 [&_ul]:list-disc [&_ol]:my-2 [&_ol]:pl-6 [&_ol]:list-decimal
   [&_li]:my-1 [&_strong]:font-bold [&_u]:underline [&_em]:italic
-  [&_h3]:text-[15px] [&_h3]:font-bold [&_h3]:my-2.5 [&_h4]:text-[14px] [&_h4]:font-bold [&_h4]:my-2 ${MEDIA_CONTENT_STYLES}`;
+  [&_h3]:text-lg [&_h3]:font-bold [&_h3]:my-2.5 [&_h4]:text-base [&_h4]:font-bold [&_h4]:my-2 ${MEDIA_CONTENT_STYLES}`;

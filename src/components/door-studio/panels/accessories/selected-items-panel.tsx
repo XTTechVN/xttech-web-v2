@@ -9,12 +9,20 @@ import {
   formatAccessoryUnit,
 } from '@/types';
 import { Trash2, X, Package, Boxes, Minus, Plus } from 'lucide-react';
-import { detectComboCategory, getEffectiveComboPrice } from './types';
+import {
+  ComboQuantityControl,
+  MAX_COMBO_QTY,
+  MIN_COMBO_QTY,
+  clampComboQty,
+  detectComboCategory,
+  getEffectiveComboPrice,
+} from './types';
 import { HardwareWarningsBanner } from '../results';
 
 interface SelectedItemsPanelProps {
   selectedCombos: AccessoryCombo[];
   onToggleCombo: (comboId: number) => void;
+  comboQuantity: ComboQuantityControl;
   selectedAccessories: SelectedAccessoryItem[];
   accessories: Accessory[];
   onUpdateAccessoryQty: (accessoryId: number, delta: number) => void;
@@ -33,6 +41,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 export const SelectedItemsPanel: React.FC<SelectedItemsPanelProps> = ({
   selectedCombos,
   onToggleCombo,
+  comboQuantity,
   selectedAccessories,
   accessories,
   onUpdateAccessoryQty,
@@ -107,7 +116,8 @@ export const SelectedItemsPanel: React.FC<SelectedItemsPanelProps> = ({
                 {selectedCombos.map((c) => {
                   const cat = detectComboCategory(c);
                   const isExpanded = !collapsedComboIds.includes(c.id);
-                  const comboPrice = getEffectiveComboPrice(c);
+                  const comboQty = clampComboQty(comboQuantity.quantities[String(c.id)]);
+                  const comboPrice = getEffectiveComboPrice(c) * comboQty;
                   const comboItems = c.comboItems || [];
 
                   return (
@@ -137,6 +147,29 @@ export const SelectedItemsPanel: React.FC<SelectedItemsPanelProps> = ({
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
+                          <div className="inline-flex items-center gap-1 border border-gray-300 rounded-lg p-0.5 bg-gray-50">
+                            <button
+                              type="button"
+                              onClick={() => comboQuantity.onUpdate(c.id, -1)}
+                              disabled={comboQty <= MIN_COMBO_QTY}
+                              aria-label={`Giảm số lượng combo ${c.name}`}
+                              className="w-5 h-5 rounded flex items-center justify-center hover:bg-gray-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            >
+                              <Minus size={11} />
+                            </button>
+                            <span className="w-8 text-center font-bold text-gray-900 text-[11px] tabular-nums">
+                              {comboQty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => comboQuantity.onUpdate(c.id, 1)}
+                              disabled={comboQty >= MAX_COMBO_QTY}
+                              aria-label={`Tăng số lượng combo ${c.name}`}
+                              className="w-5 h-5 rounded flex items-center justify-center hover:bg-gray-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            >
+                              <Plus size={11} />
+                            </button>
+                          </div>
                           <div className="text-right">
                             <span className={`text-xs tabular-nums ${comboPrice > 0 ? 'font-bold text-primary' : 'text-slate-400'}`}>
                               {comboPrice > 0 ? `${comboPrice.toLocaleString('vi-VN')} đ` : '0 đ'}
@@ -170,7 +203,10 @@ export const SelectedItemsPanel: React.FC<SelectedItemsPanelProps> = ({
                                   )}
                                 </div>
                                 <span className="text-slate-600 shrink-0 font-semibold tabular-nums">
-                                  ×{item.quantity} {unitLabel}
+                                  ×{item.quantity * comboQty} {unitLabel}
+                                  {comboQty > 1 && (
+                                    <span className="text-[10px] font-normal text-slate-400"> (×{comboQty} combo)</span>
+                                  )}
                                 </span>
                               </div>
                             );

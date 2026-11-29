@@ -2,6 +2,106 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-11-29 (Thiết kế dự án: ngăn kéo nhóm cửa tự mở, không tắt được)
+### Fixed
+- Tab Thiết kế không còn tự mở ngăn kéo "Quản lý cửa trong nhóm" / "Nhân bản card" khi dự án có card cửa đơn (`doorGroupId = null` bị khớp với trạng thái đóng).
+
+## [Unreleased] - 2026-11-29 (Quản lý tài liệu: chọn tức thì, bỏ chọn khi nhấn ra ngoài)
+### Fixed
+- Chọn mục bằng chuột ngay lúc nhấn xuống (như bản cũ), bỏ hiệu ứng chuyển màu 200ms; dòng đã chọn ở chế độ danh sách không còn bị nền hover che mất.
+- Nhấn chuột ra ngoài mục (sidebar, vùng trống dưới danh sách) thì bỏ chọn; giữ nguyên khi đang mở hộp thoại hoặc kéo thanh cuộn.
+## [Unreleased] - 2026-11-29 (Gộp nhiều cửa cùng thiết kế thành 1 card)
+### Added
+- Hộp chọn mẫu cửa, chọn cửa NCC và khởi tạo vẽ cửa: số lượng N hiện N ô mã (`DoorCodeListInput`), nút "Tự điền các mã tiếp theo", báo trùng ngay (không phân biệt hoa thường, so với mã trong dự án và trong danh sách), hộp "Gộp thành 1 card" mặc định bật (tắt = N cửa độc lập). SL = 1 vẫn gọi `createProjectPosition`; SL >= 2 gọi `POST /projects/{id}/positions/bulk` với `codes` + `groupDoors`. "Vẽ cửa mới" có thêm số lượng; `PositionDrawInitPayload` mang `quantity`, `codes`, `groupDoors`.
+- Card gộp (`PositionCard` nhận `PositionGroup`): tiêu đề các mã rút gọn tiền tố chung ("T1-S3, S4, S5", tooltip đủ mã), huy hiệu "×N", m² của 1 cửa kèm dòng "× N cửa = tổng", trạng thái chung hoặc "Nhiều trạng thái". Studio và Sửa áp cho cả nhóm (banner "Áp dụng cho N cửa", ẩn ô mã); Đo đạc và QR chọn từng cửa (QR có danh sách N tem và "In tất cả"); Nhân bản nhập N mã mới; Xóa nêu rõ xóa cả N cửa.
+- Drawer "Quản lý cửa trong nhóm" (`group-members-drawer.tsx`, `group-duplicate-drawer.tsx`): đổi mã từng cửa (chỉ gửi `code` + `revision`), đo đạc/QR/báo giá NCC từng cửa, tách khỏi nhóm, xóa một cửa, thêm cửa vào nhóm.
+- Đo đạc ra kích thước khác nhóm: toast báo cửa đã tách khỏi nhóm (`detachedFromGroup`).
+- Số liệu header và sidebar tầng đếm theo CỬA, kèm "(M card)" khi có cửa gộp. Hộp "Thêm phương án": chọn một cửa thì chọn cả nhóm.
+- Types/actions: `ProjectDoorPosition.doorGroupId`, `ProjectDoorPositionBulkCreate` (`codes`, `groupDoors`, `baseCode` tùy chọn), `MeasurePositionResponse.detachedFromGroup`, `addProjectPositionGroupMembers`, `duplicateProjectPositionGroup`, `deleteProjectPositionGroup`, `detachProjectPosition`. Util `groupPositions`, `formatGroupCodes`, `suggestSequentialCodes`, `validatePositionCodes`, `summarizePositionGroup`, `expandToGroupIds`; hằng/nhãn ở `src/config/position-group.ts`.
+### Changed
+- `PositionEditModal` dựng lại form theo `key` thay vì `useEffect` + `setState`. `PositionMeasureModal`/`PositionQrModal` nhận danh sách cửa của card. `project-floors-positions.tsx` tách `PositionsEmptyState`, `PositionGroupDialogs`, `usePositionGroupActions` (< 300 dòng).
+### Removed
+- `normalizeBulkBaseCode` (sinh mã `{tiền tố}-01…` không còn dùng; mã nhập tường minh từng cửa).
+
+## [Unreleased] - 2026-11-29 (Báo giá: cảnh báo cửa chưa cấu hình phụ kiện)
+### Added
+- Dòng cửa trong bảng báo giá hiện cảnh báo hổ phách "Chưa cấu hình phụ kiện" khi cửa tự sản xuất, `accessoryCost === 0`, `accessoriesDetail` rỗng và loại cửa không thuộc nhóm cố định (`FIXED_DOOR_TYPES` ở `src/config/project.ts`: `glass_wall`, `ck`, `vach_kinh`). Backend không còn cộng khoản phụ kiện mặc định 450.000 đ.
+- `QuotationDoorItemSnapshot.accessoriesDetail?` và kiểu `QuotationAccessoryDetailSnapshot` (khớp schema Backend). Không đổi hợp đồng API.
+
+## [Unreleased] - 2026-11-29 (Door Studio: số lượng cho combo phụ kiện)
+### Added
+- Tab Phụ kiện: mỗi combo đã chọn có bộ -/số/+ (1..99). Giá combo hiển thị, tổng "Tạm tính" và số lượng món trong "Xem chi tiết" nhân theo số lượng combo.
+- `useDoorStudioState`: state `selectedComboQuantities`, handler `handleSetComboQty` / `handleUpdateComboQty`; gửi `systemConfig.selectedComboQuantities` (chỉ combo đang chọn) khi tính BOM và khi lưu; nạp lại từ cấu hình đã lưu. `selectedComboIds` giữ nguyên.
+
+## [Unreleased] - 2026-11-29 (14 mẫu tờ khai dùng chung từ org `system`)
+### Changed
+- Công tắc bật/tắt Excel, XML HTKK của mẫu tờ khai (tab BCTC & Thuế > Lịch sử xuất) chỉ sửa được khi có `finance_form_config:manage` (quản trị nền tảng); doanh nghiệp chỉ xem, có ghi chú cấu hình dùng chung. Hộp xác nhận bật XML nêu rõ thay đổi áp dụng cho mọi doanh nghiệp.
+- Bỏ `signoffById`, `signoffByName`, `signoffAt` khỏi `StatutoryFormConfig`. Sinh lại `src/generated/permissions.ts` (mã quyền mới `finance_form_config:manage`).
+
+## [Unreleased] - 2026-11-29 (Dọn code chết của phần kế toán sau `qa-reviewer`)
+### Removed
+- `src/actions/finance`: `getAccount`, `getAccountTree`, `getBankAccount`, `getTaxInvoice` (không còn nơi gọi). `src/types/finance.ts`: các bí danh `VoucherLineResponse`, `TaxInvoiceResponse`, `OpeningBalanceUpsertRequest`, `SourceQueueImportRequest`, `ClosingPreviewResponse`, `ClosingExecuteRequest`, `CashbookReportResponse`, `TrialBalanceResponse`. `src/config/finance.ts`: `REPORT_VIEW_MODE_OPTIONS`. Không đổi hành vi; `tsc` và ESLint sạch.
+
+## [Unreleased] - 2026-11-28 (Merge kế toán: phân quyền Tài chính qua `useCan` và `_can`)
+### Changed
+- Bỏ màn phân quyền tài chính riêng (`user-permissions-section.tsx`, action và type cũ); quyền quản lý qua màn Vai trò. Sinh lại `src/generated/*` (15 mã quyền tài chính).
+- Gate trang, tab, nút theo `finance:read`, `finance_voucher:*`, `finance_period:lock`, `finance_setting:manage`, `finance_statutory:*`, `finance_tax:*`; chứng từ đọc cờ `_can`; tab Thuế và tab Cài đặt ẩn hẳn khi thiếu `finance_statutory:read` / `finance_setting:manage`; ô chọn nhân viên dùng `GET /finance/lookups/employees`.
+- Drawer tài chính chuyển sang `@/components-remake`, xóa `src/components/drawer/`. Quản trị nền tảng sửa được danh mục `system`, doanh nghiệp chỉ xem/nhân bản.
+
+## [Unreleased] - 2026-11-28 (Đ5c: khôi phục nghiệp vụ nhóm Hệ thống, Tài liệu, Văn bản, Vai trò sau merge `rbac`)
+### Added & Fixed
+- **Tin tức quản trị nền tảng (D3, D5, D6):** drawer bài viết có liên kết công khai, ảnh bìa, nội dung xem trước (qua `sanitizeNewsHtml`) và danh sách bình luận (xóa cần `news:moderate`, hoặc quản trị nền tảng); danh sách lọc thêm Tiêu điểm và sắp xếp Xem nhiều nhất / Nhiều lượt thích nhất. **Phiên bản app (D25):** để trống ghi chú thì dùng "Cập nhật tối ưu ứng dụng".
+- **Thùng rác (D7, D8):** duyệt theo cây thư mục (đường dẫn, nút lên thư mục cha, mục lồng nhau), chọn nhiều, khôi phục và xóa vĩnh viễn hàng loạt (mục bị Backend từ chối được báo riêng, mục còn lại vẫn xử lý), menu chuột phải và nút "ba chấm" cho điện thoại, phím tắt Ctrl+A, Esc, Delete, Enter, lọc loại (Tất cả, Thư mục, Tài liệu), tìm theo mã, tên, thư mục, người xóa. Nút chỉ đòi `trash:read`. Mới: `src/components/context-panel/` (chuyển từ `documents/_components`), `DataTable` có prop `onContextMenu`, `ConfirmDiscard` ở `components-remake`.
+- **Chi tiết tài liệu (D9, D10, D11):** "Duyệt và ban hành ngay" chỉ hiện khi người dùng đồng thời là người duyệt và được ban hành theo logic nút Ban hành (người tạo hoặc người duyệt, văn bản cơ chế toàn công ty cần `document:publish`); thêm tiến trình duyệt, người duyệt, thời điểm duyệt, lý do từ chối, phòng ban nhận, giờ đọc của từng người nhận; phiên bản có số hiệu tùy chọn, ghi chú thay đổi, dung lượng và chặn tệp trên 50MB.
+- **Văn bản ban hành (D13, D14, D15):** người quản lý lọc theo phòng ban và cá nhân nhận; danh sách hiện khoảng hiệu lực, "Còn N ngày hết hiệu lực" (30 ngày), phạm vi, tiến độ đọc hoặc trạng thái "Cần xác nhận / Đã xác nhận"; chi tiết liệt kê đủ các văn bản bị thay thế.
+- **Vai trò (D16) và hỏi khi đóng form (D23):** tìm vai trò theo tên và mô tả; nhập, sửa, hiện mô tả vai trò; đóng form tạo vai trò, form gửi đề xuất, sửa đề xuất, soạn phản hồi đang nhập dở thì hỏi xác nhận.
+
+## [Unreleased] - 2026-11-28 (Đ5b: khôi phục nghiệp vụ nhóm Danh mục, Dự án, Kho sau merge `rbac`)
+### Added & Fixed
+- **Xóa hàng loạt (B1):** Phụ kiện, Kính, Thanh profile có nút "Xóa hàng loạt" (quyền `catalog:delete`): bật cột checkbox, chọn tất cả, bấm dòng để chọn, ẩn Excel/Thêm trong lúc chọn; loại dòng `isSystem`; xác nhận nêu số lượng, hãng, riêng Phụ kiện cảnh báo combo bị xóa theo. Mới: `DataTable` có prop `selection`, `src/components/catalog/` (`useCatalogBulkDelete`, `BulkDeleteButtons`, `BulkDeleteConfirm`).
+- **Cột hãng (B6):** `BrandTiles` có ô tìm hãng (tên, mã) và sao đặt/bỏ hãng mặc định tại chỗ (mỗi nhóm một hãng, cần `catalog:update`, hãng hệ thống báo phải sao chép trước). `groupsOf`/`favoritesOf` chuyển lên `src/types/brand.ts` (`brandGroupsOf`, `otherFavoritesOf`).
+- **Hãng (B13):** tìm thêm theo xuất xứ. **Form hãng, hệ nhôm (B16):** có chọn Hoạt động/Tạm ngưng ngay khi tạo; form hãng có nút "Bỏ logo vừa chọn".
+- **Combo (B8):** tìm (mã, tên, mô tả) và lọc Dành cho, Loại cửa gọi ở Backend. **Danh mục phụ kiện (B14):** quản lý có ô tìm; danh mục mới mặc định thứ tự 1.
+- **Thanh profile (B11):** drawer hiện thông số từng biến thể (cao, 4 giá trị trừ; giá trị ghi đè in đậm) và tên nhóm combine.
+- **Dự án (B18, B19):** thêm cột và dòng "Ngày tạo" ở danh sách và drawer; hàng đợi bảo hành hiện địa chỉ công trình.
+- **Kho:** phiếu mua bù và phiếu nhập sửa được màu (gợi ý màu nhôm) và ĐVT ở mọi dòng (B4); thêm mặt hàng từ thư viện cho ghi đè giá vốn và giữ giá trị khi chuyển sang nhập tay (B5); xác nhận xóa mặt hàng hiện mã, tồn, giữ chỗ và quy tắc chặn xóa (B20); kiểm tra thiếu hụt hiện đơn giá dự kiến (B21); nhôm thừa có mã `#id` (B22).
+- **Khung điều hướng:** thẻ "Hỗ trợ kỹ thuật" (nhóm Zalo) ở chân sidebar, desktop và mobile (C8); menu "Lịch sử chấm công" (`attendance:read`) (C10).
+
+## [Unreleased] - 2026-11-28 (Đ5a: khôi phục nghiệp vụ nhóm Nhân sự sau merge `rbac`)
+### Added & Fixed
+- **Chung:** `Select` của `components-remake` có ô tìm (bỏ dấu, không phân biệt hoa thường, Enter chọn dòng đầu) tự bật khi hơn 10 lựa chọn, tắt/bật bằng `searchable`; áp cả menu, ngăn kéo đáy và drawer con, nên bộ lọc Nhân sự, Phòng ban cũng tìm được (A26, B2).
+- **Khiếu nại:** sửa được loại khiếu nại (A4).
+- **Ca làm việc:** thẻ ca hiện ngày tùy chọn (T7*), GPS "≤ Xm" hoặc "Không GPS", số ngoại lệ; tìm ca theo tên (A7, A8).
+- **Phòng ban:** thành viên có ô tìm, hiện CCCD và SĐT, đổi chức vụ ngay trên dòng, thêm cả người đang ở phòng khác (cảnh báo và chuyển phòng); chức vụ có ô tìm và cảnh báo số nhân sự đang giữ khi xóa (A22, A23, A24).
+- **Nhân sự:** chọn chức vụ ở phòng ban khác chức vụ đang giữ phải xác nhận chuyển phòng (A25).
+- **Công việc:** chọn nhiều và hoàn thành hàng loạt kèm cảnh báo trễ (A9); lọc nhanh có đếm: Tất cả, Đang cần làm, Quá hạn, Sắp hết hạn, Đúng hạn, Muộn (A10); khối nhắc việc quá hạn, sắp hạn (A12); mở `/app/tasks?sourceType=warranty` lọc sẵn nguồn bảo hành (A13); gọi `tel:` SĐT khách và hiện mã phiếu bảo hành ở dòng (A14); thời gian trễ giữ phần dư "2h 15p" (A15); chọn nhân sự giao việc hiện phòng ban và email (A16).
+- **Nghỉ phép:** chi tiết hiện thời gian gửi đơn (A19); đơn mới mặc định hôm nay theo giờ máy, đổi ngày bắt đầu vượt ngày kết thúc thì kéo ngày kết thúc theo (A21).
+
+## [Unreleased] - 2026-11-28 (Đ4: sửa lỗi sau merge `rbac` vào `re_project`)
+### Fixed
+- **Tài liệu:** chia sẻ tài liệu gửi kèm người đã được chia sẻ (Backend thay thế cả danh sách nên trước đây xóa mất người cũ, D1); trình duyệt từ trang chi tiết có chọn người phê duyệt, văn bản cơ chế chỉ liệt kê người có `document:approve` (D2); nút In trong khung xem toàn màn hình in đúng nội dung tệp qua khung ẩn (C4); khôi phục nút "In A4" ở `HtmlViewer` (C4); thêm nút "Nạp lại mẫu" ở soạn văn bản A4 (C5).
+- **Tin tức công khai:** nút xóa bình luận tải `/me` khi mở thẳng/F5 và nhận quản trị nền tảng (D4). **Quên mật khẩu:** thêm `layout.tsx` có `noindex` và tiêu đề (D21).
+- **Cấu hình danh mục:** hãng `both` thuộc cả hai nhóm khi đặt hãng mặc định (B7); chọn hệ nhôm lần đầu ở Thanh profile không bị xóa (B10); đổi hãng không xóa bộ lọc ở Phụ kiện và Combo (B12); Cửa nhập NCC tìm, lọc, phân trang ("Xem thêm") ở Backend, không cắt 500 mẫu (B9).
+- **Kho ↔ Sản xuất:** lập kế hoạch cắt, cắt/nhập và chuyển tiến độ làm mới nhóm khóa `['warehouse']` (C1); phiếu mua bù chỉ dựng form khi vật tư và NCC đã tải (C2); danh sách vật tư/NCC của phiếu mua bù dùng khóa `['warehouse', ...]` nên NCC tạo nhanh hiện ngay (C3).
+- **Nhân sự:** chấm công mặc định xem mọi ngày, thêm chọn nhanh Tất cả/Tháng này/Tháng trước/Năm nay, tính ngày theo giờ máy thay vì UTC (A2); sửa chấm công giữ nguyên giờ nếu không đổi và hiện tên nhân sự (A3); khiếu nại làm mới chấm công và số liệu sau tạo/duyệt (A5); hiện ngày giờ duyệt theo giờ máy, người duyệt của đơn nghỉ (A6); đổi người làm đơn nghỉ xóa ca cũ (A17); danh sách chọn nhân sự tải 9999 thay vì 100 ở chấm công, khiếu nại, nghỉ phép (A27).
+### Changed (nút không còn đòi quyền cũ, theo bảng cổng route §4.2 của kế hoạch merge)
+- Thùng rác: khôi phục, xóa vĩnh viễn, dọn sạch hiện cho người có `trash:read`; Backend kiểm chủ sở hữu hoặc quản trị. Thư mục: sửa, chia sẻ, xóa theo chủ sở hữu hoặc quyền được chia sẻ, bỏ `document_category:update/share/delete`. Ban hành tài liệu: người tạo hoặc người duyệt (không còn chỉ `document:publish`). Bảo hành: bắt đầu, hoàn thành, sửa phiếu cho người được giao hoặc nhân viên bảo hành (`warranty:start`); hủy chỉ `warranty:cancel`.
+
+## [Unreleased] - 2026-11-28
+### Changed (Tài liệu quy ước giao diện & phân quyền)
+- Thêm `docs/conventions/ui-rbac.md` và mục 5 trong `AGENTS.md`: chuẩn `components-remake`, cổng quyền `useCan` / `_can`, quy tắc cho màn hình cũ; thêm `CLAUDE.md`. Không đổi code ứng dụng.
+
+## [Unreleased] - 2026-11-26
+### Added & Changed (Đảo khung / Đảo cánh — Door Studio CAD 2D/3D Sync & Validation)
+- **Đồng bộ giải tích trừ Đảo khung CAD 2D & 3D**:
+  - Thêm [cad-reversal-utils.ts](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/cad-reversal-utils.ts) và cập nhật [cad-types.ts](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/cad-types.ts), [cad-cell-config-resolver.ts](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/cad-cell-config-resolver.ts) để giải quyết cấu hình Đảo khung toàn cục (`frameConfig.reversalMode`) và cục bộ theo ô (`cell.reversalOverride`).
+  - Cập nhật [cad-tree-traverser.ts](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/cad-tree-traverser.ts): sinh `ReversalBox` cho cả cụm không đố (`sash_pair`, `sliding`, `folding`, `truot_quay`, cụm `Fix + Sash` liền kề) và neo đảo hở đáy tại tọa độ thô `(rawX, rawY, rawW, rawH)` chạm nền khi có `hoNenMm > 0`.
+  - Cập nhật [cad-leaf-geometry.ts](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/cad-leaf-geometry.ts), [cad-leaf-subpanes.ts](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/cad-leaf-subpanes.ts), [cad-sash-box.tsx](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/components/cad-sash-box.tsx), [cad-bead.tsx](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/components/cad-bead.tsx), [cad-single-leaf.tsx](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/components/cad-single-leaf.tsx), [cad-double-leaf.tsx](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/components/cad-double-leaf.tsx): đồng bộ khung bao cánh, nẹp mở đáy `1*bw`, và kính theo Đảo khung.
+  - Cập nhật [door-cad-renderer.tsx](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/door-cad-renderer.tsx) và [cad-curved-door.tsx](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/components/cad-curved-door.tsx): render `CurvedReversalRing` cho cửa vòm 1 cánh & 2 cánh.
+  - Cập nhật [door-3d-scene-builder.ts](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/canvas-3d/door-3d-scene-builder.ts): khắc phục thiếu `frameConfig.reversalMode` ở 3D, đồng bộ thanh đảo 3D và nẹp kính đáy mở.
+- **State cụm cánh & cảnh báo thiếu Profile**:
+  - Cập nhật [useDoorStudioState.ts](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/hooks/useDoorStudioState.ts) (`syncClusterReversalUpdate`), [detect-profile-issues.ts](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/utils/detect-profile-issues.ts) (nhận `calcData` tùy chọn).
+
 ## [Unreleased] - 2026-11-21
 ### Added & Changed (Multi-layer Extra Glass — Door Studio → BOM → Báo giá & Trang Ký Công Khai)
 - **Configs & Types Contract 7 Điểm ([`project.ts`](file:///c:/Workshop/fe_xttech/src/config/project.ts), [`quotation-contract.ts`](file:///c:/Workshop/fe_xttech/src/config/quotation-contract.ts), [`door.ts`](file:///c:/Workshop/fe_xttech/src/types/door.ts), [`quotation.ts`](file:///c:/Workshop/fe_xttech/src/types/quotation.ts), [`handover.ts`](file:///c:/Workshop/fe_xttech/src/types/handover.ts), [`studio-types.ts`](file:///c:/Workshop/fe_xttech/src/components/door-studio/studio-types.ts)):**
@@ -34,6 +134,33 @@ All notable changes to the frontend project will be documented in this file.
 - **UI `MullionInspectorModal` & Sub-components ([`mullion-inspector-modal.tsx`](file:///c:/Workshop/fe_xttech/src/components/door-studio/panels/mullion-inspector-modal.tsx), [`mullion-inspector/`](file:///c:/Workshop/fe_xttech/src/components/door-studio/panels/mullion-inspector/index.ts), [`studio-modal-overlays.tsx`](file:///c:/Workshop/fe_xttech/src/components/door-studio/panels/studio-modal-overlays.tsx)):**
   - Tách cụm `panels/mullion-inspector/` gồm `MullionBasicTab`, `MullionReferenceDiagram` (SVG mini live preview) và `MullionAdvancedTab`; xóa `eslint-disable react-hooks/set-state-in-effect` bằng `key` reset trên `MullionInspectorContent`.
   - Hỗ trợ chọn 3 chế độ mốc tham chiếu đối xứng (`Từ khung/mép cánh trái|trên`, `Từ đố [cánh] bên trái|trên` kèm dropdown chọn khi `>= 2` đố, `Từ khung/mép cánh phải|dưới`), tách bạch hiển thị `Phủ bì` vs `Tổng 2 ô kề`, chống rounding drift bằng `draftPos` & `isDimensionDirty`, validate `[minInput, maxInput]` và ẩn/khóa các tùy chọn đố khung khi mở đố cánh.
+
+## [Unreleased] - 2026-11-23
+### Added & Changed (Source Queue SSOT Auto-Prefill Định khoản Thực tế — `/app/finance?tab=ar_ap`)
+- **Contract `SourceQueueItem` ([`src/types/finance.ts`](file:///c:/Workshop/fe_xttech/src/types/finance.ts)):**
+  - Bổ sung 5 trường gợi ý tùy chọn `suggestedTemplateId`, `suggestedBankAccountId`, `suggestedDebitAccountId`, `suggestedCreditAccountId`, `suggestedCostItemId`.
+- **Auto-Prefill & Smart Sync Hàng chờ Chứng từ ([`source-queue-import-helpers.ts`](file:///c:/Workshop/fe_xttech/src/app/(auth)/app/(sidebar)/finance/_components/ar-ap-tab/source-queue-import-helpers.ts), [`source-queue-import-drawer.tsx`](file:///c:/Workshop/fe_xttech/src/app/(auth)/app/(sidebar)/finance/_components/ar-ap-tab/source-queue-import-drawer.tsx), [`source-queue-section.tsx`](file:///c:/Workshop/fe_xttech/src/app/(auth)/app/(sidebar)/finance/_components/ar-ap-tab/source-queue-section.tsx), [`source-queue-table.tsx`](file:///c:/Workshop/fe_xttech/src/app/(auth)/app/(sidebar)/finance/_components/ar-ap-tab/source-queue-table.tsx)):**
+  - Khởi tạo sẵn `templateId`, `bankAccountId`, `debitAccountId`, `creditAccountId`, `costItemId` từ `item.suggested*`, đổi nhãn `"TK Nợ"` / `"TK Có"`, kiểm tra bắt buộc chọn `TK Nợ` & `TK Có` khi submit, đồng thời cập nhật đồng bộ tài khoản theo sự kiện đổi Mẫu định khoản nhanh, Tài khoản ngân hàng (ưu tiên `glAccountId` / fallback `1121`) và Loại chứng từ (`1111` / GL ngân hàng) không dùng `useEffect`.
+  - Hiển thị cặp tài khoản gợi ý (`Nợ ... / Có ...`) trên `SourceQueueTable` và truyền đầy đủ `suggested*` khi bấm **Import Nháp** để khớp 1:1 với preview.
+
+### Added (Nhập Hóa đơn GTGT Hàng loạt từ Excel Bảng kê GDT — `/app/finance?tab=tax`)
+- **Contracts, Action & Modal Nhập Excel GDT ([`finance.ts`](file:///c:/Workshop/fe_xttech/src/types/finance.ts), [`actions/finance/index.ts`](file:///c:/Workshop/fe_xttech/src/actions/finance/index.ts), [`import-excel-modal.tsx`](file:///c:/Workshop/fe_xttech/src/app/(auth)/app/(sidebar)/finance/_components/tax-tab/modals/import-excel-modal.tsx), [`import-excel-preview.tsx`](file:///c:/Workshop/fe_xttech/src/app/(auth)/app/(sidebar)/finance/_components/tax-tab/modals/import-excel-preview.tsx), [`tax-invoices-section.tsx`](file:///c:/Workshop/fe_xttech/src/app/(auth)/app/(sidebar)/finance/_components/tax-tab/tax-invoices-section.tsx)):**
+  - Bổ sung nút **"Nhập Excel GDT"** cạnh nút **"Tải XML HĐĐT"** cùng modal chọn Mua vào / Bán ra, xem trước phân loại (`Thêm mới` / `Cập nhật trạng thái` / `Trùng (bỏ qua)` / `Lỗi đọc`), cảnh báo chứng từ `posted` bị đổi trạng thái và xác nhận lưu hàng loạt.
+
+## [Unreleased] - 2026-11-18
+### Added (Phân hệ Quản lý Tài chính - Kế toán - Thuế Dual-Mode — `/app/finance` 8 Tabs MISA ASP)
+- **TypeScript Contracts, Dictionary Maps & API Actions ([`src/types/finance.ts`](file:///c:/Workshop/fe_xttech/src/types/finance.ts), [`src/config/finance.ts`](file:///c:/Workshop/fe_xttech/src/config/finance.ts), [`src/actions/finance/index.ts`](file:///c:/Workshop/fe_xttech/src/actions/finance/index.ts)):**
+  - Khai báo đầy đủ type unions & interfaces 100% `camelCase` khớp hợp đồng API 7 điểm (`FinanceSetting`, `AccountTreeNode`, `CashFund`, `BankAccount`, `CostItem`, `AutoPostingTemplate`, `VoucherSummary`/`VoucherDetail`/`VoucherCreate`, `TaxInvoice`, `ParsedEinvoiceXml`, `OpeningBalanceEntry`, `PeriodLock`, `SourceQueueItem`, `ClosingPreview`/`ClosingExecuteResponse`, và 9 báo cáo `CashbookReport`, `GeneralLedgerReport`, `TrialBalanceReport`, `ProjectPnlReport`, `CashflowReport`, `VatLedgerReport`, `NonDeductibleReport`, `ArApAgingReport`, `FinanceDashboard`).
+  - Khai báo bộ từ điển nhãn/màu tiếng Việt thuần `.ts` (`src/config/finance.ts`), danh mục ngân hàng Việt Nam (`VIETNAM_BANKS`), metadata 8 Tabs (`FINANCE_TABS_META`) và toàn bộ Axios actions `/api/v1/finance/...` (re-export qua `src/types/index.ts` & `src/actions/index.ts`).
+- **Tiện ích Cây Tài khoản, In Chứng từ & Xuất Excel ([`finance/_utils/`](file:///c:/Workshop/fe_xttech/src/app/(auth)/app/(sidebar)/finance/_utils/index.ts)):**
+  - Xây dựng [`coa-tree.ts`](file:///c:/Workshop/fe_xttech/src/app/(auth)/app/(sidebar)/finance/_utils/coa-tree.ts) dựng/lọc cây hệ thống tài khoản, [`voucher-print.ts`](file:///c:/Workshop/fe_xttech/src/app/(auth)/app/(sidebar)/finance/_utils/voucher-print.ts) in Phiếu Thu (`Mẫu 01-TT`), Phiếu Chi (`Mẫu 02-TT`) & Ủy nhiệm chi (ưu tiên `taxVoucherNo || voucherNo`, đọc số tiền bằng chữ tiếng Việt), và [`finance-excel.ts`](file:///c:/Workshop/fe_xttech/src/app/(auth)/app/(sidebar)/finance/_utils/finance-excel.ts) xuất `.xlsx` Sổ Quỹ `S07-DN`, Sổ Cái `S03b-DN`, Bảng CĐPS, P&L công trình, Bảng kê GTGT & Chi phí loại trừ B4.
+- **Giao diện 8 Tabs MISA ASP, Dual-Mode Voucher Editor & 11 Modals ([`finance/page.tsx`](file:///c:/Workshop/fe_xttech/src/app/(auth)/app/(sidebar)/finance/page.tsx), [`finance/_components/`](file:///c:/Workshop/fe_xttech/src/app/(auth)/app/(sidebar)/finance/_components/index.ts)):**
+  - Xây dựng `FinanceWorkspace` (`finance-shell/`) điều phối 8 tabs với URL `?tab=` sync: `OverviewTab` (KPI & biểu đồ dòng tiền), `CashTab` (Sổ Quỹ đa quỹ & xác nhận thu/chi 2 bước), `BankTab` (thẻ `[TK Thuế]`/`[TK Nội bộ]`, sổ tiền gửi & banner/modal mockup JetPay Open Banking), `ArApTab` (Hàng đợi nguồn bán tự động & công nợ `131`/`331`/`141`), `GlClosingTab` (PKT, khóa kỳ & kết chuyển `911 -> 4212` Dual-Mode), `TaxTab` (HĐĐT XML auto-fill, bảng kê GTGT & B4), `ReportsTab` (bộ lọc 3 chế độ Sổ Nội bộ / Sổ Thuế / Không HĐ-Loại B4, P&L, CĐPS, Sổ Cái, Dòng tiền) và `SettingsTab` (chuyển đổi TT200/TT133, cây COA, Quỹ, TKNH, KMCP, Mẫu định khoản).
+  - Xây dựng `voucher-editor/` hỗ trợ chuyển đổi `[Chế độ Xưởng (Nhanh & Gọn)]` vs `[Chế độ Kế toán (Đầy đủ MISA ASP)]`, chuyển quỹ 2 đầu và tự điền XML HĐĐT; gom toàn bộ 11 modals (`VoucherFormModal`, `VoucherDetailModal`, `VoidVoucherModal`, `AccountFormModal`, `CashFundFormModal`, `BankAccountFormModal`, `CostItemFormModal`, `AutoPostingFormModal`, `OpeningBalanceModal`, `TaxInvoiceFormModal`, `JetpayPreviewModal`) vào `_components/modals/` tuân thủ R005 (< 250 dòng/file `.tsx`, 0 `any`, 0 `snake_case` fallback).
+
+### Changed
+- **Điều hướng Sidebar ([`src/config/sidebar.ts`](file:///c:/Workshop/fe_xttech/src/config/sidebar.ts)):**
+  - Đăng ký 9 section codes (`finance`, `finance-overview`, `finance-cash`, `finance-bank`, `finance-ar-ap`, `finance-gl`, `finance-tax`, `finance-reports`, `finance-settings`), thêm mục `"Tài chính - Kế toán"` (icon `Landmark`, `/app/finance`) và bổ sung vai trò `'accountant'` cho nhóm `customers-root`.
 
 ## [Unreleased] - 2026-11-17
 ### Added, Changed & Fixed (Hybrid Native + WebView GPS Chấm Công & Diagnostics)

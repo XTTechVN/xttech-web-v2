@@ -87,7 +87,11 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
           onSelectTab={state.setActiveMainTab}
           templateDoorName={templateDoorName}
           fallbackName={state.name}
-          onOpenTemplatePicker={onOpenTemplatePicker}
+          onOpenTemplatePicker={
+            onOpenTemplatePicker
+              ? () => onOpenTemplatePicker({ w: state.w, h: state.h })
+              : undefined
+          }
           sketchMode={sketchMode}
         />
       }
@@ -221,6 +225,11 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
             combos={state.availableCombos}
             selectedComboIds={state.selectedComboIds}
             onToggleCombo={state.handleToggleCombo}
+            comboQuantity={{
+              quantities: state.selectedComboQuantities,
+              onSet: state.handleSetComboQty,
+              onUpdate: state.handleUpdateComboQty,
+            }}
             accessories={state.availableAccessories}
             brands={state.availableAccessoryBrands}
             selectedAccessories={state.selectedAccessories}

@@ -12,6 +12,23 @@ export function getEffectiveComboPrice(combo: AccessoryCombo): number {
   );
 }
 
+export const MIN_COMBO_QTY = 1;
+export const MAX_COMBO_QTY = 99;
+
+/** Kẹp số lượng combo về số nguyên 1..99; thiếu hoặc không hợp lệ = 1 (khớp BE). */
+export function clampComboQty(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n)) return MIN_COMBO_QTY;
+  return Math.min(MAX_COMBO_QTY, Math.max(MIN_COMBO_QTY, Math.trunc(n)));
+}
+
+/** Nhóm props điều khiển số lượng combo, truyền xuống panel phụ kiện. */
+export interface ComboQuantityControl {
+  quantities: Record<string, number>;
+  onSet: (comboId: number, qty: number) => void;
+  onUpdate: (comboId: number, delta: number) => void;
+}
+
 /**
  * Phân loại combo phụ kiện dựa trên trường `applyFor`, `description` trong CSDL
  * hoặc fallback tên/mã

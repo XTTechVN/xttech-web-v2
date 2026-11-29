@@ -378,6 +378,60 @@ export const deleteProjectPosition = async (
   }
 };
 
+export const addProjectPositionGroupMembers = async (
+  projectId: number,
+  groupId: string,
+  data: import('@/types').ProjectDoorPositionGroupMembersCreate,
+): Promise<import('@/types').ProjectDoorPosition[]> => {
+  try {
+    const response = await api.post(`/api/v1/projects/${projectId}/positions/groups/${groupId}/members`, data);
+    return response.data;
+  } catch (error) {
+    console.warn('API error addProjectPositionGroupMembers', error);
+    throw error;
+  }
+};
+
+export const duplicateProjectPositionGroup = async (
+  projectId: number,
+  groupId: string,
+  data: import('@/types').ProjectDoorPositionGroupDuplicate,
+): Promise<import('@/types').ProjectDoorPosition[]> => {
+  try {
+    const response = await api.post(`/api/v1/projects/${projectId}/positions/groups/${groupId}/duplicate`, data);
+    return response.data;
+  } catch (error) {
+    console.warn('API error duplicateProjectPositionGroup', error);
+    throw error;
+  }
+};
+
+export const deleteProjectPositionGroup = async (
+  projectId: number,
+  groupId: string,
+): Promise<import('@/types').ProjectDoorPositionGroupDeleteResult> => {
+  try {
+    const response = await api.delete(`/api/v1/projects/${projectId}/positions/groups/${groupId}`);
+    return response.data;
+  } catch (error) {
+    console.warn('API error deleteProjectPositionGroup', error);
+    throw error;
+  }
+};
+
+export const detachProjectPosition = async (
+  projectId: number,
+  positionId: number,
+): Promise<import('@/types').ProjectDoorPosition> => {
+  try {
+    const response = await api.put(`/api/v1/projects/${projectId}/positions/${positionId}/detach`);
+    return response.data;
+  } catch (error) {
+    console.warn('API error detachProjectPosition', error);
+    throw error;
+  }
+};
+
 export const measureProjectPosition = async (
   projectId: number,
   positionId: number,

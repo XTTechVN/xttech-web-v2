@@ -94,6 +94,9 @@ export * from './document-rule';
 export * from './trash';
 
 export * from './warehouse';
+export * from './me';
+export * from './access';
+export * from './platform';
 export * from './supplier-door';
 
 // News
@@ -104,5 +107,9 @@ export * from './task';
 
 // Public Lead Registrations
 export * from './lead';
+
+// Finance & Accounting
+export * from './finance';
+
 
 

@@ -2,34 +2,27 @@ import React from 'react';
 import {
   LayoutDashboard,
   CalendarCheck,
+  History,
   FileText,
   Compass,
   Users,
   FolderKanban,
   Building2,
   MessageSquarePlus,
-  Sliders,
-  SlidersHorizontal,
   ClockAlert,
   Folder,
   Warehouse,
-  Newspaper,
+  ShieldCheck,
   ClipboardCheck,
+  CalendarDays,
+  Handshake,
+  Boxes,
+  Share2,
+  ScrollText,
+  Trash2,
+  Landmark,
 } from 'lucide-react';
 import { SidebarItemProps as SidebarItemType, SidebarSectionProps as SidebarSectionType } from '@/components';
-
-export type UserRole =
-  | 'super'
-  | 'admin'
-  | 'hr'
-  | 'sale'
-  | 'technician'
-  | 'accountant'
-  | 'employee'
-  // Vai trò thi công dự án: thợ xưởng, thợ lắp đặt, nhân viên bảo hành
-  | 'workshop'
-  | 'installer'
-  | 'warranty';
 
 export const acceptedSections = [
   'dashboard',
@@ -70,6 +63,7 @@ export const acceptedSections = [
   'attendances-reports',
   'live-map',
   'app-versions',
+  'access-roles',
   'leave-request',
   'attendances-roster',
   'documents-root',
@@ -82,354 +76,278 @@ export const acceptedSections = [
   'rules',
   'trash',
   'inbox',
-  'news',
   'tasks',
+  'catalog',
+  'finance',
 ];
 
-export interface SidebarItemWithRoles extends Omit<SidebarItemType, 'subItems'> {
-  roles?: UserRole[];
-  subItems?: (Omit<SidebarItemType, 'subItems'> & { roles?: UserRole[] })[];
+// Mục menu hiện khi người dùng có MỘT trong các quyền (lấy từ /me); `platformOnly` chỉ cho quản trị nền tảng
+interface AccessGate {
+  permissions?: string[];
+  platformOnly?: boolean;
+  /** Chỉ hiện khi có quyền ở phạm vi dept/org (phạm vi own thì ẩn mục và chặn cả đường dẫn) */
+  wide?: boolean;
 }
 
-export interface SidebarSectionWithRoles extends Omit<SidebarSectionType, 'items'> {
-  items: SidebarItemWithRoles[];
+export interface SidebarItemWithAccess extends Omit<SidebarItemType, 'subItems'>, AccessGate {}
+
+export interface SidebarSectionWithAccess extends Omit<SidebarSectionType, 'items'> {
+  items: SidebarItemWithAccess[];
 }
 
-export const rawSidebarSections: SidebarSectionWithRoles[] = [
-  // 1. Điều hành
+export interface Access {
+  canAny: (codes: string[]) => boolean;
+  isPlatformAdmin: boolean;
+  scopeOf?: (code: string) => string | null;
+}
+
+const isWideScope = (scope: string | null | undefined) => scope === 'dept' || scope === 'org';
+
+const isAllowed = (gate: AccessGate, access: Access) => {
+  if (gate.platformOnly) return access.isPlatformAdmin;
+  if (!gate.permissions) return true;
+  if (!gate.wide) return access.canAny(gate.permissions);
+  return gate.permissions.some((code) => isWideScope(access.scopeOf?.(code)));
+};
+
+export const rawSidebarSections: SidebarSectionWithAccess[] = [
   {
-    title: 'Điều hành',
     items: [
       {
         id: 'dashboard',
         label: 'Tổng quan',
         icon: React.createElement(LayoutDashboard, { size: 18 }),
         href: '/app/dashboard',
-        roles: ['super', 'admin', 'hr', 'sale', 'technician', 'accountant', 'employee'],
+        permissions: ['dashboard:read'],
       },
       {
         id: 'live-map',
         label: 'Bản đồ trực tiếp',
         icon: React.createElement(Compass, { size: 18 }),
         href: '/app/live-map',
-        roles: ['super', 'admin', 'hr', 'sale', 'technician', 'accountant', 'employee'],
+        permissions: ['live_map:read'],
       },
     ],
   },
-  // 2. Nhân sự & Chấm công
   {
-    title: 'Nhân sự & Chấm công',
+    title: 'Công việc',
     items: [
       {
         id: 'tasks',
-        label: 'Công việc & Giao việc',
+        label: 'Công việc',
         icon: React.createElement(ClipboardCheck, { size: 18 }),
         href: '/app/tasks',
-        roles: [
-          'super',
-          'admin',
-          'hr',
-          'sale',
-          'technician',
-          'accountant',
-          'employee',
-          'workshop',
-          'installer',
-          'warranty',
-        ],
+        permissions: ['staff_task:read'],
       },
+      {
+        id: 'suggestions',
+        label: 'Đề xuất',
+        icon: React.createElement(MessageSquarePlus, { size: 18 }),
+        href: '/app/suggestions',
+        permissions: ['suggestion:read'],
+      },
+    ],
+  },
+  {
+    title: 'Chấm công',
+    items: [
+      {
+        id: 'attendances',
+        label: 'Chấm công',
+        icon: React.createElement(CalendarCheck, { size: 18 }),
+        href: '/app/attendances',
+        permissions: ['attendance:read'],
+      },
+      {
+        id: 'attendances-payroll',
+        label: 'Lịch sử chấm công',
+        icon: React.createElement(History, { size: 18 }),
+        href: '/app/attendances/payroll',
+        permissions: ['attendance:read'],
+      },
+      {
+        id: 'attendances-roster',
+        label: 'Lịch làm việc',
+        icon: React.createElement(CalendarDays, { size: 18 }),
+        href: '/app/attendances/roster',
+        permissions: ['attendance_report:read'],
+      },
+      {
+        id: 'leave-request',
+        label: 'Nghỉ phép',
+        icon: React.createElement(FileText, { size: 18 }),
+        href: '/app/leave-requests',
+        permissions: ['leave_request:read'],
+      },
+      {
+        id: 'attendances-adjustments',
+        label: 'Khiếu nại',
+        icon: React.createElement(ClockAlert, { size: 18 }),
+        href: '/app/attendances/adjustments',
+        permissions: ['attendance_request:read'],
+      },
+    ],
+  },
+  {
+    title: 'Tổ chức',
+    items: [
       {
         id: 'employees-root',
         label: 'Nhân sự',
         icon: React.createElement(Users, { size: 18 }),
         href: '/app/employees',
-        roles: ['super', 'admin', 'hr', 'accountant'],
-        subItems: [
-          {
-            id: 'departments',
-            label: 'Danh sách phòng ban',
-            href: '/app/departments',
-            roles: ['super', 'admin', 'hr'],
-          },
-          {
-            id: 'employees',
-            label: 'Danh sách nhân viên',
-            href: '/app/employees',
-            roles: ['super', 'admin', 'hr'],
-          },
-          {
-            id: 'roles',
-            label: 'Danh sách vai trò',
-            href: '/app/roles',
-            roles: ['super'],
-          },
-        ],
+        permissions: ['user:read'],
+        wide: true,
       },
       {
-        id: 'attendances-root',
-        label: 'Chấm công',
-        icon: React.createElement(CalendarCheck, { size: 18 }),
-        href: '/app/attendances',
-        roles: ['super', 'admin', 'hr', 'sale', 'technician', 'accountant', 'employee'],
-        subItems: [
-          {
-            id: 'attendances',
-            label: 'Quản lý chấm công',
-            href: '/app/attendances',
-            roles: ['super', 'admin', 'hr'],
-          },
-          {
-            id: 'attendances-payroll',
-            label: 'Lịch sử chấm công',
-            href: '/app/attendances/payroll',
-            roles: ['super', 'admin', 'hr', 'sale', 'technician', 'accountant', 'employee'],
-          },
-          {
-            id: 'attendances-roster',
-            label: 'Lịch làm việc phòng ban',
-            href: '/app/attendances/roster',
-            roles: ['super', 'admin', 'hr', 'sale', 'technician', 'accountant', 'employee'],
-          },
-          {
-            id: 'attendances-reports',
-            label: 'Báo cáo thống kê',
-            href: '/app/attendances/reports',
-            roles: ['super', 'admin', 'hr'],
-          },
-        ],
+        id: 'departments',
+        label: 'Phòng ban',
+        icon: React.createElement(Building2, { size: 18 }),
+        href: '/app/departments',
+        permissions: ['department:read'],
       },
       {
-        id: 'leave-request',
-        label: 'Nghỉ phép & Đơn từ',
-        icon: React.createElement(FileText, { size: 18 }),
-        href: '/app/leave-requests',
-        roles: ['super', 'admin', 'hr', 'sale', 'technician', 'accountant', 'employee'],
-      },
-      {
-        id: 'attendances-adjustments',
-        label: 'Khiếu nại công',
-        icon: React.createElement(ClockAlert, { size: 18 }),
-        href: '/app/attendances/adjustments',
-        roles: ['super', 'admin', 'hr', 'sale', 'technician', 'accountant', 'employee'],
-      },
-      {
-        id: 'suggestions',
-        label: 'Sáng kiến & Đề xuất',
-        icon: React.createElement(MessageSquarePlus, { size: 18 }),
-        href: '/app/suggestions',
-        roles: ['super', 'admin', 'hr', 'sale', 'technician', 'accountant', 'employee'],
+        id: 'access-roles',
+        label: 'Vai trò & quyền',
+        icon: React.createElement(ShieldCheck, { size: 18 }),
+        href: '/app/access/roles',
+        permissions: ['role:read'],
       },
     ],
   },
-  // 3. Dự án & Đối tác
   {
-    title: 'Dự án & Đối tác',
+    title: 'Kinh doanh',
     items: [
       {
         id: 'projects',
         label: 'Dự án',
         icon: React.createElement(FolderKanban, { size: 18 }),
         href: '/app/projects',
-        roles: ['super', 'admin', 'sale', 'accountant', 'hr', 'technician', 'workshop', 'installer', 'warranty'],
+        permissions: ['project:read'],
       },
       {
         id: 'quotations',
         label: 'Duyệt báo giá',
         icon: React.createElement(FileText, { size: 18 }),
         href: '/app/quotations',
-        roles: ['super', 'admin'],
+        permissions: ['quotation:approve'],
       },
+      {
+        id: 'customers',
+        label: 'Khách hàng',
+        icon: React.createElement(Building2, { size: 18 }),
+        href: '/app/customers',
+        permissions: ['customer:read'],
+      },
+      {
+        id: 'providers',
+        label: 'Nhà cung cấp',
+        icon: React.createElement(Handshake, { size: 18 }),
+        href: '/app/customers/providers',
+        permissions: ['customer_provider:read'],
+      },
+    ],
+  },
+  {
+    title: 'Vật tư',
+    items: [
       {
         id: 'warehouse',
         label: 'Quản lý kho',
         icon: React.createElement(Warehouse, { size: 18 }),
         href: '/app/warehouse',
-        roles: ['super', 'admin', 'technician', 'accountant'],
+        permissions: ['warehouse_item:read', 'warehouse_receipt:read', 'offcut:read', 'glass_order:read', 'warehouse_supplier:read'],
       },
       {
-        id: 'configurations-root',
-        label: 'Cấu hình dự án',
-        icon: React.createElement(SlidersHorizontal, { size: 18 }),
+        id: 'catalog',
+        label: 'Danh mục vật tư',
+        icon: React.createElement(Boxes, { size: 18 }),
         href: '/app/projects/configuration',
-        roles: ['super', 'admin', 'accountant', 'hr', 'sale'],
-        subItems: [
-          {
-            id: 'brand',
-            label: 'Hãng cung cấp',
-            href: '/app/projects/configuration?tab=brand',
-            roles: ['super', 'admin', 'accountant', 'hr', 'sale'],
-          },
-          {
-            id: 'series',
-            label: 'Hệ nhôm',
-            href: '/app/projects/configuration?tab=series',
-            roles: ['super', 'admin', 'accountant', 'hr', 'sale'],
-          },
-          {
-            id: 'profile-bars',
-            label: 'Thanh profile',
-            href: '/app/projects/configuration?tab=profile-bars',
-            roles: ['super', 'admin', 'accountant', 'hr', 'sale'],
-          },
-          {
-            id: 'glass-gaskets',
-            label: 'Kính, Panel & Lưới muỗi',
-            href: '/app/projects/configuration?tab=glass-gaskets',
-            roles: ['super', 'admin', 'accountant', 'hr', 'sale'],
-          },
-          {
-            id: 'accessories',
-            label: 'Phụ kiện',
-            href: '/app/projects/configuration?tab=accessories',
-            roles: ['super', 'admin', 'accountant', 'hr', 'sale'],
-          },
-          {
-            id: 'accessory-combos',
-            label: 'Combo phụ kiện',
-            href: '/app/projects/configuration?tab=accessory-combos',
-            roles: ['super', 'admin', 'accountant', 'hr', 'sale'],
-          },
-          {
-            id: 'door-templates',
-            label: 'Mẫu cửa',
-            href: '/app/projects/configuration?tab=door-templates',
-            roles: ['super', 'admin', 'accountant', 'hr', 'sale'],
-          },
-          {
-            id: 'supplier-doors',
-            label: 'Cửa nhập nguyên bộ (NCC)',
-            href: '/app/projects/configuration?tab=supplier-doors',
-            roles: ['super', 'admin', 'accountant', 'hr', 'sale'],
-          },
-        ],
-      },
-      {
-        id: 'customers-root',
-        label: 'Khách hàng & Đối tác',
-        icon: React.createElement(Building2, { size: 18 }),
-        href: '/app/customers',
-        roles: ['super', 'admin', 'sale', 'hr'],
-        subItems: [
-          {
-            id: 'customers',
-            label: 'Danh sách khách hàng',
-            href: '/app/customers',
-            roles: ['super', 'admin', 'sale', 'hr'],
-          },
-          {
-            id: 'providers',
-            label: 'Nhà cung cấp',
-            href: '/app/customers/providers',
-            roles: ['super', 'admin', 'sale', 'hr'],
-          },
-        ],
+        permissions: ['catalog:read'],
       },
     ],
   },
-  // 4. Tiện ích & Hệ thống
   {
-    title: 'Cơ chế và tài liệu',
+    title: 'Tài chính - Kế toán',
     items: [
       {
-        id: 'documents-root',
-        label: 'Cơ chế & Tài liệu',
+        id: 'finance',
+        label: 'Tài chính - Kế toán',
+        icon: React.createElement(Landmark, { size: 18 }),
+        href: '/app/finance',
+        permissions: ['finance:read'],
+      },
+    ],
+  },
+  {
+    title: 'Tài liệu',
+    items: [
+      {
+        id: 'documents-my',
+        label: 'Tài liệu của tôi',
         icon: React.createElement(Folder, { size: 18 }),
-        href: '/app/documents',
-        roles: ['super', 'admin', 'hr', 'sale', 'technician', 'accountant', 'employee'],
-        subItems: [
-          {
-            id: 'documents-my',
-            label: 'Tài liệu của tôi',
-            href: '/app/documents?tab=my',
-            roles: ['super', 'admin', 'hr', 'sale', 'technician', 'accountant', 'employee'],
-          },
-          {
-            id: 'documents-shared',
-            label: 'Được chia sẻ',
-            href: '/app/inbox',
-            roles: ['super', 'admin', 'hr', 'sale', 'technician', 'accountant', 'employee'],
-          },
-          {
-            id: 'documents-rule',
-            label: 'Tài liệu ban hành',
-            href: '/app/rules',
-            roles: ['super', 'admin', 'hr', 'sale', 'technician', 'accountant', 'employee'],
-          },
-          {
-            id: 'documents-trash',
-            label: 'Thùng rác',
-            href: '/app/trash',
-            roles: ['super', 'admin', 'hr', 'sale', 'technician', 'accountant', 'employee'],
-          },
-        ],
-      },
-    ],
-  },
-  // 5. Hệ thống
-  {
-    title: 'Hệ thống',
-    items: [
-      {
-        id: 'news',
-        label: 'Quản trị tin tức',
-        icon: React.createElement(Newspaper, { size: 18 }),
-        href: '/app/news',
-        roles: ['super', 'admin', 'hr'],
+        href: '/app/documents?tab=my',
+        permissions: ['document:read'],
       },
       {
-        id: 'app-versions',
-        label: 'Quản trị hệ thống',
-        icon: React.createElement(Sliders, { size: 18 }),
-        href: '/app/app-versions',
-        roles: ['super', 'admin'],
+        id: 'documents-shared',
+        label: 'Được chia sẻ',
+        icon: React.createElement(Share2, { size: 18 }),
+        href: '/app/inbox',
+        permissions: ['document:read'],
+      },
+      {
+        id: 'documents-rule',
+        label: 'Tài liệu ban hành',
+        icon: React.createElement(ScrollText, { size: 18 }),
+        href: '/app/rules',
+        permissions: ['rule:read'],
+      },
+      {
+        id: 'documents-trash',
+        label: 'Thùng rác',
+        icon: React.createElement(Trash2, { size: 18 }),
+        href: '/app/trash',
+        permissions: ['trash:read'],
       },
     ],
   },
 ];
 
-export function getSidebarSectionsForRole(role: UserRole): SidebarSectionType[] {
+export function getSidebarSections(access: Access): SidebarSectionType[] {
   return rawSidebarSections
     .map((section) => {
-      const filteredItems = section.items
-        .filter((item) => !item.roles || item.roles.includes(role))
-        .map((item) => {
-          const filteredSubItems = item.subItems ? item.subItems.filter((sub) => !sub.roles || sub.roles.includes(role)) : undefined;
-
-          return { ...item, subItems: filteredSubItems } as SidebarItemType;
-        });
-
-      return { ...section, items: filteredItems } as SidebarSectionType;
+      const items = section.items.filter((item) => isAllowed(item, access));
+      return { ...section, items } as SidebarSectionType;
     })
     .filter((section) => section.items.length > 0);
 }
 
-export function isRouteAllowedForRole(path: string, role: UserRole): boolean {
+// Đường dẫn có trong menu mà người dùng không đủ quyền -> false; đường dẫn ngoài menu -> true
+export function isRouteAllowed(path: string, access: Access): boolean {
   if (path === '/app' || path === '/app/') return true;
-
-  let hasMatchedRoute = false;
-  let isAllowed = false;
-
+  let matched = false;
+  let allowed = false;
   for (const section of rawSidebarSections) {
     for (const item of section.items) {
       if (item.href === path) {
-        hasMatchedRoute = true;
-        if (!item.roles || item.roles.includes(role)) {
-          isAllowed = true;
-        }
-      }
-      if (item.subItems) {
-        for (const sub of item.subItems) {
-          if (sub.href === path) {
-            hasMatchedRoute = true;
-            if (!sub.roles || sub.roles.includes(role)) {
-              isAllowed = true;
-            }
-          }
-        }
+        matched = true;
+        allowed = allowed || isAllowed(item, access);
       }
     }
   }
+  return !matched || allowed;
+}
 
-  if (!hasMatchedRoute) return true;
-  return isAllowed;
+// Mục đang mở theo đường dẫn: khớp tiền tố dài nhất (vd /app/projects/configuration thắng /app/projects)
+export function getActiveItemId(path: string): string | undefined {
+  let best: { id: string; len: number } | undefined;
+  for (const section of rawSidebarSections) {
+    for (const item of section.items) {
+      const base = item.href?.split('?')[0];
+      if (!base) continue;
+      if ((path === base || path.startsWith(`${base}/`)) && (!best || base.length > best.len)) best = { id: item.id, len: base.length };
+    }
+  }
+  return best?.id;
 }

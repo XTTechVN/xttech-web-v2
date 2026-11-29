@@ -3,18 +3,20 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Button, Input } from '@/components';
+import { POSITION_QUANTITY_MAX, POSITION_QUANTITY_MIN } from '@/config';
 import type { Door, ProjectFloor } from '@/types';
 import { DoorThumbnail } from '@/components';
-
-export const normalizeBulkBaseCode = (raw: string): string => {
-  const trimmed = raw.trim();
-  return trimmed.replace(/[-_]\d+$/, '').replace(/[-_]+$/, '') || trimmed;
-};
+import { hasPositionCodeErrors } from '@/utils';
+import { DoorCodeListInput } from './door-code-list-input';
 
 export interface TemplateDoorInfoStepProps {
   selectedDoor: Door | null;
-  newCode: string;
-  onChangeCode: (value: string) => void;
+  codes: string[];
+  onChangeCodes: (codes: string[]) => void;
+  /** Mã đã có trong dự án, dùng kiểm trùng */
+  existingCodes: string[];
+  groupDoors: boolean;
+  onChangeGroupDoors: (value: boolean) => void;
   targetFloorId: number;
   onChangeFloorId: (value: number) => void;
   floors: ProjectFloor[];
@@ -33,8 +35,11 @@ export interface TemplateDoorInfoStepProps {
 
 export function TemplateDoorInfoStep({
   selectedDoor,
-  newCode,
-  onChangeCode,
+  codes,
+  onChangeCodes,
+  existingCodes,
+  groupDoors,
+  onChangeGroupDoors,
   targetFloorId,
   onChangeFloorId,
   floors,
@@ -51,9 +56,12 @@ export function TemplateDoorInfoStep({
   onSubmit,
 }: TemplateDoorInfoStepProps) {
   const isBulk = quantity > 1;
-  const trimmedCode = newCode.trim();
-  const basePrefix = normalizeBulkBaseCode(newCode);
-  const isValid = Boolean(trimmedCode) && width > 0 && height > 0 && quantity >= 1 && quantity <= 100;
+  const isValid =
+    width > 0 &&
+    height > 0 &&
+    quantity >= POSITION_QUANTITY_MIN &&
+    quantity <= POSITION_QUANTITY_MAX &&
+    !hasPositionCodeErrors(codes, quantity, existingCodes);
 
   return (
     <div className="flex flex-col">
@@ -68,7 +76,7 @@ export function TemplateDoorInfoStep({
       </div>
 
       <div className="p-4 space-y-3.5">
-        <div className="flex items-center gap-3 p-2.5 bg-slate-50/70 border border-slate-200/80 rounded-lg">
+        <div className="flex items-center gap-3 p-2.5 bg-slate-50/70 border border-slate-200/80 rounded-control">
           <div className="w-14 h-14 bg-white border border-slate-200 rounded shrink-0 flex items-center justify-center overflow-hidden p-1">
             {selectedDoor && (
               <DoorThumbnail
@@ -92,41 +100,22 @@ export function TemplateDoorInfoStep({
         </div>
 
         <div className="space-y-3.5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-            <div className="space-y-1">
-              <Input
-                label={isBulk ? 'Tiền tố mã cửa (Base Code) *' : 'Mã cửa (Code) *'}
-                placeholder={isBulk ? 'Nhập tiền tố (VD: D1)' : 'Nhập mã cửa (VD: D1-01)'}
-                value={newCode}
-                onChange={(e) => onChangeCode(e.target.value)}
-                autoFocus
-                fullWidth
-              />
-              {isBulk && basePrefix && (
-                <p className="text-[11px] text-primary font-medium">
-                  Tự động sinh {quantity} mã: {basePrefix}-01 → {basePrefix}-
-                  {String(quantity).padStart(2, '0')}
-                </p>
-              )}
+          {floors.length > 0 && (
+            <div className="flex flex-col gap-1.5 w-full">
+              <label className="text-xs font-semibold text-gray-700 select-none">Tầng bố trí *</label>
+              <select
+                value={targetFloorId}
+                onChange={(e) => onChangeFloorId(Number(e.target.value))}
+                className="w-full h-10 px-3 text-base md:text-sm bg-white border border-gray-200 rounded-control outline-none hover:border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 text-gray-900 transition-all duration-200"
+              >
+                {floors.map((fl) => (
+                  <option key={fl.id} value={fl.id}>
+                    {fl.name}
+                  </option>
+                ))}
+              </select>
             </div>
-
-            {floors.length > 0 && (
-              <div className="flex flex-col gap-1.5 w-full">
-                <label className="text-xs font-semibold text-gray-700 select-none">Tầng bố trí *</label>
-                <select
-                  value={targetFloorId}
-                  onChange={(e) => onChangeFloorId(Number(e.target.value))}
-                  className="w-full h-10 px-3 text-base md:text-sm bg-white border border-gray-200 rounded-md outline-none hover:border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20 text-gray-900 transition-all duration-200"
-                >
-                  {floors.map((fl) => (
-                    <option key={fl.id} value={fl.id}>
-                      {fl.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </div>
+          )}
 
           <div className="grid grid-cols-3 gap-3 items-start">
             <Input
@@ -148,16 +137,28 @@ export function TemplateDoorInfoStep({
             <Input
               type="number"
               label="Số lượng bộ *"
-              min={1}
-              max={100}
+              min={POSITION_QUANTITY_MIN}
+              max={POSITION_QUANTITY_MAX}
               value={quantity || ''}
               onChange={(e) => {
                 const raw = e.target.value;
-                onChangeQuantity(raw === '' ? 0 : Math.min(100, Math.max(0, Math.floor(Number(raw)))));
+                onChangeQuantity(
+                  raw === '' ? 0 : Math.min(POSITION_QUANTITY_MAX, Math.max(0, Math.floor(Number(raw)))),
+                );
               }}
               fullWidth
             />
           </div>
+
+          <DoorCodeListInput
+            quantity={quantity}
+            codes={codes}
+            onChangeCodes={onChangeCodes}
+            existingCodes={existingCodes}
+            groupDoors={groupDoors}
+            onChangeGroupDoors={onChangeGroupDoors}
+            autoFocusFirst
+          />
 
           <Input
             label="Mô tả"

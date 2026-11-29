@@ -26,19 +26,14 @@ export const ROUTE_METADATA_MAP: Record<string, RouteMeta> = {
     iconName: 'CalendarOff',
   },
   '/app/employees': {
-    title: 'Danh sách nhân sự',
-    subtitle: 'Hồ sơ cán bộ công nhân viên',
+    title: 'Nhân sự',
+    subtitle: 'Nhân viên, phòng ban & vai trò',
     iconName: 'Users',
   },
   '/app/departments': {
     title: 'Phòng ban & Cơ cấu',
     subtitle: 'Quản lý phòng ban tổ chức',
     iconName: 'Building2',
-  },
-  '/app/roles': {
-    title: 'Phân quyền hệ thống',
-    subtitle: 'Quản lý vai trò & Quyền hạn',
-    iconName: 'Sliders',
   },
   '/app/shifts': {
     title: 'Ca làm việc',
@@ -54,6 +49,11 @@ export const ROUTE_METADATA_MAP: Record<string, RouteMeta> = {
     title: 'Quản lý kho',
     subtitle: 'Vật tư, tồn kho & xuất nhập',
     iconName: 'Warehouse',
+  },
+  '/app/finance': {
+    title: 'Tài chính - Kế toán',
+    subtitle: 'Quản lý quỹ, ngân hàng, hóa đơn & báo cáo tài chính',
+    iconName: 'Landmark',
   },
   '/app/projects/configuration': {
     title: 'Cấu hình dự án',
@@ -71,15 +71,20 @@ export const ROUTE_METADATA_MAP: Record<string, RouteMeta> = {
     subtitle: 'Đóng góp ý kiến cải tiến hệ thống',
     iconName: 'MessageSquarePlus',
   },
-  '/app/news': {
+  '/platform/news': {
     title: 'Quản trị tin tức',
     subtitle: 'Bài viết, sự kiện & bình luận công khai',
     iconName: 'Newspaper',
   },
-  '/app/app-versions': {
+  '/platform/app-versions': {
     title: 'Cập nhật ứng dụng',
     subtitle: 'Thông tin phiên bản & Phát hành',
     iconName: 'Smartphone',
+  },
+  '/app/access/roles': {
+    title: 'Vai trò & quyền',
+    subtitle: 'Tạo vai trò và chọn quyền cho vai trò',
+    iconName: 'ShieldCheck',
   },
   '/app/profile': {
     title: 'Hồ sơ cá nhân',

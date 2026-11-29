@@ -6,8 +6,8 @@ import toast from 'react-hot-toast';
 import { Layers, Plus, Trash2 } from 'lucide-react';
 import { cancelDesignOption, createDesignOption, getDesignOptions, getProjectPositions } from '@/actions';
 import { Button, Input, Modal, Select } from '@/components';
-import { usePermission } from '@/hooks/user-permission';
-import { showErrorToast } from '@/utils';
+import { useCan } from '@/hooks/use-can';
+import { expandToGroupIds, showErrorToast } from '@/utils';
 import type { DesignOption, DesignOptionCreatePayload } from '@/types';
 import { invalidateQuotationQueries } from '../../hooks/use-active-quotation';
 
@@ -23,8 +23,8 @@ interface DesignOptionsBarProps {
  * và một báo giá. Khách đồng ý báo giá của phương án nào thì cửa của phương án đó thành cửa chính thức.
  */
 export function DesignOptionsBar({ projectId, selectedId, onSelect }: DesignOptionsBarProps) {
-  const { isAdmin, hasRole } = usePermission();
-  const canSell = isAdmin || hasRole('sale');
+  const { can } = useCan();
+  const canSell = can('quotation:send');
   const [isCreating, setIsCreating] = useState(false);
 
   const { data: options = [] } = useQuery<DesignOption[]>({
@@ -133,8 +133,12 @@ function CreateOptionForm({
     onError: (err) => showErrorToast(err, 'Không tạo được phương án'),
   });
 
+  // Cửa cùng nhóm (cùng 1 card) luôn được chọn hoặc bỏ chọn cùng nhau: nhóm nằm trọn trong một phương án
   const toggle = (id: number) =>
-    setMovedIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+    setMovedIds((ids) => {
+      const groupIds = expandToGroupIds(movable, id);
+      return ids.includes(id) ? ids.filter((x) => !groupIds.includes(x)) : [...new Set([...ids, ...groupIds])];
+    });
 
   return (
     <div className="space-y-4">
@@ -161,7 +165,7 @@ function CreateOptionForm({
           <p className="text-xs font-semibold text-slate-600">
             Chuyển cửa đang thiết kế vào phương án ({movedIds.length}/{movable.length})
           </p>
-          <div className="max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200 text-xs">
+          <div className="max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-control border border-slate-200 text-xs">
             {movable.map((p) => (
               <label key={p.id} className="flex cursor-pointer items-center gap-2 px-3 py-1.5">
                 <input type="checkbox" checked={movedIds.includes(p.id)} onChange={() => toggle(p.id)} />
@@ -173,7 +177,10 @@ function CreateOptionForm({
             ))}
             {!movable.length && <p className="px-3 py-3 text-slate-400">Không còn cửa đang thiết kế để chuyển.</p>}
           </div>
-          <p className="text-[11px] text-slate-500">
+          {movable.some((p) => p.doorGroupId) && (
+            <p className="text-xs text-slate-500">Các cửa cùng nhóm (cùng 1 card) được chọn cùng nhau.</p>
+          )}
+          <p className="text-xs text-slate-500">
             Sau khi tạo, dùng &quot;Thêm phương án&quot; lần nữa để nhân bản sang phương án khác và đổi hệ nhôm.
           </p>
         </div>
