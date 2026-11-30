@@ -1,16 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, CheckCircle2, FileSpreadsheet } from 'lucide-react';
 import { RegisterInlineForm } from '@/components';
-import { ECOSYSTEM_MODULES, SLOGAN_LINES } from '../_constants/introduce.constants';
+import { ECOSYSTEM_MODULES, PRECOMPUTED_SLOGAN_LINES } from '../_constants/introduce.constants';
 
 export function IntroduceHeroSection() {
   const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [formResetKey, setFormResetKey] = useState(0);
-
-  let charGlobalIdx = 0;
 
   const handleOpenRegister = () => {
     setFormResetKey((prev) => prev + 1);
@@ -23,32 +22,30 @@ export function IntroduceHeroSection() {
   };
 
   return (
-    <section className="relative flex min-h-[540px] lg:min-h-[580px] items-center justify-center overflow-hidden bg-white py-14 sm:py-18 lg:py-20 xl:py-24">
+    <section className="relative flex min-h-[460px] sm:min-h-[520px] lg:min-h-[580px] items-center justify-center overflow-hidden bg-white py-10 sm:py-14 lg:py-18 xl:py-20">
       <div
         className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           isRegisterMode ? 'opacity-100' : 'opacity-0'
-        } bg-linear-to-br from-[#072b28] via-[#094843] to-[#0d1e2e]`}
+        } bg-linear-to-br from-hero-bg-from via-primary to-hero-bg-to`}
       >
         <div
-          className="absolute inset-0 opacity-15"
+          className="absolute inset-0 opacity-10"
           style={{
             backgroundImage:
               'linear-gradient(to right, rgba(255,255,255,0.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.18) 1px, transparent 1px)',
             backgroundSize: '36px 36px',
           }}
         />
-        <div className="absolute -top-32 -left-32 h-96 w-96 rounded-full bg-emerald-400/20 blur-3xl" />
-        <div className="absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-teal-300/15 blur-3xl" />
-        <div className="absolute top-1/2 left-1/3 h-80 w-80 -translate-y-1/2 rounded-full bg-cyan-400/10 blur-3xl" />
+        <div className="absolute -top-24 -left-24 h-96 w-96 rounded-full bg-hero-accent/10 blur-3xl" />
+        <div className="absolute right-0 bottom-0 h-96 w-96 rounded-full bg-teal-300/10 blur-3xl" />
+        <div className="absolute top-1/2 left-1/3 h-80 w-80 -translate-y-1/2 rounded-full bg-hero-accent/5 blur-3xl" />
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="relative">
           <div
             className={`grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10 xl:gap-12 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-              isRegisterMode
-                ? 'opacity-100 pointer-events-auto relative z-20'
-                : 'opacity-0 pointer-events-none absolute inset-0 z-0'
+              isRegisterMode ? 'opacity-100 pointer-events-auto relative z-20' : 'opacity-0 pointer-events-none absolute inset-0 z-0'
             }`}
           >
             <div
@@ -58,11 +55,7 @@ export function IntroduceHeroSection() {
                   : 'opacity-0 translate-x-12 lg:-translate-x-12 pointer-events-none absolute top-0 left-0 w-full z-0'
               }`}
             >
-              <RegisterInlineForm
-                key={`intro-inline-${formResetKey}`}
-                isOpen={isRegisterMode}
-                onBack={handleCloseRegister}
-              />
+              <RegisterInlineForm key={`intro-inline-${formResetKey}`} isOpen={isRegisterMode} onBack={handleCloseRegister} />
             </div>
 
             <div
@@ -73,25 +66,23 @@ export function IntroduceHeroSection() {
               }`}
             >
               <div className="space-y-3">
-                <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-1 text-xs font-bold text-emerald-300 backdrop-blur-xs">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  HỆ SINH THÁI GIẢI PHÁP XTTECH
+                <span className="inline-flex items-center gap-2 rounded-full border border-hero-accent/30 bg-hero-accent/10 px-3.5 py-1 text-xs font-bold text-hero-accent backdrop-blur-xs">
+                  <span className="h-1.5 w-1.5 rounded-full bg-hero-accent animate-pulse" />
+                  Giải Pháp XT Tech
                 </span>
                 <h2 className="text-3xl font-black tracking-tight text-white uppercase xl:text-4xl xl:leading-[1.18]">
-                  Phần mềm quản trị sản xuất cho{' '}
-                  <span className="text-emerald-400">Xưởng Nhôm Kính &amp; Nhà Thầu</span>
+                  Phần mềm quản trị sản xuất cho <span className="text-hero-accent">Xưởng Nhôm Kính &amp; Nhà Thầu</span>
                 </h2>
-                <p className="text-sm leading-relaxed text-slate-200 sm:text-base">
-                  <strong className="text-white">XTTECH</strong> đồng bộ toàn bộ quy trình từ khảo sát ô chờ, thiết kế
-                  cửa CAD 2D/3D, bóc tách vật tư và xuất thẻ cắt A4 đến quản lý kho, chấm công tại công trình và báo
-                  cáo lãi/lỗ trên một hệ thống duy nhất.
+                <p className="text-sm leading-relaxed text-teal-50/95 sm:text-base">
+                  <strong className="text-white">XT Tech</strong> đồng bộ toàn bộ quy trình từ khảo sát ô chờ, thiết kế cửa CAD 2D/3D, bóc tách vật tư
+                  và xuất thẻ cắt A4 đến quản lý kho, chấm công tại công trình và báo cáo lãi/lỗ trên một hệ thống duy nhất.
                 </p>
               </div>
 
-              <ul className="space-y-3.5 border-t border-white/15 pt-5 text-sm leading-relaxed text-slate-200">
+              <ul className="space-y-3.5 border-t border-white/15 pt-5 text-sm leading-relaxed text-teal-50/95">
                 {ECOSYSTEM_MODULES.map((mod) => (
                   <li key={mod.code} className="flex items-start gap-3">
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-hero-accent" />
                     <span>
                       <strong className="font-bold text-white">
                         {mod.code} — {mod.name}:
@@ -105,7 +96,7 @@ export function IntroduceHeroSection() {
               <div className="flex flex-wrap items-center gap-3 pt-3">
                 <Link
                   href="/pricing"
-                  className="group inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-500/25 transition-all hover:bg-emerald-400 hover:shadow-emerald-500/40"
+                  className="group inline-flex items-center justify-center gap-2 rounded-xl bg-hero-accent px-6 py-3.5 text-sm font-bold text-hero-ink shadow-lg shadow-black/20 transition-all hover:bg-hero-accent-hover hover:shadow-xl"
                 >
                   <span>Xem bảng giá chi tiết</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -114,7 +105,7 @@ export function IntroduceHeroSection() {
                 <button
                   type="button"
                   onClick={handleCloseRegister}
-                  className="group inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3.5 text-sm font-bold text-white backdrop-blur-xs transition-all hover:bg-white/20 hover:border-white/50"
+                  className="group inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 px-5 py-3.5 text-sm font-bold text-white backdrop-blur-xs shadow-lg transition-all"
                 >
                   <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
                   <span>Quay lại giới thiệu</span>
@@ -131,23 +122,26 @@ export function IntroduceHeroSection() {
             }`}
           >
             <div className="xttech-logo-enter inline-flex items-center justify-center gap-3 sm:gap-5 lg:gap-6">
-              <img
+              <Image
                 src="/image-xttech/logo-xttech.svg"
-                alt="XTTECH Logo"
+                alt="XT TECH Logo"
+                width={44}
+                height={44}
+                priority
                 className="object-contain"
                 style={{
-                  width: 'clamp(36px, 5.8vw, 84px)',
-                  height: 'clamp(36px, 5.8vw, 84px)',
+                  width: 'clamp(24px, 3.4vw, 44px)',
+                  height: 'clamp(24px, 3.4vw, 44px)',
                 }}
               />
               <span
                 className="font-sans font-semibold tracking-tight text-primary"
                 style={{
-                  fontSize: 'clamp(28px, 4.8vw, 68px)',
+                  fontSize: 'clamp(18px, 2.6vw, 34px)',
                   lineHeight: 1.1,
                 }}
               >
-                XTTECH
+                XT TECH
               </span>
             </div>
 
@@ -155,35 +149,32 @@ export function IntroduceHeroSection() {
               aria-label="KIẾN TẠO GIÁ TRỊ CHUYỂN HÓA TƯƠNG LAI"
               className="mt-4 sm:mt-6 font-sans font-semibold tracking-[-0.02em] uppercase"
               style={{
-                fontSize: 'clamp(30px, 4.8vw, 68px)',
-                lineHeight: 1.22,
+                fontSize: 'clamp(18px, 5.4vw, 68px)',
+                lineHeight: 1.25,
               }}
             >
-              {SLOGAN_LINES.map((line, lineIdx) => (
+              {PRECOMPUTED_SLOGAN_LINES.map((line, lineIdx) => (
                 <span
                   key={lineIdx}
                   aria-hidden="true"
-                  className="flex flex-wrap items-center justify-center gap-x-[0.24em] sm:gap-x-[0.26em]"
+                  className="flex flex-nowrap items-center justify-center gap-x-[0.2em] sm:gap-x-[0.26em] whitespace-nowrap"
                 >
-                  {line.map((word, wordIdx) => (
+                  {line.words.map((word, wordIdx) => (
                     <span
                       key={`${lineIdx}-${wordIdx}`}
-                      className="inline-flex whitespace-nowrap"
-                      style={{ color: word.accent ? '#0b6b63' : '#0f1b2d' }}
+                      className="xttech-hero-word inline-flex whitespace-nowrap"
+                      style={{ color: word.color }}
                     >
-                      {Array.from(word.text).map((char, cIdx) => {
-                        const idx = charGlobalIdx++;
-                        return (
-                          <span
-                            key={`${idx}-${cIdx}`}
-                            aria-hidden="true"
-                            className="xttech-hero-char"
-                            style={{ '--d': `${(0.28 + idx * 0.055).toFixed(3)}s` } as React.CSSProperties}
-                          >
-                            {char}
-                          </span>
-                        );
-                      })}
+                      {word.chars.map((item, cIdx) => (
+                        <span
+                          key={`${lineIdx}-${wordIdx}-${cIdx}`}
+                          aria-hidden="true"
+                          className="xttech-hero-char"
+                          style={{ '--d': item.delay } as React.CSSProperties}
+                        >
+                          {item.char}
+                        </span>
+                      ))}
                     </span>
                   ))}
                 </span>

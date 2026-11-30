@@ -1,9 +1,6 @@
 import React from 'react';
 import { Rocket } from 'lucide-react';
 
-/* Màu nhấn (cyan) – đồng bộ theo --hero-accent-raw */
-const ACCENT = '#25f4f4';
-
 const InforBanner = () => {
   return (
     // Cùng padding + max-width với tab / bảng giá để thẳng lề

@@ -1,18 +1,4 @@
-import {
-  Briefcase,
-  Building2,
-  Clock,
-  Compass,
-  HardHat,
-  Layers,
-  ShieldCheck,
-  Smartphone,
-  Target,
-  TrendingUp,
-  Users,
-  Wrench,
-  type LucideIcon,
-} from 'lucide-react';
+import { Building2, Compass, Eye, HardHat, Users, Wrench, type LucideIcon } from 'lucide-react';
 
 export const INTRODUCE_EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -21,26 +7,47 @@ export interface SloganWord {
   accent?: boolean;
 }
 
-export const SLOGAN_LINES: SloganWord[][] = [
-  [
-    { text: 'KIẾN' },
-    { text: 'TẠO' },
-    { text: 'GIÁ', accent: true },
-    { text: 'TRỊ', accent: true },
-  ],
-  [
-    { text: 'CHUYỂN' },
-    { text: 'HÓA' },
-    { text: 'TƯƠNG', accent: true },
-    { text: 'LAI', accent: true },
-  ],
+const SLOGAN_LINES: SloganWord[][] = [
+  [{ text: 'KIẾN' }, { text: 'TẠO' }, { text: 'GIÁ', accent: true }, { text: 'TRỊ', accent: true }],
+  [{ text: 'CHUYỂN' }, { text: 'HÓA' }, { text: 'TƯƠNG', accent: true }, { text: 'LAI', accent: true }],
 ];
+
+export interface SloganCharToken {
+  char: string;
+  delay: string;
+}
+
+export interface SloganWordToken {
+  color: string;
+  chars: SloganCharToken[];
+}
+
+export interface SloganLineToken {
+  words: SloganWordToken[];
+}
+
+function buildPrecomputedSloganTokens(): SloganLineToken[] {
+  let charGlobalIdx = 0;
+  return SLOGAN_LINES.map((line) => ({
+    words: line.map((word) => ({
+      color: word.accent ? '#0b6b63' : '#0f1b2d',
+      chars: Array.from(word.text).map((char) => {
+        const idx = charGlobalIdx++;
+        return {
+          char,
+          delay: `${(0.28 + idx * 0.055).toFixed(3)}s`,
+        };
+      }),
+    })),
+  }));
+}
+
+export const PRECOMPUTED_SLOGAN_LINES: readonly SloganLineToken[] = buildPrecomputedSloganTokens();
 
 export interface EcosystemModule {
   code: string;
   name: string;
   desc: string;
-  icon: LucideIcon;
 }
 
 export const ECOSYSTEM_MODULES: EcosystemModule[] = [
@@ -48,92 +55,55 @@ export const ECOSYSTEM_MODULES: EcosystemModule[] = [
     code: 'XMS Fab',
     name: 'Xưởng Nhôm Kính & Nội Thất',
     desc: 'Thiết kế CAD 2D/3D, bóc tách BOM tự động, xuất thẻ cắt A4 và quản lý tiến độ sản xuất tại xưởng.',
-    icon: Layers,
   },
   {
     code: 'XMS Build',
     name: 'Xây Dựng & Đội Thợ Thực Địa',
     desc: 'Quản lý công trình, kho vật tư xuất nhập, chấm công tại công trình và nghiệm thu bảo hành QR.',
-    icon: HardHat,
   },
   {
     code: 'XMS Biz',
     name: 'HCNS, Kế Toán & Kinh Doanh',
     desc: 'Quản lý hợp đồng, báo giá, thu chi, nhân sự và báo cáo lãi/lỗ chi tiết theo từng đơn hàng.',
-    icon: Briefcase,
-  },
-];
-
-export interface BenefitStepStyle {
-  card: string;
-  circle: string;
-  title: string;
-  desc: string;
-  icon: string;
-  offsetClass: string;
-}
-
-export const BENEFIT_STEP_STYLES: BenefitStepStyle[] = [
-  {
-    card: 'bg-white text-slate-900 border-slate-200/80 shadow-md shadow-slate-200/40 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/10',
-    circle: 'bg-slate-50 border border-slate-200/90 text-primary shadow-xs',
-    title: 'text-slate-900 group-hover:text-primary',
-    desc: 'text-slate-600',
-    icon: 'text-slate-400 group-hover:text-primary',
-    offsetClass: 'ml-0',
-  },
-  {
-    card: 'bg-[#eef8f5] text-slate-900 border-[#d2eee5] shadow-xs hover:border-primary/50 hover:shadow-md hover:shadow-primary/10',
-    circle: 'bg-white border border-[#bce2d7] text-primary shadow-2xs',
-    title: 'text-slate-900 group-hover:text-primary',
-    desc: 'text-slate-600',
-    icon: 'text-[#007a6e] group-hover:scale-110',
-    offsetClass: 'sm:ml-6 lg:ml-8 xl:ml-10',
-  },
-  {
-    card: 'bg-[#d6f0e7] text-slate-900 border-[#b9e5d8] shadow-xs hover:border-primary/60 hover:shadow-md hover:shadow-primary/15',
-    circle: 'bg-white border border-[#a2d8c9] text-primary shadow-2xs',
-    title: 'text-slate-900 group-hover:text-primary',
-    desc: 'text-slate-700',
-    icon: 'text-[#005b52] group-hover:scale-110',
-    offsetClass: 'sm:ml-12 lg:ml-16 xl:ml-20',
-  },
-  {
-    card: 'bg-[#044e54] text-white border-[#033c41] shadow-xl shadow-[#044e54]/25 hover:shadow-2xl hover:shadow-[#044e54]/40 hover:border-teal-400/50',
-    circle: 'bg-white/20 border border-white/30 text-white backdrop-blur-xs shadow-xs',
-    title: 'text-white',
-    desc: 'text-teal-50/90',
-    icon: 'text-teal-200 group-hover:text-white group-hover:scale-110',
-    offsetClass: 'sm:ml-18 lg:ml-24 xl:ml-30',
   },
 ];
 
 export interface BenefitItem {
+  letter?: string;
   title: string;
   desc: string;
-  icon: LucideIcon;
 }
 
 export const SOFTWARE_BENEFITS: BenefitItem[] = [
   {
-    title: 'Báo giá nhanh tại công trình',
-    desc: 'Lên phương án và dự toán vật tư tức thì, bỏ thao tác tính tay trên Excel.',
-    icon: Clock,
+    letter: 'X',
+    title: 'X – Xuyên suốt & Thực chiến (Execution)',
+    desc: 'Biến mọi quy trình phức tạp từ bản vẽ đến công trường thành thao tác đơn giản, hiệu quả thực tế.',
   },
   {
-    title: 'Giảm hao hụt phôi & kho',
-    desc: 'Chuẩn hóa bóc tách và thẻ cắt A4 giúp kiểm soát chặt định mức nhôm, kính.',
-    icon: TrendingUp,
+    letter: 'T',
+    title: 'T – Tận gốc (Transparency & Root-cause)',
+    desc: 'Giải quyết triệt để nỗi đau của xưởng và công trình bằng dữ liệu minh bạch, không làm ăn "áng chừng".',
   },
   {
-    title: 'Đồng bộ xưởng & đội thợ',
-    desc: 'Giao việc rõ ràng theo bản vẽ, theo dõi tiến độ xuyên suốt đến lắp dựng.',
-    icon: Wrench,
+    letter: 'T',
+    title: 'T – Tin cậy & Bảo mật (Trust)',
+    desc: 'Coi dữ liệu và biên lợi nhuận của khách hàng là danh dự bất khả xâm phạm (kiến trúc Zero-Trust).',
   },
   {
-    title: 'Minh bạch dữ liệu & dòng tiền',
-    desc: 'Nắm bắt tức thời vật tư, công thợ và lãi/lỗ từng dự án trên một màn hình.',
-    icon: ShieldCheck,
+    letter: 'E',
+    title: 'E – Hiệu quả tinh gọn (Efficiency)',
+    desc: 'Tối ưu từng đồng vốn, từng milimet vật tư và từng giờ công thợ.',
+  },
+  {
+    letter: 'C',
+    title: 'C – Chung thuyền (Co-ownership)',
+    desc: 'Đội ngũ đồng lòng làm chủ, cùng kiến tạo, cùng hưởng thành quả và chịu trách nhiệm đến cùng.',
+  },
+  {
+    letter: 'H',
+    title: 'H – Hệ thống hóa (Habit & System)',
+    desc: 'Mọi hoạt động đều vận hành bằng quy trình chuẩn (SOP) và số liệu đo lường rõ ràng.',
   },
 ];
 
@@ -146,40 +116,48 @@ export interface AudienceItem {
 
 export const TARGET_AUDIENCES: AudienceItem[] = [
   {
-    title: 'Xưởng sản xuất nhôm kính',
-    subtitle: 'Từ xưởng vừa đến nhà máy gia công',
-    points: [
-      'Thiết kế CAD 2D/3D, bóc tách BOM & xuất thẻ cắt A4 nhanh',
-      'Chuẩn hóa thư viện hệ nhôm, phụ kiện theo giá nhập thực tế',
-    ],
+    title: 'Chủ xưởng sản xuất',
+    subtitle: 'Gia công nhôm kính, cơ khí & nội thất',
     icon: Building2,
+    points: [
+      'Thiết kế CAD 2D/3D & Thư viện hệ nhôm chuẩn',
+      'Bóc tách BOM & Xuất thẻ cắt A4 tự động',
+      'Giám sát tiến độ gia công tại xưởng',
+      'Tính giá vốn & Định mức vật tư tức thì',
+    ],
   },
   {
-    title: 'Nhà thầu thi công & Xây lắp',
-    subtitle: 'Mặt dựng, dân dụng, công nghiệp',
-    points: [
-      'Quản lý đồng thời nhiều hạng mục, dự án & kho công trường',
-      'Theo dõi tiến độ lắp đặt, bàn giao & bảo hành QR',
-    ],
+    title: 'Nhà thầu thi công',
+    subtitle: 'Mặt dựng, công trình dân dụng & dự án',
     icon: HardHat,
+    points: [
+      'Quản lý đa dự án & Phân kỳ hạng mục',
+      'Kiểm soát kho vật tư & Cấp phát phụ kiện',
+      'Nghiệm thu điện tử & Bảo hành quét mã QR',
+      'Kiểm soát dòng tiền & Hồ sơ thanh quyết toán',
+    ],
   },
   {
-    title: 'Đội thợ & Kỹ thuật hiện trường',
-    subtitle: 'Vận hành qua App Mobile',
+    title: 'Thợ lắp & Kỹ thuật',
+    subtitle: 'Đội thợ công trình & kỹ thuật đo đạc',
+    icon: Wrench,
     points: [
-      'Xem bản vẽ, kích thước ô chờ & vật tư cần mang đi lắp',
-      'Chấm công tại công trình & gửi ảnh nghiệm thu về văn phòng',
+      'Xem bản vẽ 2D/3D & Kích thước ô chờ thực tế',
+      'Danh mục vật tư cần mang đi lắp đặt',
+      'Chấm công GPS / Khuôn mặt tại công trình',
+      'Chụp ảnh nghiệm thu & Báo sự cố ngay lập tức',
     ],
-    icon: Smartphone,
   },
   {
-    title: 'Chủ xưởng, Kế toán & Kinh doanh',
-    subtitle: 'Phối hợp trên một dữ liệu chung',
-    points: [
-      'Kinh doanh chốt giá nhanh, kế toán kiểm soát chi phí vật tư',
-      'Chủ doanh nghiệp xem báo cáo lãi/lỗ & phê duyệt từ xa',
-    ],
+    title: 'Kế toán & Kinh doanh',
+    subtitle: 'Báo giá, dòng tiền, công nợ & quản trị',
     icon: Users,
+    points: [
+      'Báo giá nhanh chuẩn xác theo hệ nhôm',
+      'Quản lý hợp đồng & Nhắc hạn công nợ',
+      'Quản lý thu chi & Chi phí nhân công',
+      'Báo cáo lãi/lỗ & Phê duyệt trực tuyến',
+    ],
   },
 ];
 
@@ -208,10 +186,10 @@ export interface MissionVisionBlock {
 export const MISSION_VISION_BLOCKS: MissionVisionBlock[] = [
   {
     id: 'mission',
-    badge: 'Sứ mệnh XTTECH',
+    badge: 'Sứ mệnh XT Tech',
     title: 'Sứ mệnh',
     icon: Compass,
-    summaryLead: 'XTTECH đưa công nghệ trở thành công cụ vận hành',
+    summaryLead: 'XT Tech đưa công nghệ trở thành công cụ vận hành',
     summaryHighlight: 'dễ tiếp cận, hiệu quả và bền vững',
     summaryTail: 'cho mọi doanh nghiệp vừa và nhỏ tại Việt Nam.',
     listTitle: 'Chúng tôi giúp doanh nghiệp:',
@@ -230,16 +208,16 @@ export const MISSION_VISION_BLOCKS: MissionVisionBlock[] = [
       },
     ],
     imageSrc: '/assets/introduce/our-mission.png',
-    imageAlt: 'Sứ mệnh XTTECH',
+    imageAlt: 'Sứ mệnh XT Tech',
     imageAnimationClass: 'animate-compass-mission',
     glowClass: 'bg-linear-to-tr from-primary/20 via-emerald-400/15 to-transparent',
     imageFirst: false,
   },
   {
     id: 'vision',
-    badge: 'Tầm nhìn XTTECH',
+    badge: 'Tầm nhìn XT Tech',
     title: 'Tầm nhìn',
-    icon: Target,
+    icon: Eye,
     summaryLead: 'Trở thành',
     summaryHighlight: 'đơn vị dẫn đầu',
     summaryTail: 'trong lĩnh vực chuyển đổi số cho ngành nhôm cao cấp và xây dựng tại Việt Nam.',
@@ -259,7 +237,7 @@ export const MISSION_VISION_BLOCKS: MissionVisionBlock[] = [
       },
     ],
     imageSrc: '/assets/introduce/vision.jpg',
-    imageAlt: 'Tầm nhìn XTTECH',
+    imageAlt: 'Tầm nhìn XT Tech',
     imageAnimationClass: 'animate-compass-vision',
     glowClass: 'bg-linear-to-bl from-teal-400/20 via-primary/15 to-transparent',
     imageFirst: true,
