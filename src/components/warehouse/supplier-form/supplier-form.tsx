@@ -9,7 +9,7 @@ import { Chip, Select } from '@/components-remake';
 import { SUPPLIER_TYPE_MAP } from '@/config';
 import type { SupplierType, WarehouseSupplier } from '@/types';
 import { showErrorToast } from '@/utils';
-import { refreshWarehouse } from '../format';
+import { refreshWarehouse } from '../utils/format';
 
 export const SUPPLIER_FORM_ID = 'supplier-form';
 

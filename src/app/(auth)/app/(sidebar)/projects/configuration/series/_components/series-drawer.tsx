@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
-import { useCatalogReadOnly } from '@/hooks';
+import { useCan, useCatalogReadOnly } from '@/hooks';
 import type { Brand, DoorSeries } from '@/types';
 import { CopyToOrg, SystemTag } from '../../_components/shared-catalog';
 import { jointLabel } from './format';
@@ -24,6 +24,9 @@ export function SeriesDrawer({ series: s, brands, canEdit, canDelete, onClose, o
   const [pending, setPending] = useState(false);
   const { isReadOnly } = useCatalogReadOnly();
   const readOnly = isReadOnly(s);
+  const { can } = useCan();
+  // Hệ nhôm hệ thống: Sửa rồi lưu thành bản sao của doanh nghiệp, nên cần quyền tạo
+  const showEdit = readOnly ? can('catalog:create') : canEdit;
 
   const close = () => {
     setEditing(false);
@@ -36,13 +39,13 @@ export function SeriesDrawer({ series: s, brands, canEdit, canDelete, onClose, o
         <>
           <DrawerHeader
             compact
-            title={editing ? 'Chỉnh sửa hệ nhôm' : 'Hệ nhôm'}
+            title={editing ? (readOnly ? 'Chỉnh sửa hệ nhôm (tạo bản sao)' : 'Chỉnh sửa hệ nhôm') : 'Hệ nhôm'}
             onClose={close}
             actions={
               !editing && (
                 <>
                   {s.isSystem && <CopyToOrg variant="icon" kind="series" id={s.id} name={s.name} onCopied={close} />}
-                  {canEdit && !readOnly && (
+                  {showEdit && (
                     <IconAction label="Sửa" onClick={() => setEditing(true)}>
                       <Pencil size={16} />
                     </IconAction>
@@ -59,7 +62,13 @@ export function SeriesDrawer({ series: s, brands, canEdit, canDelete, onClose, o
           <DrawerBody>
             <div className="pt-4">
               {editing ? (
-                <SeriesForm key={s.id} brands={brands} initial={s} onDone={() => setEditing(false)} onPendingChange={setPending} />
+                <SeriesForm
+                  key={s.id}
+                  brands={brands}
+                  initial={s}
+                  onDone={() => (readOnly ? close() : setEditing(false))}
+                  onPendingChange={setPending}
+                />
               ) : (
                 <>
                   <h3 className="text-base font-semibold text-slate-900 [overflow-wrap:anywhere]">{s.name}</h3>
@@ -85,7 +94,7 @@ export function SeriesDrawer({ series: s, brands, canEdit, canDelete, onClose, o
                   Hủy
                 </Button>
                 <Button type="submit" form={SERIES_FORM_ID} className="flex-1 md:flex-none" loading={pending}>
-                  Lưu
+                  {readOnly ? 'Tạo bản sao' : 'Lưu'}
                 </Button>
               </div>
             </DrawerFooter>

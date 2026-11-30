@@ -5,7 +5,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
 import { SUPPLIER_TYPE_MAP } from '@/config';
 import type { WarehouseSupplier } from '@/types';
-import { SUPPLIER_FORM_ID, SupplierForm } from './supplier-form';
+import { SUPPLIER_FORM_ID, SupplierForm } from '@/components/warehouse/supplier-form';
 import { SupplierActivity } from './supplier-activity';
 
 interface Props {

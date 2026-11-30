@@ -99,6 +99,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
         <StudioModalFooter
           sketchMode={sketchMode}
           isSaving={state.isSaving}
+          isSystemCopy={state.isSystemCopy}
           onClose={onClose}
           onSave={() => state.saveMutation()}
         />

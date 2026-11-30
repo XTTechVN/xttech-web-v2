@@ -2,7 +2,7 @@
 
 import { Pencil, Star, Trash2 } from 'lucide-react';
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
-import { useCatalogReadOnly } from '@/hooks';
+import { useCan, useCatalogReadOnly } from '@/hooks';
 import type { Glass, GlassCategory } from '@/types';
 import { formatCurrency } from '@/utils';
 import { glassTypeOf } from './format';
@@ -24,6 +24,9 @@ interface Props {
 export function GlassDrawer({ glass: g, categories, canEdit, canDelete, settingDefault, onClose, onEdit, onDelete, onSetDefault }: Props) {
   const { isReadOnly } = useCatalogReadOnly();
   const readOnly = isReadOnly(g);
+  const { can } = useCan();
+  // Quy cách hệ thống: Sửa rồi lưu thành bản sao của doanh nghiệp, nên cần quyền tạo
+  const showEdit = readOnly ? can('catalog:create') : canEdit;
   return (
     <Drawer isOpen={!!g} onClose={onClose} label="Chi tiết quy cách">
       {g && (
@@ -40,7 +43,7 @@ export function GlassDrawer({ glass: g, categories, canEdit, canDelete, settingD
                     <Star size={16} />
                   </IconAction>
                 )}
-                {canEdit && !readOnly && (
+                {showEdit && (
                   <IconAction label="Sửa" onClick={() => onEdit(g)}>
                     <Pencil size={16} />
                   </IconAction>

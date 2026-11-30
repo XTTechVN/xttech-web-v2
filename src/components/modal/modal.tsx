@@ -64,9 +64,10 @@ const Modal: React.FC<ModalProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isTopLayer(layer) && !closeRef.current.disabled) closeRef.current.onClose();
     };
-    window.addEventListener('keydown', handleKeyDown);
+    // Cùng nghe trên document như Drawer / Select: nghe trên window thì lớp trên đã đóng xong, Modal đóng theo
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', handleKeyDown);
       popLayer(layer);
       unlockScroll();
     };

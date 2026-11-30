@@ -27,7 +27,12 @@ export interface BrandCreate {
   isActive?: boolean;
   sortOrder?: number;
   barLengthMm?: number | null;
+  /** Hệ màu tạo cùng lúc với hãng */
+  colors?: BrandCreateColor[];
 }
+
+/** Một màu gửi kèm khi tạo hãng (backend tự gán `brandId`) */
+export type BrandCreateColor = Required<Omit<BrandColorCreate, 'brandId'>>;
 
 export interface BrandUpdate {
   code?: string;

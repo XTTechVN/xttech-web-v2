@@ -26,6 +26,8 @@ export function ComboDrawer({ combo: c, canCreate, canEdit, canDelete, togglingD
   const doorTypes = c?.doorTypes?.filter(Boolean) ?? [];
   const { isReadOnly } = useCatalogReadOnly();
   const readOnly = isReadOnly(c);
+  // Gói hệ thống: Sửa rồi lưu thành bản sao của doanh nghiệp, nên cần quyền tạo
+  const showEdit = readOnly ? canCreate : canEdit;
   return (
     <Drawer isOpen={!!c} onClose={onClose} label="Chi tiết gói combo">
       {c && (
@@ -47,7 +49,7 @@ export function ComboDrawer({ combo: c, canCreate, canEdit, canDelete, togglingD
                     <Copy size={16} />
                   </IconAction>
                 )}
-                {canEdit && !readOnly && (
+                {showEdit && (
                   <IconAction label="Sửa" onClick={() => onEdit(c)}>
                     <Pencil size={16} />
                   </IconAction>

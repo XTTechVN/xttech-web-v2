@@ -868,16 +868,14 @@ function addOpeningRays3D(
   const z = zFront + 0.003;
   const rayCol: Vec3 = [0.82, 0.22, 0.16];
 
+  // Cùng quy ước với CAD 2D: đỉnh tam giác chỉ về cạnh có bản lề
   if (openMode === 'swing_left') {
-    collector.addLine([xL, yT, z], [xR, yM, z], rayCol, 0.75);
-    collector.addLine([xR, yM, z], [xL, yB, z], rayCol, 0.75);
-  } else if (openMode === 'swing_right') {
     collector.addLine([xR, yT, z], [xL, yM, z], rayCol, 0.75);
     collector.addLine([xL, yM, z], [xR, yB, z], rayCol, 0.75);
-  } else if (openMode === 'awning') {
-    collector.addLine([xL, yT, z], [xM, yB, z], rayCol, 0.75);
-    collector.addLine([xR, yT, z], [xM, yB, z], rayCol, 0.75);
-  } else if (openMode === 'tilt') {
+  } else if (openMode === 'swing_right') {
+    collector.addLine([xL, yT, z], [xR, yM, z], rayCol, 0.75);
+    collector.addLine([xR, yM, z], [xL, yB, z], rayCol, 0.75);
+  } else if (openMode === 'awning' || openMode === 'tilt') {
     collector.addLine([xL, yB, z], [xM, yT, z], rayCol, 0.75);
     collector.addLine([xR, yB, z], [xM, yT, z], rayCol, 0.75);
   } else if (openMode === 'sliding_left' || openMode === 'sliding_right') {
@@ -1997,8 +1995,18 @@ export function buildDoor3DGeometry(params: BuildDoor3DParams): Door3DMeshCollec
           pivotZ: sZFront + 0.003,
           rotX: -clampedOpen * maxAngle,
         });
+      } else if (subSt === 'tilt' || subSt === 'mo-lat') {
+        // Mở lật vào trong (-Z): Bản lề ở mép trên mặt trong (sZBack - 0.003), đẩy đáy cánh vào trong phòng
+        const [pivX, pivY] = to3D(sBox.x + sBox.w / 2, sBox.y);
+        const maxAngle = (22 * Math.PI) / 180;
+        collector.transformSince(sashSnap, {
+          pivotX: pivX,
+          pivotY: pivY,
+          pivotZ: sZBack - 0.003,
+          rotX: clampedOpen * maxAngle,
+        });
       } else if (isTilt) {
-        // Mở lật vào trong (-Z): Bản lề ở mép dưới mặt trong (sZBack - 0.003), ngả đỉnh cánh vào trong phòng
+        // Quay-lật / lật xuống: Bản lề ở mép dưới mặt trong (sZBack - 0.003), ngả đỉnh cánh vào trong phòng
         const [pivX, pivY] = to3D(sBox.x + sBox.w / 2, sBox.y + sBox.h);
         const maxAngle = (22 * Math.PI) / 180;
         collector.transformSince(sashSnap, {

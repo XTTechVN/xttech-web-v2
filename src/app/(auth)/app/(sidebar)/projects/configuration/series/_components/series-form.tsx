@@ -5,7 +5,9 @@ import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { createDoorSeries, updateDoorSeries } from '@/actions';
 import { Input } from '@/components';
+import { COPY_ON_SAVE_TOAST, CopyOnSaveNotice } from '@/components/catalog';
 import { Chip, Select } from '@/components-remake';
+import { useCatalogReadOnly } from '@/hooks';
 import type { Brand, DoorSeries } from '@/types';
 import { showErrorToast } from '@/utils';
 import { JOINTS, refreshSeries } from './format';
@@ -16,17 +18,20 @@ interface Props {
   brands: Brand[];
   /** Hãng chọn sẵn khi thêm mới */
   defaultBrandId?: number | null;
-  /** Có = sửa; không có = thêm mới */
+  /** Có = sửa (hệ nhôm hệ thống: tạo bản sao); không có = thêm mới */
   initial?: DoorSeries;
   onDone: () => void;
   onPendingChange: (pending: boolean) => void;
 }
 
 export function SeriesForm({ brands, defaultBrandId, initial, onDone, onPendingChange }: Props) {
+  const { isReadOnly } = useCatalogReadOnly();
+  const copySource = initial && isReadOnly(initial) ? initial : null;
   const [brandId, setBrandId] = useState(String(initial?.brandId ?? defaultBrandId ?? brands[0]?.id ?? ''));
   const [code, setCode] = useState(initial?.code ?? '');
   const [name, setName] = useState(initial?.name ?? '');
-  const [thickness, setThickness] = useState(String(initial?.aluminumThickness ?? 1.4));
+  // Bản sao giữ nguyên ô trống của bản gốc, không điền mặc định 1.4
+  const [thickness, setThickness] = useState(String(initial?.aluminumThickness ?? (copySource ? '' : 1.4)));
   const [joint, setJoint] = useState(initial?.cornerJointType || 'ke_ep_goc');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [active, setActive] = useState(initial ? initial.isActive !== false : true);
@@ -45,11 +50,20 @@ export function SeriesForm({ brands, defaultBrandId, initial, onDone, onPendingC
         description: description.trim(),
         isActive: active,
       };
+      if (copySource) {
+        return createDoorSeries({
+          ...data,
+          aluminumThickness: thickness ? Number(thickness) : null,
+          description: data.description || null,
+          origin: copySource.origin,
+          catalogOrigin: copySource.catalogOrigin,
+        });
+      }
       return initial ? updateDoorSeries(initial.id, data) : createDoorSeries(data);
     },
     onSuccess: () => {
       refreshSeries();
-      toast.success(initial ? 'Đã cập nhật hệ nhôm' : 'Đã thêm hệ nhôm');
+      toast.success(copySource ? COPY_ON_SAVE_TOAST : initial ? 'Đã cập nhật hệ nhôm' : 'Đã thêm hệ nhôm');
       onDone();
     },
     onError: (e) => showErrorToast(e, 'Không thể lưu hệ nhôm'),
@@ -62,7 +76,8 @@ export function SeriesForm({ brands, defaultBrandId, initial, onDone, onPendingC
     if (!brandId) next.brand = 'Vui lòng chọn hãng nhôm';
     if (!code.trim()) next.code = 'Vui lòng nhập mã hệ nhôm';
     if (!name.trim()) next.name = 'Vui lòng nhập tên hệ nhôm';
-    if (thickness && !(Number(thickness) > 0)) next.thickness = 'Độ dày phải lớn hơn 0';
+    const keptFromSource = !!copySource && thickness === String(copySource.aluminumThickness);
+    if (thickness && !keptFromSource && !(Number(thickness) > 0)) next.thickness = 'Độ dày phải lớn hơn 0';
     setErrors(next);
     if (Object.keys(next).length) return;
     onPendingChange(true);
@@ -71,6 +86,7 @@ export function SeriesForm({ brands, defaultBrandId, initial, onDone, onPendingC
 
   return (
     <form id={SERIES_FORM_ID} onSubmit={submit} noValidate className="flex flex-col gap-4">
+      {copySource && <CopyOnSaveNotice />}
       <div className="flex flex-col gap-1">
         <Select
           side

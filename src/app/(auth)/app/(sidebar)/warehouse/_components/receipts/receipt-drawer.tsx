@@ -9,7 +9,8 @@ import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, 
 import { RECEIPT_REASON_MAP } from '@/config';
 import type { WarehouseReceipt } from '@/types';
 import { showErrorToast } from '@/utils';
-import { exportReceiptToExcel, printReceiptDocument, toDisplayUnit } from '../../_utils';
+import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
+import { exportReceiptToExcel, printReceiptDocument } from '../../_utils';
 import { RECEIPT_STATUS, fmtDateTime, money, num, refreshWarehouse } from '../format';
 
 interface Props {

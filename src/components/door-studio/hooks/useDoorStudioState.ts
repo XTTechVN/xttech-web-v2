@@ -19,6 +19,9 @@ import {
 } from '../utils/profile-combine-utils';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import queryClient from '@/utils/query';
+import { COPY_ON_SAVE_TOAST } from '@/components/catalog';
+import { useCatalogReadOnly } from '@/hooks';
+import { buildSystemDoorCopyPayload } from '../utils/system-door-copy';
 import toast from 'react-hot-toast';
 import { showErrorToast } from '@/utils';
 import { clampComboQty } from '../panels/accessories/types';
@@ -651,6 +654,9 @@ export function useDoorStudioState({
     () => (sketchMode ? ['info', 'draw', 'view3d'] : ['info', 'draw', 'config', 'bom', 'accessories', 'view3d']),
     [sketchMode],
   );
+  const { isReadOnly } = useCatalogReadOnly();
+  // Sửa mẫu cửa hệ thống ngoài dự án: lưu thành cửa mới của doanh nghiệp
+  const isSystemCopy = !onCustomSave && !sketchMode && Boolean(door && door.id > 0) && isReadOnly(door);
   const resolvedInitialTab: StudioMainTab = visibleNavTabs.includes(initialTab)
     ? initialTab
     : sketchMode
@@ -677,6 +683,8 @@ export function useDoorStudioState({
     return door?.doorSeriesId || (typeof sc?.seriesId === 'number' ? sc.seriesId : undefined);
   });
   const prevSeriesIdRef = useRef<number | undefined>(undefined);
+  // Hệ nhôm lúc nạp cửa, để biết người dùng có đổi hệ hay không khi tạo bản sao
+  const loadedSeriesIdRef = useRef<number | undefined>(undefined);
   const wasOpenRef = useRef<boolean>(false);
   const [selectedComboIds, setSelectedComboIds] = useState<number[]>([]);
   const [selectedComboQuantities, setSelectedComboQuantities] = useState<Record<string, number>>({});
@@ -895,7 +903,13 @@ export function useDoorStudioState({
   const availableGlasses = useMemo(() => glassesData?.items || [], [glassesData]);
 
   const defaultGlass = useMemo(() => {
-    return availableGlasses.find((g) => g.isDefault) || availableGlasses[0] || null;
+    // Khớp backend: kính mặc định của doanh nghiệp được ưu tiên hơn kính mặc định hệ thống
+    return (
+      availableGlasses.find((g) => g.isDefault && !g.isSystem) ||
+      availableGlasses.find((g) => g.isDefault) ||
+      availableGlasses[0] ||
+      null
+    );
   }, [availableGlasses]);
 
   // Lấy brandId đang active
@@ -1226,12 +1240,14 @@ export function useDoorStudioState({
       } else if (sc.seriesId) {
         setSeriesId(sc.seriesId);
         prevSeriesIdRef.current = sc.seriesId;
+        loadedSeriesIdRef.current = sc.seriesId;
         const curSeries = allAvailableSeries.find((s) => s.id === sc.seriesId);
         if (curSeries?.brandId) setSelectedBrandId(curSeries.brandId);
         else if (door.doorSeries?.brandId) setSelectedBrandId(door.doorSeries.brandId);
       } else if (door.doorSeriesId) {
         setSeriesId(door.doorSeriesId);
         prevSeriesIdRef.current = door.doorSeriesId;
+        loadedSeriesIdRef.current = door.doorSeriesId;
         if (door.doorSeries?.brandId) setSelectedBrandId(door.doorSeries.brandId);
       } else {
         const fallbackBrandId = door.doorSeries?.brandId || defaultBrandId || (availableBrands[0]?.id ?? null);
@@ -1242,6 +1258,7 @@ export function useDoorStudioState({
         const fallbackSeriesId = brandSeriesList[0]?.id || undefined;
         setSeriesId(fallbackSeriesId);
         prevSeriesIdRef.current = fallbackSeriesId;
+        loadedSeriesIdRef.current = fallbackSeriesId;
       }
       let loadedComboIds: number[] = [];
       if (sc.selectedComboIds && Array.isArray(sc.selectedComboIds)) {
@@ -2364,6 +2381,10 @@ export function useDoorStudioState({
         systemConfig: sysConfig,
       };
 
+      if (isSystemCopy && door) {
+        const current = { w, h, frameShape, seriesId, loadedSeriesId: loadedSeriesIdRef.current };
+        return createDoor({ data: buildSystemDoorCopyPayload(payload, door, current) });
+      }
       if (door?.id) {
         return updateDoor(door.id, { data: payload as DoorUpdate });
       }
@@ -2375,7 +2396,7 @@ export function useDoorStudioState({
       queryClient.invalidateQueries({ queryKey: ['doors-stats'] });
       queryClient.invalidateQueries({ queryKey: ['project_positions'] });
       if (!onCustomSave) {
-        toast.success(door?.id ? 'Cập nhật thiết kế thành công' : 'Lưu thiết kế thành công');
+        toast.success(isSystemCopy ? COPY_ON_SAVE_TOAST : door?.id ? 'Cập nhật thiết kế thành công' : 'Lưu thiết kế thành công');
       }
       onSaveSuccess?.(savedDoor);
       onClose();
@@ -2497,6 +2518,7 @@ export function useDoorStudioState({
     handleClearAllAccessories,
     saveMutation,
     isSaving,
+    isSystemCopy,
     pushState,
   };
 }

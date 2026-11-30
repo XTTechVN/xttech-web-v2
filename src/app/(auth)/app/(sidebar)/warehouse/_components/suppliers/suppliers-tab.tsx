@@ -12,7 +12,7 @@ import type { WarehouseSupplier } from '@/types';
 import { includesSearchText, showErrorToast } from '@/utils';
 import { refreshWarehouse } from '../format';
 import { SupplierDrawer } from './supplier-drawer';
-import SupplierFormDrawer from './supplier-form-drawer';
+import { SupplierFormDrawer } from '@/components/warehouse/supplier-form';
 import { SupplierList } from './supplier-list';
 
 const GROUPS: FilterGroup[] = [

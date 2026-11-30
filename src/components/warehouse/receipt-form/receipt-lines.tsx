@@ -1,0 +1,152 @@
+'use client';
+
+import { useRef } from 'react';
+import { Download, Plus, Upload } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { Button } from '@/components-remake';
+import type { ReceiptType, WarehouseItem } from '@/types';
+import { cn } from '@/utils/cn';
+import { downloadReceiptTemplateExcel, parseReceiptExcelFile } from '../utils/excel-template';
+import { money } from '../utils/format';
+import { toDisplayUnit } from '../utils/unit-mapping';
+import { ReceiptRow } from './receipt-row';
+import { newRow, rowTotal, type FormRow } from './receipt-rows';
+import { RECEIPT_COLOR_SUGGESTIONS, RECEIPT_COLUMNS } from './receipt.constants';
+
+interface Props {
+  rows: FormRow[];
+  items: WarehouseItem[];
+  receiptType: ReceiptType;
+  onChange: (rows: FormRow[]) => void;
+  errors?: string;
+}
+
+const COLOR_LIST_ID = 'receipt-color-suggestions';
+
+// Danh sách vật tư của phiếu dạng bảng, mỗi món một dòng; chọn từ kho hoặc nhập tay; có tải mẫu và nhập file Excel
+export function ReceiptLines({ rows, items, receiptType, onChange, errors }: Props) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  const addRow = () => {
+    onChange([...rows, newRow()]);
+    requestAnimationFrame(() => endRef.current?.scrollIntoView({ block: 'nearest' }));
+  };
+
+  const importFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const { items: parsed, unmatchedCodes, overStockItems } = await parseReceiptExcelFile(file, items);
+      if (parsed.length === 0) {
+        toast.error('File không có dữ liệu hợp lệ. Hãy tải file mẫu để kiểm tra.');
+        return;
+      }
+      if (receiptType === 'export') {
+        if (unmatchedCodes.length > 0)
+          toast.error(`Có ${unmatchedCodes.length} mã vật tư chưa có trong kho (${unmatchedCodes.slice(0, 5).join(', ')})`);
+        if (overStockItems.length > 0) {
+          const text = overStockItems
+            .slice(0, 3)
+            .map((it) => `${it.itemCode} (cần ${it.requested}, khả dụng ${it.available} ${it.unit})`)
+            .join('; ');
+          toast.error(`Vượt tồn khả dụng: ${text}`);
+        }
+      }
+      onChange(
+        parsed.map((p) =>
+          newRow({
+            itemId: p.itemId,
+            itemCode: p.itemCode,
+            itemName: p.itemName,
+            itemType: p.itemType,
+            profileBarId: p.profileBarId,
+            colorId: p.colorId,
+            colorName: p.colorName || '',
+            unit: toDisplayUnit(p.unit),
+            quantity: p.quantity,
+            unitPrice: p.unitPrice ?? 0,
+            note: p.note,
+            manual: !p.itemId,
+          }),
+        ),
+      );
+      toast.success(`Đã nạp ${parsed.length} mặt hàng từ file`);
+    } catch {
+      toast.error('Không đọc được file. Hãy dùng đúng biểu mẫu Excel (.xlsx).');
+    }
+  };
+
+  const total = rows.reduce((s, r) => s + rowTotal(r), 0);
+
+  return (
+    <section className="flex flex-col gap-3 lg:min-h-0 lg:flex-1" aria-label="Danh sách vật tư">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="font-heading text-sm font-semibold text-slate-900">Danh sách vật tư ({rows.length})</h4>
+        <div className="flex items-center gap-2">
+          <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" onChange={importFile} className="hidden" />
+          <Button variant="outline" icon={<Download size={16} />} iconOnly="mobile" onClick={() => downloadReceiptTemplateExcel(receiptType, items)}>
+            Tải mẫu Excel
+          </Button>
+          <Button variant="outline" icon={<Upload size={16} />} iconOnly="mobile" onClick={() => fileRef.current?.click()}>
+            Nhập file Excel
+          </Button>
+          <Button variant="outline" icon={<Plus size={16} />} onClick={addRow}>
+            Thêm dòng
+          </Button>
+        </div>
+      </div>
+
+      <datalist id={COLOR_LIST_ID}>
+        {RECEIPT_COLOR_SUGGESTIONS.map((c) => (
+          <option key={c} value={c} />
+        ))}
+      </datalist>
+      {/* Một khung cuộn hai chiều để đầu bảng dính được; hẹp hơn bề rộng bảng thì cuộn ngang, không bóp cột */}
+      <div className="lg:min-h-40 lg:flex-1 lg:overflow-auto lg:rounded-block lg:border lg:border-slate-200/80">
+        <table className="block w-full lg:table lg:min-w-300 lg:table-fixed lg:border-separate lg:border-spacing-0">
+          <caption className="sr-only">Danh sách vật tư của phiếu kho</caption>
+          <thead className="hidden lg:table-header-group">
+            <tr>
+              {RECEIPT_COLUMNS.map((c) => (
+                <th
+                  key={c.label || 'actions'}
+                  scope="col"
+                  className={cn('sticky top-0 z-10 bg-slate-50 px-2 py-2.5 text-left text-xs font-semibold text-slate-600', c.width, c.className)}
+                >
+                  {c.label || <span className="sr-only">Xóa dòng</span>}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="flex flex-col gap-3 lg:table-row-group">
+            {rows.map((r, idx) => (
+              <ReceiptRow
+                key={r.id}
+                row={r}
+                index={idx + 1}
+                items={items}
+                colorListId={COLOR_LIST_ID}
+                removable={rows.length > 1}
+                onPatch={(p) => onChange(rows.map((x) => (x.id === r.id ? { ...x, ...p } : x)))}
+                onRemove={() => onChange(rows.filter((x) => x.id !== r.id))}
+              />
+            ))}
+          </tbody>
+        </table>
+        <div ref={endRef} />
+      </div>
+      {errors && (
+        <p role="alert" className="text-xs text-red-600">
+          {errors}
+        </p>
+      )}
+
+      <p className="flex items-baseline justify-end gap-3 border-t border-slate-100 pt-3 text-sm text-slate-500">
+        Tổng tiền phiếu
+        <strong className="font-heading text-lg font-semibold tabular-nums text-slate-900">{money(total)}</strong>
+      </p>
+    </section>
+  );
+}

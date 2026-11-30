@@ -8,8 +8,8 @@ import { checkProjectMaterialShortage, getProjects } from '@/actions';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, Select, Tag } from '@/components-remake';
 import type { ShortageCheckResponse, WarehouseReceiptItemCreatePayload } from '@/types';
 import { showErrorToast } from '@/utils';
-import { toDisplayUnit } from '../../_utils/unit-mapping';
-import { buildShortagePurchaseItems, getPurchasableShortages } from '../../_utils/shortage-purchase';
+import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
+import { buildShortagePurchaseItems, getPurchasableShortages } from '@/components/warehouse/utils/shortage-purchase';
 import { money, num } from '../format';
 
 interface Props {

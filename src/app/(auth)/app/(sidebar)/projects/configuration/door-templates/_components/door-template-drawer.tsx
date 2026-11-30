@@ -2,7 +2,7 @@
 
 import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
-import { useCatalogReadOnly } from '@/hooks';
+import { useCan, useCatalogReadOnly } from '@/hooks';
 import { getDoorTypeConfig, type Door } from '@/types';
 import { DoorPreview } from './door-card';
 import { CopyToOrg, SystemTag } from '../../_components/shared-catalog';
@@ -22,6 +22,9 @@ interface Props {
 export function DoorTemplateDrawer({ door: d, canCreate, canEdit, canDelete, onClose, onEdit, onCopy, onDelete }: Props) {
   const { isReadOnly } = useCatalogReadOnly();
   const readOnly = isReadOnly(d);
+  const { can } = useCan();
+  // Mẫu hệ thống: Sửa trong trình thiết kế rồi lưu thành cửa mới của doanh nghiệp, nên cần quyền tạo
+  const showEdit = readOnly ? can('door:create') : canEdit;
   return (
     <Drawer isOpen={!!d} onClose={onClose} label="Chi tiết mẫu cửa">
       {d && (
@@ -38,7 +41,7 @@ export function DoorTemplateDrawer({ door: d, canCreate, canEdit, canDelete, onC
                     <Copy size={16} />
                   </IconAction>
                 )}
-                {canEdit && !readOnly && (
+                {showEdit && (
                   <IconAction label="Sửa" onClick={() => onEdit(d)}>
                     <Pencil size={16} />
                   </IconAction>

@@ -5,7 +5,7 @@ import { MapPin, Pencil, Trash2 } from 'lucide-react';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
 import { WAREHOUSE_ITEM_TYPE_MAP } from '@/config';
 import type { WarehouseItem } from '@/types';
-import { toDisplayUnit } from '../../_utils/unit-mapping';
+import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 import { fmtDateTime, money, num } from '../format';
 import { isLow } from './stock-list';
 import { ITEM_FORM_ID, ItemForm } from './item-form';

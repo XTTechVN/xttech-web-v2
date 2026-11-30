@@ -5,13 +5,13 @@ import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Layers, Package, RefreshCw, Sparkles } from 'lucide-react';
 import { getWarehouseItems, getWarehouseOffcuts, getWarehouseReceipts, getWarehouseSuppliers } from '@/actions';
 import { AccessDenied } from '@/components/access-denied';
+import ReceiptFormModal from '@/components/warehouse/modals/receipt-form-modal';
 import { Button, PageHeading, StatGrid, Tabs } from '@/components-remake';
 import { useCan } from '@/hooks';
 import type { WarehouseReceiptItemCreatePayload } from '@/types';
 import { GlassOrdersTab } from './_components/glass-orders-tab';
 import { refreshWarehouse } from './_components/format';
 import { OffcutsTab } from './_components/offcuts/offcuts-tab';
-import ReceiptFormDrawer from './_components/receipts/receipt-form-drawer';
 import { ReceiptsTab } from './_components/receipts/receipts-tab';
 import { isLow } from './_components/stock/stock-list';
 import { StockTab } from './_components/stock/stock-tab';
@@ -130,7 +130,7 @@ export default function WarehouseManagementPage() {
         )}
         {activeTab === 'glass' && <GlassOrdersTab suppliers={supplierList} />}
 
-        <ReceiptFormDrawer
+        <ReceiptFormModal
           isOpen={receiptForm.open}
           onClose={() => setReceiptForm((s) => ({ ...s, open: false }))}
           items={itemList}

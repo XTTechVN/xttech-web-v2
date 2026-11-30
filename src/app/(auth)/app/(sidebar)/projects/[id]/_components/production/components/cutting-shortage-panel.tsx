@@ -7,12 +7,12 @@ import { getWarehouseItems, getWarehouseSuppliers } from '@/actions';
 import { Button } from '@/components';
 import queryClient from '@/utils/query';
 import type { ShortageItemDetail } from '@/types';
-import ReceiptFormDrawer from '../../../../../warehouse/_components/receipts/receipt-form-drawer';
+import ReceiptFormModal from '@/components/warehouse/modals/receipt-form-modal';
 import {
   buildShortagePurchaseItems,
   getPurchasableShortages,
-} from '../../../../../warehouse/_utils/shortage-purchase';
-import { toDisplayUnit } from '../../../../../warehouse/_utils/unit-mapping';
+} from '@/components/warehouse/utils/shortage-purchase';
+import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 
 interface CuttingShortagePanelProps {
   projectId: number;
@@ -109,7 +109,7 @@ export function CuttingShortagePanel({
         </p>
       )}
 
-      <ReceiptFormDrawer
+      <ReceiptFormModal
         isOpen={isReceiptOpen}
         onClose={() => setInternalReceiptOpen(false)}
         onSuccess={() => {
