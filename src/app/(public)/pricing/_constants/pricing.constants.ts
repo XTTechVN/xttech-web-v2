@@ -1,8 +1,6 @@
 import { GraduationCap, Video, Building2, Rocket, type LucideIcon } from 'lucide-react';
 
 /* ---------- Types dùng chung cho các gói giá ---------- */
-export type ButtonVariant = 'outline' | 'solid' | 'accent';
-
 export interface PlanHighlight {
   bold: string;
   rest: string;
@@ -16,7 +14,6 @@ export interface PricingPlan {
   yearlyOnly: boolean;
   priceSubText: string | null;
   buttonText: string;
-  buttonVariant: ButtonVariant;
   isPopular: boolean;
   highlights: PlanHighlight[];
 }
@@ -31,7 +28,6 @@ export interface PricingSectionData {
     title: string;
     badge: string;
     subTitle: string;
-    slug: string;
     resetNote: string;
   };
   plans: PricingPlan[];
@@ -49,22 +45,20 @@ export const ALUMINUM_PRICING_DATA: PricingSectionData = {
     title: 'Xưởng Nhôm & Nội Thất',
     badge: 'Số bộ cửa',
     subTitle: 'XMS Fab — Quản lý báo giá, sản xuất, lắp đặt',
-    slug: '/bang-gia-xuong-nhom',
     resetNote: 'Reset mùng 1 hàng tháng',
   },
   plans: [
     {
       id: 'free',
-      name: 'Miễn phí',
+      name: 'Cuprum - Đồng',
       monthly: null,
       yearly: null,
       yearlyOnly: false,
       priceSubText: 'Miễn phí - 20 bộ cửa',
-      buttonText: 'Dùng thử 20 cửa miễn phí',
-      buttonVariant: 'outline',
+      buttonText: 'Chọn Cuprum - Đồng',
       isPopular: false,
       highlights: [
-        { bold: '20 bộ cửa', rest: 'gói trải nghiệm Miễn phí' },
+        { bold: '20 bộ cửa', rest: 'gói trải nghiệm Cuprum - Đồng' },
         { bold: '3 nhân sự', rest: '' },
         { bold: '3 GB', rest: 'lưu trữ' },
         { bold: 'Thử 3 hệ nhôm', rest: 'Xingfa, PMA, Việt Pháp' },
@@ -75,13 +69,12 @@ export const ALUMINUM_PRICING_DATA: PricingSectionData = {
     },
     {
       id: 'silver-ag',
-      name: 'Bạc',
+      name: 'Argentum - Bạc',
       monthly: 590000,
       yearly: 5900000,
       yearlyOnly: false,
       priceSubText: null,
-      buttonText: 'Chọn Bạc',
-      buttonVariant: 'solid',
+      buttonText: 'Chọn Argentum - Bạc',
       isPopular: false,
       highlights: [
         { bold: '100 bộ cửa', rest: '/ tháng, reset mùng 1' },
@@ -95,13 +88,12 @@ export const ALUMINUM_PRICING_DATA: PricingSectionData = {
     },
     {
       id: 'gold-au',
-      name: 'Vàng',
+      name: 'Aurum - Vàng',
       monthly: 1290000,
       yearly: 12900000,
       yearlyOnly: false,
       priceSubText: null,
-      buttonText: 'Chọn Vàng',
-      buttonVariant: 'accent',
+      buttonText: 'Chọn Aurum - Vàng',
       isPopular: true,
       highlights: [
         { bold: '500 bộ cửa', rest: '/ tháng' },
@@ -115,13 +107,12 @@ export const ALUMINUM_PRICING_DATA: PricingSectionData = {
     },
     {
       id: 'diamond-c',
-      name: 'Kim cương',
+      name: 'Platinum - Bạch kim',
       monthly: 2490000,
       yearly: 29900000,
       yearlyOnly: false,
       priceSubText: null,
-      buttonText: 'Chọn Kim cương',
-      buttonVariant: 'outline',
+      buttonText: 'Chọn Platinum - Bạch kim',
       isPopular: false,
       highlights: [
         { bold: 'Bộ cửa không giới hạn', rest: '' },
@@ -139,7 +130,7 @@ export const ALUMINUM_PRICING_DATA: PricingSectionData = {
     { text: '+10 nhân sự', price: '99k' },
     { text: '+20GB', price: '99k' },
   ],
-  footerNote: '* Áp dụng cho gói Bạc / Vàng, tự động cộng vào tháng sau',
+  footerNote: '* Áp dụng cho gói Argentum - Bạc / Aurum - Vàng, tự động cộng vào tháng sau',
 };
 
 /* ---------- 2. DỮ LIỆU NGÀNH XÂY DỰNG & ĐỘI THỢ ---------- */
@@ -148,22 +139,20 @@ export const BUILDER_PRICING_DATA: PricingSectionData = {
     title: 'Ngành xây dựng và đội thợ',
     badge: 'Số công trình',
     subTitle: 'XMS Build — Công trình, kho bãi, nhân công',
-    slug: '/bang-gia-xay-dung',
     resetNote: 'Reset mùng 1 hàng tháng',
   },
   plans: [
     {
       id: 'free',
-      name: 'Miễn phí',
+      name: 'Cuprum - Đồng',
       monthly: null,
       yearly: null,
       yearlyOnly: false,
       priceSubText: 'Miễn phí - 10 công trình',
-      buttonText: 'Dùng thử 10 công trình',
-      buttonVariant: 'outline',
+      buttonText: 'Chọn Cuprum - Đồng',
       isPopular: false,
       highlights: [
-        { bold: '10 công trình', rest: 'gói trải nghiệm Miễn phí' },
+        { bold: '10 công trình', rest: 'gói trải nghiệm Cuprum - Đồng' },
         { bold: '3 nhân sự', rest: '' },
         { bold: '3 GB', rest: 'lưu trữ' },
         { bold: '10 dự án', rest: 'và kho vật tư' },
@@ -174,13 +163,12 @@ export const BUILDER_PRICING_DATA: PricingSectionData = {
     },
     {
       id: 'silver-ag',
-      name: 'Bạc',
+      name: 'Argentum - Bạc',
       monthly: 490000,
       yearly: 4900000,
       yearlyOnly: false,
       priceSubText: null,
-      buttonText: 'Chọn Bạc',
-      buttonVariant: 'solid',
+      buttonText: 'Chọn Argentum - Bạc',
       isPopular: false,
       highlights: [
         { bold: '100 công trình', rest: '/ tháng, reset mùng 1' },
@@ -194,13 +182,12 @@ export const BUILDER_PRICING_DATA: PricingSectionData = {
     },
     {
       id: 'gold-au',
-      name: 'Vàng',
+      name: 'Aurum - Vàng',
       monthly: 990000,
       yearly: 9900000,
       yearlyOnly: false,
       priceSubText: null,
-      buttonText: 'Chọn Vàng',
-      buttonVariant: 'accent',
+      buttonText: 'Chọn Aurum - Vàng',
       isPopular: true,
       highlights: [
         { bold: '500 công trình', rest: '/ tháng' },
@@ -214,13 +201,12 @@ export const BUILDER_PRICING_DATA: PricingSectionData = {
     },
     {
       id: 'diamond-c',
-      name: 'Kim cương',
+      name: 'Platinum - Bạch kim',
       monthly: null,
       yearly: 24900000,
       yearlyOnly: true,
       priceSubText: null,
-      buttonText: 'Chọn Kim cương',
-      buttonVariant: 'outline',
+      buttonText: 'Chọn Platinum - Bạch kim',
       isPopular: false,
       highlights: [
         { bold: 'Công trình không giới hạn', rest: '∞' },
@@ -238,7 +224,7 @@ export const BUILDER_PRICING_DATA: PricingSectionData = {
     { text: '+10 nhân sự', price: '99k' },
     { text: '+20GB', price: '99k' },
   ],
-  footerNote: '* Áp dụng cho gói Bạc / Vàng, tự động cộng vào tháng sau',
+  footerNote: '* Áp dụng cho gói Argentum - Bạc / Aurum - Vàng, tự động cộng vào tháng sau',
 };
 
 /* ---------- 3. DỮ LIỆU NGÀNH HCNS, KẾ TOÁN, KINH DOANH ---------- */
@@ -247,22 +233,20 @@ export const BUSINESS_PRICING_DATA: PricingSectionData = {
     title: 'HCNS, Kế Toán, Kinh doanh',
     badge: 'Nhân sự + Hóa đơn',
     subTitle: 'XMS Biz — CRM & Office, nhân sự, hóa đơn',
-    slug: '/bang-gia-hcns-ke-toan',
     resetNote: 'Reset mùng 1 hàng tháng',
   },
   plans: [
     {
       id: 'free',
-      name: 'Miễn phí',
+      name: 'Cuprum - Đồng',
       monthly: null,
       yearly: null,
       yearlyOnly: false,
       priceSubText: 'Miễn phí - 10 công trình',
-      buttonText: 'Dùng thử 10 miễn phí',
-      buttonVariant: 'outline',
+      buttonText: 'Chọn Cuprum - Đồng',
       isPopular: false,
       highlights: [
-        { bold: '10 công trình', rest: 'gói trải nghiệm Miễn phí' },
+        { bold: '10 công trình', rest: 'gói trải nghiệm Cuprum - Đồng' },
         { bold: '3 nhân sự', rest: '' },
         { bold: '3 GB', rest: 'lưu trữ' },
         { bold: '10 dự án', rest: 'và kho vật tư' },
@@ -273,13 +257,12 @@ export const BUSINESS_PRICING_DATA: PricingSectionData = {
     },
     {
       id: 'silver-ag',
-      name: 'Bạc',
+      name: 'Argentum - Bạc',
       monthly: 390000,
       yearly: 3900000,
       yearlyOnly: false,
       priceSubText: null,
-      buttonText: 'Chọn Bạc',
-      buttonVariant: 'solid',
+      buttonText: 'Chọn Argentum - Bạc',
       isPopular: false,
       highlights: [
         { bold: '50 công trình', rest: '/ tháng, reset mùng 1' },
@@ -293,13 +276,12 @@ export const BUSINESS_PRICING_DATA: PricingSectionData = {
     },
     {
       id: 'gold-au',
-      name: 'Vàng',
+      name: 'Aurum - Vàng',
       monthly: 790000,
       yearly: 7900000,
       yearlyOnly: false,
       priceSubText: null,
-      buttonText: 'Chọn Vàng',
-      buttonVariant: 'accent',
+      buttonText: 'Chọn Aurum - Vàng',
       isPopular: true,
       highlights: [
         { bold: '200 công trình', rest: '/ tháng' },
@@ -313,13 +295,12 @@ export const BUSINESS_PRICING_DATA: PricingSectionData = {
     },
     {
       id: 'diamond-c',
-      name: 'Kim cương',
+      name: 'Platinum - Bạch kim',
       monthly: null,
       yearly: 19900000,
       yearlyOnly: true,
       priceSubText: null,
-      buttonText: 'Chọn Kim cương',
-      buttonVariant: 'outline',
+      buttonText: 'Chọn Platinum - Bạch kim',
       isPopular: false,
       highlights: [
         { bold: 'Công trình không giới hạn', rest: '∞' },
@@ -337,7 +318,7 @@ export const BUSINESS_PRICING_DATA: PricingSectionData = {
     { text: '+10 nhân sự', price: '99k' },
     { text: '+20GB', price: '99k' },
   ],
-  footerNote: '* Áp dụng cho gói Bạc / Vàng, tự động cộng vào tháng sau',
+  footerNote: '* Áp dụng cho gói Argentum - Bạc / Aurum - Vàng, tự động cộng vào tháng sau',
 };
 
 /* ---------- 4. DỮ LIỆU CÁC GÓI TRIỂN KHAI & TÁI CẤU TRÚC ---------- */
@@ -345,8 +326,6 @@ export type ImplementationPlan = {
   id: string;
   name: string;
   icon: LucideIcon;
-  iconBg: string;
-  iconColor: string;
   price: string;
   unit: string;
   oldPrice?: string;
@@ -364,8 +343,6 @@ export const IMPLEMENTATION_PRICING_PLANS: ImplementationPlan[] = [
     id: 'self',
     name: 'Tự học',
     icon: GraduationCap,
-    iconBg: 'bg-primary/10',
-    iconColor: 'text-primary',
     price: '0đ',
     unit: '/gói Miễn phí',
     features: ['Kho video 120+ bài', 'Tài liệu & biểu mẫu', 'Cộng đồng hỗ trợ'],
@@ -375,8 +352,6 @@ export const IMPLEMENTATION_PRICING_PLANS: ImplementationPlan[] = [
     id: 'online',
     name: 'Đồng hành Online',
     icon: Video,
-    iconBg: 'bg-primary/10',
-    iconColor: 'text-primary',
     price: '5tr',
     unit: '/3 tháng',
     subtitle: '12 buổi 1-1 qua Meet, setup hệ thống',
@@ -387,34 +362,30 @@ export const IMPLEMENTATION_PRICING_PLANS: ImplementationPlan[] = [
     id: 'onsite',
     name: 'Đào tạo tận xưởng',
     icon: Building2,
-    iconBg: 'bg-primary/10',
-    iconColor: 'text-primary',
     price: '8tr',
     unit: '/ngày',
     subtitle: 'Chuyên gia đến tận nơi, cầm tay chỉ việc',
-    features: ['Đào tạo 2 ca: văn phòng + xưởng', 'Chuẩn hóa kho, mã hàng', 'Kèm 1 tháng gói Vàng'],
+    features: ['Đào tạo 2 ca: văn phòng + xưởng', 'Chuẩn hóa kho, mã hàng', 'Kèm 1 tháng gói Aurum - Vàng'],
     cta: 'Đặt lịch xưởng',
   },
   {
     id: 'full',
     name: 'Tái cấu trúc toàn diện',
     icon: Rocket,
-    iconBg: 'bg-white/15',
-    iconColor: 'text-[#d6ff3d]',
     price: '15tr',
     oldPrice: '30tr',
     unit: '/lần',
-    promo: 'Tặng 1 tháng gói Vàng • Combo Kim cương = 44.9tr năm đầu',
+    promo: 'Tặng 1 tháng gói Aurum - Vàng • Combo Platinum - Bạch kim = 44.9tr năm đầu',
     features: [
       'Audit xưởng 3 ngày, vẽ lại flow',
       'Tái cấu trúc nhân sự + KPI',
-      'Bàn giao gói Kim cương full không giới hạn',
+      'Bàn giao gói Platinum - Bạch kim full không giới hạn',
       'Bảo hành vận hành 12 tháng',
     ],
     cta: 'Nhận combo 44.9tr',
     highlight: true,
     badge: 'BEST VALUE • TIẾT KIỆM 50%',
-    note: 'Chỉ 5 suất / tháng • Đã bao gồm gói Kim cương 1TB + 1 tháng gói Vàng',
+    note: 'Chỉ 5 suất / tháng • Đã bao gồm gói Platinum - Bạch kim 1TB + 1 tháng gói Aurum - Vàng',
   },
 ];
 

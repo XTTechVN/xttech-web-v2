@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, CheckCircle2, FileSpreadsheet } from 'lucide-react';
-import { Modal, RegisterInlineForm } from '@/components';
-import useAuthStore from '@/stores/useAuthStore';
+import { RegisterInlineForm, RegisterModal } from '@/components';
 import { HERO_HIGHLIGHTS } from './hero.constants';
 import { HeroAdviseCadSection } from './hero-advise-cad-section';
 import { HeroBrandsSection } from './hero-brands-section';
@@ -14,7 +13,6 @@ import { HeroFeaturedArticlesSection } from './hero-featured-articles-section';
 import { HeroStoryPillarsSection } from './hero-story-pillars';
 
 const AUTO_REGISTER_DELAY_MS = 8000;
-const HERO_AUTO_MODAL_STORAGE_KEY = 'xttech_hero_auto_register_shown';
 const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
 
 function subscribeDesktopMedia(onChange: () => void): () => void {
@@ -27,45 +25,11 @@ const getDesktopSnapshot = (): boolean => window.matchMedia(DESKTOP_MEDIA_QUERY)
 const getServerDesktopSnapshot = (): boolean => false;
 
 export const Hero = () => {
-  const isDesktop = useSyncExternalStore(
-    subscribeDesktopMedia,
-    getDesktopSnapshot,
-    getServerDesktopSnapshot,
-  );
+  const isDesktop = useSyncExternalStore(subscribeDesktopMedia, getDesktopSnapshot, getServerDesktopSnapshot);
   const [manualRegisterMode, setManualRegisterMode] = useState<boolean | null>(null);
   const [inlineResetKey, setInlineResetKey] = useState(0);
-  const [isAutoModalOpen, setIsAutoModalOpen] = useState(false);
 
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const isRegisterMode = manualRegisterMode ?? isDesktop;
-  const isRegisterModeRef = useRef(isRegisterMode);
-
-  useEffect(() => {
-    isRegisterModeRef.current = isRegisterMode;
-  }, [isRegisterMode]);
-
-  useEffect(() => {
-    if (isAuthenticated) return;
-    try {
-      if (window.sessionStorage.getItem(HERO_AUTO_MODAL_STORAGE_KEY) === '1') {
-        return;
-      }
-    } catch {
-      return;
-    }
-
-    const timer = window.setTimeout(() => {
-      if (isRegisterModeRef.current) return;
-      try {
-        window.sessionStorage.setItem(HERO_AUTO_MODAL_STORAGE_KEY, '1');
-      } catch {
-        // Bỏ qua nếu trình duyệt chặn sessionStorage
-      }
-      setIsAutoModalOpen(true);
-    }, AUTO_REGISTER_DELAY_MS);
-
-    return () => window.clearTimeout(timer);
-  }, [isAuthenticated]);
 
   const handleCloseInline = () => {
     setManualRegisterMode(false);
@@ -81,7 +45,7 @@ export const Hero = () => {
     <div className="relative overflow-hidden bg-white font-sans text-gray-900 selection:bg-primary/10 selection:text-primary">
       <section
         id="about"
-        className="relative scroll-mt-20 overflow-hidden bg-linear-to-br from-hero-bg-from via-primary to-hero-bg-to pt-10 pb-12 text-white lg:pt-14 lg:pb-16"
+        className="relative scroll-mt-20 overflow-hidden bg-linear-to-br from-hero-bg-from via-primary to-hero-bg-to py-10 sm:py-14 lg:py-18 xl:py-20 text-white"
       >
         <div
           className="pointer-events-none absolute inset-0 opacity-10"
@@ -95,7 +59,7 @@ export const Hero = () => {
         <div className="pointer-events-none absolute right-0 bottom-0 h-96 w-96 rounded-full bg-teal-300/10 blur-3xl" />
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10 lg:min-h-[540px]">
+          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10 min-h-[460px] sm:min-h-[520px] lg:min-h-[580px]">
             <div className="lg:col-span-6 relative">
               <div
                 className={`transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
@@ -104,17 +68,13 @@ export const Hero = () => {
                     : 'opacity-0 translate-x-12 lg:-translate-x-12 pointer-events-none absolute top-0 left-0 w-full z-0'
                 }`}
               >
-                <RegisterInlineForm
-                  key={`hero-inline-${inlineResetKey}`}
-                  isOpen={isRegisterMode}
-                  onBack={handleCloseInline}
-                />
+                <RegisterInlineForm key={`hero-inline-${inlineResetKey}`} isOpen={isRegisterMode} onBack={handleCloseInline} />
               </div>
 
               <div
                 className={`space-y-5 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                   isRegisterMode
-                    ? 'opacity-0 -translate-x-12 pointer-events-none absolute top-0 left-0 w-full z-0 lg:translate-x-[calc(100%+2.5rem)] lg:opacity-100 lg:pointer-events-auto lg:z-20'
+                    ? 'opacity-0 -translate-x-12 pointer-events-none absolute top-0 left-0 w-full z-0 lg:translate-x-[calc(100%+2.5rem)] lg:opacity-100 lg:pointer-events-auto lg:z-20 lg:h-full lg:flex lg:flex-col lg:justify-center'
                     : 'relative z-10 translate-x-0 opacity-100 pointer-events-auto'
                 }`}
               >
@@ -126,7 +86,7 @@ export const Hero = () => {
                     </span>
                   </h1>
                   <p className="text-sm font-semibold tracking-wide text-hero-accent sm:text-base">
-                    XTTech – Giải pháp số hóa toàn diện cho Xưởng Nhôm Kính &amp; Nhà Thầu
+                    XT Tech – Giải pháp số hóa toàn diện cho Xưởng Nhôm Kính &amp; Nhà Thầu
                   </p>
                 </div>
 
@@ -200,20 +160,8 @@ export const Hero = () => {
       </div>
       <HeroConsultationSection />
 
-      <Modal
-        isOpen={isAutoModalOpen}
-        onClose={() => setIsAutoModalOpen(false)}
-        size="md"
-        title="Đăng ký sử dụng XTTECH XMS Fab"
-        className="max-w-lg border border-primary/20"
-        bodyClassName="p-5 sm:p-6"
-      >
-        <RegisterInlineForm
-          key={`hero-auto-${isAutoModalOpen}`}
-          variant="modal"
-          onBack={() => setIsAutoModalOpen(false)}
-        />
-      </Modal>
+      {/* Mỗi lần vào trang chủ đều tự mở modal đăng ký sau 8s */}
+      <RegisterModal autoOpenDelayMs={AUTO_REGISTER_DELAY_MS} />
     </div>
   );
 };
