@@ -52,6 +52,8 @@ export function ProfileBarDrawer({ bar: b, canCreate, canEdit, canDelete, onClos
   const combos = b && !b.isFullCompanion ? groupCompanionsByWay(b.companions ?? [], b.code, b.name) : [];
   const { isReadOnly } = useCatalogReadOnly();
   const readOnly = isReadOnly(b);
+  // Thanh hệ thống: Sửa rồi lưu thành bản sao của doanh nghiệp, nên cần quyền tạo
+  const showEdit = readOnly ? canCreate : canEdit;
 
   return (
     <Drawer isOpen={!!b} onClose={onClose} label="Chi tiết thanh profile">
@@ -69,7 +71,7 @@ export function ProfileBarDrawer({ bar: b, canCreate, canEdit, canDelete, onClos
                     <Copy size={16} />
                   </IconAction>
                 )}
-                {canEdit && !readOnly && (
+                {showEdit && (
                   <IconAction label="Sửa" onClick={() => onEdit(b)}>
                     <Pencil size={16} />
                   </IconAction>

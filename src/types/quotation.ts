@@ -185,7 +185,7 @@ export interface ProjectQuotationItem {
   /** Ghi chú duyệt / lý do admin trả lại */
   reviewNote?: string | null;
   /** Backend báo sẵn thao tác nào làm được (README 6.4); UI chỉ đọc, không tự suy luận */
-  _can?: Partial<Record<'update' | 'submit' | 'approve' | 'reject' | 'send' | 'record_decision', boolean>>;
+  _can?: Partial<Record<'update' | 'submit' | 'approve' | 'reject' | 'send' | 'record_decision', boolean>> | null;
   customerDecidedAt?: string | null;
   /** Ghi chú / lý do khách từ chối */
   customerNote?: string | null;
@@ -310,7 +310,7 @@ export interface QuotationOverviewItem {
   customerDecidedAt?: string | null;
   reviewNote?: string | null;
   /** Backend báo sẵn thao tác nào làm được (README 6.4); UI chỉ đọc, không tự suy luận */
-  _can?: Partial<Record<'update' | 'submit' | 'approve' | 'reject' | 'send' | 'record_decision', boolean>>;
+  _can?: Partial<Record<'update' | 'submit' | 'approve' | 'reject' | 'send' | 'record_decision', boolean>> | null;
   customerNote?: string | null;
   createdAt: string;
   updatedAt: string;

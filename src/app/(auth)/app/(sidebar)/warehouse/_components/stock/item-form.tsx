@@ -8,7 +8,7 @@ import { Input } from '@/components';
 import { Chip, Select } from '@/components-remake';
 import type { WarehouseItem, WarehouseItemType } from '@/types';
 import { showErrorToast } from '@/utils';
-import { STANDARD_UNIT_OPTIONS, toBackendUnit, toDisplayUnit } from '../../_utils/unit-mapping';
+import { STANDARD_UNIT_OPTIONS, toBackendUnit, toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 import { num, refreshWarehouse } from '../format';
 
 export const ITEM_FORM_ID = 'item-form';

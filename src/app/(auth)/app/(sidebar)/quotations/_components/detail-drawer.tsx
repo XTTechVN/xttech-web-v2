@@ -1,14 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useMutation } from '@tanstack/react-query';
-import { CheckCircle2, ExternalLink } from 'lucide-react';
-import toast from 'react-hot-toast';
-import { approveQuotation } from '@/actions';
-import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, InfoRow, Tag } from '@/components-remake';
+import { ExternalLink } from 'lucide-react';
+import { Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, InfoRow, Tag } from '@/components-remake';
 import type { QuotationOverviewItem } from '@/types';
-import { formatCurrency, showErrorToast } from '@/utils';
-import queryClient from '@/utils/query';
+import { formatCurrency } from '@/utils';
+import { DrawerActions } from './drawer-actions';
 import { fmtDateTime, marginClass, statusOf } from './format';
 
 interface Props {
@@ -17,18 +14,8 @@ interface Props {
   onClose: () => void;
 }
 
-// Xem nhanh một báo giá và duyệt ngay trong drawer
+// Xem nhanh một báo giá và duyệt / trả lại ngay trong drawer
 export function QuotationDrawer({ quotation: q, canApprove, onClose }: Props) {
-  const approve = useMutation({
-    mutationFn: (item: QuotationOverviewItem) => approveQuotation(item.projectId, item.id),
-    onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ['quotation_overview'] });
-      toast.success(`Đã duyệt báo giá ${res.code}`);
-      onClose();
-    },
-    onError: (e) => showErrorToast(e, 'Không duyệt được báo giá'),
-  });
-
   const status = q && statusOf(q.status);
   const note = q && (q.customerNote ?? q.reviewNote);
 
@@ -74,24 +61,15 @@ export function QuotationDrawer({ quotation: q, canApprove, onClose }: Props) {
             </div>
           </DrawerBody>
           <DrawerFooter>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <Link
                 href={`/app/projects/${q.projectId}?tab=quotations`}
-                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-control border border-slate-200 text-sm font-medium text-slate-700 transition active:scale-95 active:bg-slate-100 md:h-10 md:flex-none md:px-4 md:hover:bg-slate-50"
+                className="flex h-11 basis-full items-center justify-center gap-2 rounded-control border border-slate-200 text-sm font-medium text-slate-700 transition active:scale-95 active:bg-slate-100 md:h-10 md:basis-auto md:px-4 md:hover:bg-slate-50"
               >
                 <ExternalLink size={16} />
                 Xem trong dự án
               </Link>
-              {canApprove && q.status === 'pending_approval' && q._can?.approve !== false && (
-                <Button
-                  className="flex-1 md:flex-none"
-                  icon={<CheckCircle2 size={16} />}
-                  loading={approve.isPending}
-                  onClick={() => approve.mutate(q)}
-                >
-                  Duyệt
-                </Button>
-              )}
+              <DrawerActions key={`${q.id}-${q.status}`} quotation={q} canApprove={canApprove} onClose={onClose} />
             </div>
           </DrawerFooter>
         </>

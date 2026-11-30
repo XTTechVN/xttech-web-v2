@@ -32,6 +32,10 @@ interface SelectProps {
   side?: boolean;
   /** Hiện ô tìm trong danh sách; mặc định tự bật khi có hơn 10 lựa chọn */
   searchable?: boolean;
+  /** Lớp CSS thêm cho nhãn, ví dụ ẩn nhãn khi ô nằm trong bảng */
+  labelClassName?: string;
+  /** Từ 768px: menu rộng tối thiểu (px) khi ô hẹp, vẫn nằm trong màn hình */
+  menuMinWidth?: number;
 }
 
 const MENU_MAX = 240;
@@ -111,7 +115,7 @@ function Options({ options, value, onPick, searchable, focusSearch }: { options:
 }
 
 // Ô chọn: từ 768px mở menu thả xuống ngay dưới ô; điện thoại mở ngăn kéo từ đáy.
-export function Select({ label, value, options, onChange, placeholder = 'Chọn...', loading, disabled, clearLabel, side, searchable }: SelectProps) {
+export function Select({ label, value, options, onChange, placeholder = 'Chọn...', loading, disabled, clearLabel, side, searchable, labelClassName, menuMinWidth }: SelectProps) {
   const [open, setOpen] = useState<'menu' | 'sheet' | 'side' | null>(null);
   const [pos, setPos] = useState({ top: 0, left: 0, width: 0, up: false });
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -129,7 +133,9 @@ export function Select({ label, value, options, onChange, placeholder = 'Chọn.
     if (side) return setOpen('side');
     const r = el.getBoundingClientRect();
     const up = window.innerHeight - r.bottom < MENU_MAX && r.top > MENU_MAX;
-    setPos({ top: up ? r.top - 4 : r.bottom + 4, left: r.left, width: r.width, up });
+    const width = Math.max(r.width, menuMinWidth ?? 0);
+    const left = menuMinWidth ? Math.max(8, Math.min(r.left, window.innerWidth - width - 8)) : r.left;
+    setPos({ top: up ? r.top - 4 : r.bottom + 4, left, width, up });
     setOpen('menu');
   };
 
@@ -163,7 +169,7 @@ export function Select({ label, value, options, onChange, placeholder = 'Chọn.
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-xs font-medium text-slate-500">{label}</span>
+      <span className={cn('text-xs font-medium text-slate-500', labelClassName)}>{label}</span>
       <button
         ref={triggerRef}
         type="button"

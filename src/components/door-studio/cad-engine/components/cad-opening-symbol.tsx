@@ -85,18 +85,22 @@ export const CadOpeningSymbol: React.FC<CadOpeningSymbolProps> = ({ cx, cy, cw, 
         );
 
       case 'tilt':
-      case 'mo-lat':
-        // Mở lật trong (nét đứt, bản lề dưới)
+      case 'mo-lat': {
+        // Mở lật trong (nét đứt). Đứng riêng: bản lề trên (Λ). Ghép trong quay-lật: bản lề dưới (V)
+        const isStandalone = types.length === 1;
+        const apexY = isStandalone ? cy : cy + ch;
+        const baseY = isStandalone ? cy + ch : cy;
         return (
           <polyline
             key={key}
-            points={`${cx},${cy} ${cx + cw / 2},${cy + ch} ${cx + cw},${cy}`}
+            points={`${cx},${baseY} ${cx + cw / 2},${apexY} ${cx + cw},${baseY}`}
             fill="none"
             stroke={stroke}
             strokeWidth={strokeW}
             strokeDasharray="3,3"
           />
         );
+      }
 
       case 'tilt_down':
         return (

@@ -8,11 +8,11 @@ import { Badge, Button, Modal } from '@/components';
 import { getWarehouseItems, getWarehouseSuppliers } from '@/actions';
 import queryClient from '@/utils/query';
 import type { CuttingPlan, ProductionOrder } from '@/types';
-import ReceiptFormDrawer from '../../../../../warehouse/_components/receipts/receipt-form-drawer';
+import ReceiptFormModal from '@/components/warehouse/modals/receipt-form-modal';
 import {
   buildShortagePurchaseItems,
   getPurchasableShortages,
-} from '../../../../../warehouse/_utils/shortage-purchase';
+} from '@/components/warehouse/utils/shortage-purchase';
 import { CuttingBarStrip } from '../components/cutting-bar-strip';
 import { CuttingShortagePanel } from '../components/cutting-shortage-panel';
 import { useCuttingPlan, useOrderShortage } from '../hooks';
@@ -276,7 +276,7 @@ export function CuttingPlanModal({ projectId, order, onClose }: CuttingPlanModal
           )}
         </div>
 
-        <ReceiptFormDrawer
+        <ReceiptFormModal
           isOpen={isReceiptOpen}
           onClose={() => setIsReceiptOpen(false)}
           onSuccess={() => {

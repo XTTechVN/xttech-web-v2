@@ -2,7 +2,7 @@ import toast from 'react-hot-toast';
 import { WarehouseReceipt } from '@/types';
 import { RECEIPT_REASON_MAP, RECEIPT_STATUS_MAP } from '@/config';
 import { printHtmlDocument, showErrorToast } from '@/utils';
-import { toDisplayUnit } from './unit-mapping';
+import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 
 /**
  * Xuất dữ liệu phiếu xuất/nhập kho thành file Excel (.xlsx) chuẩn

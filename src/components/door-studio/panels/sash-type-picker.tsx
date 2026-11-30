@@ -217,9 +217,9 @@ function renderSquareVisualCard(layout: SashLayoutConfig): React.ReactNode {
       return (
         <svg viewBox={`0 0 ${vbSize} ${vbSize}`} className="w-full h-full p-1">
           <rect x={framePad} y={framePad} width={frameInner} height={frameInner} fill={canvasBg} stroke={frameBorder} strokeWidth="1.8" rx="2" />
-          {/* Cánh lật nét đứt */}
-          <polygon points="18,14 54,14 58,58 14,58" fill={glassColor} stroke={blueSymbol} strokeWidth="1.3" strokeDasharray="3,2" />
-          <polyline points="18,14 36,56 54,14" fill="none" stroke={blueSymbol} strokeWidth="1.2" strokeDasharray="2.5,2" />
+          {/* Cánh lật vào trong, bản lề trên (nét đứt) */}
+          <polygon points="14,14 58,14 54,58 18,58" fill={glassColor} stroke={blueSymbol} strokeWidth="1.3" strokeDasharray="3,2" />
+          <polyline points="18,58 36,16 54,58" fill="none" stroke={blueSymbol} strokeWidth="1.2" strokeDasharray="2.5,2" />
         </svg>
       );
     }

@@ -3,7 +3,9 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { Input } from '@/components';
+import { COPY_ON_SAVE_TOAST, CopyOnSaveNotice } from '@/components/catalog';
 import { Select } from '@/components-remake';
+import { useCatalogReadOnly } from '@/hooks';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import queryClient from '@/utils/query';
 import toast from 'react-hot-toast';
@@ -57,7 +59,10 @@ function buildInitialValues(profileBar: ProfileBar | null, isCopy: boolean, bran
 }
 
 export function ProfileBarForm({ isOpen, onPendingChange, onClose, profileBar, isCopy, brands, defaultBrandId }: ProfileBarFormProps) {
-  const isEdit = Boolean(profileBar) && !isCopy;
+  const { isReadOnly } = useCatalogReadOnly();
+  // Sửa thanh hệ thống: điền sẵn nguyên mã và lưu bằng API tạo (khác thao tác "Sao chép")
+  const copySource = profileBar && !isCopy && isReadOnly(profileBar) ? profileBar : null;
+  const isEdit = Boolean(profileBar) && !isCopy && !copySource;
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
   // undefined = chưa người dùng chọn (dùng mặt cắt gốc); null = đã gỡ
   const [pickedSection, setPickedSection] = useState<ProfileSection | null | undefined>(undefined);
@@ -106,7 +111,15 @@ export function ProfileBarForm({ isOpen, onPendingChange, onClose, profileBar, i
     mutationFn: (data: ProfileBarCreate) => (isEdit ? updateProfileBar(profileBar!.id, data) : createProfileBar(data)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['profile-bars'] });
-      toast.success(isEdit ? 'Cập nhật thanh profile thành công' : isCopy ? 'Sao chép thanh profile thành công' : 'Thêm thanh profile thành công');
+      toast.success(
+        copySource
+          ? COPY_ON_SAVE_TOAST
+          : isEdit
+            ? 'Cập nhật thanh profile thành công'
+            : isCopy
+              ? 'Sao chép thanh profile thành công'
+              : 'Thêm thanh profile thành công',
+      );
       onClose();
     },
     onError: (err) => showErrorToast(err, isEdit ? 'Lỗi khi cập nhật thanh profile' : 'Lỗi khi lưu thanh profile mới'),
@@ -122,6 +135,8 @@ export function ProfileBarForm({ isOpen, onPendingChange, onClose, profileBar, i
       companions,
     );
     payload.sectionImagePath = profileBar?.sectionImagePath ?? null;
+    // Mặt cắt gốc có thể chưa tải xong: không đổi thì giữ đúng ID gốc
+    if (copySource && pickedSection === undefined) payload.sectionLibraryId = copySource.sectionLibraryId ?? null;
     if (payload.companions?.some((companion) => !companion.companionBarId)) {
       toast.error('Vui lòng chọn thanh kèm theo cho mọi dòng thanh đính kèm');
       return;
@@ -132,6 +147,7 @@ export function ProfileBarForm({ isOpen, onPendingChange, onClose, profileBar, i
   return (
     <>
       <form id={PROFILE_BAR_FORM_ID} onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 text-slate-800">
+        {copySource && <CopyOnSaveNotice />}
         <ProfileSectionPicker
           section={selectedSection}
           onOpenLibrary={() => setIsLibraryOpen(true)}
@@ -239,7 +255,8 @@ export function ProfileBarForm({ isOpen, onPendingChange, onClose, profileBar, i
           onChange={setCompanions}
           availableBars={candidateBars}
           parent={{
-            id: isEdit ? profileBar?.id : undefined,
+            // Loại thanh gốc khỏi danh sách thanh đính kèm (cả khi tạo bản sao từ mục hệ thống)
+            id: isEdit || copySource ? profileBar?.id : undefined,
             code: watchedCode,
             name: watchedName,
             brandId: selectedBrandId,

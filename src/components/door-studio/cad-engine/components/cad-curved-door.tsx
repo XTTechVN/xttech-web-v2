@@ -764,7 +764,7 @@ export const CadCurvedSingleDoor: React.FC<CadCurvedSingleDoorProps> = ({
   const isAwning = ['awning', 'mo-hat'].includes(sashType);
   const isTilt = ['tilt', 'mo-lat', 'mo-lat-trong', 'tilt_down'].includes(sashType);
   const isTiltTurn = sashType === 'tilt_turn';
-  const isInward = ['le-trai-mo-vao', 'le-phai-mo-vao', 'mo-lat', 'mo-lat-trong'].includes(sashType);
+  const isInward = isTilt || ['le-trai-mo-vao', 'le-phai-mo-vao'].includes(sashType);
   const openDash = isInward ? '6,4' : undefined;
 
   const yMidGlass = gy + gh * 0.55;
@@ -987,15 +987,9 @@ export const CadCurvedSingleDoor: React.FC<CadCurvedSingleDoorProps> = ({
               strokeDasharray={openDash}
             />
           )}
-          {isAwning && (
+          {(isAwning || isTilt) && (
             <polyline
               points={`${gx},${yBotBeadInner} ${ox + fw / 2},${yApexGlass + 2} ${gx + gw},${yBotBeadInner}`}
-              strokeDasharray={openDash}
-            />
-          )}
-          {isTilt && (
-            <polyline
-              points={`${xLeftEdgeMid + 2},${yMidGlass} ${ox + fw / 2},${yBotBeadInner} ${xRightEdgeMid - 2},${yMidGlass}`}
               strokeDasharray={openDash}
             />
           )}

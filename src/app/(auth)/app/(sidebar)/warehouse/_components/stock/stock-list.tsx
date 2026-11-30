@@ -3,7 +3,7 @@
 import { WAREHOUSE_ITEM_TYPE_MAP } from '@/config';
 import { Tag } from '@/components-remake';
 import type { WarehouseItem } from '@/types';
-import { toDisplayUnit } from '../../_utils/unit-mapping';
+import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 import { DataTable, type Column } from '@/components-remake';
 import { money, num } from '../format';
 

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, Tabs, Tag } from '@/components-remake';
-import { useCatalogReadOnly } from '@/hooks';
+import { useCan, useCatalogReadOnly } from '@/hooks';
 import type { Brand } from '@/types';
 import { CopyToOrg, SystemTag } from '../../_components/shared-catalog';
 import { BrandColors } from './brand-colors';
@@ -30,6 +30,9 @@ export function BrandDrawer({ brand: b, brands, canEdit, canDelete, onClose, onD
   const [pending, setPending] = useState(false);
   const { isReadOnly } = useCatalogReadOnly();
   const readOnly = isReadOnly(b);
+  const { can } = useCan();
+  // Hãng hệ thống: Sửa rồi lưu thành bản sao của doanh nghiệp, nên cần quyền tạo
+  const showEdit = readOnly ? can('catalog:create') : canEdit;
 
   const close = () => {
     setEditing(false);
@@ -46,14 +49,14 @@ export function BrandDrawer({ brand: b, brands, canEdit, canDelete, onClose, onD
         <>
           <DrawerHeader
             compact
-            title={editing ? 'Chỉnh sửa thương hiệu' : 'Thương hiệu'}
+            title={editing ? (readOnly ? 'Chỉnh sửa thương hiệu (tạo bản sao)' : 'Chỉnh sửa thương hiệu') : 'Thương hiệu'}
             onClose={close}
             actions={
               !editing &&
               current === 'info' && (
                 <>
                   {b.isSystem && <CopyToOrg variant="icon" kind="brand" id={b.id} name={b.name} onCopied={close} />}
-                  {canEdit && !readOnly && (
+                  {showEdit && (
                     <IconAction label="Sửa" onClick={() => setEditing(true)}>
                       <Pencil size={16} />
                     </IconAction>
@@ -82,7 +85,7 @@ export function BrandDrawer({ brand: b, brands, canEdit, canDelete, onClose, onD
               )}
               <div className="pt-4">
                 {editing ? (
-                  <BrandForm key={b.id} initial={b} onDone={() => setEditing(false)} onPendingChange={setPending} />
+                  <BrandForm key={b.id} initial={b} onDone={() => (readOnly ? close() : setEditing(false))} onPendingChange={setPending} />
                 ) : current === 'colors' ? (
                   <BrandColors brand={b} />
                 ) : (
@@ -131,7 +134,7 @@ export function BrandDrawer({ brand: b, brands, canEdit, canDelete, onClose, onD
                   Hủy
                 </Button>
                 <Button type="submit" form={BRAND_FORM_ID} className="flex-1 md:flex-none" loading={pending}>
-                  Lưu
+                  {readOnly ? 'Tạo bản sao' : 'Lưu'}
                 </Button>
               </div>
             </DrawerFooter>

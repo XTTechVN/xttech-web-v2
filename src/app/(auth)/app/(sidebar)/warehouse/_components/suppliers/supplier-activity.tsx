@@ -7,7 +7,7 @@ import { Skeleton } from '@/components';
 import { Button, Tabs, Tag, type TagTone } from '@/components-remake';
 import { GLASS_ORDER_STATUS_MAP } from '@/config';
 import type { WarehouseSupplier } from '@/types';
-import { toDisplayUnit } from '../../_utils/unit-mapping';
+import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 import { RECEIPT_STATUS, fmtDate, money, num } from '../format';
 
 const GLASS_TONE: Record<string, TagTone> = { ordered: 'blue', delivered: 'green', assembled: 'violet', cancelled: 'red', scrapped: 'amber' };

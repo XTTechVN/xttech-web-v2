@@ -1,8 +1,10 @@
 import api from '@/utils/api';
+import { getErrorMessage } from '@/utils/error';
 import type {
   DesignOption,
   DesignOptionCreatePayload,
   ProjectQuotationDetail,
+  ProjectQuotationItem,
   QuotationCustomerAcceptPayload,
   QuotationOverview,
   QuotationOverviewParams,
@@ -30,6 +32,37 @@ export const approveQuotation = async (
 ): Promise<ProjectQuotationDetail> => {
   const response = await api.post(`${quotationUrl(projectId, quotationId)}/approve`, { note });
   return response.data;
+};
+
+/** Đã trình thành công nhưng bước duyệt lỗi: báo giá đang nằm ở "Chờ duyệt" */
+export class QuotationApproveAfterSubmitError extends Error {
+  constructor(reason: unknown) {
+    super(`Đã trình, báo giá đang ở Chờ duyệt. ${getErrorMessage(reason, 'Không duyệt được báo giá')}`);
+    this.name = 'QuotationApproveAfterSubmitError';
+  }
+}
+
+// Những giá trị người duyệt đã xem trên màn hình
+type ReviewedQuotation = Pick<
+  ProjectQuotationItem,
+  'id' | 'version' | 'totalAmount' | 'discountPercent' | 'effectiveMarginPercent'
+>;
+const REVIEWED_FIELDS = ['version', 'totalAmount', 'discountPercent', 'effectiveMarginPercent'] as const;
+
+// Duyệt từ bản nháp: trình rồi duyệt. Nội dung sau khi trình khác nội dung đang hiển thị thì dừng ở "Chờ duyệt".
+export const submitAndApproveQuotation = async (
+  quotation: ReviewedQuotation,
+  projectId: number,
+): Promise<{ isApproved: boolean; quotation: ProjectQuotationDetail }> => {
+  const submitted = await submitQuotation(projectId, quotation.id);
+  if (REVIEWED_FIELDS.some((field) => submitted[field] !== quotation[field])) {
+    return { isApproved: false, quotation: submitted };
+  }
+  try {
+    return { isApproved: true, quotation: await approveQuotation(projectId, quotation.id) };
+  } catch (error) {
+    throw new QuotationApproveAfterSubmitError(error);
+  }
 };
 
 export const returnQuotation = async (

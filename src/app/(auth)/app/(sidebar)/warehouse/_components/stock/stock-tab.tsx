@@ -10,7 +10,7 @@ import { WAREHOUSE_ITEM_TYPE_MAP } from '@/config';
 import { useCan } from '@/hooks';
 import type { WarehouseItem, WarehouseReceiptItemCreatePayload } from '@/types';
 import { includesSearchText, showErrorToast } from '@/utils';
-import { toDisplayUnit } from '../../_utils';
+import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 import { refreshWarehouse } from '../format';
 import { TabState } from '@/components-remake';
 import { ItemDrawer } from './item-drawer';

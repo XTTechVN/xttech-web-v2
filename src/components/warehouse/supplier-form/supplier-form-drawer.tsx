@@ -1,24 +1,22 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, SideDrawer } from '@/components-remake';
+import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components-remake';
 import type { WarehouseSupplier } from '@/types';
 import { SUPPLIER_FORM_ID, SupplierForm } from './supplier-form';
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  /** Thêm nhanh từ form phiếu kho: mở thành drawer con */
-  side?: boolean;
   onCreated?: (supplier: WarehouseSupplier) => void;
 }
 
-// Drawer thêm nhà cung cấp (sửa nằm ngay trong drawer chi tiết)
-export default function SupplierFormDrawer({ isOpen, onClose, side, onCreated }: Props) {
+// Drawer thêm nhà cung cấp, cũng mở đè trên modal phiếu kho (sửa nằm ngay trong drawer chi tiết)
+export default function SupplierFormDrawer({ isOpen, onClose, onCreated }: Props) {
   const [pending, setPending] = useState(false);
 
-  const content = (
-    <>
+  return (
+    <Drawer isOpen={isOpen} onClose={onClose} label="Thêm nhà cung cấp" width={520}>
       <DrawerHeader compact title="Thêm nhà cung cấp" onClose={onClose} />
       <DrawerBody>
         <div className="pt-4">
@@ -43,16 +41,6 @@ export default function SupplierFormDrawer({ isOpen, onClose, side, onCreated }:
           </Button>
         </div>
       </DrawerFooter>
-    </>
-  );
-
-  return side ? (
-    <SideDrawer isOpen={isOpen} onClose={onClose} label="Thêm nhà cung cấp">
-      {content}
-    </SideDrawer>
-  ) : (
-    <Drawer isOpen={isOpen} onClose={onClose} label="Thêm nhà cung cấp" width={520}>
-      {content}
     </Drawer>
   );
 }

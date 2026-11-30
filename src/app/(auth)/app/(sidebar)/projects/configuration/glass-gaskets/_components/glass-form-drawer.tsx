@@ -3,7 +3,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Input } from '@/components';
+import { COPY_ON_SAVE_TOAST, CopyOnSaveNotice } from '@/components/catalog';
 import { Button, Chip, Drawer, DrawerBody, DrawerFooter, DrawerHeader, Select } from '@/components-remake';
+import { useCatalogReadOnly } from '@/hooks';
 import { useMutation } from '@tanstack/react-query';
 import queryClient from '@/utils/query';
 import toast from 'react-hot-toast';
@@ -65,7 +67,10 @@ export interface GlassFormDrawerProps {
 }
 
 export function GlassFormDrawer({ isOpen, onClose, glass, categories, defaultMaterialType = 'glass', defaultCategoryId }: GlassFormDrawerProps) {
-  const isEdit = Boolean(glass);
+  const { isReadOnly } = useCatalogReadOnly();
+  // Quy cách hệ thống: form điền sẵn, lưu bằng API tạo
+  const copySource = glass && isReadOnly(glass) ? glass : null;
+  const isEdit = Boolean(glass) && !copySource;
   const [selectedMaterialType, setSelectedMaterialType] = useState<'glass' | 'panel' | 'screen_mesh'>(defaultMaterialType);
 
   const availableCategoriesForType = useMemo(
@@ -99,7 +104,7 @@ export function GlassFormDrawer({ isOpen, onClose, glass, categories, defaultMat
     if (!preset) return;
 
     setValue('glassType', preset.glassType);
-    if (!isEdit) {
+    if (!glass) {
       setValue('thicknessMm', preset.thicknessMm);
       setValue('weightPerM2', preset.weightPerM2);
       if (preset.unitPrice) setValue('unitPrice', preset.unitPrice);
@@ -114,11 +119,13 @@ export function GlassFormDrawer({ isOpen, onClose, glass, categories, defaultMat
   };
 
   useEffect(() => {
+    // Bản sao: khối lượng gốc (kể cả 0) không bị gợi ý ghi đè
+    if (copySource && currentWeight === copySource.weightPerM2) return;
     if (thicknessValue && (!currentWeight || currentWeight === 0)) {
       const fixedWeight = currentGlassType ? FIXED_WEIGHT_BY_GLASS_TYPE[currentGlassType] : undefined;
       setValue('weightPerM2', fixedWeight ?? Math.round(Number(thicknessValue) * 2.5 * 100) / 100);
     }
-  }, [thicknessValue, currentWeight, currentGlassType, setValue]);
+  }, [thicknessValue, currentWeight, currentGlassType, copySource, setValue]);
 
   useEffect(() => {
     if (glass) {
@@ -131,7 +138,7 @@ export function GlassFormDrawer({ isOpen, onClose, glass, categories, defaultMat
         glassType: glass.glassType,
         thicknessMm: glass.thicknessMm,
         unitPrice: glass.unitPrice,
-        weightPerM2: Number(glass.weightPerM2) || Math.round(glass.thicknessMm * 2.5 * 100) / 100,
+        weightPerM2: copySource ? glass.weightPerM2 : Number(glass.weightPerM2) || Math.round(glass.thicknessMm * 2.5 * 100) / 100,
         maxWidthMm: glass.maxWidthMm || 2400,
         maxHeightMm: glass.maxHeightMm || 3600,
         isActive: glass.isActive,
@@ -158,7 +165,7 @@ export function GlassFormDrawer({ isOpen, onClose, glass, categories, defaultMat
       maxHeightMm: 3600,
       isActive: true,
     });
-  }, [glass, categories, reset, isOpen, defaultMaterialType, defaultCategoryId]);
+  }, [glass, copySource, categories, reset, isOpen, defaultMaterialType, defaultCategoryId]);
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (data: GlassCreate) => {
@@ -168,7 +175,9 @@ export function GlassFormDrawer({ isOpen, onClose, glass, categories, defaultMat
       data.categoryId = targetCatId;
       const targetCat = categories.find((c) => c.id === targetCatId);
       const preset = targetCat ? CATEGORY_PRESET_MAP[targetCat.code] : undefined;
-      if (preset) data.glassType = preset.glassType;
+      // Bản sao không đổi nhóm: giữ chủng loại gốc (không có ô nhập), không áp preset của nhóm
+      if (copySource?.categoryId === targetCatId) data.glassType = copySource.glassType;
+      else if (preset) data.glassType = preset.glassType;
       else if (!data.glassType) data.glassType = 'cuong_luc';
 
       data.thicknessMm = Number(data.thicknessMm);
@@ -177,12 +186,21 @@ export function GlassFormDrawer({ isOpen, onClose, glass, categories, defaultMat
       data.maxWidthMm = data.maxWidthMm ? Number(data.maxWidthMm) : undefined;
       data.maxHeightMm = data.maxHeightMm ? Number(data.maxHeightMm) : undefined;
 
+      if (copySource) {
+        // Khổ tối đa không có ô nhập: giữ giá trị gốc (kể cả trống); bản sao không là mặc định
+        return createGlass({
+          ...data,
+          maxWidthMm: copySource.maxWidthMm ?? null,
+          maxHeightMm: copySource.maxHeightMm ?? null,
+          isDefault: false,
+        });
+      }
       if (isEdit && glass) return updateGlass(glass.id, data);
       return createGlass(data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['glasses'] });
-      toast.success(isEdit ? 'Cập nhật quy cách thành công' : 'Thêm quy cách mới thành công');
+      toast.success(copySource ? COPY_ON_SAVE_TOAST : isEdit ? 'Cập nhật quy cách thành công' : 'Thêm quy cách mới thành công');
       onClose();
     },
     onError: (err) => showErrorToast(err, isEdit ? 'Lỗi khi cập nhật' : 'Lỗi khi tạo mới'),
@@ -190,13 +208,14 @@ export function GlassFormDrawer({ isOpen, onClose, glass, categories, defaultMat
 
   const materialTypeLabel = selectedMaterialType === 'glass' ? 'Kính' : selectedMaterialType === 'panel' ? 'Tấm' : 'Lưới';
 
-  const title = isEdit ? 'Sửa quy cách vật tư' : 'Thêm quy cách vật tư';
+  const title = copySource ? 'Chỉnh sửa quy cách (tạo bản sao)' : isEdit ? 'Sửa quy cách vật tư' : 'Thêm quy cách vật tư';
 
   return (
     <Drawer isOpen={isOpen} onClose={onClose} label={title} width={560}>
       <DrawerHeader compact title={title} onClose={onClose} />
       <DrawerBody>
         <form id={GLASS_FORM_ID} onSubmit={handleSubmit((d) => mutate(d))} className="flex flex-col gap-4 py-4">
+          {copySource && <CopyOnSaveNotice />}
           <div>
             <p className="mb-1.5 text-xs font-medium text-slate-500">Loại vật tư chính *</p>
             <div className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2">
@@ -236,7 +255,7 @@ export function GlassFormDrawer({ isOpen, onClose, glass, categories, defaultMat
             Hủy
           </Button>
           <Button type="submit" form={GLASS_FORM_ID} className="flex-1 md:flex-none" loading={isPending}>
-            {isEdit ? 'Lưu thay đổi' : 'Tạo mới'}
+            {copySource ? 'Tạo bản sao' : isEdit ? 'Lưu thay đổi' : 'Tạo mới'}
           </Button>
         </div>
       </DrawerFooter>

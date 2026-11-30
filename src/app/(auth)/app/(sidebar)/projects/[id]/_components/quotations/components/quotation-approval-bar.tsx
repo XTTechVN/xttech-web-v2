@@ -10,11 +10,13 @@ import {
   customerRejectQuotation,
   requestQuotationSigning,
   returnQuotation,
+  submitAndApproveQuotation,
   submitQuotation,
 } from '@/actions';
 import { Badge, Button } from '@/components';
 import { QUOTATION_STATUS_MAP } from '@/config';
-import { showErrorToast } from '@/utils';
+import { useCan } from '@/hooks';
+import { canApproveFromDraft, QUOTATION_CHANGED_MESSAGE, showErrorToast } from '@/utils';
 import type { ProjectQuotationDetail } from '@/types';
 import { invalidateQuotationQueries } from '../../hooks/use-active-quotation';
 import { AcceptModal, ReasonModal, type ReasonAction } from './quotation-approval-modals';
@@ -38,17 +40,29 @@ const STEP_HINT: Record<string, string> = {
 /** Vòng duyệt báo giá: sale trình -> admin duyệt -> gửi khách -> khách đồng ý / từ chối. */
 export function QuotationApprovalBar({ projectId, quotation }: QuotationApprovalBarProps) {
   const can = quotation._can ?? {};
+  const { can: hasPermission } = useCan();
+  const isDraftApprovable = canApproveFromDraft(quotation, hasPermission('quotation:approve'));
   const [reasonAction, setReasonAction] = useState<ReasonAction | null>(null);
   const [isAccepting, setIsAccepting] = useState(false);
   const status = QUOTATION_STATUS_MAP[quotation.status] ?? { label: quotation.status, variant: 'default' };
 
   const run = useMutation({
     mutationFn: (action: () => Promise<unknown>) => action(),
-    onSuccess: () => invalidateQuotationQueries(projectId),
     onError: (err) => showErrorToast(err, 'Không thực hiện được thao tác báo giá'),
+    // Làm mới cả khi lỗi: duyệt từ nháp có thể đã trình xong rồi mới lỗi
+    onSettled: () => invalidateQuotationQueries(projectId),
   });
   const act = (action: () => Promise<unknown>, message: string) =>
     run.mutate(action, { onSuccess: () => toast.success(message) });
+
+  const approveDraft = () =>
+    run.mutate(() => submitAndApproveQuotation(quotation, projectId), {
+      onSuccess: (res) => {
+        const result = res as Awaited<ReturnType<typeof submitAndApproveQuotation>>;
+        if (result.isApproved) toast.success('Đã duyệt báo giá');
+        else toast(QUOTATION_CHANGED_MESSAGE, { duration: 6000 });
+      },
+    });
 
   const sendEmail = () =>
     run.mutate(() => requestQuotationSigning(projectId, quotation.id, { sendEmail: true }), {
@@ -92,7 +106,11 @@ export function QuotationApprovalBar({ projectId, quotation }: QuotationApproval
               {status.label}
             </Badge>
           </div>
-          <p>{STEP_HINT[quotation.status]}</p>
+          <p>
+            {isDraftApprovable
+              ? 'Báo giá đang nháp. Bạn có quyền duyệt, bấm Duyệt báo giá để duyệt ngay.'
+              : STEP_HINT[quotation.status]}
+          </p>
           {quotation.reviewNote && (
             <p className="text-amber-700">Admin ghi chú: {quotation.reviewNote}</p>
           )}
@@ -101,7 +119,17 @@ export function QuotationApprovalBar({ projectId, quotation }: QuotationApproval
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {quotation.status === 'draft' && can.submit && (
+        {isDraftApprovable && (
+          <Button
+            size="sm"
+            leftIcon={<CheckCircle2 size={14} />}
+            disabled={isBlocked || run.isPending}
+            onClick={approveDraft}
+          >
+            Duyệt báo giá
+          </Button>
+        )}
+        {quotation.status === 'draft' && can.submit && !isDraftApprovable && (
           <Button
             size="sm"
             leftIcon={<Send size={14} />}

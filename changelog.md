@@ -2,6 +2,39 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-11-30 (Kho: lập phiếu nhập / xuất bằng modal rộng, vật tư dạng bảng)
+### Changed
+- "Lập phiếu kho" mở bằng modal rộng thay cho drawer: Loại phiếu, Lý do, Nhà cung cấp trên một hàng; mỗi vật tư một dòng bảng (dưới 1024px xếp thành thẻ). Bấm ra nền không đóng modal.
+- Chọn vật tư bằng ô chọn có tìm theo tên hoặc mã ngay trong dòng (thay drawer). Mã và tên là ô nhập cùng hàng: gõ vào dòng chưa chọn là nhập tay vật tư mới; dòng đã chọn bị khóa, muốn sửa thì chọn "Nhập tay vật tư mới".
+- Form phiếu kho, form nhà cung cấp và tiện ích đơn vị / Excel / mua bù chuyển sang `src/components/warehouse/`; màn dự án không còn import chéo route kho.
+- `Select` thêm prop tùy chọn `labelClassName`, `menuMinWidth`.
+### Fixed
+- Bấm Enter trong ô nhập của phiếu kho không còn gửi form (trước đây kích "Tạo và duyệt ngay").
+- Esc trên lớp mở đè lên `Modal` (menu, ngăn kéo) chỉ đóng lớp trên cùng, không đóng theo `Modal`.
+
+## [Unreleased] - 2026-11-30 (Duyệt báo giá: duyệt từ bản nháp, trả lại và thu hồi duyệt)
+### Added
+- Người có quyền `quotation:approve` và được trình bản ghi (`_can.submit`) bấm "Duyệt báo giá" ngay trên bản nháp (trình rồi duyệt). Nếu phiên bản, tổng tiền, chiết khấu hoặc biên lãi sau khi trình khác nội dung đang hiển thị thì dừng ở "Chờ duyệt"; duyệt lỗi sau khi trình thì báo rõ báo giá đang chờ duyệt.
+- Drawer trang Duyệt báo giá: "Duyệt" cho bản nháp, "Trả lại" cho báo giá chờ duyệt, "Thu hồi duyệt" cho báo giá đã duyệt; lý do (tối thiểu 3 ký tự) nhập ngay ở chân drawer.
+### Changed
+- Khóa query và `invalidateQuotationQueries` chuyển sang `utils/quotation-workflow.ts`; thao tác duyệt làm mới mọi dữ liệu báo giá của dự án, kể cả khi lỗi.
+- `_can` của báo giá khai kiểu cho phép `null`.
+
+## [Unreleased] - 2026-11-30 (Danh mục cấu hình: Sửa mục "Hệ thống" tạo bản sao cho doanh nghiệp)
+### Added
+- Nút Sửa trên mục hệ thống ở Hãng, Hệ nhôm, Thanh profile, Mẫu cửa, Phụ kiện, Combo, Kính (theo `catalog:create`, mẫu cửa theo `door:create`). Form điền sẵn, báo trước ở đầu form (`CopyOnSaveNotice`); lưu gọi API tạo mới, bản hệ thống không đổi. Quản trị nền tảng vẫn sửa thẳng, mục của doanh nghiệp sửa như cũ.
+- Bản sao giữ giá trị gốc ở trường không đổi (logo, hệ màu, `origin`, khổ kính tối đa, ảnh phụ kiện, mặt cắt, thanh đính kèm, `specification` của cửa) và không là mặc định; giữ nguyên mã, trùng thì hiện lỗi backend và giữ form.
+- Door Studio mở ngoài dự án: mẫu cửa hệ thống lưu bằng "Lưu bản sao".
+### Changed
+- Kính mặc định trong Door Studio ưu tiên bản của doanh nghiệp, khớp backend.
+
+## [Unreleased] - 2026-11-30 (Door Studio: ký hiệu mở cánh lật và tia mở 3D)
+### Changed
+- Cánh "Mở lật" đứng riêng (`tilt` / `mo-lat`) hiển thị bản lề trên, mở vào trong, khớp với tay nắm ở đáy: ký hiệu Λ nét đứt trên CAD 2D, cửa vòm và thẻ chọn kiểu cánh; 3D xoay quanh cạnh trên, đáy cánh đẩy vào trong. Quay-lật vẫn bản lề dưới (V).
+### Fixed
+- Tia hướng mở 3D của mở quay trái, mở quay phải và mở hất chỉ đỉnh về cạnh bản lề, cùng quy ước với CAD 2D.
+- Cửa vòm: cánh lật (`tilt`, `tilt_down`) vẽ nét đứt và đỉnh ở cạnh trên như CAD 2D.
+
 ## [Unreleased] - 2026-11-29 (Thiết kế dự án: ngăn kéo nhóm cửa tự mở, không tắt được)
 ### Fixed
 - Tab Thiết kế không còn tự mở ngăn kéo "Quản lý cửa trong nhóm" / "Nhân bản card" khi dự án có card cửa đơn (`doorGroupId = null` bị khớp với trạng thái đóng).
