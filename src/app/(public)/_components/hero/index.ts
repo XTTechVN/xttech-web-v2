@@ -7,5 +7,3 @@ export { HeroFeaturedArticlesSection } from './hero-featured-articles-section';
 export { HeroLiveSocialProof } from './hero-live-social-proof';
 export { HeroProjectReportsCarousel } from './hero-project-reports-carousel';
 export { HeroStoryPillarsSection } from './hero-story-pillars';
-export { HeroDemoModal, HeroDemoModalLazy } from './modals';
-export type { HeroDemoModalProps } from './modals';
