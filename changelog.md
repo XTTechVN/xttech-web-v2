@@ -2,6 +2,59 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-01 (Đặt kính: kính nửa vòm trái/phải của cửa vòm 2 cánh)
+### Added
+- Kiểu `GlassPaneArchFields` (`paneShape`, `archRadiusMm`, `edgeOuterMm`, `edgeInnerMm`, `archCenterOffsetMm`, `archCenterHeightMm`, đều tùy chọn) trên `GlassOrderItem`, `GlassCellBOM`, `GroupedGlassCellBOM`.
+- `glass-pane-half-arch.ts`: tính hình học nửa vòm (cánh phải lật gương cánh trái), vẽ viền canvas, góc cung DXF, chú thích.
+### Changed
+- Excel đặt kính: kính cánh trái và cánh phải thành hai mã riêng (mỗi dòng số lượng 1), hình vẽ là nửa vòm kèm `R=… mm` và `H_ngoài | H_trong`; cột hình dạng ghi "Nửa vòm trái/phải (R=…)".
+- Bản vẽ DXF: nửa vòm xuất bằng LINE + ARC cùng tọa độ với hình Excel.
+- Tab Kết quả của Door Studio: ô "Chủng loại kính" có chú thích nửa vòm khi có số liệu.
+- Dữ liệu cũ (không có `paneShape`, hoặc `arch_full`/`rect`) giữ nguyên cách gom nhóm và vẽ.
+
+## [Unreleased] - 2026-12-01 (Door Studio: ô "Hệ nhôm" trống khi hãng đã được tùy chỉnh Copy-on-Write)
+### Fixed
+- Vẽ cửa mới ở doanh nghiệp đã có bản hãng riêng (vd hãng FV id 2223, `systemSourceId` 498): danh sách hệ nhôm ra "Không tìm thấy kết quả" vì hệ nhôm vẫn gắn hãng gốc (498) còn bộ lọc so `brandId` trực tiếp.
+- `useDoorStudioState` thêm `isSeriesOfBrand` (tính cả `systemSourceId` của hãng) thay cho 3 bộ lọc `s.brandId === ...`; `studio-modal.tsx` dùng lại khi đổi hãng; `info-tab-view.tsx` bỏ lọc lặp vì `availableSeries` đã lọc sẵn.
+
+## [Unreleased] - 2026-12-01 (Tài chính - Kế toán: giao diện mới cho Công nợ, Tổng hợp & khóa sổ, số dư đầu kỳ, Đợt 3)
+### Changed
+- `finance/debts`, `finance/closing` và hộp số dư đầu kỳ chuyển sang `components-remake` (Drawer, DataTable, bộ lọc mới); số dư đầu kỳ hỏi lại khi đóng form đang nhập dở. API, query, công thức và quyền không đổi.
+- Bỏ nút "Làm mới" riêng từng mục và nút lập chứng từ trùng với đầu trang; tải lỗi hiện nút "Thử lại"; thẻ điện thoại của chứng từ tổng hợp và hàng chờ có đủ nút như bản máy tính.
+
+## [Unreleased] - 2026-12-01 (Tài chính - Kế toán: giao diện mới cho trang Tiền mặt và Ngân hàng, Đợt 2D-2E)
+### Added
+- Dùng chung: `LedgerSummary` (`components/finance/shared/`), `VoucherRowActions` (`components/finance/voucher/`), prop `DateRangeFields.showPresets` (Tháng này / Tháng trước / Năm nay), hàm `getPreviousMonthDateRange`, `getCurrentYearDateRange` (`utils/finance`).
+- Danh sách phiếu, tài khoản ngân hàng, kiểm kê quỹ và hai sổ có trạng thái đang tải / lỗi kèm "Thử lại" / trống.
+### Changed
+- Trang Tiền mặt và Ngân hàng dùng giao diện mới. Dưới 1024px danh sách thành thẻ, nút ghi sổ / in / sửa / bỏ ghi sổ / hủy nằm dưới thẻ, dòng tổng nằm cuối danh sách; từ 1024px tới dưới 1280px cột Trạng thái, TK Ngân hàng, Phiếu xử lý gộp vào cột bên cạnh. Sổ quỹ và sổ tiền gửi cuộn ngang khi hẹp.
+- Bấm dòng hoặc số chứng từ để xem chi tiết (bỏ nút hình mắt).
+- Bộ lọc gom vào ngăn kéo "Lọc". Lập biên bản kiểm kê, hủy biên bản và xem trước JetPay mở bằng ngăn kéo (`*-drawer.tsx`); xác nhận ghi sổ dùng `ConfirmDelete`.
+- Trang Tiền mặt bỏ tiêu đề thẻ quỹ, hai cặp nút Phiếu Thu / Phiếu Chi và nút "Làm mới" của tab kiểm kê (đã có ở đầu trang).
+- Chữ hướng dẫn nhắc "tab" cũ đổi thành "trang".
+- Sổ tiền gửi chỉ gọi API khi đã đủ Từ ngày và Đến ngày.
+
+## [Unreleased] - 2026-12-01 (Tài chính - Kế toán: giao diện mới cho hộp thoại và form chứng từ, Đợt 2A-2C)
+### Added
+- Dùng chung: `components/finance/shared/` có `LedgerTable` (kèm `LEDGER_CLASS`) và `DateRangeFields`; `FINANCE_BADGE_TONE_MAP` trong `config/finance.ts`.
+- Prop tùy chọn: `ConfirmDelete.tone`, `DataTable.footer`, `DataTable.cardActions`, `Tabs.autoScroll`. Nơi đang dùng không đổi hành vi.
+- Đóng form chứng từ đang nhập dở (nút X, Hủy, Esc, bấm nền) sẽ hỏi lại.
+### Changed
+- Hộp thoại chi tiết, hủy, bỏ ghi sổ, duyệt nội bộ và form chứng từ chuyển từ hộp giữa màn hình sang ngăn kéo (`Drawer`), file `*-drawer.tsx` trong `components/finance/voucher/`. Áp dụng ở mọi trang tài chính.
+- Form chứng từ dùng ô chọn, ô ngày, nút, nhãn và tab mới; ở điện thoại bốn ô chính của dòng hạch toán cuộn ngang. Ô chọn trong lưới dòng hạch toán và mẫu định khoản vẫn là bản cũ để giữ thao tác bàn phím.
+- Chi tiết chứng từ có trạng thái lỗi kèm nút "Thử lại" khi không tải được.
+
+## [Unreleased] - 2026-12-01 (Tài chính - Kế toán: tách thành 9 trang, Đợt 1)
+### Changed
+- Phân hệ tài chính tách từ một trang nhiều tab thành 9 route: `/app/finance` (Tổng quan), `/cash`, `/bank`, `/debts`, `/closing`, `/tax`, `/reports`, `/statutory`, `/settings`; menu nhóm "Tài chính - Kế toán" có 9 mục. BCTC & kê khai thuế đòi đủ `finance:read` và `finance_statutory:read`, Thiết lập đòi đủ `finance:read` và `finance_setting:manage` (cờ mới `requireAll` của menu).
+- Link cũ `/app/finance?tab=` tự chuyển sang trang mới.
+- Tab con nằm trên URL (`?view=`): F5 giữ tab, link được tới tab con. Thẻ Phải thu / Phải trả, "Xem bản BCTC" và "Kiểm tra tại BCTC & Thuế" mở đúng tab con.
+- Nút tạo chứng từ ở đầu trang chỉ còn ở Tổng quan (Phiếu Thu, Phiếu Chi, Chứng từ Kế toán), Tiền mặt (Phiếu Thu, Phiếu Chi) và Tổng hợp & khóa sổ (Chứng từ Kế toán). Nút Báo Có / Ủy nhiệm chi trong trang Ngân hàng giữ nguyên. "Làm mới" có ở mọi trang.
+- Hai nút tạo nhanh ở Tổng quan và nút Báo Có / Ủy nhiệm chi trên thẻ tài khoản ngân hàng chỉ hiện khi có `finance_voucher:create`.
+- Phần dùng chung chuyển sang `src/components/finance/`, `src/utils/finance/`, `src/hooks/finance/`; form chứng từ và số dư đầu kỳ chỉ tải mã khi mở lần đầu. Giao diện bên trong từng trang chưa đổi.
+### Fixed
+- Ghi sổ / bỏ ghi sổ ngay trên danh sách phiếu tiền mặt, phiếu ngân hàng, hộp thoại hủy chứng từ và thao tác kiểm kê quỹ làm mới cả báo cáo khi chuyển giữa các trang trong phân hệ. Còn vài đường có từ trước vẫn có thể hiện số cũ tối đa 3 phút (lưu hóa đơn trong form chứng từ, đánh dấu đã nộp và bổ sung dòng tiền ở tờ khai, sổ công nợ đối tượng, rời phân hệ rồi quay lại).
+
 ## [Unreleased] - 2026-12-01 (Báo giá dự án: bật/tắt giá phụ kiện & giá nhà cung cấp)
 ### Added
 - Khối cấu hình "6. Giá phụ kiện & giá nhà cung cấp" ở tab Báo giá của dự án: công tắc bật/tắt (mặc định tắt), dấu `?` giải thích (`PriceRulesHelpTooltip`, hiện đúng số đang nhập) và 4 ô nhập mốc phụ kiện, hệ số dưới mốc, hệ số từ mốc trở lên, hệ số cửa nhà cung cấp (chỉ hiện khi bật, khóa khi báo giá chỉ đọc).

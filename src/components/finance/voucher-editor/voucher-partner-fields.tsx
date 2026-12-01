@@ -1,10 +1,13 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Input, Select } from '@/components';
+import { Input } from '@/components';
+import { Select } from '@/components-remake';
 import { PARTNER_TYPE_OPTIONS } from '@/config/finance';
 import type { PartnerType } from '@/types';
 import type { VoucherMasterLookups } from './voucher-editor.constants';
+
+const NO_PARTNER_LABEL = '-- Chọn --';
 
 export interface VoucherPartnerFieldsProps {
   partnerType: PartnerType;
@@ -42,37 +45,37 @@ export function VoucherPartnerFields({
 }: VoucherPartnerFieldsProps) {
   const partnerOptions = useMemo(() => {
     if (partnerType === 'customer') {
-      return lookups.customers.map((c) => ({ value: c.id, label: c.name }));
+      return lookups.customers.map((c) => ({ value: String(c.id), label: c.name }));
     }
     if (partnerType === 'supplier') {
-      return lookups.suppliers.map((s) => ({ value: s.id, label: `${s.code} - ${s.name}` }));
+      return lookups.suppliers.map((s) => ({ value: String(s.id), label: `${s.code} - ${s.name}` }));
     }
     if (partnerType === 'employee') {
-      return lookups.employees.map((e) => ({ value: e.id, label: e.fullName }));
+      return lookups.employees.map((e) => ({ value: String(e.id), label: e.fullName }));
     }
     return [];
   }, [partnerType, lookups.customers, lookups.suppliers, lookups.employees]);
 
-  const selectedValue =
-    partnerType === 'customer'
-      ? customerId || ''
+  const selectedValue = String(
+    (partnerType === 'customer'
+      ? customerId
       : partnerType === 'supplier'
-        ? supplierId || ''
+        ? supplierId
         : partnerType === 'employee'
-          ? employeeId || ''
-          : '';
+          ? employeeId
+          : null) || '',
+  );
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
       <Select
         label="Nhóm đối tượng"
-        fullWidth
         disabled={disabled}
         value={partnerType}
         options={PARTNER_TYPE_OPTIONS}
-        onChange={(e) =>
+        onChange={(value) =>
           onChange({
-            partnerType: e.target.value as PartnerType,
+            partnerType: value as PartnerType,
             customerId: null,
             supplierId: null,
             employeeId: null,
@@ -83,15 +86,15 @@ export function VoucherPartnerFields({
       {partnerType !== 'other' && (
         <Select
           label="Đối tượng"
-          fullWidth
           searchable
+          menuMinWidth={320}
           disabled={disabled}
-          placeholder="Chọn đối tượng..."
+          clearLabel={NO_PARTNER_LABEL}
+          placeholder={selectedValue ? 'Chọn đối tượng...' : NO_PARTNER_LABEL}
           value={selectedValue}
-          options={[{ value: '', label: '-- Chọn --' }, ...partnerOptions]}
-          onChange={(e) => {
-            const raw = e.target.value;
-            const matched = partnerOptions.find((o) => String(o.value) === String(raw));
+          options={partnerOptions}
+          onChange={(raw) => {
+            const matched = partnerOptions.find((o) => o.value === raw);
             if (partnerType === 'customer') {
               onChange({
                 customerId: raw ? Number(raw) : null,

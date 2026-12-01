@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Tabs, type TabItem } from '@/components';
+import { Tabs } from '@/components-remake';
 import type {
   AutoPostingTemplate,
   ParsedEinvoiceXml,
@@ -144,17 +144,16 @@ export function AccountantVoucherForm({
     );
   };
 
-  const tabItems: TabItem[] = useMemo(
+  const tabItems = useMemo(
     () =>
       VOUCHER_EDITOR_TABS.map((t) => {
-        const Icon = t.icon;
         const suffix =
           t.value === 'lines'
             ? ` (${lines.length})`
             : t.value === 'invoice'
               ? ` (${linkedInvoices.length})`
               : ` (${existingAttachments.length + pendingFiles.length})`;
-        return { value: t.value, label: `${t.label}${suffix}`, icon: <Icon size={14} /> };
+        return { value: t.value, label: `${t.label}${suffix}` };
       }),
     [lines.length, linkedInvoices.length, existingAttachments.length, pendingFiles.length],
   );
@@ -186,10 +185,12 @@ export function AccountantVoucherForm({
       />
 
       <Tabs
+        label="Phần nội dung chứng từ"
         tabs={tabItems}
-        activeTab={activeTab}
-        onChange={(val) => setActiveTab(val as VoucherEditorTabKey)}
-        size="sm"
+        value={activeTab}
+        onChange={setActiveTab}
+        className="px-0"
+        autoScroll={false}
       />
 
       {activeTab === 'lines' && (

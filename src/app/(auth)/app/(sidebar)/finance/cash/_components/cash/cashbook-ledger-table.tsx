@@ -1,49 +1,59 @@
 'use client';
 
 import React from 'react';
-import { Badge } from '@/components';
-import { getTaxDeductibleBadge } from '@/config/finance';
+import { Tag, TabState } from '@/components-remake';
+import { LEDGER_CLASS, LedgerTable } from '@/components/finance/shared';
+import { FINANCE_BADGE_TONE_MAP, getTaxDeductibleBadge } from '@/config/finance';
+import { cn } from '@/utils/cn';
 import { formatCurrency } from '@/utils/currency';
 import type { CashbookReport } from '@/types';
 
 export interface CashbookLedgerTableProps {
   report?: CashbookReport;
   isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
   onOpenVoucherDetail: (voucherId: number) => void;
 }
+
+const EMPTY_TEXT = 'Không có phát sinh đã ghi sổ trong khoảng thời gian đã chọn.';
 
 export function CashbookLedgerTable({
   report,
   isLoading,
+  isError,
+  onRetry,
   onOpenVoucherDetail,
 }: CashbookLedgerTableProps) {
+  const { th, td, num } = LEDGER_CLASS;
+
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs text-slate-600">
-          <thead className="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+    <TabState
+      loading={isLoading}
+      error={isError && !report}
+      onRetry={onRetry}
+      empty={!report}
+      emptyText={EMPTY_TEXT}
+    >
+      {report && (
+        <LedgerTable caption="Sổ quỹ tiền mặt S07-DN, tài khoản 1111" tableClassName="min-w-5xl">
+          <thead className={LEDGER_CLASS.head}>
             <tr>
-              <th className="p-3">Ngày CT</th>
-              <th className="p-3">Số CT</th>
-              <th className="p-3">Đối tượng / Diễn giải</th>
-              <th className="p-3">TK đối ứng</th>
-              <th className="p-3 text-right">Thu (VNĐ)</th>
-              <th className="p-3 text-right">Chi (VNĐ)</th>
-              <th className="p-3 text-right">Tồn quỹ (VNĐ)</th>
-              <th className="p-3 text-center">Hóa đơn &amp; Hợp lệ thuế (B4)</th>
+              <th scope="col" className={th}>Ngày CT</th>
+              <th scope="col" className={th}>Số CT</th>
+              <th scope="col" className={th}>Đối tượng / Diễn giải</th>
+              <th scope="col" className={th}>TK đối ứng</th>
+              <th scope="col" className={cn(th, 'text-right')}>Thu (VNĐ)</th>
+              <th scope="col" className={cn(th, 'text-right')}>Chi (VNĐ)</th>
+              <th scope="col" className={cn(th, 'text-right')}>Tồn quỹ (VNĐ)</th>
+              <th scope="col" className={cn(th, 'text-center')}>Hóa đơn &amp; Hợp lệ thuế (B4)</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
-            {isLoading ? (
+          <tbody className={LEDGER_CLASS.body}>
+            {report.items.length === 0 ? (
               <tr>
-                <td colSpan={8} className="p-8 text-center text-slate-400">
-                  Đang tổng hợp Sổ quỹ S07-DN (TK 1111)...
-                </td>
-              </tr>
-            ) : !report || report.items.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="p-8 text-center text-slate-400">
-                  Không có phát sinh đã ghi sổ trong khoảng thời gian đã chọn.
+                <td colSpan={8} className="p-8 text-center text-slate-500">
+                  {EMPTY_TEXT}
                 </td>
               </tr>
             ) : (
@@ -53,47 +63,50 @@ export function CashbookLedgerTable({
                   <tr
                     key={item.id}
                     onClick={() => onOpenVoucherDetail(item.voucherId)}
-                    className="hover:bg-slate-50 cursor-pointer"
+                    className={cn(LEDGER_CLASS.row, 'cursor-pointer')}
                   >
-                    <td className="p-3 whitespace-nowrap">{item.voucherDate}</td>
-                    <td className="p-3 font-mono font-bold text-slate-900 whitespace-nowrap">
-                      {item.voucherNo}
+                    <td className={cn(td, 'whitespace-nowrap')}>{item.voucherDate}</td>
+                    <td className={cn(td, 'whitespace-nowrap')}>
+                      {/* Nút để mở chi tiết bằng bàn phím; click nổi lên dòng */}
+                      <button type="button" className="cursor-pointer font-mono font-bold text-slate-900">
+                        {item.voucherNo}
+                      </button>
                     </td>
-                    <td className="p-3 max-w-[260px]">
-                      <div className="font-medium text-slate-800 truncate">{item.description}</div>
+                    <td className={cn(td, 'max-w-64')}>
+                      <div className="truncate font-medium text-slate-800" title={item.description}>
+                        {item.description}
+                      </div>
                       {item.partnerName && (
-                        <div className="text-[11px] text-slate-400 truncate">
-                          {item.partnerName}
-                        </div>
+                        <div className="truncate text-xs text-slate-500">{item.partnerName}</div>
                       )}
                     </td>
-                    <td className="p-3 whitespace-nowrap">
+                    <td className={cn(td, 'whitespace-nowrap')}>
                       <span className="font-mono font-semibold text-slate-700">
                         {item.contraAccountCode || '---'}
                       </span>
                       {item.contraAccountName && (
-                        <div className="text-[11px] text-slate-400 truncate max-w-[140px]">
+                        <div className="max-w-36 truncate text-xs text-slate-500">
                           {item.contraAccountName}
                         </div>
                       )}
                     </td>
-                    <td className="p-3 font-mono tabular-nums text-right font-semibold text-emerald-700 whitespace-nowrap">
+                    <td className={cn(td, num, 'font-semibold text-emerald-700')}>
                       {item.receiptAmount > 0 ? formatCurrency(item.receiptAmount) : '-'}
                     </td>
-                    <td className="p-3 font-mono tabular-nums text-right font-semibold text-rose-600 whitespace-nowrap">
+                    <td className={cn(td, num, 'font-semibold text-rose-600')}>
                       {item.paymentAmount > 0 ? formatCurrency(item.paymentAmount) : '-'}
                     </td>
-                    <td className="p-3 font-mono tabular-nums text-right font-bold text-slate-900 whitespace-nowrap">
+                    <td className={cn(td, num, 'font-bold text-slate-900')}>
                       {formatCurrency(item.runningBalance)}
                     </td>
-                    <td className="p-3 text-center">
+                    <td className={cn(td, 'text-center')}>
                       <div className="inline-flex flex-wrap items-center justify-center gap-1">
-                        <Badge variant={item.hasValidInvoice ? 'info' : 'default'} size="sm">
+                        <Tag tone={item.hasValidInvoice ? 'blue' : 'slate'}>
                           {item.hasValidInvoice ? 'Hóa đơn GTGT' : 'Không HĐ'}
-                        </Badge>
-                        <Badge variant={taxBadge.variant} size="sm">
+                        </Tag>
+                        <Tag tone={FINANCE_BADGE_TONE_MAP[taxBadge.variant]}>
                           {taxBadge.shortLabel || taxBadge.label}
-                        </Badge>
+                        </Tag>
                       </div>
                     </td>
                   </tr>
@@ -101,27 +114,19 @@ export function CashbookLedgerTable({
               })
             )}
           </tbody>
-          {report && (
-            <tfoot className="bg-primary/5 border-t border-primary/20">
-              <tr>
-                <td colSpan={4} className="p-3 text-right font-bold text-primary">
-                  CỘNG PHÁT SINH &amp; TỒN CUỐI KỲ (TK 1111):
-                </td>
-                <td className="p-3 font-mono tabular-nums text-right font-bold text-primary">
-                  {formatCurrency(report.totalReceipt)}
-                </td>
-                <td className="p-3 font-mono tabular-nums text-right font-bold text-primary">
-                  {formatCurrency(report.totalPayment)}
-                </td>
-                <td className="p-3 font-mono tabular-nums text-right font-bold text-primary">
-                  {formatCurrency(report.closingBalance)}
-                </td>
-                <td />
-              </tr>
-            </tfoot>
-          )}
-        </table>
-      </div>
-    </div>
+          <tfoot className={LEDGER_CLASS.foot}>
+            <tr>
+              <td colSpan={4} className={cn(th, 'text-right')}>
+                CỘNG PHÁT SINH &amp; TỒN CUỐI KỲ (TK 1111):
+              </td>
+              <td className={cn(th, num, 'font-bold')}>{formatCurrency(report.totalReceipt)}</td>
+              <td className={cn(th, num, 'font-bold')}>{formatCurrency(report.totalPayment)}</td>
+              <td className={cn(th, num, 'font-bold')}>{formatCurrency(report.closingBalance)}</td>
+              <td />
+            </tr>
+          </tfoot>
+        </LedgerTable>
+      )}
+    </TabState>
   );
 }

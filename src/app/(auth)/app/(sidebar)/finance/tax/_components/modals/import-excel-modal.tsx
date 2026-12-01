@@ -9,7 +9,7 @@ import type {
   TaxInvoiceExcelImportResponse,
 } from '@/types';
 import { showErrorToast, showSuccessToast } from '@/utils';
-import { TAX_DIRECTION_OPTIONS } from '../tax-tab.constants';
+import { TAX_DIRECTION_OPTIONS } from '../tax/tax.constants';
 import { ImportExcelPreview } from './import-excel-preview';
 
 interface ImportExcelModalProps {

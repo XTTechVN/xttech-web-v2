@@ -19,7 +19,7 @@ import type {
   StatutoryFormConfig,
   StatutoryIndicatorItem,
 } from '@/types';
-import { DECLARATION_FORM_OPTIONS } from './statutory-tax-tab.constants';
+import { DECLARATION_FORM_OPTIONS } from './statutory-tax.constants';
 import { TaxDeclarationTable } from './tax-declaration-table';
 
 const IndicatorDrilldownDrawer = dynamic(
@@ -28,7 +28,7 @@ const IndicatorDrilldownDrawer = dynamic(
 );
 
 const SupplementalDiffModal = dynamic(
-  () => import('./modals/supplemental-diff-modal').then((m) => m.SupplementalDiffModal),
+  () => import('../modals/supplemental-diff-modal').then((m) => m.SupplementalDiffModal),
   { ssr: false },
 );
 

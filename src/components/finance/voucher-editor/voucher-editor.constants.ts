@@ -1,10 +1,4 @@
-import {
-  Calculator,
-  FileCode2,
-  ListChecks,
-  Paperclip,
-  Wrench,
-} from 'lucide-react';
+import { Calculator, Wrench } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type {
   Account,
@@ -92,13 +86,12 @@ export const VOUCHER_EDITOR_MODES: EditorModeMeta[] = [
 export interface EditorTabMeta {
   value: VoucherEditorTabKey;
   label: string;
-  icon: LucideIcon;
 }
 
 export const VOUCHER_EDITOR_TABS: EditorTabMeta[] = [
-  { value: 'lines', label: '1. Hạch toán', icon: ListChecks },
-  { value: 'invoice', label: '2. Hóa đơn & Thuế GTGT', icon: FileCode2 },
-  { value: 'attachments', label: '3. Chứng từ đính kèm', icon: Paperclip },
+  { value: 'lines', label: '1. Hạch toán' },
+  { value: 'invoice', label: '2. Hóa đơn & Thuế GTGT' },
+  { value: 'attachments', label: '3. Chứng từ đính kèm' },
 ];
 
 export const VOUCHER_FORM_TYPES: Array<{ value: VoucherType; label: string }> = [

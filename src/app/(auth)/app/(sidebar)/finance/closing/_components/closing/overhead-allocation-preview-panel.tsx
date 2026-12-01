@@ -2,13 +2,18 @@
 
 import React from 'react';
 import { Alert } from '@/components';
+import { LEDGER_CLASS, LedgerSummary, LedgerTable } from '@/components/finance/shared';
 import { ACCOUNTING_REGIME_MAP } from '@/config/finance';
 import type { OverheadAllocationPreview } from '@/types';
 import { formatCurrency } from '@/utils';
+import { cn } from '@/utils/cn';
 
 export interface OverheadAllocationPreviewPanelProps {
   preview: OverheadAllocationPreview;
 }
+
+const NUM_TH = cn(LEDGER_CLASS.th, LEDGER_CLASS.num);
+const NUM_TD = cn(LEDGER_CLASS.td, LEDGER_CLASS.num);
 
 export function OverheadAllocationPreviewPanel({
   preview,
@@ -45,79 +50,64 @@ export function OverheadAllocationPreviewPanel({
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-white rounded-xl border border-slate-200 p-3.5">
-          <div className="text-slate-500">
-            Pool Chung Được trừ TNDN (
-            {ACCOUNTING_REGIME_MAP[preview.accountingRegime]?.shortLabel})
-          </div>
-          <div className="text-lg font-mono font-bold text-emerald-700 tabular-nums mt-1">
-            {formatCurrency(preview.totalPoolDeductible)}
-          </div>
-        </div>
-        <div className="bg-white rounded-xl border border-slate-200 p-3.5">
-          <div className="text-slate-500">Pool Chung Loại trừ B4 (Không HĐ)</div>
-          <div className="text-lg font-mono font-bold text-amber-700 tabular-nums mt-1">
-            {formatCurrency(preview.totalPoolNonDeductible)}
-          </div>
-        </div>
-        <div className="bg-white rounded-xl border border-slate-200 p-3.5">
-          <div className="text-slate-500">Tổng Cơ sở Phân bổ trực tiếp</div>
-          <div className="text-lg font-mono font-bold text-primary tabular-nums mt-1">
-            {formatCurrency(preview.totalBaseAmount)}
-          </div>
-        </div>
-      </div>
+      <LedgerSummary
+        className="grid-cols-1 sm:grid-cols-3"
+        items={[
+          {
+            label: `Pool Chung Được trừ TNDN (${ACCOUNTING_REGIME_MAP[preview.accountingRegime]?.shortLabel})`,
+            value: formatCurrency(preview.totalPoolDeductible),
+            valueClassName: 'text-emerald-700',
+          },
+          {
+            label: 'Pool Chung Loại trừ B4 (Không HĐ)',
+            value: formatCurrency(preview.totalPoolNonDeductible),
+            valueClassName: 'text-amber-700',
+          },
+          {
+            label: 'Tổng Cơ sở Phân bổ trực tiếp',
+            value: formatCurrency(preview.totalBaseAmount),
+            valueClassName: 'text-primary',
+          },
+        ]}
+      />
 
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-600">
-            <thead className="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
-              <tr>
-                <th className="p-3">Mã công trình</th>
-                <th className="p-3">Tên công trình</th>
-                <th className="p-3 text-right">Cơ sở trực tiếp</th>
-                <th className="p-3 text-right">Tỷ trọng</th>
-                <th className="p-3 text-right">Phân bổ Được trừ</th>
-                <th className="p-3 text-right">Phân bổ Loại trừ (B4)</th>
-                <th className="p-3 text-right">Tổng phân bổ</th>
+      <LedgerTable caption="Phân bổ chi phí chung theo công trình" tableClassName="min-w-192">
+        <thead className={LEDGER_CLASS.head}>
+          <tr>
+            <th className={LEDGER_CLASS.th}>Mã công trình</th>
+            <th className={LEDGER_CLASS.th}>Tên công trình</th>
+            <th className={NUM_TH}>Cơ sở trực tiếp</th>
+            <th className={NUM_TH}>Tỷ trọng</th>
+            <th className={NUM_TH}>Phân bổ Được trừ</th>
+            <th className={NUM_TH}>Phân bổ Loại trừ (B4)</th>
+            <th className={NUM_TH}>Tổng phân bổ</th>
+          </tr>
+        </thead>
+        <tbody className={LEDGER_CLASS.body}>
+          {preview.shares.length === 0 ? (
+            <tr>
+              <td colSpan={7} className="p-8 text-center text-slate-400">
+                Không có công trình phát sinh cơ sở phân bổ trong kỳ {preview.month}/
+                {preview.year}.
+              </td>
+            </tr>
+          ) : (
+            preview.shares.map((s) => (
+              <tr key={s.projectId} className={LEDGER_CLASS.row}>
+                <td className={cn(LEDGER_CLASS.td, 'font-mono font-bold text-slate-900')}>{s.projectCode}</td>
+                <td className={cn(LEDGER_CLASS.td, 'min-w-44 font-medium text-slate-800')}>{s.projectName}</td>
+                <td className={NUM_TD}>{formatCurrency(s.baseAmount)}</td>
+                <td className={cn(NUM_TD, 'font-semibold')}>{s.ratioPercent}%</td>
+                <td className={cn(NUM_TD, 'font-semibold text-emerald-700')}>{formatCurrency(s.allocatedDeductible)}</td>
+                <td className={cn(NUM_TD, 'font-semibold text-amber-700')}>{formatCurrency(s.allocatedNonDeductible)}</td>
+                <td className={cn(NUM_TD, 'font-bold text-primary')}>
+                  {formatCurrency(s.allocatedDeductible + s.allocatedNonDeductible)}
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {preview.shares.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="p-8 text-center text-slate-400">
-                    Không có công trình phát sinh cơ sở phân bổ trong kỳ {preview.month}/
-                    {preview.year}.
-                  </td>
-                </tr>
-              ) : (
-                preview.shares.map((s) => (
-                  <tr key={s.projectId} className="hover:bg-slate-50/70">
-                    <td className="p-3 font-mono font-bold text-slate-900">{s.projectCode}</td>
-                    <td className="p-3 font-medium text-slate-800">{s.projectName}</td>
-                    <td className="p-3 text-right font-mono tabular-nums">
-                      {formatCurrency(s.baseAmount)}
-                    </td>
-                    <td className="p-3 text-right font-mono tabular-nums font-semibold">
-                      {s.ratioPercent}%
-                    </td>
-                    <td className="p-3 text-right font-mono tabular-nums text-emerald-700 font-semibold">
-                      {formatCurrency(s.allocatedDeductible)}
-                    </td>
-                    <td className="p-3 text-right font-mono tabular-nums text-amber-700 font-semibold">
-                      {formatCurrency(s.allocatedNonDeductible)}
-                    </td>
-                    <td className="p-3 text-right font-mono tabular-nums font-bold text-primary">
-                      {formatCurrency(s.allocatedDeductible + s.allocatedNonDeductible)}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            ))
+          )}
+        </tbody>
+      </LedgerTable>
     </div>
   );
 }

@@ -2,8 +2,8 @@
 
 import React from 'react';
 import { Trash2 } from 'lucide-react';
-import { Badge, Button } from '@/components';
-import { TAX_INVOICE_DIRECTION_MAP, VAT_RATE_MAP } from '@/config/finance';
+import { Button, IconAction, Tag } from '@/components-remake';
+import { FINANCE_BADGE_TONE_MAP, TAX_INVOICE_DIRECTION_MAP, VAT_RATE_MAP } from '@/config/finance';
 import { formatCurrency } from '@/utils/currency';
 import type { TaxInvoice } from '@/types';
 
@@ -30,51 +30,44 @@ export function AccountantInvoiceList({
         return (
           <div
             key={inv.id}
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-white text-xs"
+            className="flex flex-col justify-between gap-2 rounded-block border border-slate-200/80 bg-white p-3 text-xs sm:flex-row sm:items-center"
           >
-            <div className="space-y-0.5 min-w-0">
+            <div className="min-w-0 space-y-0.5">
               <div className="flex flex-wrap items-center gap-1.5">
-                <Badge variant={dirMeta?.variant || 'info'} size="sm">
+                <Tag tone={FINANCE_BADGE_TONE_MAP[dirMeta?.variant || 'info']}>
                   {dirMeta?.shortLabel || inv.direction}
-                </Badge>
+                </Tag>
                 <span className="font-mono font-bold text-slate-900">
                   {inv.invoiceSeries} / {inv.invoiceNumber}
                 </span>
-                <span className="text-slate-400">({inv.invoiceDate})</span>
-                <Badge variant={vatMeta?.variant || 'default'} size="sm">
-                  VAT {vatMeta?.shortLabel || inv.vatRate}
-                </Badge>
+                <span className="text-slate-500">({inv.invoiceDate})</span>
+                <Tag tone={FINANCE_BADGE_TONE_MAP[vatMeta?.variant || 'default']}>
+                  {`VAT ${vatMeta?.shortLabel || inv.vatRate}`}
+                </Tag>
               </div>
-              <div className="text-slate-600 truncate">
+              <div className="truncate text-slate-600">
                 MST <span className="font-mono">{inv.partnerTaxCode}</span> — {inv.partnerName}
               </div>
             </div>
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center justify-end gap-3 sm:shrink-0">
               <div className="text-right font-mono tabular-nums">
-                <div className="text-[11px] text-slate-500">
+                <div className="text-slate-500">
                   Chưa thuế: {formatCurrency(inv.taxableAmount)} | VAT:{' '}
                   {formatCurrency(inv.vatAmount)}
                 </div>
                 <div className="font-bold text-primary">{formatCurrency(inv.totalAmount)}</div>
               </div>
               <Button
-                type="button"
                 variant="outline"
-                size="xs"
                 disabled={disabled}
                 onClick={() => onGenerateVatLineFromInvoice(inv)}
               >
                 + Dòng VAT
               </Button>
               {!disabled && (
-                <button
-                  type="button"
-                  onClick={() => onUnlinkInvoice(inv.id)}
-                  className="p-1.5 text-slate-400 hover:text-red-600 rounded cursor-pointer"
-                  title="Gỡ liên kết hóa đơn"
-                >
+                <IconAction label="Gỡ liên kết hóa đơn" danger onClick={() => onUnlinkInvoice(inv.id)}>
                   <Trash2 size={14} />
-                </button>
+                </IconAction>
               )}
             </div>
           </div>

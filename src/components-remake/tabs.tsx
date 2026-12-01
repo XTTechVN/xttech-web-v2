@@ -9,15 +9,18 @@ interface TabsProps<T extends string> {
   onChange: (value: T) => void;
   label: string;
   className?: string;
+  /** Mặc định true; false khi tab nằm giữa một form dài, để lúc mở không bị cuộn nhảy tới hàng tab */
+  autoScroll?: boolean;
 }
 
 /** Tab gạch chân, cuộn ngang khi hẹp; tab đang chọn tự cuộn vào giữa. Chỉ một tab thì không hiện */
-export function Tabs<T extends string>({ tabs, value, onChange, label, className }: TabsProps<T>) {
+export function Tabs<T extends string>({ tabs, value, onChange, label, className, autoScroll = true }: TabsProps<T>) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!autoScroll) return;
     ref.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
-  }, [value]);
+  }, [value, autoScroll]);
 
   if (tabs.length < 2) return null;
   return (

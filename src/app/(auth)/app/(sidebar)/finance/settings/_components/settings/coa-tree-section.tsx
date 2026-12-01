@@ -21,7 +21,7 @@ import {
   flattenVisibleTree,
 } from '../../_utils';
 import { CoaTreeTable } from './coa-tree-table';
-import { COA_ACTIVE_OPTIONS, COA_POSTABLE_OPTIONS } from './settings-tab.constants';
+import { COA_ACTIVE_OPTIONS, COA_POSTABLE_OPTIONS } from './settings.constants';
 
 interface CoaTreeSectionProps {
   accounts: Account[];

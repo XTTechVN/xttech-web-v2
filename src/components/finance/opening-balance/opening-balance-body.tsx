@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import { Alert, Button, Input, Select } from '@/components';
+import { Alert, Input } from '@/components';
+import { Button, DateTimeField, DrawerBody, DrawerFooter, Select } from '@/components-remake';
 import { upsertOpeningBalances } from '@/actions/finance';
 import { formatCurrency } from '@/utils/currency';
 import { showErrorToast, showSuccessToast } from '@/utils/error';
@@ -19,11 +20,13 @@ import type {
   VoucherDetail,
   WarehouseSupplier,
 } from '@/types';
-import { buildInitialOpeningRows, nextOpeningRowKey } from './modals.constants';
 import {
-  OpeningBalanceTable,
+  buildInitialOpeningRows,
+  nextOpeningRowKey,
+  serializeOpeningRows,
   type OpeningDraftRow,
-} from './opening-balance-table';
+} from './opening-balance.constants';
+import { OpeningBalanceTable } from './opening-balance-table';
 
 export interface OpeningBalanceBodyProps {
   initialEntries: OpeningBalanceEntry[];
@@ -35,7 +38,11 @@ export interface OpeningBalanceBodyProps {
   projects: Project[];
   effectiveDate: string;
   onChangeDate: (date: string) => void;
+  /** Đóng ngay (sau khi lưu xong) */
   onClose: () => void;
+  /** Người dùng bấm Hủy: có hỏi lại khi còn thay đổi chưa lưu */
+  onCancel: () => void;
+  onDirtyChange: (dirty: boolean) => void;
   onSuccess?: (voucher: VoucherDetail) => void;
 }
 
@@ -50,6 +57,8 @@ export function OpeningBalanceBody({
   effectiveDate,
   onChangeDate,
   onClose,
+  onCancel,
+  onDirtyChange,
   onSuccess,
 }: OpeningBalanceBodyProps) {
   const queryClient = useQueryClient();
@@ -71,6 +80,14 @@ export function OpeningBalanceBody({
   const [rows, setRows] = useState<OpeningDraftRow[]>(() =>
     buildInitialOpeningRows(initialEntries, postableBsAccounts),
   );
+
+  const [initialSnapshot] = useState(() => serializeOpeningRows(rows));
+  const isDirty = useMemo(() => serializeOpeningRows(rows) !== initialSnapshot, [rows, initialSnapshot]);
+
+  useEffect(() => {
+    onDirtyChange(isDirty);
+    return () => onDirtyChange(false);
+  }, [isDirty, onDirtyChange]);
 
   const filteredRows = useMemo(() => {
     if (!search.trim()) return rows;
@@ -159,54 +176,58 @@ export function OpeningBalanceBody({
   };
 
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
-        <Input label="Ngày hiệu lực đầu kỳ *" type="date" fullWidth value={effectiveDate} onChange={(e) => onChangeDate(e.target.value)} />
-        <Input label="Tìm nhanh tài khoản" fullWidth value={search} placeholder="Mã TK hoặc tên..." onChange={(e) => setSearch(e.target.value)} />
-        <div className="flex items-end gap-1.5">
-          <div className="flex-1">
-            <Select
-              label="Thêm dòng TK chi tiết"
-              fullWidth
-              searchable
-              placeholder="Chọn TK..."
-              value={addAccountId || ''}
-              options={postableBsAccounts.map((a) => ({ value: a.id, label: `${a.accountCode} - ${a.name}` }))}
-              onChange={(e) => setAddAccountId(Number(e.target.value))}
-            />
+    <>
+      <DrawerBody>
+        <div className="space-y-3 pt-4">
+          <div className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-3">
+            <DateTimeField label="Ngày hiệu lực đầu kỳ *" value={effectiveDate} onChange={onChangeDate} />
+            <Input label="Tìm nhanh tài khoản" fullWidth value={search} placeholder="Mã TK hoặc tên..." onChange={(e) => setSearch(e.target.value)} />
+            <div className="flex items-end gap-1.5">
+              <div className="min-w-0 flex-1">
+                <Select
+                  label="Thêm dòng TK chi tiết"
+                  searchable
+                  placeholder="Chọn TK..."
+                  value={addAccountId ? String(addAccountId) : ''}
+                  options={postableBsAccounts.map((a) => ({ value: String(a.id), label: `${a.accountCode} - ${a.name}` }))}
+                  onChange={(v) => setAddAccountId(Number(v))}
+                />
+              </div>
+              <Button variant="outline" icon={<Plus size={16} />} disabled={!addAccountId} onClick={handleAddAccountRow}>
+                Thêm
+              </Button>
+            </div>
           </div>
-          <Button type="button" variant="outline" size="md" disabled={!addAccountId} onClick={handleAddAccountRow}>
-            <Plus size={15} />
+
+          {diff !== 0 && (
+            <Alert variant="warning" title="Bảng cân đối đầu kỳ chưa cân">
+              Chênh lệch Nợ - Có hiện tại: <strong className="font-mono">{formatCurrency(diff)}</strong>. Tổng Nợ phải bằng Tổng Có (kể cả TK 4111 Vốn góp) trước khi ghi sổ.
+            </Alert>
+          )}
+
+          <OpeningBalanceTable
+            rows={filteredRows}
+            accounts={accounts}
+            totalDebit={totalDebit}
+            totalCredit={totalCredit}
+            bankAccounts={bankAccounts}
+            customers={customers}
+            suppliers={suppliers}
+            employees={employees}
+            projects={projects}
+            onUpdateRow={(key, patch) => setRows((prev) => prev.map((r) => (r.rowKey === key ? { ...r, ...patch } : r)))}
+            onRemoveRow={(key) => setRows((prev) => prev.filter((r) => r.rowKey !== key))}
+          />
+        </div>
+      </DrawerBody>
+      <DrawerFooter>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onCancel} disabled={submitting}>Hủy</Button>
+          <Button loading={submitting} onClick={handleSave} className="flex-1 md:flex-none">
+            Lưu & Ghi sổ Đầu kỳ
           </Button>
         </div>
-      </div>
-
-      {diff !== 0 && (
-        <Alert variant="warning" title="Bảng cân đối đầu kỳ chưa cân">
-          Chênh lệch Nợ - Có hiện tại: <strong className="font-mono">{formatCurrency(diff)}</strong>. Tổng Nợ phải bằng Tổng Có (kể cả TK 4111 Vốn góp) trước khi ghi sổ.
-        </Alert>
-      )}
-
-      <OpeningBalanceTable
-        rows={filteredRows}
-        accounts={accounts}
-        totalDebit={totalDebit}
-        totalCredit={totalCredit}
-        bankAccounts={bankAccounts}
-        customers={customers}
-        suppliers={suppliers}
-        employees={employees}
-        projects={projects}
-        onUpdateRow={(key, patch) => setRows((prev) => prev.map((r) => (r.rowKey === key ? { ...r, ...patch } : r)))}
-        onRemoveRow={(key) => setRows((prev) => prev.filter((r) => r.rowKey !== key))}
-      />
-
-      <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-        <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={submitting}>Hủy</Button>
-        <Button type="button" variant="primary" size="sm" loading={submitting} onClick={handleSave}>
-          Lưu &amp; Ghi sổ Đầu kỳ
-        </Button>
-      </div>
-    </div>
+      </DrawerFooter>
+    </>
   );
 }

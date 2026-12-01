@@ -19,7 +19,7 @@ export function VoucherModeSwitcher({
   disabled = false,
 }: VoucherModeSwitcherProps) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-1.5 bg-slate-100 rounded-xl border border-slate-200">
+    <div role="group" aria-label="Chế độ lập chứng từ" className="grid grid-cols-1 gap-1.5 rounded-block bg-slate-100 p-1 sm:grid-cols-2">
       {VOUCHER_EDITOR_MODES.map((item) => {
         const Icon = item.icon;
         const isActive = mode === item.value;
@@ -28,9 +28,10 @@ export function VoucherModeSwitcher({
             key={item.value}
             type="button"
             disabled={disabled}
+            aria-pressed={isActive}
             onClick={() => onChange(item.value)}
             className={cn(
-              'flex items-start gap-3 p-3 rounded-lg text-left transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
+              'flex min-h-11 cursor-pointer items-start gap-3 rounded-control p-2.5 text-left transition-all disabled:cursor-not-allowed disabled:opacity-50',
               isActive
                 ? 'bg-white text-primary shadow-sm ring-1 ring-primary/25'
                 : 'text-slate-600 hover:bg-white/60 hover:text-slate-900',
@@ -38,7 +39,7 @@ export function VoucherModeSwitcher({
           >
             <div
               className={cn(
-                'p-2 rounded-lg shrink-0',
+                'shrink-0 rounded-control p-2',
                 isActive ? 'bg-primary text-white' : 'bg-slate-200/70 text-slate-600',
               )}
             >
@@ -46,7 +47,7 @@ export function VoucherModeSwitcher({
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold leading-tight">{item.label}</div>
-              <div className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+              <div className="mt-0.5 text-xs leading-snug text-slate-500">
                 {item.subtitle}
               </div>
             </div>

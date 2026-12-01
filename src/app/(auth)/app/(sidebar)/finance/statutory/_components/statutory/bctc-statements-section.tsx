@@ -20,7 +20,7 @@ import type {
   StatutoryIndicatorItem,
 } from '@/types';
 import { BctcStatementTable } from './bctc-statement-table';
-import { BCTC_FORM_OPTIONS } from './statutory-tax-tab.constants';
+import { BCTC_FORM_OPTIONS } from './statutory-tax.constants';
 
 const IndicatorDrilldownDrawer = dynamic(
   () => import('./indicator-drilldown-drawer').then((m) => m.IndicatorDrilldownDrawer),

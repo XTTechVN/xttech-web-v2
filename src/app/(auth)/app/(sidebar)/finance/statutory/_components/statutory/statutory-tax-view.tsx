@@ -13,11 +13,13 @@ import {
 import { Alert, Skeleton, type TabItem } from '@/components';
 import type {
   FinanceSetting,
-  FinanceTabKey,
   StatutoryFormCode,
   StatutoryPeriodChecklistItem,
   StatutoryPeriodType,
 } from '@/types';
+import { FINANCE_PAGE_META, getLegacyFinanceTabPath } from '@/config/finance';
+import { usePageTransition } from '@/contexts';
+import { useFinanceSubTab } from '@/hooks/finance';
 import { getErrorMessage } from '@/utils';
 import { BctcStatementsSection } from './bctc-statements-section';
 import { ExportHistorySection } from './export-history-section';
@@ -29,16 +31,15 @@ import {
   STATUTORY_SUBTABS,
   toFilingFrequency,
   type StatutorySubTabKey,
-} from './statutory-tax-tab.constants';
+} from './statutory-tax.constants';
 import { TaxDeclarationEditor } from './tax-declaration-editor';
 import { useStatutoryFilingActions } from './use-statutory-filing-actions';
 import { useStatutoryPeriodFilings } from './use-statutory-period-filings';
 
-export interface StatutoryTaxTabProps {
+export interface StatutoryTaxViewProps {
   setting: FinanceSetting | null;
   refreshSignal?: number;
   onOpenVoucherDetail: (voucherId: number) => void;
-  onNavigateTab: (tab: FinanceTabKey) => void;
 }
 
 const SUBTAB_ICONS: Record<StatutorySubTabKey, React.ReactNode> = {
@@ -50,14 +51,17 @@ const SUBTAB_ICONS: Record<StatutorySubTabKey, React.ReactNode> = {
   exports: <Download size={14} />,
 };
 
-export function StatutoryTaxTab({
+export function StatutoryTaxView({
   setting,
   refreshSignal = 0,
   onOpenVoucherDetail,
-  onNavigateTab,
-}: StatutoryTaxTabProps) {
+}: StatutoryTaxViewProps) {
   const now = dayjs();
-  const [subTab, setSubTab] = useState<StatutorySubTabKey>('overview');
+  const { navigateTo } = usePageTransition();
+  const [subTab, setSubTab] = useFinanceSubTab(
+    STATUTORY_SUBTABS.map((t) => t.value),
+    'overview',
+  );
   const [taxYear, setTaxYear] = useState<number>(now.year());
   const [periodType, setPeriodType] = useState<StatutoryPeriodType>('quarter');
   const [periodIndex, setPeriodIndex] = useState<number>(Math.ceil((now.month() + 1) / 3));
@@ -113,6 +117,12 @@ export function StatutoryTaxTab({
   const handleExportChecklistItem = async (item: StatutoryPeriodChecklistItem) => {
     const found = filingByCode[item.formCode];
     if (found) await handleExportFiling(found);
+  };
+
+  // Backend trả `jumpTab` theo khóa tab cũ; đích là chính trang này thì giữ nguyên để không mất tab con
+  const handleJumpToSource = (jumpTab?: string | null) => {
+    const path = getLegacyFinanceTabPath(jumpTab || 'tax');
+    if (path !== FINANCE_PAGE_META.statutory.path) navigateTo(path);
   };
 
   const activeRegime = overview?.accountingRegime || setting?.accountingRegime || 'tt99';
@@ -219,7 +229,7 @@ export function StatutoryTaxTab({
           {subTab === 'reconciliation' && (
             <ReconciliationPanel
               filings={allFilings}
-              onJumpToSource={(tab) => onNavigateTab((tab as FinanceTabKey) || 'tax')}
+              onJumpToSource={handleJumpToSource}
               onNavigateSubTab={setSubTab}
             />
           )}

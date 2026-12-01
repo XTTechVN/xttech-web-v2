@@ -1,1 +1,1 @@
-export * from './ar-ap-tab';
+export * from './debts-view';

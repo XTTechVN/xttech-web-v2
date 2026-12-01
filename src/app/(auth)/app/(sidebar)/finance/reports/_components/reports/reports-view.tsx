@@ -4,7 +4,10 @@ import React, { useMemo, useState } from 'react';
 import dayjs from 'dayjs';
 import { BarChart3, BookOpen, Building2, Landmark, Scale, TrendingUp } from 'lucide-react';
 import { Badge, Button, Input, Tabs, type TabItem } from '@/components';
-import type { Account, FinanceTabKey, ReportViewMode } from '@/types';
+import { FINANCE_PAGE_META } from '@/config/finance';
+import { usePageTransition } from '@/contexts';
+import { useFinanceSubTab } from '@/hooks/finance';
+import type { Account, ReportViewMode } from '@/types';
 import { cn } from '@/utils';
 import { CashflowSection } from './cashflow-section';
 import { GeneralLedgerSection } from './general-ledger-section';
@@ -13,15 +16,14 @@ import {
   REPORT_SUBTABS,
   REPORT_VIEW_MODE_SEGMENT_ITEMS,
   type ReportSubTabKey,
-} from './reports-tab.constants';
+} from './reports.constants';
 import { TrialBalanceSection } from './trial-balance-section';
 
-export interface ReportsTabProps {
+export interface ReportsViewProps {
   accounts: Account[];
   canViewStatutoryTax?: boolean;
   refreshSignal?: number;
   onOpenVoucherDetail: (voucherId: number) => void;
-  onNavigateTab?: (tab: FinanceTabKey) => void;
 }
 
 const REPORT_ICONS: Record<ReportSubTabKey, React.ReactNode> = {
@@ -31,14 +33,17 @@ const REPORT_ICONS: Record<ReportSubTabKey, React.ReactNode> = {
   cashflow: <TrendingUp size={14} />,
 };
 
-export function ReportsTab({
+export function ReportsView({
   accounts,
   canViewStatutoryTax = false,
   refreshSignal = 0,
   onOpenVoucherDetail,
-  onNavigateTab,
-}: ReportsTabProps) {
-  const [subTab, setSubTab] = useState<ReportSubTabKey>('project_pnl');
+}: ReportsViewProps) {
+  const { navigateTo } = usePageTransition();
+  const [subTab, setSubTab] = useFinanceSubTab(
+    REPORT_SUBTABS.map((t) => t.value),
+    'project_pnl',
+  );
   const [reportViewMode, setReportViewMode] = useState<ReportViewMode>('all');
   const [fromDate, setFromDate] = useState<string>(() =>
     dayjs().startOf('month').format('YYYY-MM-DD'),
@@ -102,12 +107,12 @@ export function ReportsTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {canViewStatutoryTax && onNavigateTab && (
+            {canViewStatutoryTax && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => onNavigateTab('statutory_tax')}
+                onClick={() => navigateTo(`${FINANCE_PAGE_META.statutory.path}?view=bctc`)}
                 leftIcon={<Landmark size={14} />}
               >
                 Xem bản BCTC pháp định (TT99)

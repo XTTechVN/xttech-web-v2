@@ -1,20 +1,20 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { ArrowLeftRight, Sparkles, UserCheck, Users, Building } from 'lucide-react';
-import { Tabs, type TabItem } from '@/components';
+import React from 'react';
+import { Tabs } from '@/components-remake';
+import { useFinanceSubTab } from '@/hooks/finance';
 import type {
   Account,
   AutoPostingTemplate,
   BankAccount,
   CostItem,
 } from '@/types';
-import { AR_AP_SUBTABS, type ArApSubTabKey } from './ar-ap-tab.constants';
+import { AR_AP_SUBTABS } from './debts.constants';
 import { EmployeeAdvanceSection } from './employee-advance-section';
 import { PartnerAgingSection } from './partner-aging-section';
 import { SourceQueueSection } from './source-queue-section';
 
-export interface ArApTabProps {
+export interface DebtsViewProps {
   accounts: Account[];
   bankAccounts: BankAccount[];
   costItems: CostItem[];
@@ -24,14 +24,7 @@ export interface ArApTabProps {
   onVoucherChanged?: () => void;
 }
 
-const SUBTAB_ICONS: Record<ArApSubTabKey, React.ReactNode> = {
-  source_queue: <Sparkles size={14} />,
-  receivable: <UserCheck size={14} />,
-  payable: <Building size={14} />,
-  advance: <Users size={14} />,
-};
-
-export function ArApTab({
+export function DebtsView({
   accounts,
   bankAccounts,
   costItems,
@@ -39,48 +32,21 @@ export function ArApTab({
   refreshSignal = 0,
   onOpenVoucherDetail,
   onVoucherChanged,
-}: ArApTabProps) {
-  const [subTab, setSubTab] = useState<ArApSubTabKey>('source_queue');
-
-  const tabItems: TabItem[] = useMemo(
-    () =>
-      AR_AP_SUBTABS.map((t) => ({
-        value: t.value,
-        label: t.label,
-        icon: SUBTAB_ICONS[t.value],
-      })),
-    [],
+}: DebtsViewProps) {
+  const [subTab, setSubTab] = useFinanceSubTab(
+    AR_AP_SUBTABS.map((t) => t.value),
+    'source_queue',
   );
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex flex-col gap-3">
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-primary/10 text-primary">
-              <ArrowLeftRight size={18} />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-900">
-                Công nợ 131 / 331 / 141 &amp; Hàng chờ Hạch toán Bán tự động
-              </h3>
-              <p className="text-xs text-slate-500">
-                Kiểm duyệt nguồn tiền từ Hợp đồng, Phiếu kho, Đơn đặt kính thành Chứng từ nháp và theo dõi tuổi nợ trên Sổ Tài chính
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto pb-0.5">
-          <Tabs
-            tabs={tabItems}
-            activeTab={subTab}
-            onChange={(val) => setSubTab(val as ArApSubTabKey)}
-            variant="pill"
-            size="sm"
-          />
-        </div>
-      </div>
+      <Tabs
+        label="Khu vực công nợ"
+        tabs={AR_AP_SUBTABS}
+        value={subTab}
+        onChange={setSubTab}
+        className="px-0"
+      />
 
       {subTab === 'source_queue' && (
         <SourceQueueSection

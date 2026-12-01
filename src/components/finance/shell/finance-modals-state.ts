@@ -1,17 +1,5 @@
-import type {
-  Account,
-  AccountingRegime,
-  AutoPostingTemplate,
-  BankAccount,
-  CostItem,
-  ParsedEinvoiceXml,
-  TaxInvoice,
-  TaxInvoiceDirection,
-  VoucherDetail,
-  VoucherSummary,
-  VoucherType,
-} from '@/types';
-import type { VoucherEditorMode } from '../voucher-editor';
+import type { VoucherEditorMode } from '@/components/finance/voucher-editor';
+import type { VoucherDetail, VoucherSummary, VoucherType } from '@/types';
 
 export interface VoucherModalState {
   isOpen: boolean;
@@ -23,40 +11,22 @@ export interface VoucherModalState {
   defaultHasValidInvoice?: boolean;
 }
 
-export interface JetpayModalState {
-  isOpen: boolean;
-  actionTitle?: string;
-  bankAccount?: BankAccount | null;
-}
-
-export interface TaxInvoiceModalState {
-  isOpen: boolean;
-  initialData?: TaxInvoice | null;
-  defaultDirection?: TaxInvoiceDirection;
-  defaultVoucherId?: number | null;
-  prefillXml?: ParsedEinvoiceXml | null;
-}
-
 export interface FinanceModalsState {
   voucherForm: VoucherModalState;
+  /** Đã mở form chứng từ ít nhất một lần: giữ mount để không mất hiệu ứng đóng */
+  voucherFormMounted: boolean;
   detailVoucherId: number | null;
   voidVoucher: VoucherSummary | VoucherDetail | null;
-  accountModal: {
-    isOpen: boolean;
-    initialData?: Account | null;
-    defaultParentId?: number | null;
-  };
-  bankAccountModal: { isOpen: boolean; initialData?: BankAccount | null };
-  costItemModal: { isOpen: boolean; initialData?: CostItem | null };
-  autoPostingModal: {
-    isOpen: boolean;
-    initialData?: AutoPostingTemplate | null;
-    defaultRegime?: AccountingRegime;
-  };
   openingBalanceModal: {
     isOpen: boolean;
     mountKey: number;
   };
-  taxInvoiceModal: TaxInvoiceModalState;
-  jetpayModal: JetpayModalState;
 }
+
+export const INITIAL_FINANCE_MODALS_STATE: FinanceModalsState = {
+  voucherForm: { isOpen: false },
+  voucherFormMounted: false,
+  detailVoucherId: null,
+  voidVoucher: null,
+  openingBalanceModal: { isOpen: false, mountKey: 0 },
+};

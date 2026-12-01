@@ -2,14 +2,16 @@
 
 import React, { useMemo } from 'react';
 import { CheckCircle2, Eye, Printer, RotateCcw, Trash2 } from 'lucide-react';
-import { Badge, Button } from '@/components';
+import { Button, DataTable, IconAction, Tag, type Column } from '@/components-remake';
 import {
+  FINANCE_BADGE_TONE_MAP,
   getTaxDeductibleBadge,
   VOUCHER_STATUS_MAP,
   VOUCHER_TYPE_MAP,
 } from '@/config/finance';
 import type { VoucherSummary } from '@/types';
 import { formatCurrency } from '@/utils';
+import { cn } from '@/utils/cn';
 
 interface JournalVouchersTableProps {
   vouchers: VoucherSummary[];
@@ -19,6 +21,34 @@ interface JournalVouchersTableProps {
   onPost: (voucherId: number) => void;
   onUnpost: (voucherId: number) => void;
   onDelete: (voucher: VoucherSummary) => void;
+}
+
+function TypeTag({ voucher }: { voucher: VoucherSummary }) {
+  const meta = VOUCHER_TYPE_MAP[voucher.voucherType];
+  return (
+    <Tag tone={FINANCE_BADGE_TONE_MAP[meta?.variant || 'default']}>
+      {meta?.shortLabel || voucher.voucherType}
+    </Tag>
+  );
+}
+
+function StatusTag({ voucher }: { voucher: VoucherSummary }) {
+  const meta = VOUCHER_STATUS_MAP[voucher.status];
+  return (
+    <Tag tone={FINANCE_BADGE_TONE_MAP[meta?.variant || 'default']}>
+      {meta?.shortLabel || voucher.status}
+    </Tag>
+  );
+}
+
+function DeductibleTags({ voucher }: { voucher: VoucherSummary }) {
+  const meta = getTaxDeductibleBadge(voucher.isTaxDeductible);
+  return (
+    <div className="flex flex-col items-start gap-0.5">
+      <Tag tone={FINANCE_BADGE_TONE_MAP[meta.variant]}>{meta.shortLabel || meta.label}</Tag>
+      {!voucher.hasValidInvoice && <span className="text-[11px] text-slate-400">Không có HĐ GTGT</span>}
+    </div>
+  );
 }
 
 export function JournalVouchersTable({
@@ -34,181 +64,136 @@ export function JournalVouchersTable({
     () => vouchers.reduce((sum, v) => sum + v.totalAmount, 0),
     [vouchers],
   );
+  const totalLabel = `Tổng cộng (${vouchers.length} chứng từ)`;
+
+  const actionsOf = (v: VoucherSummary) => {
+    const busy = busyId === v.id;
+    return [
+      { show: true, label: 'Xem chi tiết', text: 'Chi tiết', Icon: Eye, disabled: false, className: undefined, run: () => onOpenVoucherDetail(v.id) },
+      { show: true, label: 'In chứng từ', text: 'In', Icon: Printer, disabled: false, className: undefined, run: () => onPrint(v.id) },
+      { show: v.status === 'draft' && Boolean(v._can?.post), label: 'Ghi sổ cái', text: 'Ghi sổ', Icon: CheckCircle2, disabled: busy, className: 'text-emerald-700', run: () => onPost(v.id) },
+      { show: v.status === 'draft' && Boolean(v._can?.delete), label: 'Xóa chứng từ nháp', text: 'Xóa', Icon: Trash2, disabled: busy, className: 'text-rose-600', run: () => onDelete(v) },
+      { show: v.status === 'posted' && Boolean(v._can?.unpost), label: 'Hủy ghi sổ', text: 'Hủy ghi sổ', Icon: RotateCcw, disabled: busy, className: 'text-amber-700', run: () => onUnpost(v.id) },
+    ].filter((action) => action.show);
+  };
+
+  const voucherLink = (v: VoucherSummary) => (
+    <button
+      type="button"
+      onClick={() => onOpenVoucherDetail(v.id)}
+      className="min-h-11 cursor-pointer whitespace-nowrap font-mono font-bold text-primary hover:underline lg:min-h-0"
+    >
+      {v.voucherNo}
+    </button>
+  );
+
+  const columns: Column<VoucherSummary>[] = [
+    {
+      key: 'voucher',
+      header: 'Số chứng từ',
+      className: 'px-3',
+      render: (v) => (
+        <div className="flex flex-col items-start gap-1">
+          {voucherLink(v)}
+          <span className="flex flex-col items-start gap-1 xl:hidden">
+            <span className="font-mono text-xs text-slate-500">{v.voucherDate.slice(0, 10)}</span>
+            <TypeTag voucher={v} />
+            <DeductibleTags voucher={v} />
+          </span>
+        </div>
+      ),
+    },
+    { key: 'date', header: 'Ngày CT', wide: true, className: 'whitespace-nowrap px-2 font-mono', render: (v) => v.voucherDate.slice(0, 10) },
+    { key: 'type', header: 'Loại CT', wide: true, className: 'px-2', render: (v) => <TypeTag voucher={v} /> },
+    {
+      key: 'description',
+      header: 'Diễn giải & Công trình',
+      className: 'w-full px-2',
+      render: (v) => (
+        <div className="flex flex-col gap-0.5">
+          <span className="line-clamp-2 font-medium text-slate-900">{v.description}</span>
+          {v.projectName && (
+            <span className="text-xs text-primary">
+              CT: {v.projectCode ? `${v.projectCode} - ` : ''}
+              {v.projectName}
+            </span>
+          )}
+        </div>
+      ),
+    },
+    { key: 'deductible', header: 'Tính hợp lệ thuế (B4)', wide: true, className: 'px-2', render: (v) => <DeductibleTags voucher={v} /> },
+    {
+      key: 'amount',
+      header: 'Tổng tiền',
+      className: 'whitespace-nowrap px-2 text-right tabular-nums [&:is(td)]:font-mono',
+      render: (v) => <span className="font-bold text-slate-900">{formatCurrency(v.totalAmount)}</span>,
+    },
+    { key: 'status', header: 'Trạng thái', className: 'whitespace-nowrap px-2', render: (v) => <StatusTag voucher={v} /> },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      className: 'px-2 text-right',
+      render: (v) => (
+        <div className="flex justify-end">
+          {actionsOf(v).map(({ label, Icon, disabled, className, run }) => (
+            <IconAction
+              key={label}
+              label={label}
+              disabled={disabled}
+              className={cn('disabled:cursor-not-allowed disabled:opacity-40', className)}
+              onClick={run}
+            >
+              <Icon size={16} />
+            </IconAction>
+          ))}
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <>
-      <div className="hidden md:block bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-600">
-            <thead className="bg-slate-100 text-slate-700 font-semibold uppercase tracking-wider border-b border-slate-200">
-              <tr>
-                <th className="p-3">Số chứng từ</th>
-                <th className="p-3">Ngày CT</th>
-                <th className="p-3">Loại CT</th>
-                <th className="p-3">Diễn giải &amp; Công trình</th>
-                <th className="p-3">Tính hợp lệ thuế (B4)</th>
-                <th className="p-3 text-right">Tổng tiền</th>
-                <th className="p-3 text-center">Trạng thái</th>
-                <th className="p-3 text-right">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {vouchers.map((v) => {
-                const typeMeta = VOUCHER_TYPE_MAP[v.voucherType];
-                const statusMeta = VOUCHER_STATUS_MAP[v.status];
-                const deductibleMeta = getTaxDeductibleBadge(v.isTaxDeductible);
-
-                return (
-                  <tr key={v.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="p-3 whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => onOpenVoucherDetail(v.id)}
-                        className="font-mono font-bold text-primary hover:underline cursor-pointer"
-                      >
-                        {v.voucherNo}
-                      </button>
-                    </td>
-                    <td className="p-3 font-mono whitespace-nowrap">{v.voucherDate.slice(0, 10)}</td>
-                    <td className="p-3">
-                      <Badge variant={typeMeta?.variant || 'default'} size="sm">
-                        {typeMeta?.shortLabel || v.voucherType}
-                      </Badge>
-                    </td>
-                    <td className="p-3 max-w-xs">
-                      <div className="text-slate-900 font-medium line-clamp-2">{v.description}</div>
-                      {v.projectName && (
-                        <div className="text-[11px] text-primary mt-0.5">
-                          CT: {v.projectCode ? `${v.projectCode} - ` : ''}
-                          {v.projectName}
-                        </div>
-                      )}
-                    </td>
-                    <td className="p-3">
-                      <Badge variant={deductibleMeta.variant} size="sm">
-                        {deductibleMeta.shortLabel || deductibleMeta.label}
-                      </Badge>
-                      {!v.hasValidInvoice && (
-                        <div className="text-[10px] text-slate-400 mt-0.5">Không có HĐ GTGT</div>
-                      )}
-                    </td>
-                    <td className="p-3 font-mono tabular-nums text-right font-bold text-slate-900">
-                      {formatCurrency(v.totalAmount)}
-                    </td>
-                    <td className="p-3 text-center">
-                      <Badge variant={statusMeta?.variant || 'default'} size="sm">
-                        {statusMeta?.shortLabel || v.status}
-                      </Badge>
-                    </td>
-                    <td className="p-3 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button variant="ghost" size="xs" onClick={() => onOpenVoucherDetail(v.id)} title="Xem chi tiết">
-                          <Eye size={14} />
-                        </Button>
-                        <Button variant="ghost" size="xs" onClick={() => onPrint(v.id)} title="In chứng từ">
-                          <Printer size={14} />
-                        </Button>
-                        {v.status === 'draft' && (
-                          <>
-                            {v._can?.post && (
-                              <Button
-                                variant="ghost"
-                                size="xs"
-                                disabled={busyId === v.id}
-                                onClick={() => onPost(v.id)}
-                                title="Ghi sổ cái"
-                                className="text-emerald-700"
-                              >
-                                <CheckCircle2 size={14} />
-                              </Button>
-                            )}
-                            {v._can?.delete && (
-                              <Button
-                                variant="ghost"
-                                size="xs"
-                                disabled={busyId === v.id}
-                                onClick={() => onDelete(v)}
-                                title="Xóa chứng từ nháp"
-                                className="text-rose-600"
-                              >
-                                <Trash2 size={14} />
-                              </Button>
-                            )}
-                          </>
-                        )}
-                        {v.status === 'posted' && v._can?.unpost && (
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            disabled={busyId === v.id}
-                            onClick={() => onUnpost(v.id)}
-                            title="Hủy ghi sổ"
-                            className="text-amber-700"
-                          >
-                            <RotateCcw size={14} />
-                          </Button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-            <tfoot className="bg-primary/5 text-primary font-bold border-t-2 border-primary/20">
-              <tr>
-                <td colSpan={5} className="p-3 text-right uppercase">
-                  Tổng cộng ({vouchers.length} chứng từ)
-                </td>
-                <td className="p-3 font-mono tabular-nums text-right text-sm">
-                  {formatCurrency(totalAmount)}
-                </td>
-                <td colSpan={2} />
-              </tr>
-            </tfoot>
-          </table>
+    <DataTable
+      caption="Chứng từ tổng hợp"
+      rows={vouchers}
+      rowKey={(v) => v.id}
+      columns={columns}
+      card={(v) => (
+        <div className="flex flex-col gap-1.5 text-sm">
+          <div className="flex items-start justify-between gap-2">
+            {voucherLink(v)}
+            <span className="font-mono font-bold tabular-nums text-slate-900">{formatCurrency(v.totalAmount)}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-xs text-slate-500">{v.voucherDate.slice(0, 10)}</span>
+            <TypeTag voucher={v} />
+            <StatusTag voucher={v} />
+          </div>
+          <span className="line-clamp-2 text-slate-700">{v.description}</span>
+          {v.projectName && (
+            <span className="text-xs text-primary">
+              CT: {v.projectCode ? `${v.projectCode} - ` : ''}
+              {v.projectName}
+            </span>
+          )}
+          <DeductibleTags voucher={v} />
         </div>
-      </div>
-
-      <div className="md:hidden space-y-3">
-        {vouchers.map((v) => {
-          const statusMeta = VOUCHER_STATUS_MAP[v.status];
-          return (
-            <div key={v.id} className="bg-white rounded-xl border border-slate-200 p-3.5 space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => onOpenVoucherDetail(v.id)}
-                    className="font-mono font-bold text-sm text-primary hover:underline cursor-pointer"
-                  >
-                    {v.voucherNo}
-                  </button>
-                  <div className="text-[11px] text-slate-500">{v.voucherDate.slice(0, 10)}</div>
-                </div>
-                <div className="text-right">
-                  <div className="font-mono tabular-nums font-bold text-slate-900">
-                    {formatCurrency(v.totalAmount)}
-                  </div>
-                  <Badge variant={statusMeta?.variant || 'default'} size="sm">
-                    {statusMeta?.shortLabel || v.status}
-                  </Badge>
-                </div>
-              </div>
-              <div className="text-xs text-slate-700 line-clamp-2">{v.description}</div>
-              <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-100">
-                <Button variant="outline" size="xs" onClick={() => onOpenVoucherDetail(v.id)}>
-                  Chi tiết
-                </Button>
-                {v.status === 'draft' && v._can?.post && (
-                  <Button variant="primary" size="xs" disabled={busyId === v.id} onClick={() => onPost(v.id)}>
-                    Ghi sổ
-                  </Button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </>
+      )}
+      cardActions={(v) =>
+        actionsOf(v).map(({ label, text, Icon, disabled, className, run }) => (
+          <Button key={label} variant="outline" icon={<Icon size={16} />} disabled={disabled} className={className} onClick={run}>
+            {text}
+          </Button>
+        ))
+      }
+      footer={{
+        cells: { description: totalLabel, amount: formatCurrency(totalAmount) },
+        card: (
+          <div className="flex justify-between gap-2">
+            <span>{totalLabel}</span>
+            <span className="font-mono tabular-nums">{formatCurrency(totalAmount)}</span>
+          </div>
+        ),
+      }}
+    />
   );
 }

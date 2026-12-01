@@ -7,7 +7,7 @@ import { Alert, Badge, Skeleton } from '@/components';
 import { Drawer, DrawerBody, DrawerHeader } from '@/components-remake';
 import { getStatutoryIndicatorDrilldown } from '@/actions';
 import { formatCurrency, getErrorMessage } from '@/utils';
-import { DRILLDOWN_SOURCE_KIND_LABELS } from './statutory-tax-tab.constants';
+import { DRILLDOWN_SOURCE_KIND_LABELS } from './statutory-tax.constants';
 
 export interface IndicatorDrilldownDrawerProps {
   isOpen: boolean;

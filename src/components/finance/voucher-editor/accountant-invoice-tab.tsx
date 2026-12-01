@@ -2,7 +2,8 @@
 
 import React, { useRef, useState } from 'react';
 import { CheckCircle2, FileCode2, Plus, Sparkles, Upload } from 'lucide-react';
-import { Alert, Badge, Button } from '@/components';
+import { Alert } from '@/components';
+import { Button, Select, Tag } from '@/components-remake';
 import { createTaxInvoice, parseTaxInvoiceXml } from '@/actions/finance';
 import { formatCurrency } from '@/utils/currency';
 import { showErrorToast, showSuccessToast } from '@/utils/error';
@@ -121,19 +122,19 @@ export function AccountantInvoiceTab({
         </Alert>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-block border border-slate-200/80 bg-slate-50 p-3">
         <div className="flex items-center gap-2 text-xs text-slate-700">
           <FileCode2 size={16} className="text-primary shrink-0" />
           <span>
             Đọc tự động tệp <strong>XML Hóa đơn điện tử (chuẩn Tổng cục Thuế)</strong> để tự điền MST, số hóa đơn và dòng thuế.
           </span>
         </div>
-        <div className="flex items-center gap-2">
-          <Button type="button" variant="primary" size="xs" loading={parsing} disabled={disabled} leftIcon={<Upload size={14} />} onClick={() => xmlInputRef.current?.click()}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button loading={parsing} disabled={disabled} icon={<Upload size={16} />} onClick={() => xmlInputRef.current?.click()}>
             Tải XML HĐĐT tự điền
           </Button>
           {onOpenCreateInvoice && (
-            <Button type="button" variant="outline" size="xs" disabled={disabled} leftIcon={<Plus size={14} />} onClick={() => onOpenCreateInvoice(lastParsed)}>
+            <Button variant="outline" disabled={disabled} icon={<Plus size={16} />} onClick={() => onOpenCreateInvoice(lastParsed)}>
               Nhập tay HĐĐT
             </Button>
           )}
@@ -141,18 +142,20 @@ export function AccountantInvoiceTab({
       </div>
 
       {lastParsed && (
-        <div className="p-3 rounded-xl border border-emerald-300 bg-emerald-50/60 space-y-2 text-xs">
+        <div className="space-y-2 rounded-block border border-emerald-300 bg-emerald-50/60 p-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-bold text-emerald-900 flex flex-wrap items-center gap-1.5">
               <CheckCircle2 size={15} className="text-emerald-600" />
               Đã trích xuất XML: {lastParsed.invoiceSeries} - Số {lastParsed.invoiceNumber}
-              {lastParsed.isDuplicate && (
-                <Badge variant="danger" size="sm">
-                  Cảnh báo: Trùng hóa đơn đã tồn tại
-                </Badge>
-              )}
+              {lastParsed.isDuplicate && <Tag tone="red">Cảnh báo: Trùng hóa đơn đã tồn tại</Tag>}
             </span>
-            <Button type="button" variant="primary" size="xs" loading={parsing} leftIcon={<Sparkles size={13} />} onClick={handleSaveParsedAsInvoice}>
+            {/* Nhãn dài: cho xuống dòng để không tràn ở điện thoại */}
+            <Button
+              loading={parsing}
+              icon={<Sparkles size={16} />}
+              onClick={handleSaveParsedAsInvoice}
+              className="h-auto min-h-11 max-w-full py-1.5 md:h-auto md:min-h-10 [&>span]:whitespace-normal"
+            >
               Lưu &amp; Gắn vào chứng từ + Tạo dòng VAT
             </Button>
           </div>
@@ -168,24 +171,21 @@ export function AccountantInvoiceTab({
       )}
 
       {unlinkedOptions.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-slate-600 font-medium">Hoặc gắn hóa đơn chưa liên kết:</span>
-          <select
+        <div className="max-w-xl">
+          <Select
+            label="Hoặc gắn hóa đơn chưa liên kết:"
             disabled={disabled}
+            placeholder="-- Chọn hóa đơn GTGT có sẵn --"
             value=""
-            onChange={(e) => {
-              const found = unlinkedOptions.find((x) => x.id === Number(e.target.value));
+            options={unlinkedOptions.map((inv) => ({
+              value: String(inv.id),
+              label: `${inv.invoiceSeries}/${inv.invoiceNumber} - ${inv.partnerName} (${formatCurrency(inv.totalAmount)})`,
+            }))}
+            onChange={(value) => {
+              const found = unlinkedOptions.find((x) => x.id === Number(value));
               if (found) onLinkInvoice(found);
             }}
-            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs max-w-full"
-          >
-            <option value="">-- Chọn hóa đơn GTGT có sẵn --</option>
-            {unlinkedOptions.map((inv) => (
-              <option key={inv.id} value={inv.id}>
-                {inv.invoiceSeries}/{inv.invoiceNumber} - {inv.partnerName} ({formatCurrency(inv.totalAmount)})
-              </option>
-            ))}
-          </select>
+          />
         </div>
       )}
 

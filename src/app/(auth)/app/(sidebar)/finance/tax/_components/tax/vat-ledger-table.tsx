@@ -6,7 +6,7 @@ import { Badge, Button } from '@/components';
 import { VAT_RATE_MAP } from '@/config/finance';
 import type { TaxInvoice, VatLedgerReport } from '@/types';
 import { formatCurrency } from '@/utils';
-import { INVOICE_DEDUCTIBLE_BADGE_MAP } from './tax-tab.constants';
+import { INVOICE_DEDUCTIBLE_BADGE_MAP } from './tax.constants';
 
 interface VatLedgerTableProps {
   ledgerView: 'input' | 'output';

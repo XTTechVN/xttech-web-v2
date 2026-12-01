@@ -1,1 +1,1 @@
-export * from './settings-tab';
+export * from './settings-view';

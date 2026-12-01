@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { CheckCircle2, Eye, SlidersHorizontal, Zap } from 'lucide-react';
-import { Badge, Button } from '@/components';
-import { SOURCE_TYPE_MAP, VOUCHER_TYPE_MAP } from '@/config/finance';
+import { CheckCircle2, Eye, Loader2, SlidersHorizontal, Zap } from 'lucide-react';
+import { Button, DataTable, IconAction, Tag, type Column } from '@/components-remake';
+import { FINANCE_BADGE_TONE_MAP, SOURCE_TYPE_MAP, VOUCHER_TYPE_MAP } from '@/config/finance';
 import { useCan } from '@/hooks';
 import type { Account, SourceQueueItem, SourceQueueType } from '@/types';
 import { formatCurrency } from '@/utils';
-import { SUGGESTED_INVOICE_BADGE_MAP } from './ar-ap-tab.constants';
+import { SUGGESTED_INVOICE_BADGE_MAP } from './debts.constants';
 
 interface SourceQueueTableProps {
   items: SourceQueueItem[];
@@ -16,6 +16,17 @@ interface SourceQueueTableProps {
   onOpenVoucherDetail: (voucherId: number) => void;
   onConfigureItem: (item: SourceQueueItem) => void;
   onQuickImport: (item: SourceQueueItem) => void;
+}
+
+const keyOf = (item: SourceQueueItem) => `${item.sourceType}-${item.sourceId}`;
+
+function SourceTag({ item }: { item: SourceQueueItem }) {
+  const meta = SOURCE_TYPE_MAP[item.sourceType as SourceQueueType];
+  return (
+    <Tag tone={FINANCE_BADGE_TONE_MAP[meta?.variant || 'default']}>
+      {meta?.shortLabel || item.sourceType}
+    </Tag>
+  );
 }
 
 export function SourceQueueTable({
@@ -36,180 +47,194 @@ export function SourceQueueTable({
     () => items.reduce((sum, item) => sum + item.amount, 0),
     [items],
   );
+  const totalLabel = `Tổng giá trị hàng chờ hiển thị (${items.length} dòng)`;
 
-  return (
-    <>
-      <div className="hidden md:block bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-600">
-            <thead className="bg-slate-100 text-slate-700 font-semibold uppercase tracking-wider border-b border-slate-200">
-              <tr>
-                <th className="p-3">Nguồn / Mã gốc</th>
-                <th className="p-3">Ngày PS</th>
-                <th className="p-3">Nội dung &amp; Công trình</th>
-                <th className="p-3">Đối tác</th>
-                <th className="p-3">Gợi ý định khoản</th>
-                <th className="p-3 text-right">Giá trị (VNĐ)</th>
-                <th className="p-3 text-center">Trạng thái</th>
-                <th className="p-3 text-right">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {items.map((item) => {
-                const key = `${item.sourceType}-${item.sourceId}`;
-                const srcMeta = SOURCE_TYPE_MAP[item.sourceType as SourceQueueType];
-                const typeMeta = VOUCHER_TYPE_MAP[item.suggestedVoucherType];
-                const invoiceMeta =
-                  SUGGESTED_INVOICE_BADGE_MAP[item.suggestedHasValidInvoice ? 'true' : 'false'];
-                const debitCode = item.suggestedDebitAccountId != null ? accountCodeById.get(item.suggestedDebitAccountId) : undefined;
-                const creditCode = item.suggestedCreditAccountId != null ? accountCodeById.get(item.suggestedCreditAccountId) : undefined;
-                const isBusy = importingKey === key;
-
-                return (
-                  <tr key={key} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="p-3 align-top">
-                      <Badge variant={srcMeta?.variant || 'default'} size="sm">
-                        {srcMeta?.shortLabel || item.sourceType}
-                      </Badge>
-                      <div className="font-mono font-bold text-slate-900 mt-1">
-                        {item.sourceCode}
-                      </div>
-                    </td>
-                    <td className="p-3 align-top whitespace-nowrap font-mono text-slate-700">
-                      {item.sourceDate.slice(0, 10)}
-                    </td>
-                    <td className="p-3 align-top max-w-xs">
-                      <div className="font-semibold text-slate-900">{item.title}</div>
-                      <div className="text-slate-500 line-clamp-2 mt-0.5">{item.description}</div>
-                      {item.projectName && (
-                        <div className="text-[11px] text-primary font-medium mt-1">
-                          CT: {item.projectCode ? `${item.projectCode} - ` : ''}
-                          {item.projectName}
-                        </div>
-                      )}
-                    </td>
-                    <td className="p-3 align-top text-slate-700">
-                      {item.partnerName || '---'}
-                    </td>
-                    <td className="p-3 align-top space-y-1">
-                      <Badge variant={typeMeta?.variant || 'default'} size="sm">{typeMeta?.shortLabel || item.suggestedVoucherType}</Badge>
-                      {debitCode && creditCode && (
-                        <div className="font-mono text-[11px] text-primary font-semibold">Nợ {debitCode} / Có {creditCode}</div>
-                      )}
-                      <div><Badge variant={invoiceMeta.variant} size="sm">{invoiceMeta.label}</Badge></div>
-                    </td>
-                    <td className="p-3 align-top font-mono tabular-nums text-right font-bold text-slate-900">
-                      {formatCurrency(item.amount)}
-                    </td>
-                    <td className="p-3 align-top text-center">
-                      {item.alreadyImported && item.existingVoucherId ? (
-                        <button
-                          type="button"
-                          onClick={() => onOpenVoucherDetail(item.existingVoucherId!)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold hover:bg-emerald-100 cursor-pointer"
-                        >
-                          <CheckCircle2 size={12} />
-                          {item.existingVoucherNo || `CT #${item.existingVoucherId}`}
-                        </button>
-                      ) : (
-                        <Badge variant="warning" size="sm">
-                          Chờ kiểm duyệt
-                        </Badge>
-                      )}
-                    </td>
-                    <td className="p-3 align-top text-right">
-                      {item.alreadyImported && item.existingVoucherId ? (
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          onClick={() => onOpenVoucherDetail(item.existingVoucherId!)}
-                          leftIcon={<Eye size={13} />}
-                        >
-                          Xem CT
-                        </Button>
-                      ) : canCreate ? (
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Button
-                            variant="outline"
-                            size="xs"
-                            onClick={() => onConfigureItem(item)}
-                            leftIcon={<SlidersHorizontal size={12} />}
-                          >
-                            Chỉnh &amp; Nhập
-                          </Button>
-                          <Button
-                            variant="primary"
-                            size="xs"
-                            loading={isBusy}
-                            onClick={() => onQuickImport(item)}
-                            leftIcon={<Zap size={12} />}
-                          >
-                            Import Nháp
-                          </Button>
-                        </div>
-                      ) : null}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-            <tfoot className="bg-primary/5 text-primary font-bold border-t-2 border-primary/20">
-              <tr>
-                <td colSpan={5} className="p-3 text-right uppercase tracking-wide">
-                  Tổng giá trị hàng chờ hiển thị ({items.length} dòng)
-                </td>
-                <td className="p-3 font-mono tabular-nums text-right text-sm">
-                  {formatCurrency(allTotalAmount)}
-                </td>
-                <td colSpan={2} />
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+  const suggestionOf = (item: SourceQueueItem) => {
+    const typeMeta = VOUCHER_TYPE_MAP[item.suggestedVoucherType];
+    const invoiceMeta = SUGGESTED_INVOICE_BADGE_MAP[item.suggestedHasValidInvoice ? 'true' : 'false'];
+    const debitCode = item.suggestedDebitAccountId != null ? accountCodeById.get(item.suggestedDebitAccountId) : undefined;
+    const creditCode = item.suggestedCreditAccountId != null ? accountCodeById.get(item.suggestedCreditAccountId) : undefined;
+    return (
+      <div className="flex flex-col items-start gap-1">
+        <Tag tone={FINANCE_BADGE_TONE_MAP[typeMeta?.variant || 'default']}>
+          {typeMeta?.shortLabel || item.suggestedVoucherType}
+        </Tag>
+        {debitCode && creditCode && (
+          <span className="font-mono text-xs font-semibold text-primary">{`Nợ ${debitCode} / Có ${creditCode}`}</span>
+        )}
+        <Tag tone={FINANCE_BADGE_TONE_MAP[invoiceMeta.variant]}>{invoiceMeta.label}</Tag>
       </div>
+    );
+  };
 
-      <div className="md:hidden space-y-3">
-        {items.map((item) => {
-          const key = `${item.sourceType}-${item.sourceId}`;
-          const srcMeta = SOURCE_TYPE_MAP[item.sourceType as SourceQueueType];
+  const statusOf = (item: SourceQueueItem) =>
+    item.alreadyImported && item.existingVoucherId ? (
+      <button
+        type="button"
+        onClick={() => onOpenVoucherDetail(item.existingVoucherId!)}
+        className="inline-flex min-h-11 cursor-pointer items-center gap-1 whitespace-nowrap font-mono text-sm font-bold text-emerald-700 underline lg:min-h-0"
+      >
+        <CheckCircle2 size={14} />
+        {item.existingVoucherNo || `CT #${item.existingVoucherId}`}
+      </button>
+    ) : (
+      <Tag tone="amber">Chờ kiểm duyệt</Tag>
+    );
+
+  const contentOf = (item: SourceQueueItem) => (
+    <>
+      <div className="font-semibold text-slate-900">{item.title}</div>
+      <div className="line-clamp-2 text-xs text-slate-500">{item.description}</div>
+      {item.projectName && (
+        <div className="text-xs font-medium text-primary">
+          CT: {item.projectCode ? `${item.projectCode} - ` : ''}
+          {item.projectName}
+        </div>
+      )}
+    </>
+  );
+
+  const columns: Column<SourceQueueItem>[] = [
+    {
+      key: 'source',
+      header: 'Nguồn / Mã gốc',
+      className: 'px-3 align-top',
+      render: (item) => (
+        <div className="flex flex-col items-start gap-1">
+          <SourceTag item={item} />
+          <span className="whitespace-nowrap font-mono font-bold text-slate-900">{item.sourceCode}</span>
+          <span className="font-mono text-xs text-slate-500 xl:hidden">{item.sourceDate.slice(0, 10)}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'date',
+      header: 'Ngày PS',
+      wide: true,
+      className: 'whitespace-nowrap px-2 align-top font-mono',
+      render: (item) => item.sourceDate.slice(0, 10),
+    },
+    {
+      key: 'content',
+      header: 'Nội dung & Công trình',
+      className: 'w-full px-2 align-top',
+      render: (item) => (
+        <div className="flex flex-col gap-0.5">
+          {contentOf(item)}
+          <div className="flex flex-col items-start gap-1 xl:hidden">
+            <span className="text-xs text-slate-700">{item.partnerName || '---'}</span>
+            {suggestionOf(item)}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'partner',
+      header: 'Đối tác',
+      wide: true,
+      className: 'min-w-32 px-2 align-top',
+      render: (item) => item.partnerName || '---',
+    },
+    {
+      key: 'suggestion',
+      header: 'Gợi ý định khoản',
+      wide: true,
+      className: 'px-2 align-top',
+      render: suggestionOf,
+    },
+    {
+      key: 'amount',
+      header: 'Giá trị (VNĐ)',
+      className: 'whitespace-nowrap px-2 text-right align-top tabular-nums [&:is(td)]:font-mono',
+      render: (item) => <span className="font-bold text-slate-900">{formatCurrency(item.amount)}</span>,
+    },
+    { key: 'status', header: 'Trạng thái', className: 'whitespace-nowrap px-2 align-top', render: statusOf },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      className: 'px-2 text-right align-top',
+      render: (item) => {
+        if (item.alreadyImported && item.existingVoucherId) {
           return (
-            <div key={key} className="bg-white rounded-xl border border-slate-200 p-3.5 space-y-2.5">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <Badge variant={srcMeta?.variant || 'default'} size="sm">
-                    {srcMeta?.shortLabel || item.sourceType}
-                  </Badge>
-                  <div className="font-mono font-bold text-sm text-slate-900 mt-1">
-                    {item.sourceCode}
-                  </div>
-                </div>
-                <div className="font-mono tabular-nums text-right font-bold text-primary">
-                  {formatCurrency(item.amount)}
-                </div>
-              </div>
-              <div className="text-xs text-slate-700 font-medium">{item.title}</div>
-              <div className="text-xs text-slate-500">{item.description}</div>
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                <span className="text-[11px] text-slate-500">{item.sourceDate.slice(0, 10)}</span>
-                {item.alreadyImported && item.existingVoucherId ? (
-                  <Button variant="outline" size="xs" onClick={() => onOpenVoucherDetail(item.existingVoucherId!)}>
-                    {item.existingVoucherNo || 'Xem chứng từ'}
-                  </Button>
-                ) : canCreate ? (
-                  <div className="flex gap-1.5">
-                    <Button variant="outline" size="xs" onClick={() => onConfigureItem(item)}>
-                      Sửa
-                    </Button>
-                    <Button variant="primary" size="xs" loading={importingKey === key} onClick={() => onQuickImport(item)}>
-                      Import Nháp
-                    </Button>
-                  </div>
-                ) : null}
-              </div>
+            <div className="flex justify-end">
+              <IconAction label="Xem chứng từ" onClick={() => onOpenVoucherDetail(item.existingVoucherId!)}>
+                <Eye size={16} />
+              </IconAction>
             </div>
           );
-        })}
-      </div>
-    </>
+        }
+        if (!canCreate) return null;
+        const busy = importingKey === keyOf(item);
+        return (
+          <div className="flex justify-end">
+            <IconAction label="Chỉnh & Nhập" onClick={() => onConfigureItem(item)}>
+              <SlidersHorizontal size={16} />
+            </IconAction>
+            <IconAction
+              label="Import Nháp"
+              disabled={busy}
+              className="text-primary disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={() => onQuickImport(item)}
+            >
+              {busy ? <Loader2 size={16} className="animate-spin" /> : <Zap size={16} />}
+            </IconAction>
+          </div>
+        );
+      },
+    },
+  ];
+
+  return (
+    <DataTable
+      caption="Hàng chờ hạch toán bán tự động"
+      rows={items}
+      rowKey={keyOf}
+      columns={columns}
+      card={(item) => (
+        <div className="flex flex-col gap-1.5 text-sm">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 flex-col items-start gap-1">
+              <SourceTag item={item} />
+              <span className="font-mono font-bold text-slate-900">{item.sourceCode}</span>
+            </div>
+            <span className="font-mono font-bold tabular-nums text-primary">{formatCurrency(item.amount)}</span>
+          </div>
+          <span className="font-mono text-xs text-slate-500">{item.sourceDate.slice(0, 10)}</span>
+          <div>{contentOf(item)}</div>
+          <span className="text-xs text-slate-700">{item.partnerName || '---'}</span>
+          {suggestionOf(item)}
+          <div>{statusOf(item)}</div>
+        </div>
+      )}
+      cardActions={(item) => {
+        if (item.alreadyImported && item.existingVoucherId) {
+          return (
+            <Button variant="outline" icon={<Eye size={16} />} onClick={() => onOpenVoucherDetail(item.existingVoucherId!)}>
+              Xem chứng từ
+            </Button>
+          );
+        }
+        if (!canCreate) return null;
+        return (
+          <>
+            <Button variant="outline" icon={<SlidersHorizontal size={16} />} onClick={() => onConfigureItem(item)}>
+              Chỉnh & Nhập
+            </Button>
+            <Button icon={<Zap size={16} />} loading={importingKey === keyOf(item)} onClick={() => onQuickImport(item)}>
+              Import Nháp
+            </Button>
+          </>
+        );
+      }}
+      footer={{
+        cells: { content: totalLabel, amount: formatCurrency(allTotalAmount) },
+        card: (
+          <div className="flex justify-between gap-2">
+            <span>{totalLabel}</span>
+            <span className="font-mono tabular-nums">{formatCurrency(allTotalAmount)}</span>
+          </div>
+        ),
+      }}
+    />
   );
 }

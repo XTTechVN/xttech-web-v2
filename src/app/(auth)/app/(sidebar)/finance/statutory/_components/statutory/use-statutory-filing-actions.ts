@@ -22,7 +22,7 @@ import type {
 } from '@/types';
 import { showErrorToast, showSuccessToast } from '@/utils';
 import { exportStatutoryFilingExcel } from '../../_utils';
-import { toFilingFrequency } from './statutory-tax-tab.constants';
+import { toFilingFrequency } from './statutory-tax.constants';
 
 export function useStatutoryFilingActions({
   taxYear,

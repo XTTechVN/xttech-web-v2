@@ -27,7 +27,7 @@ export function AccountantLineFunds({
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-2.5 rounded-lg bg-primary/5 border border-primary/15">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-2.5 rounded-control bg-primary/5 border border-primary/15">
       {needDebitBank && (
         <Select
           label="TK NH Nợ (+ Thu NH)"

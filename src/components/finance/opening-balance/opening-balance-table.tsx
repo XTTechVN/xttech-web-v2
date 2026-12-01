@@ -3,7 +3,10 @@
 import React, { useMemo } from 'react';
 import { Trash2 } from 'lucide-react';
 import { CurrencyInput } from '@/components';
+import { IconAction } from '@/components-remake';
+import { LEDGER_CLASS, LedgerTable } from '@/components/finance/shared';
 import { MATURITY_TERM_OPTIONS } from '@/config/finance';
+import { cn } from '@/utils/cn';
 import { formatCurrency } from '@/utils/currency';
 import type {
   Account,
@@ -14,9 +17,7 @@ import type {
   Project,
   WarehouseSupplier,
 } from '@/types';
-import type { OpeningDraftRow } from './modals.constants';
-
-export type { OpeningDraftRow };
+import type { OpeningDraftRow } from './opening-balance.constants';
 
 const MATURITY_TRACKED_PREFIXES = ['128', '131', '138', '242', '244', '331', '338', '341', '344'];
 
@@ -52,18 +53,24 @@ export function OpeningBalanceTable({
     [accounts],
   );
   return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden max-h-[48vh] overflow-y-auto">
-      <table className="w-full text-left text-xs">
-        <thead className="bg-slate-100 text-slate-700 font-semibold sticky top-0 z-10 border-b border-slate-200">
+    // Khung trong tự cuộn cả hai chiều để dòng tiêu đề và dòng tổng dính được
+    <LedgerTable
+      caption="Số dư đầu kỳ theo tài khoản"
+      className="[&>div]:max-h-[48vh] [&>div]:overflow-auto"
+      tableClassName="min-w-176 text-xs"
+    >
+        <thead className={cn(LEDGER_CLASS.head, 'sticky top-0 z-10')}>
           <tr>
-            <th className="p-2.5 w-24">Mã TK</th>
-            <th className="p-2.5">Tên tài khoản &amp; Đối tượng chi tiết</th>
-            <th className="p-2.5 w-40 text-right">Dư Nợ đầu kỳ</th>
-            <th className="p-2.5 w-40 text-right">Dư Có đầu kỳ</th>
-            <th className="p-2.5 w-10" />
+            <th className={cn(LEDGER_CLASS.th, 'w-24')}>Mã TK</th>
+            <th className={LEDGER_CLASS.th}>Tên tài khoản &amp; Đối tượng chi tiết</th>
+            <th className={cn(LEDGER_CLASS.th, 'w-40 text-right')}>Dư Nợ đầu kỳ</th>
+            <th className={cn(LEDGER_CLASS.th, 'w-40 text-right')}>Dư Có đầu kỳ</th>
+            <th className="w-12">
+              <span className="sr-only">Xóa</span>
+            </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className={LEDGER_CLASS.body}>
           {rows.map((row) => {
             const acc = accountById.get(row.accountId);
             const showEmployee =
@@ -220,35 +227,26 @@ export function OpeningBalanceTable({
                     }
                   />
                 </td>
-                <td className="p-2 text-center">
-                  <button
-                    type="button"
-                    onClick={() => onRemoveRow(row.rowKey)}
-                    className="p-1 text-slate-400 hover:text-red-600 cursor-pointer"
-                    title="Xóa dòng"
-                  >
-                    <Trash2 size={13} />
-                  </button>
+                <td className="p-1 text-center">
+                  <IconAction label="Xóa dòng" danger onClick={() => onRemoveRow(row.rowKey)}>
+                    <Trash2 size={15} />
+                  </IconAction>
                 </td>
               </tr>
             );
           })}
         </tbody>
-        <tfoot className="bg-primary/5 border-t border-primary/20 sticky bottom-0">
-          <tr>
-            <td colSpan={2} className="p-2.5 text-right font-semibold text-primary">
+        {/* Nền đặc để dòng cuộn phía dưới không lộ qua nền mờ của `LEDGER_CLASS.foot` */}
+        <tfoot className="sticky bottom-0 bg-white">
+          <tr className={LEDGER_CLASS.foot}>
+            <td colSpan={2} className={cn(LEDGER_CLASS.th, 'text-right')}>
               TỔNG CỘNG SỐ DƯ ĐẦU KỲ:
             </td>
-            <td className="p-2.5 font-mono tabular-nums text-right font-bold text-primary">
-              {formatCurrency(totalDebit)}
-            </td>
-            <td className="p-2.5 font-mono tabular-nums text-right font-bold text-primary">
-              {formatCurrency(totalCredit)}
-            </td>
+            <td className={cn(LEDGER_CLASS.th, LEDGER_CLASS.num)}>{formatCurrency(totalDebit)}</td>
+            <td className={cn(LEDGER_CLASS.th, LEDGER_CLASS.num)}>{formatCurrency(totalCredit)}</td>
             <td />
           </tr>
         </tfoot>
-      </table>
-    </div>
+    </LedgerTable>
   );
 }

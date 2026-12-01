@@ -2,7 +2,8 @@
 
 import React from 'react';
 import { Wallet } from 'lucide-react';
-import { Input, Select, Textarea } from '@/components';
+import { Textarea } from '@/components';
+import { DateTimeField, Select } from '@/components-remake';
 import type { VoucherType } from '@/types';
 import {
   VOUCHER_FORM_TYPES,
@@ -10,6 +11,9 @@ import {
 } from './voucher-editor.constants';
 import type { AccountantHeaderState } from './accountant-voucher-form';
 import { VoucherPartnerFields } from './voucher-partner-fields';
+
+const NO_PROJECT_LABEL = '-- Không gắn --';
+const NO_DEPARTMENT_LABEL = '-- Không chọn --';
 
 export interface AccountantVoucherHeaderProps {
   header: AccountantHeaderState;
@@ -28,37 +32,32 @@ export function AccountantVoucherHeader({
   const isBankType = header.voucherType === 'bank_receipt' || header.voucherType === 'bank_payment';
 
   return (
-    <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div className="space-y-3 rounded-block border border-slate-200/80 bg-white p-3.5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Select
           label="Loại chứng từ *"
-          fullWidth
           disabled={disabled}
           value={header.voucherType}
           options={VOUCHER_FORM_TYPES}
-          onChange={(e) => onChangeHeader({ voucherType: e.target.value as VoucherType })}
+          onChange={(value) => onChangeHeader({ voucherType: value as VoucherType })}
         />
-        <Input
+        <DateTimeField
           label="Ngày chứng từ *"
-          type="date"
-          fullWidth
           disabled={disabled}
           value={header.voucherDate}
-          onChange={(e) => onChangeHeader({ voucherDate: e.target.value })}
+          onChange={(voucherDate) => onChangeHeader({ voucherDate })}
         />
-        <Input
+        <DateTimeField
           label="Ngày hạch toán (Ghi sổ) *"
-          type="date"
-          fullWidth
           disabled={disabled}
           value={header.postingDate}
-          onChange={(e) => onChangeHeader({ postingDate: e.target.value })}
+          onChange={(postingDate) => onChangeHeader({ postingDate })}
         />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-3">
         {isCashType && (
-          <div className="flex items-center gap-2 h-10 px-3 rounded-lg bg-primary/5 border border-primary/20 text-xs font-semibold text-primary">
+          <div className="flex min-h-11 items-center gap-2 rounded-control border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold text-primary md:min-h-10">
             <Wallet size={15} className="shrink-0" />
             <span>Quỹ Tiền mặt duy nhất (TK {lookups.setting?.defaultCashAccountCode || '1111'})</span>
           </div>
@@ -67,49 +66,41 @@ export function AccountantVoucherHeader({
         {isBankType && (
           <Select
             label="Tài khoản ngân hàng"
-            fullWidth
+            menuMinWidth={360}
             disabled={disabled}
             placeholder="Chọn TK ngân hàng..."
-            value={header.bankAccountId ?? ''}
+            value={header.bankAccountId ? String(header.bankAccountId) : ''}
             options={lookups.bankAccounts
               .filter((b) => b.isActive)
               .map((b) => ({
-                value: b.id,
+                value: String(b.id),
                 label: `${b.bankCode} - ${b.accountNumber} (${b.bankName})`,
               }))}
-            onChange={(e) =>
-              onChangeHeader({ bankAccountId: e.target.value ? Number(e.target.value) : null })
-            }
+            onChange={(value) => onChangeHeader({ bankAccountId: value ? Number(value) : null })}
           />
         )}
 
         <Select
           label="Công trình / Dự án"
-          fullWidth
           searchable
+          menuMinWidth={360}
           disabled={disabled}
-          value={header.projectId ?? ''}
-          options={[
-            { value: '', label: '-- Không gắn --' },
-            ...lookups.projects.map((p) => ({ value: p.id, label: `${p.code} - ${p.name}` })),
-          ]}
-          onChange={(e) =>
-            onChangeHeader({ projectId: e.target.value ? Number(e.target.value) : null })
-          }
+          clearLabel={NO_PROJECT_LABEL}
+          // Có giá trị mà không tìm thấy trong danh sách thì không được ghi là "không gắn"
+          placeholder={header.projectId ? 'Chọn...' : NO_PROJECT_LABEL}
+          value={header.projectId ? String(header.projectId) : ''}
+          options={lookups.projects.map((p) => ({ value: String(p.id), label: `${p.code} - ${p.name}` }))}
+          onChange={(value) => onChangeHeader({ projectId: value ? Number(value) : null })}
         />
 
         <Select
           label="Phòng ban"
-          fullWidth
           disabled={disabled}
-          value={header.departmentId ?? ''}
-          options={[
-            { value: '', label: '-- Không chọn --' },
-            ...lookups.departments.map((d) => ({ value: d.id, label: d.name })),
-          ]}
-          onChange={(e) =>
-            onChangeHeader({ departmentId: e.target.value ? Number(e.target.value) : null })
-          }
+          clearLabel={NO_DEPARTMENT_LABEL}
+          placeholder={header.departmentId ? 'Chọn...' : NO_DEPARTMENT_LABEL}
+          value={header.departmentId ? String(header.departmentId) : ''}
+          options={lookups.departments.map((d) => ({ value: String(d.id), label: d.name }))}
+          onChange={(value) => onChangeHeader({ departmentId: value ? Number(value) : null })}
         />
       </div>
 

@@ -23,7 +23,7 @@ import { includesSearchText, showErrorToast, showSuccessToast } from '@/utils';
 import {
   TEMPLATE_INVOICE_DEFAULT_MAP,
   WORKSHOP_VISIBLE_OPTIONS,
-} from './settings-tab.constants';
+} from './settings.constants';
 
 interface TemplatesSectionProps {
   templates: AutoPostingTemplate[];

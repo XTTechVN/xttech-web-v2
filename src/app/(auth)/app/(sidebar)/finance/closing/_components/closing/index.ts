@@ -1,2 +1,1 @@
-export * from './gl-closing-tab';
-export * from './cit-estimate-card';
+export * from './closing-view';

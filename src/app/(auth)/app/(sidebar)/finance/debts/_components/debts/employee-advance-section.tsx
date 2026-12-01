@@ -3,16 +3,13 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { RefreshCw, Users } from 'lucide-react';
-import {
-  Alert,
-  Badge,
-  Button,
-  Skeleton,
-  TableSearch,
-} from '@/components';
+import { Users } from 'lucide-react';
+import { Alert } from '@/components';
+import { SearchField, TabState, Tag } from '@/components-remake';
 import { getGeneralLedgerReport, getVouchers } from '@/actions';
+import { LEDGER_CLASS, LedgerTable } from '@/components/finance/shared';
 import { formatCurrency, getErrorMessage, includesSearchText } from '@/utils';
+import { cn } from '@/utils/cn';
 import { EmployeeAdvanceVoucherList } from './employee-advance-voucher-list';
 
 interface EmployeeAdvanceSectionProps {
@@ -27,13 +24,16 @@ interface EmployeeBalanceRow {
   remainingBalance: number;
 }
 
+const NUM_TH = cn(LEDGER_CLASS.th, LEDGER_CLASS.num);
+const NUM_TD = cn(LEDGER_CLASS.td, LEDGER_CLASS.num);
+
 export function EmployeeAdvanceSection({
   refreshSignal = 0,
   onOpenVoucherDetail,
 }: EmployeeAdvanceSectionProps) {
   const [search, setSearch] = useState('');
 
-  const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['finance-employee-advance-141', refreshSignal],
     queryFn: async () => {
       const fromDate = dayjs().startOf('year').format('YYYY-MM-DD');
@@ -95,27 +95,19 @@ export function EmployeeAdvanceSection({
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1">
-          <TableSearch placeholder="Tìm nhân viên, đội thợ, số chứng từ 141..." value={search} onChange={setSearch} className="w-72" />
-          <Badge variant="default" size="sm">
-            100% Sổ Tài chính
-          </Badge>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Badge variant="primary" size="md">
-            Còn nợ tạm ứng 141: {formatCurrency(totals.remaining)}
-          </Badge>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            leftIcon={<RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />}
-          >
-            Làm mới
-          </Button>
-        </div>
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <SearchField
+          label="Tìm tạm ứng nhân viên"
+          placeholder="Tìm nhân viên, đội thợ, số chứng từ 141..."
+          value={search}
+          onChange={setSearch}
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Tag tone="teal">{`Còn nợ tạm ứng 141: ${formatCurrency(totals.remaining)}`}</Tag>
+        <Tag>100% Sổ Tài chính</Tag>
       </div>
 
       {isError && (
@@ -124,64 +116,61 @@ export function EmployeeAdvanceSection({
         </Alert>
       )}
 
-      {isLoading ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-12 w-full" />
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center gap-2">
-              <Users size={15} className="text-primary" />
-              <h4 className="text-sm font-bold text-slate-900">
-                Tổng hợp Tạm ứng / Hoàn ứng theo Nhân viên (TK 141)
-              </h4>
-            </div>
+      <TabState
+        loading={isLoading}
+        error={isError && !data}
+        onRetry={() => refetch()}
+        empty={false}
+        emptyText=""
+      >
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <section className="min-w-0 space-y-2">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+              <Users size={16} className="text-primary" />
+              Tổng hợp Tạm ứng / Hoàn ứng theo Nhân viên (TK 141)
+            </h3>
             {employeeSummaryRows.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-500">
+              <p className="rounded-block border border-slate-200/80 bg-white p-8 text-center text-sm text-slate-500">
                 Chưa có bút toán ghi sổ TK 141 trong năm hiện tại.
-              </div>
+              </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs text-slate-600">
-                  <thead className="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
-                    <tr>
-                      <th className="p-3">Nhân viên / Đội thợ</th>
-                      <th className="p-3 text-right">Đã tạm ứng</th>
-                      <th className="p-3 text-right">Đã hoàn ứng</th>
-                      <th className="p-3 text-right">Còn phải thu hồi</th>
+              <LedgerTable caption="Tổng hợp tạm ứng, hoàn ứng theo nhân viên" tableClassName="min-w-128">
+                <thead className={LEDGER_CLASS.head}>
+                  <tr>
+                    <th className={LEDGER_CLASS.th}>Nhân viên / Đội thợ</th>
+                    <th className={NUM_TH}>Đã tạm ứng</th>
+                    <th className={NUM_TH}>Đã hoàn ứng</th>
+                    <th className={NUM_TH}>Còn phải thu hồi</th>
+                  </tr>
+                </thead>
+                <tbody className={LEDGER_CLASS.body}>
+                  {employeeSummaryRows.map((row) => (
+                    <tr key={row.employeeName} className={LEDGER_CLASS.row}>
+                      <td className={cn(LEDGER_CLASS.td, 'font-medium text-slate-900')}>{row.employeeName}</td>
+                      <td className={NUM_TD}>{formatCurrency(row.advanceTotal)}</td>
+                      <td className={cn(NUM_TD, 'text-emerald-700')}>{formatCurrency(row.settledTotal)}</td>
+                      <td className={cn(NUM_TD, 'font-bold text-primary')}>{formatCurrency(row.remainingBalance)}</td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {employeeSummaryRows.map((row) => (
-                      <tr key={row.employeeName} className="hover:bg-slate-50">
-                        <td className="p-3 font-medium text-slate-900">{row.employeeName}</td>
-                        <td className="p-3 font-mono tabular-nums text-right">{formatCurrency(row.advanceTotal)}</td>
-                        <td className="p-3 font-mono tabular-nums text-right text-emerald-700">{formatCurrency(row.settledTotal)}</td>
-                        <td className="p-3 font-mono tabular-nums text-right font-bold text-primary">{formatCurrency(row.remainingBalance)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot className="bg-primary/5 text-primary font-bold border-t-2 border-primary/20">
-                    <tr>
-                      <td className="p-3">TỔNG CỘNG TK 141</td>
-                      <td className="p-3 font-mono tabular-nums text-right">{formatCurrency(totals.advance)}</td>
-                      <td className="p-3 font-mono tabular-nums text-right">{formatCurrency(totals.settled)}</td>
-                      <td className="p-3 font-mono tabular-nums text-right">{formatCurrency(totals.remaining)}</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
+                  ))}
+                </tbody>
+                <tfoot className={LEDGER_CLASS.foot}>
+                  <tr>
+                    <td className={LEDGER_CLASS.th}>TỔNG CỘNG TK 141</td>
+                    <td className={NUM_TH}>{formatCurrency(totals.advance)}</td>
+                    <td className={NUM_TH}>{formatCurrency(totals.settled)}</td>
+                    <td className={NUM_TH}>{formatCurrency(totals.remaining)}</td>
+                  </tr>
+                </tfoot>
+              </LedgerTable>
             )}
-          </div>
+          </section>
 
           <EmployeeAdvanceVoucherList
             vouchers={filteredVouchers}
             onOpenVoucherDetail={onOpenVoucherDetail}
           />
         </div>
-      )}
+      </TabState>
     </div>
   );
 }

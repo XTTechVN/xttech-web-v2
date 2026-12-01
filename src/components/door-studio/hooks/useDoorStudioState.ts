@@ -1,8 +1,8 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
-import { useState, useEffect, useMemo, useRef } from 'react';
-import { Door, DoorCreate, DoorUpdate, DoorCalculateResponse, SelectedAccessoryItem, normalizeDoorType } from '@/types';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { Door, DoorCreate, DoorUpdate, DoorCalculateResponse, DoorSeries, SelectedAccessoryItem, normalizeDoorType } from '@/types';
 import { calculateDoor, createDoor, updateDoor, getDoorSeriesList, getProfileBars, getAccessoryCombos, getAccessories, getGlasses, getBrandColors, getBrands, } from '@/actions';
 import { FrameShape, SashOpenType, SceneCellNode, StudioMainTab, FrameConfig, SashConfig, FrameCornerJoint, SashCornerJoint, BeadCornerJoint, SlidingSashRole, SashOffsetScope, SashOffsetValues, SashVariantProfiles, DoorCustomExtraItem, DoorSystemFamily, DEFAULT_FRAME_CONFIG, DEFAULT_SASH_CONFIG, MullionInfo, MullionCutType, ColorSwatch, ALUMINUM_PALETTE, GlassGrilleConfig, } from '../studio-types';
 import { ResizeSplitParams } from '../cad-engine/door-cad-renderer';
@@ -753,6 +753,21 @@ export function useDoorStudioState({
     return [...list].sort((a, b) => a.name.localeCompare(b.name, 'vi', { sensitivity: 'base' }));
   }, [brandsData]);
 
+  // Hãng đã tùy chỉnh (Copy-on-Write) có id riêng nhưng hệ nhôm vẫn gắn vào hãng gốc (`systemSourceId`),
+  // nên so khớp hệ nhôm với hãng phải tính cả hai id, không chỉ so `brandId` trực tiếp.
+  const isSeriesOfBrand = useCallback(
+    (s: DoorSeries, brandId: number | null | undefined): boolean => {
+      if (!brandId) return true;
+      if (s.brandId === brandId) return true;
+      const items = brandsData?.items || [];
+      const selected = items.find((b) => b.id === brandId);
+      if (selected?.systemSourceId && selected.systemSourceId === s.brandId) return true;
+      const seriesBrand = items.find((b) => b.id === s.brandId);
+      return Boolean(seriesBrand?.systemSourceId && seriesBrand.systemSourceId === brandId);
+    },
+    [brandsData]
+  );
+
   const currentSeriesObj = useMemo(
     () => (seriesId ? allAvailableSeries.find((s) => s.id === seriesId) : undefined),
     [allAvailableSeries, seriesId]
@@ -772,8 +787,8 @@ export function useDoorStudioState({
 
   const availableSeries = useMemo(() => {
     if (!effectiveBrandId) return allAvailableSeries;
-    return allAvailableSeries.filter((s) => s.brandId === effectiveBrandId);
-  }, [allAvailableSeries, effectiveBrandId]);
+    return allAvailableSeries.filter((s) => isSeriesOfBrand(s, effectiveBrandId));
+  }, [allAvailableSeries, effectiveBrandId, isSeriesOfBrand]);
 
   const explicitSeriesId = useMemo(() => {
     if (seriesId && (allAvailableSeries.length === 0 || allAvailableSeries.some((s) => s.id === seriesId))) {
@@ -1259,7 +1274,7 @@ export function useDoorStudioState({
         const fallbackBrandId = door.doorSeries?.brandId || defaultBrandId || (availableBrands[0]?.id ?? null);
         setSelectedBrandId(fallbackBrandId);
         const brandSeriesList = fallbackBrandId
-          ? allAvailableSeries.filter((s) => s.brandId === fallbackBrandId)
+          ? allAvailableSeries.filter((s) => isSeriesOfBrand(s, fallbackBrandId))
           : allAvailableSeries;
         const fallbackSeriesId = brandSeriesList[0]?.id || undefined;
         setSeriesId(fallbackSeriesId);
@@ -1343,7 +1358,7 @@ export function useDoorStudioState({
         const initialBrandId = defaultBrandId || (availableBrands[0]?.id ?? null);
         setSelectedBrandId(initialBrandId);
         const brandSeriesList = initialBrandId
-          ? allAvailableSeries.filter((s) => s.brandId === initialBrandId)
+          ? allAvailableSeries.filter((s) => isSeriesOfBrand(s, initialBrandId))
           : allAvailableSeries;
         const initialSeriesId = brandSeriesList[0]?.id || undefined;
         setSeriesId(initialSeriesId);
@@ -2524,6 +2539,7 @@ export function useDoorStudioState({
     isCalculating,
     availableSeries,
     allAvailableSeries,
+    isSeriesOfBrand,
     availableProfiles,
     allBrandProfiles,
     availableBeads,

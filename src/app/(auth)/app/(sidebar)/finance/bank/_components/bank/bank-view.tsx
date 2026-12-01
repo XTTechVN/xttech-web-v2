@@ -2,17 +2,18 @@
 
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Tabs, type TabItem } from '@/components';
+import { Tabs, TabState } from '@/components-remake';
 import { getBankAccounts } from '@/actions/finance';
+import { useFinanceSubTab } from '@/hooks/finance';
 import type { BankAccount, VoucherSummary, VoucherType } from '@/types';
-import { JetpayPreviewModal } from '../modals';
-import { BANK_SUB_TABS, type BankSubTabKey } from './bank-tab.constants';
+import { BANK_SUB_TABS } from './bank.constants';
 import { BankAccountCards } from './bank-account-cards';
 import { JetpayBankingBanner } from './jetpay-banking-banner';
+import { JetpayPreviewDrawer } from './jetpay-preview-drawer';
 import { BankVouchersPanel } from './bank-vouchers-panel';
 import { BankLedgerPanel } from './bank-ledger-panel';
 
-export interface BankTabProps {
+export interface BankViewProps {
   onCreateVoucher: (options?: {
     mode?: 'workshop' | 'accountant';
     voucherType?: VoucherType;
@@ -21,17 +22,18 @@ export interface BankTabProps {
   onEditVoucher: (voucher: VoucherSummary) => void;
   onOpenVoucherDetail: (voucherId: number) => void;
   onVoidVoucher: (voucher: VoucherSummary) => void;
-  onOpenJetpayPreview?: (actionTitle: string, bank?: BankAccount | null) => void;
 }
 
-export function BankTab({
+export function BankView({
   onCreateVoucher,
   onEditVoucher,
   onOpenVoucherDetail,
   onVoidVoucher,
-  onOpenJetpayPreview,
-}: BankTabProps) {
-  const [subTab, setSubTab] = useState<BankSubTabKey>('vouchers');
+}: BankViewProps) {
+  const [subTab, setSubTab] = useFinanceSubTab(
+    BANK_SUB_TABS.map((t) => t.value),
+    'vouchers',
+  );
   const [selectedBankId, setSelectedBankId] = useState<number | null>(null);
   const [localJetpay, setLocalJetpay] = useState<{
     open: boolean;
@@ -39,7 +41,7 @@ export function BankTab({
     bank: BankAccount | null;
   }>({ open: false, title: '', bank: null });
 
-  const { data: banksRes } = useQuery({
+  const { data: banksRes, isLoading, isError, refetch } = useQuery({
     queryKey: ['finance', 'bank-accounts', 'all'],
     queryFn: () => getBankAccounts({ isActive: true, limit: 100 }),
   });
@@ -50,45 +52,43 @@ export function BankTab({
     [banks, selectedBankId],
   );
 
-  const tabItems: TabItem[] = useMemo(
-    () =>
-      BANK_SUB_TABS.map((t) => {
-        const Icon = t.icon;
-        return { value: t.value, label: t.label, icon: <Icon size={14} /> };
-      }),
-    [],
-  );
-
   const handleJetpayClick = (actionTitle: string, bank?: BankAccount | null) => {
-    if (onOpenJetpayPreview) {
-      onOpenJetpayPreview(actionTitle, bank);
-    } else {
-      setLocalJetpay({ open: true, title: actionTitle, bank: bank || null });
-    }
+    setLocalJetpay({ open: true, title: actionTitle, bank: bank || null });
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <JetpayBankingBanner selectedBank={selectedBank} onOpenPreview={handleJetpayClick} />
 
-      <BankAccountCards
-        banks={banks}
-        selectedBankId={selectedBankId}
-        onSelectBank={setSelectedBankId}
-        onQuickCreate={(voucherType, bankAccountId) =>
-          onCreateVoucher({ mode: 'accountant', voucherType, bankAccountId })
-        }
-        onOpenLedger={(bank) => {
-          setSelectedBankId(bank.id);
-          setSubTab('ledger');
-        }}
-      />
+      <TabState
+        loading={isLoading}
+        error={isError && banks.length === 0}
+        onRetry={() => refetch()}
+        empty={banks.length === 0}
+        emptyText="Chưa có tài khoản ngân hàng nào. Vào trang Thiết lập, mục “Quỹ TK 1111 & Ngân hàng”, để thêm tài khoản ngân hàng công ty."
+      >
+        <BankAccountCards
+          banks={banks}
+          selectedBankId={selectedBankId}
+          onSelectBank={setSelectedBankId}
+          onQuickCreate={(voucherType, bankAccountId) =>
+            onCreateVoucher({ mode: 'accountant', voucherType, bankAccountId })
+          }
+          onOpenLedger={(bank) => {
+            setSelectedBankId(bank.id);
+            setSubTab('ledger');
+          }}
+        />
+      </TabState>
 
+      {/* Tab nằm dưới các thẻ tài khoản: không tự cuộn để lúc mở trang không bị nhảy xuống */}
       <Tabs
-        tabs={tabItems}
-        activeTab={subTab}
-        onChange={(v) => setSubTab(v as BankSubTabKey)}
-        size="sm"
+        label="Mục của Ngân hàng"
+        tabs={BANK_SUB_TABS}
+        value={subTab}
+        onChange={setSubTab}
+        autoScroll={false}
+        className="px-0"
       />
 
       {subTab === 'vouchers' ? (
@@ -112,14 +112,12 @@ export function BankTab({
         />
       )}
 
-      {!onOpenJetpayPreview && (
-        <JetpayPreviewModal
-          isOpen={localJetpay.open}
-          onClose={() => setLocalJetpay((prev) => ({ ...prev, open: false }))}
-          actionTitle={localJetpay.title}
-          bankAccount={localJetpay.bank}
-        />
-      )}
+      <JetpayPreviewDrawer
+        isOpen={localJetpay.open}
+        onClose={() => setLocalJetpay((prev) => ({ ...prev, open: false }))}
+        actionTitle={localJetpay.title}
+        bankAccount={localJetpay.bank}
+      />
     </div>
   );
 }

@@ -30,7 +30,7 @@ import type {
 import {
   createInitialTaxInvoiceState,
   type TaxInvoiceFormState,
-} from './modals.constants';
+} from '../tax-invoice.constants';
 
 export interface TaxInvoiceFormBodyProps {
   initialData?: TaxInvoice | null;

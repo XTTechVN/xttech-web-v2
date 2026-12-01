@@ -1,1 +1,1 @@
-export * from './tax-tab';
+export * from './tax-view';

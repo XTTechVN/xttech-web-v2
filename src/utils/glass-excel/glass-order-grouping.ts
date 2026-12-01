@@ -1,12 +1,13 @@
 import { ArchConfig, FrameShape } from '@/components/door-studio/studio-types';
 import { GLASS_MANUAL_REASON_MAP } from '@/config/warehouse';
-import { GlassOrder, GlassOrderItem, GlassOrderPositionVisual } from '@/types';
+import { GlassOrder, GlassOrderItem, GlassOrderPositionVisual, GlassPaneArchFields } from '@/types';
 import {
   DoorGlassSection,
   DoorPaneRowItem,
   GroupedGlassOrderData,
   GroupedSpecPane,
 } from './glass-excel-types';
+import { isHalfArchShape } from './glass-pane-half-arch';
 
 const EXCLUDED_ITEM_STATUSES = new Set(['cancelled', 'scrapped']);
 
@@ -25,9 +26,20 @@ export function buildPaneGeometryKey(
   widthMm?: number,
   heightMm?: number,
   archConfig?: ArchConfig | null,
+  archFields?: GlassPaneArchFields | null,
 ): string {
   const shape = (frameShape || 'rect') as FrameShape;
-  return `${shape}|${Math.round(Number(widthMm) || 0)}|${Math.round(Number(heightMm) || 0)}|${canonicalizeArchConfig(archConfig)}`;
+  const baseKey = `${shape}|${Math.round(Number(widthMm) || 0)}|${Math.round(Number(heightMm) || 0)}|${canonicalizeArchConfig(archConfig)}`;
+  if (!archFields || !isHalfArchShape(archFields.paneShape)) return baseKey;
+  const halfParts = [
+    archFields.paneShape,
+    archFields.archRadiusMm,
+    archFields.edgeOuterMm,
+    archFields.edgeInnerMm,
+    archFields.archCenterOffsetMm,
+    archFields.archCenterHeightMm,
+  ].map((v) => (typeof v === 'number' ? Math.round(v) : v ?? ''));
+  return `${baseKey}|${halfParts.join(':')}`;
 }
 
 function resolveDoorCodeLabel(item: GlassOrderItem, positionMap: Map<number, GlassOrderPositionVisual>): string {
@@ -61,7 +73,7 @@ function buildSpecGroups(
   }>();
 
   for (const item of activeItems) {
-    const geometryKey = buildPaneGeometryKey(item.frameShape, item.widthMm, item.heightMm, item.archConfig);
+    const geometryKey = buildPaneGeometryKey(item.frameShape, item.widthMm, item.heightMm, item.archConfig, item);
     const grind = item.grindType || 'grind_edge';
     const groupKey = `${item.glassType.trim()}|${grind}|${geometryKey}`;
     const doorCode = resolveDoorCodeLabel(item, positionMap);
@@ -100,6 +112,12 @@ function buildSpecGroups(
       grindType: acc.firstItem.grindType || 'grind_edge',
       frameShape: (acc.firstItem.frameShape || 'rect') as FrameShape,
       archConfig: acc.firstItem.archConfig || null,
+      paneShape: acc.firstItem.paneShape ?? null,
+      archRadiusMm: acc.firstItem.archRadiusMm ?? null,
+      edgeOuterMm: acc.firstItem.edgeOuterMm ?? null,
+      edgeInnerMm: acc.firstItem.edgeInnerMm ?? null,
+      archCenterOffsetMm: acc.firstItem.archCenterOffsetMm ?? null,
+      archCenterHeightMm: acc.firstItem.archCenterHeightMm ?? null,
       qty: acc.qty,
       totalAreaM2: Number(acc.areaSum.toFixed(3)),
       positionsSummary: formatDoorLabelsMap(acc.doorLabels),
@@ -121,7 +139,7 @@ function mapDoorPanes(
     return {
       item: it,
       specCode: ref?.specCode || 'K-01',
-      geometryKey: ref?.geometryKey || buildPaneGeometryKey(it.frameShape, it.widthMm, it.heightMm, it.archConfig),
+      geometryKey: ref?.geometryKey || buildPaneGeometryKey(it.frameShape, it.widthMm, it.heightMm, it.archConfig, it),
       paneLabel: it.paneLabel || (isManual ? `Kính lẻ ${idx + 1}` : `Ô kính ${idx + 1}`),
       noteText,
     };

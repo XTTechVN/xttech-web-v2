@@ -21,7 +21,7 @@ import {
 import { useCan } from '@/hooks';
 import type { FiscalYearConfig, OverheadAllocationBasis } from '@/types';
 import { formatCurrency, getErrorMessage, showErrorToast, showSuccessToast } from '@/utils';
-import { ComparativeBaselinesModal } from '../modals';
+import { ComparativeBaselinesModal } from '../modals/comparative-baselines-modal';
 
 function FiscalYearEditorForm({
   config,

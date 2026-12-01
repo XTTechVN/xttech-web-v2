@@ -4,27 +4,20 @@ import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { Calculator, Eye, Play, Split } from 'lucide-react';
-import {
-  Alert,
-  Badge,
-  Button,
-  ConfirmActionModal,
-  Input,
-  Select,
-  Skeleton,
-} from '@/components';
+import { Alert, Input } from '@/components';
+import { Button, ConfirmDelete, DateTimeField, Select, TabState, Tag } from '@/components-remake';
 import {
   executeOverheadAllocation,
   previewOverheadAllocation,
 } from '@/actions';
-import { OVERHEAD_ALLOCATION_BASIS_MAP } from '@/config/finance';
+import { FINANCE_BADGE_TONE_MAP, OVERHEAD_ALLOCATION_BASIS_MAP } from '@/config/finance';
 import { useCan } from '@/hooks';
 import type {
   OverheadAllocationPreview,
   OverheadAllocationRun,
 } from '@/types';
 import { formatCurrency, showErrorToast, showSuccessToast } from '@/utils';
-import { MONTH_LABELS } from './gl-closing-tab.constants';
+import { MONTH_LABELS } from './closing.constants';
 import { OverheadAllocationPreviewPanel } from './overhead-allocation-preview-panel';
 
 export interface OverheadAllocationPanelProps {
@@ -102,48 +95,42 @@ export function OverheadAllocationPanel({
     totalPool > 0 &&
     !preview?.alreadyAllocatedRunId &&
     !loadingPreview;
+  const basisMeta = preview ? OVERHEAD_ALLOCATION_BASIS_MAP[preview.allocationBasis] : undefined;
 
   return (
-    <div className="space-y-4 text-xs">
-      <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3.5 py-2.5">
-          <div className="flex items-center gap-2 text-slate-700">
-            <Split size={16} className="text-primary shrink-0" />
+    <div className="space-y-4">
+      <div className="space-y-4 rounded-block border border-slate-200/80 bg-white p-4">
+        <div className="flex flex-col justify-between gap-2 rounded-control border border-primary/20 bg-primary/5 px-3.5 py-2.5 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2 text-xs text-slate-700">
+            <Split size={16} className="shrink-0 text-primary" />
             <span>
               Phân bổ Chi phí sản xuất chung chưa gắn công trình (<strong>TK 627*</strong> TT99 hoặc <strong>TK 154 chung</strong> TT133) sang <strong>TK 154 từng công trình</strong>, tách 2 nhóm Được trừ / B4.
             </span>
           </div>
-          {preview && (
-            <Badge
-              variant={OVERHEAD_ALLOCATION_BASIS_MAP[preview.allocationBasis]?.variant || 'primary'}
-              size="sm"
-            >
-              {OVERHEAD_ALLOCATION_BASIS_MAP[preview.allocationBasis]?.shortLabel}
-            </Badge>
+          {basisMeta?.shortLabel && (
+            <Tag tone={FINANCE_BADGE_TONE_MAP[basisMeta.variant || 'primary']} className="shrink-0 self-start sm:self-auto">
+              {basisMeta.shortLabel}
+            </Tag>
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
           <Select
             label="Năm tài chính"
             value={String(year)}
-            onChange={(e) => setYear(Number(e.target.value))}
+            onChange={(v) => setYear(Number(v))}
             options={yearOptions}
-            fullWidth
           />
           <Select
             label="Tháng phân bổ"
             value={String(month)}
-            onChange={(e) => setMonth(Number(e.target.value))}
+            onChange={(v) => setMonth(Number(v))}
             options={monthOptions}
-            fullWidth
           />
-          <Input
+          <DateTimeField
             label="Ngày ghi sổ (Mặc định cuối tháng)"
-            type="date"
             value={postingDate}
-            onChange={(e) => setPostingDate(e.target.value)}
-            fullWidth
+            onChange={setPostingDate}
           />
           <Input
             label="Diễn giải PKT phân bổ"
@@ -154,22 +141,19 @@ export function OverheadAllocationPanel({
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-2">
           <Button
             variant="outline"
-            size="sm"
             loading={loadingPreview}
             onClick={handlePreview}
-            leftIcon={<Calculator size={14} />}
+            icon={<Calculator size={16} />}
           >
             Xem trước Phân bổ
           </Button>
           <Button
-            variant="primary"
-            size="sm"
             disabled={!canExecute || !canPost}
             onClick={() => setConfirmOpen(true)}
-            leftIcon={<Play size={14} />}
+            icon={<Play size={16} />}
           >
             Thực thi Phân bổ 627 / 154
           </Button>
@@ -183,7 +167,7 @@ export function OverheadAllocationPanel({
             <button
               type="button"
               onClick={() => onOpenVoucherDetail(lastRun.voucherId!)}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-emerald-300 text-emerald-800 font-mono font-bold hover:bg-emerald-100 cursor-pointer"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-control border border-emerald-300 bg-white px-2 py-0.5 font-mono font-bold text-emerald-800 hover:bg-emerald-100 lg:min-h-0"
             >
               <Eye size={12} />
               {lastRun.voucherNo || `#${lastRun.voucherId}`}
@@ -192,25 +176,22 @@ export function OverheadAllocationPanel({
         </Alert>
       )}
 
-      {loadingPreview ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-24 w-full" />
-        </div>
-      ) : preview ? (
-        <OverheadAllocationPreviewPanel preview={preview} />
-      ) : null}
+      <TabState loading={loadingPreview} empty={false} emptyText="">
+        {preview && <OverheadAllocationPreviewPanel preview={preview} />}
+      </TabState>
 
-      <ConfirmActionModal
+      <ConfirmDelete
         isOpen={confirmOpen}
         onClose={() => setConfirmOpen(false)}
-        variant="primary"
-        confirmText="Thực thi Phân bổ"
+        tone="primary"
+        warning=""
+        confirmLabel="Thực thi Phân bổ"
         title={`Xác nhận Phân bổ Chi phí chung Tháng ${month}/${year}`}
-        description={`Hệ thống sẽ sinh 1 chứng từ Tổng hợp (PB) phân bổ ${formatCurrency(totalPool)} chi phí sản xuất chung theo tiêu thức năm tài chính, giữ nguyên phân tách chi phí Được trừ và B4.`}
-        loading={executing}
+        pending={executing}
         onConfirm={handleExecute}
-      />
+      >
+        {`Hệ thống sẽ sinh 1 chứng từ Tổng hợp (PB) phân bổ ${formatCurrency(totalPool)} chi phí sản xuất chung theo tiêu thức năm tài chính, giữ nguyên phân tách chi phí Được trừ và B4.`}
+      </ConfirmDelete>
     </div>
   );
 }

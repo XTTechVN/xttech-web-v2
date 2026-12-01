@@ -2,22 +2,14 @@
 
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { RefreshCw, Sparkles } from 'lucide-react';
-import {
-  Alert,
-  Badge,
-  Button,
-  Skeleton,
-  TableFilters,
-  TableSearch,
-  type ITableFilterProps,
-} from '@/components';
+import { Alert } from '@/components';
+import { FilterDrawer, SearchField, Select, TabState, Tag } from '@/components-remake';
 import {
   getFinanceSetting,
   getSourceQueue,
   importSourceQueueItem,
 } from '@/actions';
-import { SOURCE_TYPE_OPTIONS } from '@/config/finance';
+import { DateRangeFields } from '@/components/finance/shared';
 import { useCan } from '@/hooks';
 import type {
   Account,
@@ -29,7 +21,7 @@ import type {
   SourceQueueType,
 } from '@/types';
 import { formatCurrency, getErrorMessage, showErrorToast, showSuccessToast } from '@/utils';
-import { AR_AP_QUEUE_STATUS_OPTIONS } from './ar-ap-tab.constants';
+import { AR_AP_QUEUE_STATUS_OPTIONS, SOURCE_QUEUE_FILTER_GROUPS } from './debts.constants';
 import { SourceQueueImportDrawer } from './source-queue-import-drawer';
 import { SourceQueueTable } from './source-queue-table';
 
@@ -43,6 +35,8 @@ interface SourceQueueSectionProps {
   onVoucherImported?: () => void;
 }
 
+const EMPTY_RANGE = { fromDate: '', toDate: '' };
+
 export function SourceQueueSection({
   accounts,
   bankAccounts,
@@ -53,10 +47,12 @@ export function SourceQueueSection({
   onVoucherImported,
 }: SourceQueueSectionProps) {
   const [search, setSearch] = useState('');
-  const [sourceTypeFilter, setSourceTypeFilter] = useState<string | undefined>();
+  const [filters, setFilters] = useState<Record<string, string>>({});
   const [statusFilter, setStatusFilter] = useState<string>('pending');
-  const [fromDate, setFromDate] = useState<string | undefined>();
-  const [toDate, setToDate] = useState<string | undefined>();
+  const [dateRange, setDateRange] = useState(EMPTY_RANGE);
+  const sourceTypeFilter = filters.sourceType || undefined;
+  const fromDate = dateRange.fromDate || undefined;
+  const toDate = dateRange.toDate || undefined;
   const [importingKey, setImportingKey] = useState<string | null>(null);
   const [configuringItem, setConfiguringItem] = useState<SourceQueueItem | null>(null);
 
@@ -70,7 +66,7 @@ export function SourceQueueSection({
   const canAutoPost =
     !(setting?.enforceMakerChecker ?? true) && can('finance_voucher:post');
 
-  const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: [
       'finance-source-queue',
       search,
@@ -135,40 +131,54 @@ export function SourceQueueSection({
     }
   };
 
-  const filters: ITableFilterProps[] = useMemo(
-    () => [
-      { label: 'Nguồn chứng từ', value: sourceTypeFilter, options: SOURCE_TYPE_OPTIONS, onChange: setSourceTypeFilter },
-      { label: 'Trạng thái', value: statusFilter, options: AR_AP_QUEUE_STATUS_OPTIONS, onChange: (val) => setStatusFilter(val || 'pending') },
-      { type: 'date-range', label: 'Khoảng ngày', startDate: fromDate, endDate: toDate, onDateRangeChange: (s, e) => { setFromDate(s); setToDate(e); } },
-    ],
-    [sourceTypeFilter, statusFilter, fromDate, toDate],
-  );
-
   const pendingTotalAmount = useMemo(
     () => items.filter((i) => !i.alreadyImported).reduce((sum, i) => sum + i.amount, 0),
     [items],
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1">
-          <TableSearch placeholder="Tìm mã phiếu nguồn, công trình, đối tác..." value={search} onChange={setSearch} className="w-72" />
-          <TableFilters filters={filters} />
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Badge variant="primary" size="md">
-            Chờ duyệt: {formatCurrency(pendingTotalAmount)}
-          </Badge>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            leftIcon={<RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />}
-          >
-            Làm mới ({total})
-          </Button>
-        </div>
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <SearchField
+          label="Tìm trong hàng chờ hạch toán"
+          placeholder="Tìm mã phiếu nguồn, công trình, đối tác..."
+          value={search}
+          onChange={setSearch}
+        />
+        <FilterDrawer
+          groups={SOURCE_QUEUE_FILTER_GROUPS}
+          value={filters}
+          onChange={setFilters}
+          extra={{
+            node: (
+              <>
+                <Select
+                  side
+                  label="Trạng thái"
+                  value={statusFilter}
+                  options={AR_AP_QUEUE_STATUS_OPTIONS}
+                  onChange={setStatusFilter}
+                />
+                <DateRangeFields
+                  fromDate={dateRange.fromDate}
+                  toDate={dateRange.toDate}
+                  onChange={setDateRange}
+                  showPresets
+                />
+              </>
+            ),
+            count: (statusFilter !== 'pending' ? 1 : 0) + (fromDate || toDate ? 1 : 0),
+            onReset: () => {
+              setStatusFilter('pending');
+              setDateRange(EMPTY_RANGE);
+            },
+          }}
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Tag tone="teal">{`Chờ duyệt: ${formatCurrency(pendingTotalAmount)}`}</Tag>
+        <Tag>{`Số giao dịch: ${total}`}</Tag>
       </div>
 
       {isError && (
@@ -177,22 +187,13 @@ export function SourceQueueSection({
         </Alert>
       )}
 
-      {isLoading ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-12 w-full" />
-        </div>
-      ) : items.length === 0 ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-10 text-center space-y-2">
-          <Sparkles size={28} className="mx-auto text-primary/60" />
-          <div className="text-sm font-semibold text-slate-800">
-            Không có giao dịch nguồn nào đang chờ hạch toán
-          </div>
-          <p className="text-xs text-slate-500">
-            Các giao dịch thanh toán HĐ, phiếu nhập/xuất kho đã duyệt và đơn đặt kính sẽ tự động xuất hiện tại đây.
-          </p>
-        </div>
-      ) : (
+      <TabState
+        loading={isLoading}
+        error={isError && items.length === 0}
+        onRetry={() => refetch()}
+        empty={items.length === 0}
+        emptyText="Không có giao dịch nguồn nào đang chờ hạch toán. Các giao dịch thanh toán HĐ, phiếu nhập/xuất kho đã duyệt và đơn đặt kính sẽ tự động xuất hiện tại đây."
+      >
         <SourceQueueTable
           items={items}
           accounts={accounts}
@@ -201,7 +202,7 @@ export function SourceQueueSection({
           onConfigureItem={setConfiguringItem}
           onQuickImport={handleQuickImport}
         />
-      )}
+      </TabState>
 
       <SourceQueueImportDrawer
         item={configuringItem}

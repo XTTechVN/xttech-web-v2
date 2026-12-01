@@ -1,15 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
-import {
-  Button,
-  ConfirmActionModal,
-  TableFilters,
-  TableSearch,
-  type ITableFilterProps,
-} from '@/components';
+import { useQuery } from '@tanstack/react-query';
+import { ConfirmDelete, FilterDrawer, SearchField, TabState } from '@/components-remake';
 import {
   getFinanceSetting,
   getVoucher,
@@ -17,42 +10,41 @@ import {
   postVoucher,
   unpostVoucher,
 } from '@/actions/finance';
-import { VOUCHER_STATUS_OPTIONS } from '@/config/finance';
-import { useCan } from '@/hooks';
+import { DateRangeFields } from '@/components/finance/shared';
+import { useFinanceShell } from '@/components/finance/shell';
+import { UnpostVoucherDrawer } from '@/components/finance/voucher';
+import { useDebounce } from '@/hooks';
 import { formatCurrency } from '@/utils/currency';
 import { showErrorToast, showSuccessToast } from '@/utils/error';
-import type { VoucherStatus, VoucherSummary, VoucherType } from '@/types';
-import { printAccountingVoucher } from '../../_utils';
-import {
-  CASH_INVOICE_FILTER_OPTIONS,
-  CASH_TAX_DEDUCTIBLE_OPTIONS,
-  CASH_TYPE_FILTER_OPTIONS,
-} from './cash-tab.constants';
-import { UnpostVoucherModal } from '../modals';
+import type { VoucherStatus, VoucherSummary } from '@/types';
+import { printAccountingVoucher } from '@/utils/finance';
+import { CASH_VOUCHER_FILTER_GROUPS } from './cash.constants';
 import { CashVouchersTable } from './cash-vouchers-table';
 
 export interface CashVouchersPanelProps {
-  onCreateVoucher: (voucherType: VoucherType) => void;
   onEditVoucher: (voucher: VoucherSummary) => void;
   onOpenVoucherDetail: (voucherId: number) => void;
   onVoidVoucher: (voucher: VoucherSummary) => void;
 }
 
+const EMPTY_RANGE = { fromDate: '', toDate: '' };
+
 export function CashVouchersPanel({
-  onCreateVoucher,
   onEditVoucher,
   onOpenVoucherDetail,
   onVoidVoucher,
 }: CashVouchersPanelProps) {
-  const canCreate = useCan().can('finance_voucher:create');
-  const queryClient = useQueryClient();
-  const [search, setSearch] = useState('');
-  const [typeFilter, setTypeFilter] = useState<string | undefined>(undefined);
-  const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
-  const [invoiceFilter, setInvoiceFilter] = useState<string | undefined>(undefined);
-  const [deductibleFilter, setDeductibleFilter] = useState<string | undefined>(undefined);
-  const [fromDate, setFromDate] = useState<string | undefined>(undefined);
-  const [toDate, setToDate] = useState<string | undefined>(undefined);
+  const { refreshAll } = useFinanceShell();
+  const [searchText, setSearchText] = useState('');
+  const search = useDebounce(searchText.trim(), 500);
+  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [dateRange, setDateRange] = useState(EMPTY_RANGE);
+  const typeFilter = filters.type || undefined;
+  const statusFilter = filters.status || undefined;
+  const invoiceFilter = filters.invoice || undefined;
+  const deductibleFilter = filters.deductible || undefined;
+  const fromDate = dateRange.fromDate || undefined;
+  const toDate = dateRange.toDate || undefined;
   const [postTarget, setPostTarget] = useState<VoucherSummary | null>(null);
   const [unpostTarget, setUnpostTarget] = useState<VoucherSummary | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -63,7 +55,7 @@ export function CashVouchersPanel({
     staleTime: 60_000,
   });
 
-  const { data: vouchers = [], isLoading } = useQuery({
+  const { data: vouchers = [], isLoading, isError, refetch } = useQuery({
     queryKey: [
       'finance',
       'vouchers',
@@ -113,43 +105,6 @@ export function CashVouchersPanel({
     return { totalIn, totalOut, net: totalIn - totalOut };
   }, [vouchers]);
 
-  const filters: ITableFilterProps[] = [
-    {
-      label: 'Loại phiếu',
-      value: typeFilter,
-      options: CASH_TYPE_FILTER_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
-      onChange: setTypeFilter,
-    },
-    {
-      label: 'Trạng thái',
-      value: statusFilter,
-      options: VOUCHER_STATUS_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
-      onChange: setStatusFilter,
-    },
-    {
-      label: 'Hóa đơn GTGT',
-      value: invoiceFilter,
-      options: CASH_INVOICE_FILTER_OPTIONS,
-      onChange: setInvoiceFilter,
-    },
-    {
-      label: 'Thuế (B4)',
-      value: deductibleFilter,
-      options: CASH_TAX_DEDUCTIBLE_OPTIONS,
-      onChange: setDeductibleFilter,
-    },
-    {
-      type: 'date-range',
-      label: 'Ngày CT',
-      startDate: fromDate,
-      endDate: toDate,
-      onDateRangeChange: (s, e) => {
-        setFromDate(s);
-        setToDate(e);
-      },
-    },
-  ];
-
   const handlePrint = async (row: VoucherSummary) => {
     setBusyId(row.id);
     try {
@@ -168,7 +123,7 @@ export function CashVouchersPanel({
     try {
       await postVoucher(postTarget.id);
       showSuccessToast(`Đã ghi sổ cái ${postTarget.voucherNo}`);
-      await queryClient.invalidateQueries({ queryKey: ['finance'] });
+      await refreshAll();
       setPostTarget(null);
     } catch (err) {
       showErrorToast(err, 'Không thể ghi sổ cái chứng từ');
@@ -183,7 +138,7 @@ export function CashVouchersPanel({
     try {
       await unpostVoucher(unpostTarget.id, { reason });
       showSuccessToast(`Đã bỏ ghi sổ ${unpostTarget.voucherNo}`);
-      await queryClient.invalidateQueries({ queryKey: ['finance'] });
+      await refreshAll();
       setUnpostTarget(null);
     } catch (err) {
       showErrorToast(err, 'Không thể bỏ ghi sổ chứng từ');
@@ -194,73 +149,76 @@ export function CashVouchersPanel({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
-        <div className="flex flex-wrap items-center gap-2 flex-1">
-          <TableSearch
-            placeholder="Tìm số phiếu, người nộp/nhận, diễn giải..."
-            value={search}
-            onChange={setSearch}
-            className="w-64"
-          />
-          <TableFilters filters={filters} />
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {canCreate && (
-            <>
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                leftIcon={<ArrowDownLeft size={14} />}
-                onClick={() => onCreateVoucher('cash_receipt')}
-              >
-                Lập Phiếu Thu
-              </Button>
-              <Button
-                type="button"
-                size="xs"
-                variant="primary"
-                leftIcon={<ArrowUpRight size={14} />}
-                onClick={() => onCreateVoucher('cash_payment')}
-              >
-                Lập Phiếu Chi
-              </Button>
-            </>
-          )}
-        </div>
+      <div className="flex items-center gap-2">
+        <SearchField
+          label="Tìm phiếu thu, phiếu chi"
+          placeholder="Tìm số phiếu, người nộp/nhận, diễn giải..."
+          value={searchText}
+          onChange={setSearchText}
+        />
+        <FilterDrawer
+          groups={CASH_VOUCHER_FILTER_GROUPS}
+          value={filters}
+          onChange={setFilters}
+          extra={{
+            node: (
+              <DateRangeFields
+                fromDate={dateRange.fromDate}
+                toDate={dateRange.toDate}
+                onChange={setDateRange}
+                fromLabel="Ngày CT từ"
+                toLabel="Ngày CT đến"
+                showPresets
+              />
+            ),
+            count: fromDate || toDate ? 1 : 0,
+            onReset: () => setDateRange(EMPTY_RANGE),
+          }}
+        />
       </div>
 
-      <CashVouchersTable
-        vouchers={vouchers}
-        isLoading={isLoading}
-        busyId={busyId}
-        totalIn={totals.totalIn}
-        totalOut={totals.totalOut}
-        net={totals.net}
-        onOpenVoucherDetail={onOpenVoucherDetail}
-        onPrint={handlePrint}
-        onEditVoucher={onEditVoucher}
-        onPostVoucher={setPostTarget}
-        onUnpostVoucher={setUnpostTarget}
-        onVoidVoucher={onVoidVoucher}
-      />
+      <TabState
+        loading={isLoading}
+        error={isError && vouchers.length === 0}
+        onRetry={() => refetch()}
+        empty={vouchers.length === 0}
+        emptyText="Chưa có phiếu thu / chi tiền mặt nào."
+      >
+        <CashVouchersTable
+          vouchers={vouchers}
+          busyId={busyId}
+          totalIn={totals.totalIn}
+          totalOut={totals.totalOut}
+          net={totals.net}
+          onOpenVoucherDetail={onOpenVoucherDetail}
+          onPrint={handlePrint}
+          onEditVoucher={onEditVoucher}
+          onPostVoucher={setPostTarget}
+          onUnpostVoucher={setUnpostTarget}
+          onVoidVoucher={onVoidVoucher}
+        />
+      </TabState>
 
-      <ConfirmActionModal
+      <ConfirmDelete
         isOpen={Boolean(postTarget)}
         onClose={() => setPostTarget(null)}
         title="Xác nhận Ghi sổ cái chứng từ"
-        description={
-          postTarget
-            ? `Ghi sổ cái chứng từ ${postTarget.voucherNo} (${formatCurrency(postTarget.totalAmount)})? Sau khi ghi sổ, số liệu sẽ cập nhật vào Sổ Quỹ S07-DN & Báo cáo.`
-            : ''
-        }
-        confirmText="Ghi sổ cái"
-        variant="primary"
-        loading={busyId !== null}
+        tone="primary"
+        warning=""
+        confirmLabel="Ghi sổ cái"
+        pending={busyId !== null}
         onConfirm={handleConfirmPost}
-      />
+      >
+        {postTarget && (
+          <>
+            Ghi sổ cái chứng từ <strong>{postTarget.voucherNo}</strong> (
+            {formatCurrency(postTarget.totalAmount)})? Sau khi ghi sổ, số liệu sẽ cập nhật vào Sổ Quỹ
+            S07-DN &amp; Báo cáo.
+          </>
+        )}
+      </ConfirmDelete>
 
-      <UnpostVoucherModal
+      <UnpostVoucherDrawer
         isOpen={Boolean(unpostTarget)}
         onClose={() => setUnpostTarget(null)}
         voucher={unpostTarget}

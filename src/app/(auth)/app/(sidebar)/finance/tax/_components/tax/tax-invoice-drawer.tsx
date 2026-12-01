@@ -21,7 +21,7 @@ import type {
   VatRate,
 } from '@/types';
 import { showErrorToast, showSuccessToast } from '@/utils';
-import { INVOICE_STATUS_OPTIONS, TAX_DIRECTION_OPTIONS } from './tax-tab.constants';
+import { INVOICE_STATUS_OPTIONS, TAX_DIRECTION_OPTIONS } from './tax.constants';
 import { TaxInvoiceXmlPanel } from './tax-invoice-xml-panel';
 
 interface TaxInvoiceDrawerProps {

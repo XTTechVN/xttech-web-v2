@@ -8,7 +8,7 @@ import { useCan } from '@/hooks';
 import type { Account } from '@/types';
 import { cn } from '@/utils';
 import type { FlattenedAccountRow } from '../../_utils';
-import { formatAccountTrackFlags } from './settings-tab.constants';
+import { formatAccountTrackFlags } from './settings.constants';
 
 interface CoaTreeTableProps {
   rows: FlattenedAccountRow[];

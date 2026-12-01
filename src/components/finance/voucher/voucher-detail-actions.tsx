@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
-import { Button } from '@/components';
+import { Button } from '@/components-remake';
 import {
   approveInternalVoucher,
   cashierConfirmVoucher,
@@ -21,9 +21,9 @@ import {
 } from '@/actions/finance';
 import { useAuthStore } from '@/stores';
 import type { VoucherDetail } from '@/types';
-import { printAccountingVoucher } from '../../_utils';
-import { ApproveInternalModal } from './approve-internal-modal';
-import { UnpostVoucherModal } from './unpost-voucher-modal';
+import { printAccountingVoucher } from '@/utils/finance';
+import { ApproveInternalDrawer } from './approve-internal-drawer';
+import { UnpostVoucherDrawer } from './unpost-voucher-drawer';
 
 export interface VoucherDetailActionsProps {
   voucher: VoucherDetail;
@@ -46,8 +46,8 @@ export function VoucherDetailActions({
   onVoid,
 }: VoucherDetailActionsProps) {
   const currentUser = useAuthStore((state) => state.user);
-  const [unpostModalOpen, setUnpostModalOpen] = useState(false);
-  const [approveModalOpen, setApproveModalOpen] = useState(false);
+  const [unpostOpen, setUnpostOpen] = useState(false);
+  const [approveOpen, setApproveOpen] = useState(false);
 
   const { data: setting } = useQuery({
     queryKey: ['finance', 'settings'],
@@ -69,12 +69,10 @@ export function VoucherDetailActions({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2 w-full">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Button
-          type="button"
           variant="outline"
-          size="sm"
-          leftIcon={<Printer size={15} />}
+          icon={<Printer size={16} />}
           onClick={() =>
             printAccountingVoucher(voucher, {
               accountingRegime: setting?.accountingRegime,
@@ -84,18 +82,16 @@ export function VoucherDetailActions({
           In chứng từ
         </Button>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {!voucher.hasValidInvoice &&
             !voucher.approvedById &&
             voucher.status !== 'voided' &&
             can?.approve_non_invoice && (
               <Button
-                type="button"
                 variant="outline"
-                size="sm"
                 disabled={actionLoading}
-                leftIcon={<ShieldCheck size={14} />}
-                onClick={() => setApproveModalOpen(true)}
+                icon={<ShieldCheck size={16} />}
+                onClick={() => setApproveOpen(true)}
               >
                 Duyệt nội bộ
               </Button>
@@ -106,11 +102,9 @@ export function VoucherDetailActions({
             voucher.status !== 'voided' &&
             can?.cashier_confirm && (
               <Button
-                type="button"
                 variant="outline"
-                size="sm"
                 disabled={actionLoading}
-                leftIcon={<CheckCheck size={14} />}
+                icon={<CheckCheck size={16} />}
                 onClick={() =>
                   onRunAction(
                     cashierConfirmVoucher,
@@ -124,11 +118,9 @@ export function VoucherDetailActions({
 
           {voucher.status === 'draft' && onEdit && can?.update && (
             <Button
-              type="button"
               variant="outline"
-              size="sm"
               disabled={actionLoading}
-              leftIcon={<Edit3 size={14} />}
+              icon={<Edit3 size={16} />}
               onClick={() => {
                 onClose();
                 onEdit(voucher);
@@ -140,6 +132,7 @@ export function VoucherDetailActions({
 
           {voucher.status === 'draft' && (
             <span
+              className="inline-flex"
               title={
                 !canPost
                   ? 'Bạn không có quyền Ghi sổ cái'
@@ -149,12 +142,9 @@ export function VoucherDetailActions({
               }
             >
               <Button
-                type="button"
-                variant="primary"
-                size="sm"
                 loading={actionLoading}
                 disabled={!canPost || postBlockedByMakerChecker}
-                leftIcon={<BookCheck size={14} />}
+                icon={<BookCheck size={16} />}
                 onClick={() => onRunAction(postVoucher, 'Đã ghi sổ cái thành công!')}
               >
                 {postBlockedByMakerChecker ? 'Chờ người khác ghi sổ' : 'Ghi sổ cái'}
@@ -164,12 +154,10 @@ export function VoucherDetailActions({
 
           {voucher.status === 'posted' && can?.unpost && (
             <Button
-              type="button"
               variant="outline"
-              size="sm"
               disabled={actionLoading}
-              leftIcon={<RotateCcw size={14} />}
-              onClick={() => setUnpostModalOpen(true)}
+              icon={<RotateCcw size={16} />}
+              onClick={() => setUnpostOpen(true)}
             >
               Bỏ ghi sổ
             </Button>
@@ -177,11 +165,9 @@ export function VoucherDetailActions({
 
           {voucher.status !== 'voided' && onVoid && can?.void && (
             <Button
-              type="button"
               variant="danger"
-              size="sm"
               disabled={actionLoading}
-              leftIcon={<XCircle size={14} />}
+              icon={<XCircle size={16} />}
               onClick={() => {
                 onClose();
                 onVoid(voucher);
@@ -191,15 +177,15 @@ export function VoucherDetailActions({
             </Button>
           )}
 
-          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose}>
             Đóng
           </Button>
         </div>
       </div>
 
-      <UnpostVoucherModal
-        isOpen={unpostModalOpen}
-        onClose={() => setUnpostModalOpen(false)}
+      <UnpostVoucherDrawer
+        isOpen={unpostOpen}
+        onClose={() => setUnpostOpen(false)}
         voucher={voucher}
         loading={actionLoading}
         onConfirm={async (reason) => {
@@ -207,13 +193,13 @@ export function VoucherDetailActions({
             (id) => unpostVoucher(id, { reason }),
             'Đã bỏ ghi sổ cái chứng từ và lưu Nhật ký Kiểm toán.',
           );
-          setUnpostModalOpen(false);
+          setUnpostOpen(false);
         }}
       />
 
-      <ApproveInternalModal
-        isOpen={approveModalOpen}
-        onClose={() => setApproveModalOpen(false)}
+      <ApproveInternalDrawer
+        isOpen={approveOpen}
+        onClose={() => setApproveOpen(false)}
         voucherNo={voucher.voucherNo}
         loading={actionLoading}
         onConfirm={async (note) => {
@@ -221,7 +207,7 @@ export function VoucherDetailActions({
             (id) => approveInternalVoucher(id, { approvalNote: note }),
             'Đã duyệt nội bộ chứng từ!',
           );
-          setApproveModalOpen(false);
+          setApproveOpen(false);
         }}
       />
     </>

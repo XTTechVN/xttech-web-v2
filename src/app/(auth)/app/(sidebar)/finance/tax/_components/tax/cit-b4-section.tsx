@@ -8,9 +8,9 @@ import { Alert, Badge, Button, Input, Skeleton, TableSearch } from '@/components
 import { getNonDeductibleReport } from '@/actions';
 import { getTaxDeductibleBadge, VOUCHER_TYPE_MAP } from '@/config/finance';
 import { formatCurrency, getErrorMessage, includesSearchText } from '@/utils';
-import { exportNonDeductibleExcel } from '../../_utils';
-import { CitEstimateCard } from '../gl-closing-tab';
-import { VOUCHER_INVOICE_FLAG_MAP } from './tax-tab.constants';
+import { exportNonDeductibleExcel } from '@/utils/finance/excel';
+import { CitEstimateCard } from '@/components/finance/shared';
+import { VOUCHER_INVOICE_FLAG_MAP } from './tax.constants';
 
 interface CitB4SectionProps {
   refreshSignal?: number;

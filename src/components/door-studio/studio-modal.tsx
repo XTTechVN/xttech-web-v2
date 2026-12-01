@@ -69,7 +69,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
     } else if (field === 'brandId') {
       const nextBrandId = typeof val === 'number' ? val : null;
       state.setSelectedBrandId(nextBrandId);
-      const nextSeries = state.allAvailableSeries.filter((s) => !nextBrandId || s.brandId === nextBrandId);
+      const nextSeries = state.allAvailableSeries.filter((s) => state.isSeriesOfBrand(s, nextBrandId));
       state.setSeriesId(nextSeries[0]?.id || undefined);
     } else if (field === 'aluminumColor') state.setAluminumColor(String(val ?? ''));
     else if (field === 'hardwareColor') state.setHardwareColor(String(val ?? ''));

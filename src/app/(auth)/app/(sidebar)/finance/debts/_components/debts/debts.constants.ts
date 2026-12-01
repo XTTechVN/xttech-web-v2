@@ -1,4 +1,11 @@
+import type { FilterGroup } from '@/components-remake';
+import { SOURCE_TYPE_OPTIONS } from '@/config/finance';
+
 export type ArApSubTabKey = 'source_queue' | 'receivable' | 'payable' | 'advance';
+
+export const SOURCE_QUEUE_FILTER_GROUPS: FilterGroup[] = [
+  { key: 'sourceType', label: 'Nguồn chứng từ', options: SOURCE_TYPE_OPTIONS },
+];
 
 export interface ArApSubTabMeta {
   value: ArApSubTabKey;

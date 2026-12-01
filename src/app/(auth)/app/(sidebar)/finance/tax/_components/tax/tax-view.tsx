@@ -1,20 +1,20 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { FileCode2, FileSpreadsheet, Receipt, ShieldAlert } from 'lucide-react';
 import { Tabs, type TabItem } from '@/components';
-import type { Account, FinanceTabKey } from '@/types';
+import { useFinanceSubTab } from '@/hooks/finance';
+import type { Account } from '@/types';
 import { CitB4Section } from './cit-b4-section';
 import { TaxInvoicesSection } from './tax-invoices-section';
-import { TAX_SUBTABS, type TaxSubTabKey } from './tax-tab.constants';
+import { TAX_SUBTABS, type TaxSubTabKey } from './tax.constants';
 import { VatLedgerSection } from './vat-ledger-section';
 
-export interface TaxTabProps {
+export interface TaxViewProps {
   accounts: Account[];
   canViewStatutoryTax?: boolean;
   refreshSignal?: number;
   onOpenVoucherDetail: (voucherId: number) => void;
-  onNavigateTab?: (tab: FinanceTabKey) => void;
 }
 
 const TAX_SUBTAB_ICONS: Record<TaxSubTabKey, React.ReactNode> = {
@@ -23,14 +23,16 @@ const TAX_SUBTAB_ICONS: Record<TaxSubTabKey, React.ReactNode> = {
   cit_b4: <ShieldAlert size={14} />,
 };
 
-export function TaxTab({
+export function TaxView({
   accounts,
   canViewStatutoryTax = false,
   refreshSignal = 0,
   onOpenVoucherDetail,
-  onNavigateTab,
-}: TaxTabProps) {
-  const [subTab, setSubTab] = useState<TaxSubTabKey>('invoices');
+}: TaxViewProps) {
+  const [subTab, setSubTab] = useFinanceSubTab(
+    TAX_SUBTABS.map((t) => t.value),
+    'invoices',
+  );
 
   const tabItems: TabItem[] = useMemo(
     () =>
@@ -76,7 +78,6 @@ export function TaxTab({
           canViewStatutoryTax={canViewStatutoryTax}
           refreshSignal={refreshSignal}
           onOpenVoucherDetail={onOpenVoucherDetail}
-          onNavigateTab={onNavigateTab}
         />
       )}
 

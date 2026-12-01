@@ -14,16 +14,17 @@ import {
   type ITableFilterProps,
 } from '@/components';
 import { deleteTaxInvoice, getTaxInvoices, getTaxInvoiceWarnings } from '@/actions';
+import { FINANCE_PAGE_META } from '@/config/finance';
+import { usePageTransition } from '@/contexts';
 import { useCan } from '@/hooks';
 import type {
   Account,
-  FinanceTabKey,
   TaxInvoice,
   TaxInvoiceDirection,
   VatRate,
 } from '@/types';
 import { getErrorMessage, showErrorToast, showSuccessToast } from '@/utils';
-import { ImportExcelModal } from './modals/import-excel-modal';
+import { ImportExcelModal } from '../modals/import-excel-modal';
 import { TaxInvoiceDrawer } from './tax-invoice-drawer';
 import { TaxInvoicesTable } from './tax-invoices-table';
 import {
@@ -31,14 +32,13 @@ import {
   TAX_DEDUCTIBLE_OPTIONS,
   TAX_DIRECTION_OPTIONS,
   VAT_RATE_FILTER_OPTIONS,
-} from './tax-tab.constants';
+} from './tax.constants';
 
 interface TaxInvoicesSectionProps {
   accounts: Account[];
   canViewStatutoryTax?: boolean;
   refreshSignal?: number;
   onOpenVoucherDetail: (voucherId: number) => void;
-  onNavigateTab?: (tab: FinanceTabKey) => void;
 }
 
 export function TaxInvoicesSection({
@@ -46,8 +46,8 @@ export function TaxInvoicesSection({
   canViewStatutoryTax = false,
   refreshSignal = 0,
   onOpenVoucherDetail,
-  onNavigateTab,
 }: TaxInvoicesSectionProps) {
+  const { navigateTo } = usePageTransition();
   const { can } = useCan();
   const canCreate = can('finance_voucher:create');
   const now = dayjs();
@@ -185,17 +185,15 @@ export function TaxInvoicesSection({
               {invoiceWarnings.message ||
                 `Thiếu chỉ tiêu tờ khai: ${invoiceWarnings.missingIndicatorCount} • Chưa liên kết chứng từ: ${invoiceWarnings.unlinkedCount}`}
             </span>
-            {onNavigateTab && (
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={() => onNavigateTab('statutory_tax')}
-                rightIcon={<ArrowRight size={12} />}
-              >
-                Kiểm tra tại BCTC &amp; Thuế
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() => navigateTo(`${FINANCE_PAGE_META.statutory.path}?view=declarations`)}
+              rightIcon={<ArrowRight size={12} />}
+            >
+              Kiểm tra tại BCTC &amp; Thuế
+            </Button>
           </div>
         </Alert>
       )}

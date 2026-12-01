@@ -101,10 +101,10 @@ export function InvoiceDeductibilityBanner({
                   </>
                 )}
               </div>
-              <div className="text-[11px] bg-white/70 rounded px-2 py-1 border border-amber-200/70">
+              <div className="rounded-control border border-amber-200/70 bg-white/70 px-2 py-1 text-xs">
                 <strong>Chứng từ nội bộ 3 mức:</strong> {evidenceRequirementText}
               </div>
-              <div className="text-[11px] font-semibold text-rose-700">
+              <div className="text-xs font-semibold text-rose-700">
                 Lưu ý: Chứng từ nội bộ &amp; phê duyệt chỉ phục vụ kiểm soát nội bộ và giải trình thanh tra, KHÔNG biến khoản chi không hóa đơn (B4) thành chi phí được trừ thuế TNDN.
               </div>
             </div>

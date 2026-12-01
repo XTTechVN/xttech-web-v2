@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import {
   Building2,
@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Tabs, type TabItem } from '@/components';
 import { useCan } from '@/hooks';
+import { useFinanceSubTab } from '@/hooks/finance';
 import type {
   Account,
   AutoPostingTemplate,
@@ -28,11 +29,11 @@ import { CostItemsSection } from './cost-items-section';
 import { FiscalYearConfigSection } from './fiscal-year-config-section';
 import { FundsBanksSection } from './funds-banks-section';
 import { RegimeSettingsSection } from './regime-settings-section';
-import { SETTINGS_SUBTABS, type SettingsSubTabKey } from './settings-tab.constants';
+import { SETTINGS_SUBTABS, type SettingsSubTabKey } from './settings.constants';
 import { TaxpayerProfileSection } from './taxpayer-profile-section';
 import { TemplatesSection } from './templates-section';
 
-export interface SettingsTabProps {
+export interface SettingsViewProps {
   setting: FinanceSetting | null;
   accounts: Account[];
   bankAccounts: BankAccount[];
@@ -61,7 +62,7 @@ const SETTINGS_ICONS: Record<SettingsSubTabKey, React.ReactNode> = {
   audit_logs: <History size={14} />,
 };
 
-export function SettingsTab({
+export function SettingsView({
   setting,
   accounts,
   bankAccounts,
@@ -77,9 +78,12 @@ export function SettingsTab({
   onEditCostItem,
   onCreateAutoPosting,
   onEditAutoPosting,
-}: SettingsTabProps) {
+}: SettingsViewProps) {
   const { can } = useCan();
-  const [subTab, setSubTab] = useState<SettingsSubTabKey>('regime');
+  const [subTab, setSubTab] = useFinanceSubTab(
+    SETTINGS_SUBTABS.map((t) => t.value),
+    'regime',
+  );
 
   const tabItems: TabItem[] = useMemo(
     () =>

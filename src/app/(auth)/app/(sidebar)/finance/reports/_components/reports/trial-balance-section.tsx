@@ -6,7 +6,7 @@ import { AlertTriangle, CheckCircle2, Download, ExternalLink, RefreshCw } from '
 import { Alert, Badge, Button, Skeleton, Switch, TableSearch } from '@/components';
 import { getTrialBalanceReport } from '@/actions';
 import { cn, formatCurrency, getErrorMessage, includesSearchText } from '@/utils';
-import { exportTrialBalanceExcel } from '../../_utils';
+import { exportTrialBalanceExcel } from '@/utils/finance/excel';
 
 interface TrialBalanceSectionProps {
   fromDate: string;

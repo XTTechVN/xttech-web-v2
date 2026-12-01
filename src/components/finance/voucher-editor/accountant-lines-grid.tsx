@@ -2,7 +2,9 @@
 
 import React, { useMemo } from 'react';
 import { Plus, Sparkles } from 'lucide-react';
-import { Button, Select } from '@/components';
+// Giữ `Select` cũ trong lưới dòng chứng từ: bản mới không đổi giá trị bằng phím mũi tên và mất tiêu điểm sau khi chọn
+import { Select } from '@/components';
+import { Button } from '@/components-remake';
 import { formatCurrency } from '@/utils/currency';
 import type { AutoPostingTemplate, VoucherType } from '@/types';
 import {
@@ -76,7 +78,7 @@ export function AccountantLinesGrid({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+      <div className="flex flex-col justify-between gap-2 rounded-block border border-slate-200/80 bg-slate-50 p-2.5 sm:flex-row sm:items-center">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
           <Sparkles size={14} className="text-primary shrink-0" />
           <span>Áp dụng nhanh Mẫu định khoản:</span>
@@ -117,13 +119,11 @@ export function AccountantLinesGrid({
         ))}
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-primary/5 border border-primary/20">
+      <div className="flex flex-col justify-between gap-3 rounded-block border border-primary/20 bg-primary/5 p-3 sm:flex-row sm:items-center">
         <Button
-          type="button"
           variant="outline"
-          size="xs"
           disabled={disabled}
-          leftIcon={<Plus size={14} />}
+          icon={<Plus size={16} />}
           onClick={handleAddLine}
         >
           Thêm dòng hạch toán

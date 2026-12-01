@@ -67,7 +67,7 @@ export function printGlassOrderHtml(fullOrder: GlassOrder): void {
         }</td>
         <td style="border: 1px solid #ccc; padding: 6px; font-weight: bold;">${it.paneLabel || '-'}</td>
         <td style="border: 1px solid #ccc; padding: 6px;">${it.glassType}</td>
-        <td style="border: 1px solid #ccc; padding: 6px;">${formatPaneShapeSummary(it.frameShape, it.archConfig)}</td>
+        <td style="border: 1px solid #ccc; padding: 6px;">${formatPaneShapeSummary(it.frameShape, it.archConfig, it)}</td>
         <td style="text-align: right; border: 1px solid #ccc; padding: 6px; font-family: monospace;">${it.widthMm}</td>
         <td style="text-align: right; border: 1px solid #ccc; padding: 6px; font-family: monospace;">${it.heightMm}</td>
         <td style="text-align: right; border: 1px solid #ccc; padding: 6px;">${it.areaM2.toFixed(3)}</td>

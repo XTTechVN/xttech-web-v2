@@ -10,7 +10,7 @@ import {
   STATUTORY_PERIOD_TYPE_OPTIONS,
   STATUTORY_QUARTER_OPTIONS,
   type StatutorySubTabKey,
-} from './statutory-tax-tab.constants';
+} from './statutory-tax.constants';
 
 export interface StatutoryTaxHeaderProps {
   activeRegime: AccountingRegime;

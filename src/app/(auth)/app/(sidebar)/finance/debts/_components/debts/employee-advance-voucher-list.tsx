@@ -2,8 +2,8 @@
 
 import React from 'react';
 import { Eye } from 'lucide-react';
-import { Badge, Button } from '@/components';
-import { VOUCHER_STATUS_MAP, VOUCHER_TYPE_MAP } from '@/config/finance';
+import { Button, Tag } from '@/components-remake';
+import { FINANCE_BADGE_TONE_MAP, VOUCHER_STATUS_MAP, VOUCHER_TYPE_MAP } from '@/config/finance';
 import type { VoucherSummary } from '@/types';
 import { formatCurrency } from '@/utils';
 
@@ -17,58 +17,49 @@ export function EmployeeAdvanceVoucherList({
   onOpenVoucherDetail,
 }: EmployeeAdvanceVoucherListProps) {
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-      <div className="px-4 py-3 border-b border-slate-200 bg-slate-50">
-        <h4 className="text-sm font-bold text-slate-900">
-          Chứng từ Tạm ứng / Thanh toán của Nhân viên ({vouchers.length})
-        </h4>
-      </div>
+    <section className="min-w-0 space-y-2">
+      <h3 className="text-sm font-bold text-slate-900">
+        Chứng từ Tạm ứng / Thanh toán của Nhân viên ({vouchers.length})
+      </h3>
       {vouchers.length === 0 ? (
-        <div className="p-8 text-center text-xs text-slate-500">
+        <p className="rounded-block border border-slate-200/80 bg-white p-8 text-center text-sm text-slate-500">
           Chưa có phiếu thu/chi gắn đối tượng nhân viên.
-        </div>
+        </p>
       ) : (
-        <div className="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
+        <ul className="max-h-105 divide-y divide-slate-100 overflow-y-auto rounded-block border border-slate-200/80 bg-white">
           {vouchers.map((v) => {
             const statusMeta = VOUCHER_STATUS_MAP[v.status];
             const typeMeta = VOUCHER_TYPE_MAP[v.voucherType];
             return (
-              <div key={v.id} className="p-3 flex items-center justify-between gap-3 hover:bg-slate-50">
-                <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono font-bold text-xs text-slate-900">
-                      {v.voucherNo}
-                    </span>
-                    <Badge variant={typeMeta?.variant || 'default'} size="sm">
+              <li key={v.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 p-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-sm font-bold text-slate-900">{v.voucherNo}</span>
+                    <Tag tone={FINANCE_BADGE_TONE_MAP[typeMeta?.variant || 'default']}>
                       {typeMeta?.shortLabel || v.voucherType}
-                    </Badge>
-                    <Badge variant={statusMeta?.variant || 'default'} size="sm">
+                    </Tag>
+                    <Tag tone={FINANCE_BADGE_TONE_MAP[statusMeta?.variant || 'default']}>
                       {statusMeta?.shortLabel || v.status}
-                    </Badge>
+                    </Tag>
                   </div>
-                  <div className="text-xs text-slate-700 truncate">
+                  <div className="truncate text-sm text-slate-700">
                     {v.contactName || v.partnerName || 'Nhân viên'} — {v.description}
                   </div>
-                  <div className="text-[11px] text-slate-400">{v.voucherDate.slice(0, 10)}</div>
+                  <div className="text-xs text-slate-400">{v.voucherDate.slice(0, 10)}</div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="font-mono tabular-nums font-bold text-xs text-slate-900">
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="font-mono text-sm font-bold tabular-nums text-slate-900">
                     {formatCurrency(v.totalAmount)}
                   </span>
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    onClick={() => onOpenVoucherDetail(v.id)}
-                    leftIcon={<Eye size={13} />}
-                  >
+                  <Button variant="ghost" icon={<Eye size={16} />} onClick={() => onOpenVoucherDetail(v.id)}>
                     Xem
                   </Button>
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-    </div>
+    </section>
   );
 }

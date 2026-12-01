@@ -3,10 +3,13 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, X } from 'lucide-react';
-import { Alert, Badge, Skeleton } from '@/components';
+import { Alert } from '@/components';
+import { IconAction, TabState, Tag } from '@/components-remake';
 import { getGeneralLedgerReport } from '@/actions';
+import { LEDGER_CLASS, LedgerTable } from '@/components/finance/shared';
 import type { ArApAgingItem } from '@/types';
 import { formatCurrency, getErrorMessage } from '@/utils';
+import { cn } from '@/utils/cn';
 
 interface PartnerLedgerPanelProps {
   partner: ArApAgingItem;
@@ -15,6 +18,9 @@ interface PartnerLedgerPanelProps {
   onClose: () => void;
   onOpenVoucherDetail: (voucherId: number) => void;
 }
+
+const NUM_TH = cn(LEDGER_CLASS.th, LEDGER_CLASS.num);
+const NUM_TD = cn(LEDGER_CLASS.td, LEDGER_CLASS.num);
 
 export function PartnerLedgerPanel({
   partner,
@@ -31,7 +37,7 @@ export function PartnerLedgerPanel({
         ? '131'
         : '331';
 
-  const { data: report, isLoading, isError, error } = useQuery({
+  const { data: report, isLoading, isError, error, refetch } = useQuery({
     queryKey: [
       'finance-partner-ledger',
       accountCode,
@@ -56,103 +62,86 @@ export function PartnerLedgerPanel({
   });
 
   return (
-    <div className="bg-white rounded-xl border border-primary/30 shadow-sm overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-3 bg-primary/5 border-b border-primary/20">
-        <div className="flex items-center gap-2 min-w-0">
-          <BookOpen size={16} className="text-primary shrink-0" />
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2 rounded-block border border-primary/20 bg-primary/5 px-3 py-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <BookOpen size={16} className="shrink-0 text-primary" />
           <div className="min-w-0">
-            <h4 className="text-sm font-bold text-primary truncate">
+            <h4 className="truncate text-sm font-bold text-primary">
               Sổ chi tiết TK {accountCode} — {partner.partnerName}
             </h4>
-            <p className="text-[11px] text-slate-600">
+            <p className="text-xs text-slate-600">
               Từ đầu năm đến {asOfDate} • Mã đối tượng: {partner.partnerCode || `#${partner.partnerId}`}
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-white cursor-pointer"
-        >
+        <IconAction label="Đóng sổ chi tiết" onClick={onClose}>
           <X size={16} />
-        </button>
+        </IconAction>
       </div>
 
       {isError && (
-        <div className="p-4">
-          <Alert variant="danger" title="Không thể tải sổ chi tiết công nợ">
-            {getErrorMessage(error)}
-          </Alert>
-        </div>
+        <Alert variant="danger" title="Không thể tải sổ chi tiết công nợ">
+          {getErrorMessage(error)}
+        </Alert>
       )}
 
-      {isLoading ? (
-        <div className="p-4 space-y-2">
-          <Skeleton className="h-8 w-full" />
-          <Skeleton className="h-8 w-full" />
-        </div>
-      ) : !report || report.items.length === 0 ? (
-        <div className="p-6 text-center text-xs text-slate-500">
-          Chưa có phát sinh ghi sổ chi tiết trong kỳ cho đối tượng này.
-        </div>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-600">
-            <thead className="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
+      <TabState
+        loading={isLoading}
+        error={isError && !report}
+        onRetry={() => refetch()}
+        empty={!report || report.items.length === 0}
+        emptyText="Chưa có phát sinh ghi sổ chi tiết trong kỳ cho đối tượng này."
+      >
+        {report && (
+          <LedgerTable caption={`Sổ chi tiết tài khoản ${accountCode}`} tableClassName="min-w-192">
+            <thead className={LEDGER_CLASS.head}>
               <tr>
-                <th className="p-2.5">Ngày ghi sổ</th>
-                <th className="p-2.5">Số chứng từ</th>
-                <th className="p-2.5">TK đối ứng</th>
-                <th className="p-2.5">Diễn giải</th>
-                <th className="p-2.5 text-right">Phát sinh Nợ</th>
-                <th className="p-2.5 text-right">Phát sinh Có</th>
-                <th className="p-2.5 text-right">Lũy kế</th>
+                <th className={LEDGER_CLASS.th}>Ngày ghi sổ</th>
+                <th className={LEDGER_CLASS.th}>Số chứng từ</th>
+                <th className={LEDGER_CLASS.th}>TK đối ứng</th>
+                <th className={LEDGER_CLASS.th}>Diễn giải</th>
+                <th className={NUM_TH}>Phát sinh Nợ</th>
+                <th className={NUM_TH}>Phát sinh Có</th>
+                <th className={NUM_TH}>Lũy kế</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className={LEDGER_CLASS.body}>
               {report.items.map((entry) => (
-                <tr key={entry.id} className="hover:bg-slate-50">
-                  <td className="p-2.5 font-mono whitespace-nowrap">{entry.postingDate.slice(0, 10)}</td>
-                  <td className="p-2.5">
+                <tr key={entry.id} className={LEDGER_CLASS.row}>
+                  <td className={cn(LEDGER_CLASS.td, 'whitespace-nowrap font-mono')}>{entry.postingDate.slice(0, 10)}</td>
+                  <td className={LEDGER_CLASS.td}>
                     <button
                       type="button"
                       onClick={() => onOpenVoucherDetail(entry.voucherId)}
-                      className="font-mono font-semibold text-primary hover:underline cursor-pointer"
+                      className="min-h-11 cursor-pointer whitespace-nowrap font-mono font-semibold text-primary hover:underline lg:min-h-0"
                     >
                       {entry.voucherNo}
                     </button>
                   </td>
-                  <td className="p-2.5">
-                    <Badge variant="default" size="sm">{entry.contraAccountCode}</Badge>
+                  <td className={LEDGER_CLASS.td}>
+                    <Tag>{entry.contraAccountCode}</Tag>
                   </td>
-                  <td className="p-2.5 max-w-sm truncate">{entry.description}</td>
-                  <td className="p-2.5 font-mono tabular-nums text-right">
-                    {entry.debitAmount > 0 ? formatCurrency(entry.debitAmount) : '-'}
-                  </td>
-                  <td className="p-2.5 font-mono tabular-nums text-right">
-                    {entry.creditAmount > 0 ? formatCurrency(entry.creditAmount) : '-'}
-                  </td>
-                  <td className="p-2.5 font-mono tabular-nums text-right font-semibold text-slate-900">
-                    {formatCurrency(entry.runningBalance)}
-                  </td>
+                  <td className={cn(LEDGER_CLASS.td, 'max-w-sm truncate')}>{entry.description}</td>
+                  <td className={NUM_TD}>{entry.debitAmount > 0 ? formatCurrency(entry.debitAmount) : '-'}</td>
+                  <td className={NUM_TD}>{entry.creditAmount > 0 ? formatCurrency(entry.creditAmount) : '-'}</td>
+                  <td className={cn(NUM_TD, 'font-semibold text-slate-900')}>{formatCurrency(entry.runningBalance)}</td>
                 </tr>
               ))}
             </tbody>
-            <tfoot className="bg-primary/5 text-primary font-bold border-t border-primary/20">
+            <tfoot className={LEDGER_CLASS.foot}>
               <tr>
-                <td colSpan={4} className="p-2.5 text-right">
+                <td colSpan={4} className={cn(LEDGER_CLASS.th, 'text-right')}>
                   Cộng phát sinh &amp; Dư cuối kỳ
                 </td>
-                <td className="p-2.5 font-mono tabular-nums text-right">{formatCurrency(report.periodDebit)}</td>
-                <td className="p-2.5 font-mono tabular-nums text-right">{formatCurrency(report.periodCredit)}</td>
-                <td className="p-2.5 font-mono tabular-nums text-right">
-                  {formatCurrency(report.closingDebit - report.closingCredit)}
-                </td>
+                <td className={NUM_TH}>{formatCurrency(report.periodDebit)}</td>
+                <td className={NUM_TH}>{formatCurrency(report.periodCredit)}</td>
+                <td className={NUM_TH}>{formatCurrency(report.closingDebit - report.closingCredit)}</td>
               </tr>
             </tfoot>
-          </table>
-        </div>
-      )}
+          </LedgerTable>
+        )}
+      </TabState>
     </div>
   );
 }

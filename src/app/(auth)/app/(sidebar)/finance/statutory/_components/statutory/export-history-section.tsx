@@ -15,7 +15,7 @@ import type {
 import { showErrorToast, showSuccessToast } from '@/utils';
 
 const XmlPreviewModal = dynamic(
-  () => import('./modals/xml-preview-modal').then((m) => m.XmlPreviewModal),
+  () => import('../modals/xml-preview-modal').then((m) => m.XmlPreviewModal),
   { ssr: false },
 );
 

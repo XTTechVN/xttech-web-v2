@@ -2,8 +2,10 @@
 
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, Copy, Trash2 } from 'lucide-react';
-import { Badge, Checkbox, CurrencyInput, Input, Select } from '@/components';
-import { getTaxDeductibleBadge, VOUCHER_LINE_KIND_MAP } from '@/config/finance';
+// `Select` cũ được giữ có chủ đích trong lưới dòng (xem ghi chú ở `accountant-lines-grid`)
+import { Checkbox, CurrencyInput, Input, Select } from '@/components';
+import { IconAction, Tag } from '@/components-remake';
+import { FINANCE_BADGE_TONE_MAP, getTaxDeductibleBadge, VOUCHER_LINE_KIND_MAP } from '@/config/finance';
 import { cn } from '@/utils/cn';
 import type { VoucherLineKind } from '@/types';
 import {
@@ -74,7 +76,7 @@ export function AccountantLineRow({
   const taxBadge = getTaxDeductibleBadge(line.isTaxDeductible);
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2.5 shadow-2xs">
+    <div className="space-y-2.5 rounded-block border border-slate-200/80 bg-white p-3">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-primary/10 text-primary text-xs font-bold">
@@ -100,48 +102,50 @@ export function AccountantLineRow({
             onChange={(e) => onUpdate(line.tempId, { isTaxDeductible: e.target.checked })}
             labelClassName="text-xs text-slate-700 font-medium"
           />
-          <Badge variant={taxBadge.variant} size="sm">
+          <Tag tone={FINANCE_BADGE_TONE_MAP[taxBadge.variant]}>
             {taxBadge.shortLabel || taxBadge.label}
-          </Badge>
+          </Tag>
         </div>
 
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => setShowDimensions((prev) => !prev)}
+            aria-expanded={showDimensions}
             className={cn(
-              'inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer',
+              'inline-flex h-11 cursor-pointer items-center gap-1 rounded-control px-2 text-xs font-medium transition-colors md:h-9',
               showDimensions ? 'bg-primary/10 text-primary' : 'text-slate-600 hover:bg-slate-100',
             )}
           >
             <span>Chi tiết quản trị</span>
             {showDimensions ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
           </button>
-          <button
-            type="button"
+          <IconAction
+            label="Nhân bản dòng"
             disabled={disabled}
             onClick={() => onDuplicate(line)}
-            className="p-1.5 text-slate-400 hover:text-primary hover:bg-primary/5 rounded-md cursor-pointer disabled:opacity-40"
-            title="Nhân bản dòng"
+            className="disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Copy size={14} />
-          </button>
+          </IconAction>
           {canDelete && (
-            <button
-              type="button"
+            <IconAction
+              label="Xóa dòng"
+              danger
               disabled={disabled}
               onClick={() => onRemove(line.tempId)}
-              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md cursor-pointer disabled:opacity-40"
-              title="Xóa dòng"
+              className="disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Trash2 size={14} />
-            </button>
+            </IconAction>
           )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
-        <div className="md:col-span-4">
+      {/* Bốn ô chính luôn nằm một hàng; màn hẹp thì cuộn ngang */}
+      <div className="-m-1 overflow-x-auto p-1">
+        <div className="grid min-w-160 grid-cols-12 gap-2.5">
+        <div className="col-span-4">
           <Input
             label="Diễn giải dòng *"
             fullWidth
@@ -151,7 +155,7 @@ export function AccountantLineRow({
             onChange={(e) => onUpdate(line.tempId, { description: e.target.value })}
           />
         </div>
-        <div className="md:col-span-3">
+        <div className="col-span-3">
           <Select
             label="TK Nợ *"
             fullWidth
@@ -165,7 +169,7 @@ export function AccountantLineRow({
             }
           />
         </div>
-        <div className="md:col-span-3">
+        <div className="col-span-3">
           <Select
             label="TK Có *"
             fullWidth
@@ -179,7 +183,7 @@ export function AccountantLineRow({
             }
           />
         </div>
-        <div className="md:col-span-2">
+        <div className="col-span-2">
           <CurrencyInput
             label="Số tiền (VNĐ) *"
             fullWidth
@@ -189,6 +193,7 @@ export function AccountantLineRow({
             className="font-mono tabular-nums text-right font-semibold text-primary"
             onChange={(val) => onUpdate(line.tempId, { amount: val })}
           />
+        </div>
         </div>
       </div>
 

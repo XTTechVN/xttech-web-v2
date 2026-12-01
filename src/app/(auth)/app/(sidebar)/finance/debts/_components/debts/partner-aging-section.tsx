@@ -3,15 +3,9 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { Download, RefreshCw } from 'lucide-react';
-import {
-  Alert,
-  Badge,
-  Button,
-  Input,
-  Skeleton,
-  TableSearch,
-} from '@/components';
+import { Download } from 'lucide-react';
+import { Alert } from '@/components';
+import { Button, DateTimeField, SearchField, TabState, Tag } from '@/components-remake';
 import { getArApAgingReport } from '@/actions';
 import type { ArApAgingItem } from '@/types';
 import { formatCurrency, getErrorMessage } from '@/utils';
@@ -34,7 +28,7 @@ export function PartnerAgingSection({
   const [asOfDate, setAsOfDate] = useState<string>(() => dayjs().format('YYYY-MM-DD'));
   const [selectedPartner, setSelectedPartner] = useState<ArApAgingItem | null>(null);
 
-  const { data: report, isLoading, isFetching, isError, error, refetch } = useQuery({
+  const { data: report, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['finance-ar-ap-aging', kind, asOfDate, search, refreshSignal],
     queryFn: () =>
       getArApAgingReport({
@@ -49,35 +43,32 @@ export function PartnerAgingSection({
     kind === 'receivable' ? 'Phải thu Khách hàng (TK 131)' : 'Phải trả Nhà cung cấp (TK 331)';
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1">
-          <TableSearch placeholder={`Tìm theo tên, mã, SĐT (${title})...`} value={search} onChange={setSearch} className="w-64" />
-          <div className="w-40">
-            <Input type="date" value={asOfDate} onChange={(e) => setAsOfDate(e.target.value)} className="h-9 text-xs" />
-          </div>
-          <Badge variant="default" size="sm">
-            100% Sổ Tài chính
-          </Badge>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Badge variant="primary" size="md">
-            Tổng dư: {formatCurrency(report?.totalBalance ?? 0)}
-          </Badge>
-          {report && items.length > 0 && (
-            <Button variant="outline" size="sm" onClick={() => exportArApAgingExcel(report)} leftIcon={<Download size={14} />}>
-              Xuất Excel
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            leftIcon={<RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />}
-          >
-            Làm mới
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-2">
+        <SearchField
+          label={`Tìm đối tượng ${title}`}
+          placeholder={`Tìm theo tên, mã, SĐT (${title})...`}
+          value={search}
+          onChange={setSearch}
+        />
+        <DateTimeField
+          label="Tại ngày"
+          hideLabel
+          value={asOfDate}
+          // Đang gõ dở thì giữ ngày hợp lệ gần nhất
+          onChange={(value) => value && setAsOfDate(value)}
+          className="w-40"
+        />
+        {report && items.length > 0 && (
+          <Button variant="outline" iconOnly="mobile" icon={<Download size={16} />} onClick={() => exportArApAgingExcel(report)}>
+            Xuất Excel
           </Button>
-        </div>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Tag tone="teal">{`Tổng dư: ${formatCurrency(report?.totalBalance ?? 0)}`}</Tag>
+        <Tag>100% Sổ Tài chính</Tag>
       </div>
 
       {isError && (
@@ -86,18 +77,15 @@ export function PartnerAgingSection({
         </Alert>
       )}
 
-      {isLoading ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-12 w-full" />
-        </div>
-      ) : items.length === 0 ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-xs text-slate-500">
-          Chưa có số dư công nợ {kind === 'receivable' ? 'phải thu 131' : 'phải trả 331'} tại ngày {asOfDate}.
-        </div>
-      ) : (
+      <TabState
+        loading={isLoading}
+        error={isError && items.length === 0}
+        onRetry={() => refetch()}
+        empty={items.length === 0}
+        emptyText={`Chưa có số dư công nợ ${kind === 'receivable' ? 'phải thu 131' : 'phải trả 331'} tại ngày ${asOfDate}.`}
+      >
         <PartnerAgingTable items={items} onSelectPartner={setSelectedPartner} />
-      )}
+      </TabState>
 
       {selectedPartner && (
         <PartnerLedgerPanel

@@ -3,12 +3,13 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FileSpreadsheet, RefreshCw } from 'lucide-react';
-import { Badge, Button, Input } from '@/components';
+import { Button, Tag } from '@/components-remake';
 import { getCashbookReport } from '@/actions/finance';
+import { DateRangeFields, LedgerSummary } from '@/components/finance/shared';
 import { formatCurrency } from '@/utils/currency';
 import { showErrorToast, showSuccessToast } from '@/utils/error';
-import { exportCashbookExcel } from '../../_utils';
-import { getCurrentMonthDateRange } from '../overview-tab';
+import { exportCashbookExcel } from '@/utils/finance/excel';
+import { getCurrentMonthDateRange } from '@/utils/finance';
 import { CashbookLedgerTable } from './cashbook-ledger-table';
 
 export interface CashbookLedgerPanelProps {
@@ -18,12 +19,10 @@ export interface CashbookLedgerPanelProps {
 export function CashbookLedgerPanel({
   onOpenVoucherDetail,
 }: CashbookLedgerPanelProps) {
-  const defaultRange = getCurrentMonthDateRange();
-  const [fromDate, setFromDate] = useState(defaultRange.fromDate);
-  const [toDate, setToDate] = useState(defaultRange.toDate);
+  const [{ fromDate, toDate }, setDateRange] = useState(getCurrentMonthDateRange);
   const [exporting, setExporting] = useState(false);
 
-  const { data: report, isLoading, isFetching, refetch } = useQuery({
+  const { data: report, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ['finance', 'reports', 'cashbook', fromDate, toDate],
     queryFn: () => getCashbookReport({ fromDate, toDate }),
   });
@@ -43,47 +42,36 @@ export function CashbookLedgerPanel({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 p-3.5 rounded-xl bg-white border border-slate-200 shadow-2xs">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 flex-1 items-end">
-          <div className="flex items-center gap-2 h-10 px-3 rounded-lg bg-primary/5 border border-primary/20 text-xs font-semibold text-primary">
+      <div className="flex flex-col gap-3 rounded-block border border-slate-200/80 bg-white p-3 xl:flex-row xl:items-end xl:justify-between">
+        <div className="flex flex-col gap-3 md:flex-row md:items-end">
+          <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-900 md:h-10">
             <span>Sổ Quỹ Tiền mặt (Mẫu S07-DN)</span>
-            <Badge variant="primary" size="sm">TK 1111</Badge>
+            <Tag tone="teal">TK 1111</Tag>
           </div>
-          <Input
-            label="Từ ngày"
-            type="date"
-            fullWidth
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-          />
-          <Input
-            label="Đến ngày"
-            type="date"
-            fullWidth
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
+          <DateRangeFields
+            fromDate={fromDate}
+            toDate={toDate}
+            onChange={setDateRange}
+            className="md:w-80"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
-            type="button"
             variant="outline"
-            size="xs"
             loading={isFetching}
-            leftIcon={<RefreshCw size={13} />}
+            icon={<RefreshCw size={16} />}
             onClick={() => refetch()}
+            className="flex-1 md:flex-none"
           >
             Xem sổ
           </Button>
           <Button
-            type="button"
-            variant="primary"
-            size="xs"
             disabled={!report}
             loading={exporting}
-            leftIcon={<FileSpreadsheet size={14} />}
+            icon={<FileSpreadsheet size={16} />}
             onClick={handleExport}
+            className="flex-1 md:flex-none"
           >
             Xuất Excel S07-DN
           </Button>
@@ -91,45 +79,43 @@ export function CashbookLedgerPanel({
       </div>
 
       {report && (
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5">
-          <div className="p-3 rounded-xl bg-white border border-slate-200">
-            <div className="text-[11px] text-slate-500">Tồn đầu kỳ</div>
-            <div className="text-sm font-mono tabular-nums text-right font-bold text-slate-900 mt-0.5">
-              {formatCurrency(report.openingBalance)}
-            </div>
-          </div>
-          <div className="p-3 rounded-xl bg-white border border-slate-200">
-            <div className="text-[11px] text-slate-500">Tổng Thu trong kỳ</div>
-            <div className="text-sm font-mono tabular-nums text-right font-bold text-emerald-700 mt-0.5">
-              +{formatCurrency(report.totalReceipt)}
-            </div>
-          </div>
-          <div className="p-3 rounded-xl bg-white border border-slate-200">
-            <div className="text-[11px] text-slate-500">Tổng Chi trong kỳ</div>
-            <div className="text-sm font-mono tabular-nums text-right font-bold text-rose-600 mt-0.5">
-              -{formatCurrency(report.totalPayment)}
-            </div>
-          </div>
-          <div className="p-3 rounded-xl bg-primary/5 border border-primary/20">
-            <div className="text-[11px] text-primary font-semibold">Tồn cuối kỳ (TK 1111)</div>
-            <div className="text-sm font-mono tabular-nums text-right font-bold text-primary mt-0.5">
-              {formatCurrency(report.closingBalance)}
-            </div>
-          </div>
-          <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 col-span-2 md:col-span-1">
-            <div className="text-[11px] text-amber-800">
-              Nháp chờ ghi sổ ({report.pendingDraftCount} phiếu)
-            </div>
-            <div className="text-sm font-mono tabular-nums text-right font-bold text-amber-700 mt-0.5">
-              {formatCurrency(report.pendingDraftAmount)}
-            </div>
-          </div>
-        </div>
+        <LedgerSummary
+          className="md:grid-cols-3 xl:grid-cols-5"
+          items={[
+            { label: 'Tồn đầu kỳ', value: formatCurrency(report.openingBalance) },
+            {
+              label: 'Tổng Thu trong kỳ',
+              value: `+${formatCurrency(report.totalReceipt)}`,
+              valueClassName: 'text-emerald-700',
+            },
+            {
+              label: 'Tổng Chi trong kỳ',
+              value: `-${formatCurrency(report.totalPayment)}`,
+              valueClassName: 'text-rose-600',
+            },
+            {
+              label: 'Tồn cuối kỳ (TK 1111)',
+              value: formatCurrency(report.closingBalance),
+              className: 'border-primary/20 bg-primary/5',
+              labelClassName: 'font-semibold text-primary',
+              valueClassName: 'text-primary',
+            },
+            {
+              label: `Nháp chờ ghi sổ (${report.pendingDraftCount} phiếu)`,
+              value: formatCurrency(report.pendingDraftAmount),
+              className: 'col-span-2 border-amber-200 bg-amber-50/70 md:col-span-1',
+              labelClassName: 'text-amber-800',
+              valueClassName: 'text-amber-700',
+            },
+          ]}
+        />
       )}
 
       <CashbookLedgerTable
         report={report}
         isLoading={isLoading}
+        isError={isError}
+        onRetry={() => refetch()}
         onOpenVoucherDetail={onOpenVoucherDetail}
       />
     </div>

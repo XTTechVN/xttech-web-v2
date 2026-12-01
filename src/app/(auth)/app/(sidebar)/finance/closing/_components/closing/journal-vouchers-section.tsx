@@ -1,17 +1,10 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Plus, RefreshCw, Scale } from 'lucide-react';
-import {
-  Alert,
-  Button,
-  ConfirmActionModal,
-  Skeleton,
-  TableFilters,
-  TableSearch,
-  type ITableFilterProps,
-} from '@/components';
+import { Scale } from 'lucide-react';
+import { Alert } from '@/components';
+import { Button, ConfirmDelete, FilterDrawer, SearchField, TabState } from '@/components-remake';
 import {
   deleteVoucher,
   getProjectPnlReport,
@@ -20,7 +13,8 @@ import {
   postVoucher,
   unpostVoucher,
 } from '@/actions';
-import { VOUCHER_STATUS_OPTIONS } from '@/config/finance';
+import { DateRangeFields, LedgerSummary } from '@/components/finance/shared';
+import { UnpostVoucherDrawer } from '@/components/finance/voucher';
 import { useCan } from '@/hooks';
 import type {
   AccountingRegime,
@@ -29,43 +23,41 @@ import type {
   VoucherType,
 } from '@/types';
 import { formatCurrency, getErrorMessage, showErrorToast, showSuccessToast } from '@/utils';
-import { printAccountingVoucher } from '../../_utils';
-import {
-  GL_TAX_DEDUCTIBLE_FILTER_OPTIONS,
-  GL_VOUCHER_TYPE_FILTER_OPTIONS,
-} from './gl-closing-tab.constants';
-import { UnpostVoucherModal } from '../modals';
+import { printAccountingVoucher } from '@/utils/finance';
+import { GL_VOUCHER_FILTER_GROUPS } from './closing.constants';
 import { JournalVouchersTable } from './journal-vouchers-table';
 
 interface JournalVouchersSectionProps {
   accountingRegime?: AccountingRegime;
   refreshSignal?: number;
-  onCreateJournalVoucher: () => void;
   onOpenOpeningBalance: () => void;
   onOpenVoucherDetail: (voucherId: number) => void;
   onVoucherChanged?: () => void;
 }
 
+const EMPTY_RANGE = { fromDate: '', toDate: '' };
+
 export function JournalVouchersSection({
   accountingRegime = 'tt99',
   refreshSignal = 0,
-  onCreateJournalVoucher,
   onOpenOpeningBalance,
   onOpenVoucherDetail,
   onVoucherChanged,
 }: JournalVouchersSectionProps) {
   const { can } = useCan();
   const [search, setSearch] = useState('');
-  const [voucherTypeFilter, setVoucherTypeFilter] = useState<string | undefined>('general_journal');
-  const [statusFilter, setStatusFilter] = useState<string | undefined>();
-  const [deductibleFilter, setDeductibleFilter] = useState<string | undefined>();
-  const [fromDate, setFromDate] = useState<string | undefined>();
-  const [toDate, setToDate] = useState<string | undefined>();
+  const [filters, setFilters] = useState<Record<string, string>>({ voucherType: 'general_journal' });
+  const [dateRange, setDateRange] = useState(EMPTY_RANGE);
+  const voucherTypeFilter = filters.voucherType || undefined;
+  const statusFilter = filters.status || undefined;
+  const deductibleFilter = filters.deductible || undefined;
+  const fromDate = dateRange.fromDate || undefined;
+  const toDate = dateRange.toDate || undefined;
   const [busyId, setBusyId] = useState<number | null>(null);
   const [deletingVoucher, setDeletingVoucher] = useState<VoucherSummary | null>(null);
   const [unpostingVoucher, setUnpostingVoucher] = useState<VoucherSummary | null>(null);
 
-  const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: [
       'finance-gl-vouchers',
       search,
@@ -157,60 +149,50 @@ export function JournalVouchersSection({
     }
   };
 
-  const filters: ITableFilterProps[] = useMemo(
-    () => [
-      { label: 'Loại CT', value: voucherTypeFilter, options: GL_VOUCHER_TYPE_FILTER_OPTIONS, onChange: setVoucherTypeFilter },
-      { label: 'Trạng thái', value: statusFilter, options: VOUCHER_STATUS_OPTIONS, onChange: setStatusFilter },
-      { label: 'Hợp lệ thuế', value: deductibleFilter, options: GL_TAX_DEDUCTIBLE_FILTER_OPTIONS, onChange: setDeductibleFilter },
-      { type: 'date-range', label: 'Ngày CT', startDate: fromDate, endDate: toDate, onDateRangeChange: (s, e) => { setFromDate(s); setToDate(e); } },
-    ],
-    [voucherTypeFilter, statusFilter, deductibleFilter, fromDate, toDate],
-  );
-
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {projectPnl && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="bg-white rounded-xl border border-slate-200 p-3.5">
-            <div className="text-xs text-slate-500">Tổng Doanh thu Công trình</div>
-            <div className="text-lg font-mono font-bold text-primary tabular-nums mt-1">{formatCurrency(projectPnl.totalRevenue)}</div>
-          </div>
-          <div className="bg-white rounded-xl border border-slate-200 p-3.5">
-            <div className="text-xs text-slate-500">Tổng Giá thành / Chi phí Tập hợp</div>
-            <div className="text-lg font-mono font-bold text-slate-900 tabular-nums mt-1">{formatCurrency(projectPnl.totalCost)}</div>
-          </div>
-          <div className="bg-white rounded-xl border border-slate-200 p-3.5">
-            <div className="text-xs text-slate-500">Lợi nhuận Gộp Công trình (Sổ Tài chính)</div>
-            <div className="text-lg font-mono font-bold text-emerald-700 tabular-nums mt-1">{formatCurrency(projectPnl.totalGrossProfit)}</div>
-          </div>
-        </div>
+        <LedgerSummary
+          className="grid-cols-1 sm:grid-cols-3"
+          items={[
+            { label: 'Tổng Doanh thu Công trình', value: formatCurrency(projectPnl.totalRevenue), valueClassName: 'text-primary' },
+            { label: 'Tổng Giá thành / Chi phí Tập hợp', value: formatCurrency(projectPnl.totalCost) },
+            { label: 'Lợi nhuận Gộp Công trình (Sổ Tài chính)', value: formatCurrency(projectPnl.totalGrossProfit), valueClassName: 'text-emerald-700' },
+          ]}
+        />
       )}
 
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1">
-          <TableSearch placeholder="Tìm số chứng từ PKT, diễn giải, công trình..." value={search} onChange={setSearch} className="w-72" />
-          <TableFilters filters={filters} />
-        </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {(can('finance_setting:manage') || can('finance_voucher:post')) && (
-            <Button variant="outline" size="sm" onClick={onOpenOpeningBalance} leftIcon={<Scale size={14} />}>
-              Số dư đầu kỳ
-            </Button>
-          )}
-          {can('finance_voucher:create') && (
-            <Button variant="primary" size="sm" onClick={onCreateJournalVoucher} leftIcon={<Plus size={14} />}>
-              Lập chứng từ PKT
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            leftIcon={<RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />}
-          >
-            Làm mới
+      <div className="flex items-center gap-2">
+        <SearchField
+          label="Tìm chứng từ tổng hợp"
+          placeholder="Tìm số chứng từ PKT, diễn giải, công trình..."
+          value={search}
+          onChange={setSearch}
+        />
+        <FilterDrawer
+          groups={GL_VOUCHER_FILTER_GROUPS}
+          value={filters}
+          onChange={setFilters}
+          extra={{
+            node: (
+              <DateRangeFields
+                fromDate={dateRange.fromDate}
+                toDate={dateRange.toDate}
+                onChange={setDateRange}
+                fromLabel="Ngày CT từ"
+                toLabel="Ngày CT đến"
+                showPresets
+              />
+            ),
+            count: fromDate || toDate ? 1 : 0,
+            onReset: () => setDateRange(EMPTY_RANGE),
+          }}
+        />
+        {(can('finance_setting:manage') || can('finance_voucher:post')) && (
+          <Button variant="outline" iconOnly="mobile" icon={<Scale size={16} />} onClick={onOpenOpeningBalance}>
+            Số dư đầu kỳ
           </Button>
-        </div>
+        )}
       </div>
 
       {isError && (
@@ -219,16 +201,13 @@ export function JournalVouchersSection({
         </Alert>
       )}
 
-      {isLoading ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-12 w-full" />
-        </div>
-      ) : vouchers.length === 0 ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-xs text-slate-500">
-          Không có chứng từ nghiệp vụ khác / tổng hợp nào phù hợp điều kiện lọc.
-        </div>
-      ) : (
+      <TabState
+        loading={isLoading}
+        error={isError && vouchers.length === 0}
+        onRetry={() => refetch()}
+        empty={vouchers.length === 0}
+        emptyText="Không có chứng từ nghiệp vụ khác / tổng hợp nào phù hợp điều kiện lọc."
+      >
         <JournalVouchersTable
           vouchers={vouchers}
           busyId={busyId}
@@ -238,18 +217,19 @@ export function JournalVouchersSection({
           onUnpost={handleRequestUnpost}
           onDelete={setDeletingVoucher}
         />
-      )}
+      </TabState>
 
-      <ConfirmActionModal
+      <ConfirmDelete
         isOpen={Boolean(deletingVoucher)}
         onClose={() => setDeletingVoucher(null)}
         title="Xóa chứng từ tổng hợp nháp"
-        description={`Bạn có chắc muốn xóa chứng từ ${deletingVoucher?.voucherNo || ''}?`}
-        loading={Boolean(busyId)}
+        pending={Boolean(busyId)}
         onConfirm={handleConfirmDelete}
-      />
+      >
+        Bạn có chắc muốn xóa chứng từ <strong>{deletingVoucher?.voucherNo || ''}</strong>?
+      </ConfirmDelete>
 
-      <UnpostVoucherModal
+      <UnpostVoucherDrawer
         isOpen={Boolean(unpostingVoucher)}
         onClose={() => setUnpostingVoucher(null)}
         voucher={unpostingVoucher}

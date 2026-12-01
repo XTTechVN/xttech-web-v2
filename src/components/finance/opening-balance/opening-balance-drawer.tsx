@@ -1,28 +1,31 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Modal } from '@/components';
+import { ConfirmDiscard, Drawer, DrawerBody, DrawerHeader, TabState } from '@/components-remake';
 import { getOpeningBalances } from '@/actions/finance';
 import { getLocalDateString } from '@/hooks/use-local-today';
 import type { VoucherDetail } from '@/types';
-import { useVoucherLookups } from '../voucher-editor';
+import { useVoucherLookups } from '@/components/finance/voucher-editor';
 import { OpeningBalanceBody } from './opening-balance-body';
 
-export interface OpeningBalanceModalProps {
+export interface OpeningBalanceDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: (voucher: VoucherDetail) => void;
 }
 
-export function OpeningBalanceModal({
+const TITLE = 'Nhập Số Dư Đầu Kỳ (Sổ Tài chính hợp nhất)';
+
+export function OpeningBalanceDrawer({
   isOpen,
   onClose,
   onSuccess,
-}: OpeningBalanceModalProps) {
-  const [effectiveDate, setEffectiveDate] = useState<string>(
-    `${new Date().getFullYear()}-01-01` || getLocalDateString(),
+}: OpeningBalanceDrawerProps) {
+  const [initialDate] = useState<string>(
+    () => `${new Date().getFullYear()}-01-01` || getLocalDateString(),
   );
+  const [effectiveDate, setEffectiveDate] = useState<string>(initialDate);
 
   const { lookups } = useVoucherLookups(isOpen);
 
@@ -36,19 +39,34 @@ export function OpeningBalanceModal({
     enabled: isOpen,
   });
 
+  const rowsDirtyRef = useRef(false);
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  // Form đã đóng (vd lưu xong) thì hộp hỏi lại không được sống sang lần mở sau
+  if (!isOpen && confirmingDiscard) setConfirmingDiscard(false);
+
+  const handleDirtyChange = useCallback((dirty: boolean) => {
+    rowsDirtyRef.current = dirty;
+  }, []);
+
+  // Mọi đường đóng (nút X, Hủy, Esc, bấm nền) đều đi qua đây
+  const requestClose = () => {
+    if (rowsDirtyRef.current || effectiveDate !== initialDate) setConfirmingDiscard(true);
+    else onClose();
+  };
+
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      size="xl"
-      title="Nhập Số Dư Đầu Kỳ (Sổ Tài chính hợp nhất)"
-    >
-      {isOpen && (
-        <div className="space-y-3">
-          {isLoading ? (
-            <div className="py-12 text-center text-sm text-slate-400">
-              Đang tải số dư đầu kỳ...
-            </div>
+    <>
+      <Drawer isOpen={isOpen} onClose={requestClose} label={TITLE} width={1100}>
+        <DrawerHeader compact title={TITLE} onClose={requestClose} />
+        {isOpen && (
+          isLoading ? (
+            <DrawerBody>
+              <div className="pt-4">
+                <TabState loading empty={false} emptyText="">
+                  {null}
+                </TabState>
+              </div>
+            </DrawerBody>
           ) : (
             <OpeningBalanceBody
               key={`opening-body-${dataUpdatedAt}`}
@@ -62,11 +80,22 @@ export function OpeningBalanceModal({
               effectiveDate={effectiveDate}
               onChangeDate={setEffectiveDate}
               onClose={onClose}
+              onCancel={requestClose}
+              onDirtyChange={handleDirtyChange}
               onSuccess={onSuccess}
             />
-          )}
-        </div>
-      )}
-    </Modal>
+          )
+        )}
+      </Drawer>
+
+      <ConfirmDiscard
+        isOpen={isOpen && confirmingDiscard}
+        onKeep={() => setConfirmingDiscard(false)}
+        onDiscard={() => {
+          setConfirmingDiscard(false);
+          onClose();
+        }}
+      />
+    </>
   );
 }

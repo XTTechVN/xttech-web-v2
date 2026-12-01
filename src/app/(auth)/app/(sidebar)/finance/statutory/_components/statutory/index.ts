@@ -1,2 +1,1 @@
-export * from './statutory-tax-tab';
-export * from './statutory-tax-tab.constants';
+export * from './statutory-tax-view';

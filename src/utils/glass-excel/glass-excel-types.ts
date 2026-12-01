@@ -1,7 +1,7 @@
 import { ArchConfig, FrameShape } from '@/components/door-studio/studio-types';
-import { GlassOrderItem, GlassOrderPositionVisual } from '@/types';
+import { GlassOrderItem, GlassOrderPositionVisual, GlassPaneArchFields } from '@/types';
 
-export interface GroupedSpecPane {
+export interface GroupedSpecPane extends GlassPaneArchFields {
   specCode: string;
   groupKey: string;
   geometryKey: string;

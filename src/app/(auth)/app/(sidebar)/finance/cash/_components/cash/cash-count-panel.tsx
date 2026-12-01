@@ -1,50 +1,52 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ClipboardCheck, Plus, RefreshCw } from 'lucide-react';
-import {
-  Alert,
-  Button,
-  Skeleton,
-  TableFilters,
-  TableSearch,
-  type ITableFilterProps,
-} from '@/components';
+import { useQuery } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
+import { Alert } from '@/components';
+import { Button, FilterDrawer, SearchField, TabState } from '@/components-remake';
 import {
   confirmCashCount,
   createCashCountAdjustment,
   getCashCounts,
   voidCashCount,
 } from '@/actions';
-import { CASH_COUNT_STATUS_OPTIONS } from '@/config/finance';
-import { useCan } from '@/hooks';
+import { DateRangeFields } from '@/components/finance/shared';
+import { useFinanceShell } from '@/components/finance/shell';
+import { useCan, useDebounce } from '@/hooks';
 import type { CashCountMinute, CashCountStatus } from '@/types';
 import { getErrorMessage, showErrorToast, showSuccessToast } from '@/utils';
-import { CashCountFormModal, VoidCashCountModal } from '../modals';
+import { CASH_COUNT_FILTER_GROUPS } from './cash.constants';
+import { CashCountFormDrawer } from './cash-count-form-drawer';
 import { CashCountTable } from './cash-count-table';
+import { VoidCashCountDrawer } from './void-cash-count-drawer';
 
 export interface CashCountPanelProps {
   currentBookBalance?: number;
   onOpenVoucherDetail: (voucherId: number) => void;
 }
 
+const EMPTY_RANGE = { fromDate: '', toDate: '' };
+
 export function CashCountPanel({
   currentBookBalance = 0,
   onOpenVoucherDetail,
 }: CashCountPanelProps) {
-  const queryClient = useQueryClient();
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string | undefined>();
-  const [fromDate, setFromDate] = useState<string | undefined>();
-  const [toDate, setToDate] = useState<string | undefined>();
+  const { refreshAll } = useFinanceShell();
+  const [searchText, setSearchText] = useState('');
+  const search = useDebounce(searchText.trim(), 500);
+  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [dateRange, setDateRange] = useState(EMPTY_RANGE);
+  const statusFilter = filters.status || undefined;
+  const fromDate = dateRange.fromDate || undefined;
+  const toDate = dateRange.toDate || undefined;
   const [createOpen, setCreateOpen] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [voidTarget, setVoidTarget] = useState<CashCountMinute | null>(null);
 
   const { can } = useCan();
 
-  const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['finance', 'cash-counts', search, statusFilter, fromDate, toDate],
     queryFn: () =>
       getCashCounts({
@@ -58,33 +60,11 @@ export function CashCountPanel({
 
   const rows = useMemo(() => data?.items || [], [data?.items]);
 
-  const filters: ITableFilterProps[] = useMemo(
-    () => [
-      {
-        label: 'Trạng thái',
-        value: statusFilter,
-        options: CASH_COUNT_STATUS_OPTIONS,
-        onChange: setStatusFilter,
-      },
-      {
-        type: 'date-range',
-        label: 'Ngày kiểm kê',
-        startDate: fromDate,
-        endDate: toDate,
-        onDateRangeChange: (s, e) => {
-          setFromDate(s);
-          setToDate(e);
-        },
-      },
-    ],
-    [statusFilter, fromDate, toDate],
-  );
-
   const handleConfirm = async (minute: CashCountMinute) => {
     setBusyId(minute.id);
     try {
       await confirmCashCount(minute.id);
-      await queryClient.invalidateQueries({ queryKey: ['finance'] });
+      await refreshAll();
       showSuccessToast(`Đã xác nhận biên bản kiểm kê ${minute.minuteNo}`);
     } catch (err) {
       showErrorToast(err, 'Không thể xác nhận biên bản kiểm kê quỹ');
@@ -97,7 +77,7 @@ export function CashCountPanel({
     setBusyId(minute.id);
     try {
       const voucher = await createCashCountAdjustment(minute.id);
-      await queryClient.invalidateQueries({ queryKey: ['finance'] });
+      await refreshAll();
       showSuccessToast(`Đã tạo phiếu nháp xử lý chênh lệch ${voucher.voucherNo}`);
     } catch (err) {
       showErrorToast(err, 'Không thể tạo phiếu điều chỉnh chênh lệch quỹ');
@@ -111,7 +91,7 @@ export function CashCountPanel({
     setBusyId(voidTarget.id);
     try {
       await voidCashCount(voidTarget.id, { reason });
-      await queryClient.invalidateQueries({ queryKey: ['finance'] });
+      await refreshAll();
       showSuccessToast(`Đã hủy biên bản ${voidTarget.minuteNo}`);
       setVoidTarget(null);
     } catch (err) {
@@ -122,39 +102,43 @@ export function CashCountPanel({
   };
 
   return (
-    <div className="space-y-4 text-xs">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
-        <div className="flex flex-wrap items-center gap-2 flex-1">
-          <TableSearch
-            placeholder="Tìm số biên bản, nguyên nhân chênh lệch..."
-            value={search}
-            onChange={setSearch}
-            className="w-64"
-          />
-          <TableFilters filters={filters} />
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <SearchField
+          label="Tìm biên bản kiểm kê quỹ"
+          placeholder="Tìm số biên bản, nguyên nhân chênh lệch..."
+          value={searchText}
+          onChange={setSearchText}
+        />
+        <FilterDrawer
+          groups={CASH_COUNT_FILTER_GROUPS}
+          value={filters}
+          onChange={setFilters}
+          extra={{
+            node: (
+              <DateRangeFields
+                fromDate={dateRange.fromDate}
+                toDate={dateRange.toDate}
+                onChange={setDateRange}
+                fromLabel="Ngày kiểm kê từ"
+                toLabel="Ngày kiểm kê đến"
+                showPresets
+              />
+            ),
+            count: fromDate || toDate ? 1 : 0,
+            onReset: () => setDateRange(EMPTY_RANGE),
+          }}
+        />
+        {can('finance_voucher:create') && (
           <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            onClick={() => refetch()}
-            leftIcon={<RefreshCw size={13} className={isFetching ? 'animate-spin' : ''} />}
+            iconOnly="mobile"
+            icon={<Plus size={16} />}
+            onClick={() => setCreateOpen(true)}
+            className="md:ml-auto"
           >
-            Làm mới
+            Lập biên bản kiểm kê
           </Button>
-          {can('finance_voucher:create') && (
-            <Button
-              type="button"
-              variant="primary"
-              size="xs"
-              leftIcon={<Plus size={14} />}
-              onClick={() => setCreateOpen(true)}
-            >
-              Lập biên bản kiểm kê
-            </Button>
-          )}
-        </div>
+        )}
       </div>
 
       {isError && (
@@ -163,20 +147,13 @@ export function CashCountPanel({
         </Alert>
       )}
 
-      {isLoading ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-24 w-full" />
-        </div>
-      ) : rows.length === 0 ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-10 text-center space-y-2">
-          <ClipboardCheck size={28} className="mx-auto text-slate-300" />
-          <div className="text-sm font-semibold text-slate-700">Chưa có biên bản kiểm kê quỹ</div>
-          <p className="text-slate-400">
-            Lập biên bản kiểm kê theo mệnh giá tiền để đối chiếu tồn quỹ thực tế và Sổ Quỹ S07-DN.
-          </p>
-        </div>
-      ) : (
+      <TabState
+        loading={isLoading}
+        error={isError && rows.length === 0}
+        onRetry={() => refetch()}
+        empty={rows.length === 0}
+        emptyText="Chưa có biên bản kiểm kê quỹ. Lập biên bản kiểm kê theo mệnh giá tiền để đối chiếu tồn quỹ thực tế và Sổ Quỹ S07-DN."
+      >
         <CashCountTable
           rows={rows}
           busyId={busyId}
@@ -187,15 +164,15 @@ export function CashCountPanel({
           onVoid={setVoidTarget}
           onOpenVoucherDetail={onOpenVoucherDetail}
         />
-      )}
+      </TabState>
 
-      <CashCountFormModal
+      <CashCountFormDrawer
         isOpen={createOpen}
         onClose={() => setCreateOpen(false)}
         bookBalanceHint={currentBookBalance}
       />
 
-      <VoidCashCountModal
+      <VoidCashCountDrawer
         isOpen={Boolean(voidTarget)}
         onClose={() => setVoidTarget(null)}
         minute={voidTarget}

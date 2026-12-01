@@ -7,7 +7,7 @@ import { TAX_INVOICE_DIRECTION_MAP, VAT_RATE_MAP } from '@/config/finance';
 import { useCan } from '@/hooks';
 import type { TaxInvoice, TaxInvoiceStatus } from '@/types';
 import { formatCurrency } from '@/utils';
-import { INVOICE_DEDUCTIBLE_BADGE_MAP, INVOICE_STATUS_MAP } from './tax-tab.constants';
+import { INVOICE_DEDUCTIBLE_BADGE_MAP, INVOICE_STATUS_MAP } from './tax.constants';
 
 interface TaxInvoicesTableProps {
   invoices: TaxInvoice[];

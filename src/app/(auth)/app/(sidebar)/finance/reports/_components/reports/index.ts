@@ -1,1 +1,1 @@
-export * from './reports-tab';
+export * from './reports-view';

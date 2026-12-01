@@ -1,250 +1,223 @@
 'use client';
 
 import React from 'react';
-import { BookCheck, Edit3, Eye, Printer, RotateCcw, XCircle } from 'lucide-react';
-import { Badge } from '@/components';
-import { getTaxDeductibleBadge, VOUCHER_STATUS_MAP } from '@/config/finance';
+import { DataTable, Tag, type Column } from '@/components-remake';
+import { VoucherRowActions, type VoucherRowHandlers } from '@/components/finance/voucher';
+import { FINANCE_BADGE_TONE_MAP, getTaxDeductibleBadge, VOUCHER_STATUS_MAP } from '@/config/finance';
 import { formatCurrency } from '@/utils/currency';
 import type { VoucherSummary } from '@/types';
 
-export interface BankVouchersTableProps {
+export interface BankVouchersTableProps extends VoucherRowHandlers {
   vouchers: VoucherSummary[];
-  isLoading: boolean;
   busyId: number | null;
   totalIn: number;
   totalOut: number;
   onOpenVoucherDetail: (voucherId: number) => void;
-  onPrint: (voucher: VoucherSummary) => void;
-  onEditVoucher: (voucher: VoucherSummary) => void;
-  onPostVoucher: (voucher: VoucherSummary) => void;
-  onUnpostVoucher: (voucher: VoucherSummary) => void;
-  onVoidVoucher: (voucher: VoucherSummary) => void;
 }
+
+const PRINT_LABEL = 'In UNC / Báo Có';
+const MONEY_COL = 'whitespace-nowrap px-2 text-right tabular-nums [&:is(td)]:font-mono';
+
+function StatusTag({ voucher }: { voucher: VoucherSummary }) {
+  const meta = VOUCHER_STATUS_MAP[voucher.status];
+  if (!meta) return null;
+  return <Tag tone={FINANCE_BADGE_TONE_MAP[meta.variant]}>{meta.shortLabel || meta.label}</Tag>;
+}
+
+function TypeTag({ voucher }: { voucher: VoucherSummary }) {
+  const isReceipt = voucher.voucherType === 'bank_receipt';
+  return <Tag tone={isReceipt ? 'green' : 'amber'}>{isReceipt ? 'Báo Có' : 'UNC'}</Tag>;
+}
+
+function InvoiceTaxTags({ voucher }: { voucher: VoucherSummary }) {
+  const tax = getTaxDeductibleBadge(voucher.isTaxDeductible);
+  return (
+    <>
+      <Tag tone={voucher.hasValidInvoice ? 'blue' : 'slate'}>
+        {voucher.hasValidInvoice ? 'Có HĐ' : 'Không HĐ'}
+      </Tag>
+      <Tag tone={FINANCE_BADGE_TONE_MAP[tax.variant]}>{tax.shortLabel || tax.label}</Tag>
+    </>
+  );
+}
+
+const bankText = (voucher: VoucherSummary) =>
+  voucher.bankAccountNumber ? `${voucher.bankName} - ${voucher.bankAccountNumber}` : null;
 
 export function BankVouchersTable({
   vouchers,
-  isLoading,
   busyId,
   totalIn,
   totalOut,
   onOpenVoucherDetail,
-  onPrint,
-  onEditVoucher,
-  onPostVoucher,
-  onUnpostVoucher,
-  onVoidVoucher,
+  ...handlers
 }: BankVouchersTableProps) {
-  return (
-    <>
-      <div className="hidden md:block bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-600">
-            <thead className="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
-              <tr>
-                <th className="p-3">Số CT</th>
-                <th className="p-3">Ngày CT</th>
-                <th className="p-3">TK Ngân hàng</th>
-                <th className="p-3">Đối tượng / Nội dung</th>
-                <th className="p-3">Hóa đơn &amp; Thuế (B4)</th>
-                <th className="p-3 text-right">Báo Có (+ Thu)</th>
-                <th className="p-3 text-right">UNC (- Chi)</th>
-                <th className="p-3 text-center">Trạng thái</th>
-                <th className="p-3 text-right">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={9} className="p-8 text-center text-slate-400">
-                    Đang tải chứng từ ngân hàng...
-                  </td>
-                </tr>
-              ) : vouchers.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="p-8 text-center text-slate-400">
-                    Chưa có chứng từ Báo Có / Ủy nhiệm chi nào.
-                  </td>
-                </tr>
-              ) : (
-                vouchers.map((v) => {
-                  const statusMeta = VOUCHER_STATUS_MAP[v.status];
-                  const taxBadge = getTaxDeductibleBadge(v.isTaxDeductible);
-                  const isReceipt = v.voucherType === 'bank_receipt';
-                  return (
-                    <tr key={v.id} className="hover:bg-slate-50/80">
-                      <td className="p-3 font-mono font-bold text-slate-900 whitespace-nowrap">
-                        {v.voucherNo}
-                      </td>
-                      <td className="p-3 whitespace-nowrap">{v.voucherDate}</td>
-                      <td className="p-3">
-                        <Badge variant={isReceipt ? 'success' : 'warning'} size="sm">
-                          {isReceipt ? 'Báo Có' : 'UNC'}
-                        </Badge>
-                        {v.bankAccountNumber && (
-                          <div className="text-[11px] font-mono text-slate-500 mt-0.5">
-                            {v.bankName} - {v.bankAccountNumber}
-                          </div>
-                        )}
-                      </td>
-                      <td className="p-3 max-w-[240px]">
-                        <div className="font-semibold text-slate-800 truncate">{v.description}</div>
-                        <div className="text-[11px] text-slate-400 truncate">
-                          {v.partnerName || v.contactName || '---'}
-                        </div>
-                      </td>
-                      <td className="p-3">
-                        <div className="flex flex-wrap gap-1">
-                          <Badge variant={v.hasValidInvoice ? 'info' : 'default'} size="sm">
-                            {v.hasValidInvoice ? 'Có HĐ' : 'Không HĐ'}
-                          </Badge>
-                          <Badge variant={taxBadge.variant} size="sm">
-                            {taxBadge.shortLabel || taxBadge.label}
-                          </Badge>
-                        </div>
-                      </td>
-                      <td className="p-3 font-mono tabular-nums text-right font-semibold text-emerald-700 whitespace-nowrap">
-                        {isReceipt ? formatCurrency(v.totalAmount) : '-'}
-                      </td>
-                      <td className="p-3 font-mono tabular-nums text-right font-semibold text-rose-600 whitespace-nowrap">
-                        {!isReceipt ? formatCurrency(v.totalAmount) : '-'}
-                      </td>
-                      <td className="p-3 text-center">
-                        {statusMeta && (
-                          <Badge variant={statusMeta.variant} size="sm">
-                            {statusMeta.shortLabel}
-                          </Badge>
-                        )}
-                      </td>
-                      <td className="p-3 text-right">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => onOpenVoucherDetail(v.id)}
-                            className="p-1.5 text-slate-500 hover:text-primary rounded cursor-pointer"
-                            title="Chi tiết"
-                          >
-                            <Eye size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyId === v.id}
-                            onClick={() => onPrint(v)}
-                            className="p-1.5 text-slate-500 hover:text-primary rounded cursor-pointer"
-                            title="In UNC / Báo Có"
-                          >
-                            <Printer size={14} />
-                          </button>
-                          {v.status === 'draft' && (
-                            <>
-                              {v._can?.update && (
-                                <button
-                                  type="button"
-                                  onClick={() => onEditVoucher(v)}
-                                  className="p-1.5 text-slate-500 hover:text-sky-600 rounded cursor-pointer"
-                                  title="Sửa"
-                                >
-                                  <Edit3 size={14} />
-                                </button>
-                              )}
-                              {v._can?.post && (
-                                <button
-                                  type="button"
-                                  onClick={() => onPostVoucher(v)}
-                                  className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded cursor-pointer"
-                                  title="Ghi sổ cái"
-                                >
-                                  <BookCheck size={14} />
-                                </button>
-                              )}
-                            </>
-                          )}
-                          {v.status === 'posted' && v._can?.unpost && (
-                            <button
-                              type="button"
-                              onClick={() => onUnpostVoucher(v)}
-                              className="p-1.5 text-amber-600 hover:bg-amber-50 rounded cursor-pointer"
-                              title="Bỏ ghi sổ"
-                            >
-                              <RotateCcw size={14} />
-                            </button>
-                          )}
-                          {v.status !== 'voided' && v._can?.void && (
-                            <button
-                              type="button"
-                              onClick={() => onVoidVoucher(v)}
-                              className="p-1.5 text-slate-400 hover:text-red-600 rounded cursor-pointer"
-                              title="Hủy phiếu"
-                            >
-                              <XCircle size={14} />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-            <tfoot className="bg-primary/5 border-t border-primary/20">
-              <tr>
-                <td colSpan={5} className="p-3 text-right font-bold text-primary">
-                  TỔNG PHÁT SINH NGÂN HÀNG:
-                </td>
-                <td className="p-3 font-mono tabular-nums text-right font-bold text-primary">
-                  {formatCurrency(totalIn)}
-                </td>
-                <td className="p-3 font-mono tabular-nums text-right font-bold text-primary">
-                  {formatCurrency(totalOut)}
-                </td>
-                <td colSpan={2} />
-              </tr>
-            </tfoot>
-          </table>
+  const columns: Column<VoucherSummary>[] = [
+    {
+      key: 'voucher',
+      header: 'Số CT / Ngày CT',
+      render: (v) => (
+        <div className="flex flex-col items-start gap-1">
+          {/* Nút để mở chi tiết bằng bàn phím; click nổi lên dòng */}
+          <button
+            type="button"
+            className="cursor-pointer whitespace-nowrap font-mono font-bold text-slate-900"
+          >
+            {v.voucherNo}
+          </button>
+          <span className="whitespace-nowrap text-xs text-slate-500">{v.voucherDate}</span>
+          <span className="xl:hidden">
+            <StatusTag voucher={v} />
+          </span>
         </div>
-      </div>
+      ),
+    },
+    {
+      key: 'bank',
+      header: 'TK Ngân hàng',
+      wide: true,
+      className: 'px-2',
+      render: (v) => (
+        <div className="flex flex-col items-start gap-1">
+          <TypeTag voucher={v} />
+          {bankText(v) && <span className="font-mono text-xs text-slate-500">{bankText(v)}</span>}
+        </div>
+      ),
+    },
+    {
+      key: 'content',
+      header: 'Đối tượng / Nội dung / Hóa đơn & Thuế (B4)',
+      className: 'w-full max-w-0',
+      render: (v) => (
+        <div className="flex flex-col gap-1">
+          <span className="truncate font-semibold text-slate-800" title={v.description}>
+            {v.description}
+          </span>
+          <span className="truncate text-xs text-slate-500">{v.partnerName || v.contactName || '---'}</span>
+          {bankText(v) && (
+            <span className="truncate font-mono text-xs text-slate-500 xl:hidden">{bankText(v)}</span>
+          )}
+          <div className="flex flex-wrap gap-1">
+            <span className="xl:hidden">
+              <TypeTag voucher={v} />
+            </span>
+            <InvoiceTaxTags voucher={v} />
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'receipt',
+      header: 'Báo Có (+ Thu)',
+      className: MONEY_COL,
+      render: (v) => (
+        <span className="font-semibold text-emerald-700">
+          {v.voucherType === 'bank_receipt' ? formatCurrency(v.totalAmount) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'payment',
+      header: 'UNC (- Chi)',
+      className: MONEY_COL,
+      render: (v) => (
+        <span className="font-semibold text-rose-600">
+          {v.voucherType !== 'bank_receipt' ? formatCurrency(v.totalAmount) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      wide: true,
+      className: 'whitespace-nowrap px-2',
+      render: (v) => <StatusTag voucher={v} />,
+    },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      className: 'px-2 text-right',
+      render: (v) => (
+        <div
+          className="ml-auto flex w-18 flex-wrap justify-end xl:w-max xl:flex-nowrap"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <VoucherRowActions
+            voucher={v}
+            busy={busyId === v.id}
+            printLabel={PRINT_LABEL}
+            display="icon"
+            {...handlers}
+          />
+        </div>
+      ),
+    },
+  ];
 
-      <div className="md:hidden space-y-2.5">
-        {vouchers.map((v) => {
-          const isReceipt = v.voucherType === 'bank_receipt';
-          const statusMeta = VOUCHER_STATUS_MAP[v.status];
-          const taxBadge = getTaxDeductibleBadge(v.isTaxDeductible);
-          return (
-            <div
-              key={v.id}
-              onClick={() => onOpenVoucherDetail(v.id)}
-              className="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono font-bold text-xs text-slate-900">{v.voucherNo}</span>
-                <div className="flex items-center gap-1">
-                  <Badge variant={taxBadge.variant} size="sm">
-                    {taxBadge.shortLabel}
-                  </Badge>
-                  {statusMeta && (
-                    <Badge variant={statusMeta.variant} size="sm">
-                      {statusMeta.shortLabel}
-                    </Badge>
-                  )}
-                </div>
-              </div>
-              <div className="text-xs font-medium text-slate-800">{v.description}</div>
-              <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-100">
-                <span className="text-slate-500">
-                  {v.voucherDate} • {v.bankAccountNumber || 'NH'}
-                </span>
-                <span
-                  className={`font-mono tabular-nums font-bold ${
-                    isReceipt ? 'text-emerald-700' : 'text-rose-600'
-                  }`}
-                >
-                  {isReceipt ? '+' : '-'}
-                  {formatCurrency(v.totalAmount)}
-                </span>
-              </div>
+  return (
+    <DataTable
+      caption="Báo Có và Ủy nhiệm chi ngân hàng. Bấm vào một dòng để xem chi tiết."
+      rows={vouchers}
+      rowKey={(v) => v.id}
+      columns={columns}
+      onOpen={(v) => onOpenVoucherDetail(v.id)}
+      card={(v) => {
+        const isReceipt = v.voucherType === 'bank_receipt';
+        return (
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-start justify-between gap-2 text-sm">
+              <span className="font-mono font-bold text-slate-900">{v.voucherNo}</span>
+              <StatusTag voucher={v} />
             </div>
-          );
-        })}
-      </div>
-    </>
+            <div className="text-sm font-medium text-slate-800 [overflow-wrap:anywhere]">{v.description}</div>
+            <div className="text-xs text-slate-500">{v.partnerName || v.contactName || '---'}</div>
+            <div className="flex flex-wrap gap-1">
+              <TypeTag voucher={v} />
+              <InvoiceTaxTags voucher={v} />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-1.5">
+              <span className="text-xs text-slate-500">
+                {v.voucherDate} • {bankText(v) || 'NH'}
+              </span>
+              <span
+                className={`font-mono text-sm font-bold tabular-nums ${isReceipt ? 'text-emerald-700' : 'text-rose-600'}`}
+              >
+                {isReceipt ? '+' : '-'}
+                {formatCurrency(v.totalAmount)}
+              </span>
+            </div>
+          </div>
+        );
+      }}
+      cardActions={(v) => (
+        <VoucherRowActions
+          voucher={v}
+          busy={busyId === v.id}
+          printLabel={PRINT_LABEL}
+          display="button"
+          {...handlers}
+        />
+      )}
+      footer={{
+        cells: {
+          content: <div className="text-right">TỔNG PHÁT SINH NGÂN HÀNG:</div>,
+          receipt: formatCurrency(totalIn),
+          payment: formatCurrency(totalOut),
+        },
+        card: (
+          <dl className="flex flex-col gap-1">
+            <dt className="text-xs">TỔNG PHÁT SINH NGÂN HÀNG</dt>
+            <dd className="flex justify-between gap-2">
+              <span>Báo Có (+ Thu)</span>
+              <span className="font-mono tabular-nums">{formatCurrency(totalIn)}</span>
+            </dd>
+            <dd className="flex justify-between gap-2">
+              <span>UNC (- Chi)</span>
+              <span className="font-mono tabular-nums">{formatCurrency(totalOut)}</span>
+            </dd>
+          </dl>
+        ),
+      }}
+    />
   );
 }

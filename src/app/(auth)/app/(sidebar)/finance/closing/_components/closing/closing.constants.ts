@@ -1,3 +1,5 @@
+import type { FilterGroup } from '@/components-remake';
+import { VOUCHER_STATUS_OPTIONS } from '@/config/finance';
 import type { ClosingPreviewLine, VoucherType } from '@/types';
 
 export type GlSubTabKey = 'journal' | 'overhead_allocation' | 'closing' | 'period_locks';
@@ -23,6 +25,12 @@ export const GL_VOUCHER_TYPE_FILTER_OPTIONS: Array<{ value: VoucherType; label: 
 export const GL_TAX_DEDUCTIBLE_FILTER_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'true', label: 'Được trừ thuế' },
   { value: 'false', label: 'Không được trừ (B4)' },
+];
+
+export const GL_VOUCHER_FILTER_GROUPS: FilterGroup[] = [
+  { key: 'voucherType', label: 'Loại CT', options: GL_VOUCHER_TYPE_FILTER_OPTIONS },
+  { key: 'status', label: 'Trạng thái', options: VOUCHER_STATUS_OPTIONS },
+  { key: 'deductible', label: 'Hợp lệ thuế', options: GL_TAX_DEDUCTIBLE_FILTER_OPTIONS },
 ];
 
 export const TRANSFER_DIRECTION_MAP: Record<

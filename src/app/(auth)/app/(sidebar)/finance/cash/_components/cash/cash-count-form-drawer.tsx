@@ -3,16 +3,27 @@
 import React, { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Banknote, Save } from 'lucide-react';
-import { Alert, Button, Input, Modal, Select, Textarea } from '@/components';
+import { Alert, Input, Textarea } from '@/components';
+import {
+  Button,
+  DateTimeField,
+  Drawer,
+  DrawerBody,
+  DrawerFooter,
+  DrawerHeader,
+  Select,
+} from '@/components-remake';
 import { createCashCount } from '@/actions/finance';
 import { VN_BANKNOTE_DENOMINATIONS } from '@/config/finance';
 import { getLocalDateString } from '@/hooks/use-local-today';
 import type { CashCountMinute } from '@/types';
 import { formatCurrency } from '@/utils/currency';
 import { showErrorToast, showSuccessToast } from '@/utils/error';
-import { useFinanceEmployees } from '../voucher-editor';
+import { useFinanceEmployees } from '@/components/finance/voucher-editor';
 
-export interface CashCountFormModalProps {
+const TITLE = 'Lập Biên bản Kiểm kê Quỹ Tiền mặt (TT99)';
+
+export interface CashCountFormDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   bookBalanceHint?: number;
@@ -101,129 +112,126 @@ function CashCountFormBody({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <Input
-          label="Ngày kiểm kê *"
-          type="date"
-          value={countDate}
-          onChange={(e) => setCountDate(e.target.value)}
-          disabled={submitting}
-          fullWidth
-        />
-        <Select
-          label="Thủ quỹ"
-          value={cashierId}
-          onChange={(e) => setCashierId(e.target.value)}
-          options={employeeOptions}
-          searchable
-          disabled={submitting}
-          fullWidth
-        />
-        <Select
-          label="Kế toán kiểm kê"
-          value={accountantId}
-          onChange={(e) => setAccountantId(e.target.value)}
-          options={employeeOptions}
-          searchable
-          disabled={submitting}
-          fullWidth
-        />
-        <Input
-          label="Người chứng kiến (nếu có)"
-          value={witnessName}
-          placeholder="Họ tên người chứng kiến..."
-          onChange={(e) => setWitnessName(e.target.value)}
-          disabled={submitting}
-          fullWidth
-        />
-      </div>
+    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+      <DrawerBody>
+        <div className="space-y-4 pt-4">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <DateTimeField
+              label="Ngày kiểm kê *"
+              value={countDate}
+              onChange={setCountDate}
+              disabled={submitting}
+            />
+            <Select
+              side
+              searchable
+              label="Thủ quỹ"
+              value={cashierId}
+              onChange={setCashierId}
+              options={employeeOptions}
+              disabled={submitting}
+            />
+            <Select
+              side
+              searchable
+              label="Kế toán kiểm kê"
+              value={accountantId}
+              onChange={setAccountantId}
+              options={employeeOptions}
+              disabled={submitting}
+            />
+            <Input
+              label="Người chứng kiến (nếu có)"
+              value={witnessName}
+              placeholder="Họ tên người chứng kiến..."
+              onChange={(e) => setWitnessName(e.target.value)}
+              disabled={submitting}
+              fullWidth
+            />
+          </div>
 
-      <div className="rounded-xl border border-slate-200 overflow-hidden">
-        <div className="bg-slate-50 px-3.5 py-2 border-b border-slate-200 flex items-center justify-between">
-          <span className="font-semibold text-slate-800 flex items-center gap-1.5">
-            <Banknote size={14} className="text-primary" />
-            Bảng kê chi tiết mệnh giá tiền mặt thực kiểm (VNĐ)
-          </span>
-          <span className="font-mono font-bold text-primary tabular-nums">
-            Tổng thực kiểm: {formatCurrency(actualBalance)}
-          </span>
+          <div className="overflow-hidden rounded-block border border-slate-200/80 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-slate-50 px-3 py-2">
+              <span className="flex items-center gap-1.5 font-semibold text-slate-800">
+                <Banknote size={16} className="flex-none text-primary" />
+                Bảng kê chi tiết mệnh giá tiền mặt thực kiểm (VNĐ)
+              </span>
+              <span className="font-mono font-bold tabular-nums text-primary">
+                Tổng thực kiểm: {formatCurrency(actualBalance)}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-px bg-slate-200 md:grid-cols-2">
+              {VN_BANKNOTE_DENOMINATIONS.map((denom) => {
+                const qty = quantities[denom] || 0;
+                const sub = denom * qty;
+                return (
+                  <div key={denom} className="flex items-center justify-between gap-2 bg-white px-3 py-2">
+                    <span className="w-24 font-mono font-semibold text-slate-700">
+                      {formatCurrency(denom)}
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      step={1}
+                      value={qty}
+                      disabled={submitting}
+                      aria-label={`Số tờ mệnh giá ${formatCurrency(denom)}`}
+                      onChange={(e) => handleQtyChange(denom, e.target.value)}
+                      className="h-11 w-20 rounded-control border border-slate-200 px-2 text-right font-mono text-base focus:border-primary focus:outline-none md:h-10 md:text-sm"
+                    />
+                    <span className="w-28 text-right font-mono font-semibold tabular-nums text-slate-900">
+                      {formatCurrency(sub)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <Alert variant={estimatedDiff === 0 ? 'info' : 'warning'} title="Đối chiếu tạm tính với Sổ Quỹ hiện tại">
+            Số dư Sổ Quỹ (tham khảo): <strong>{formatCurrency(bookBalanceHint)}</strong> • Thực kiểm:{' '}
+            <strong>{formatCurrency(actualBalance)}</strong> • Chênh lệch dự kiến:{' '}
+            <strong className={estimatedDiff >= 0 ? 'text-emerald-700' : 'text-rose-700'}>
+              {estimatedDiff >= 0 ? '+' : ''}
+              {formatCurrency(estimatedDiff)}
+            </strong>{' '}
+            (Hệ thống sẽ chốt chính xác số dư Sổ Quỹ tại cuối ngày kiểm kê khi lưu).
+          </Alert>
+
+          <Textarea
+            label="Nguyên nhân chênh lệch / Ghi chú kiểm kê"
+            rows={2}
+            fullWidth
+            disabled={submitting}
+            value={differenceReason}
+            placeholder="VD: Kiểm kê định kỳ cuối tháng, khớp 100% hoặc ghi rõ nguyên nhân thừa/thiếu..."
+            onChange={(e) => setDifferenceReason(e.target.value)}
+          />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:gap-px bg-slate-200">
-          {VN_BANKNOTE_DENOMINATIONS.map((denom) => {
-            const qty = quantities[denom] || 0;
-            const sub = denom * qty;
-            return (
-              <div
-                key={denom}
-                className="bg-white px-3 py-2 flex items-center justify-between gap-2"
-              >
-                <span className="font-mono font-semibold text-slate-700 w-24">
-                  {formatCurrency(denom)}
-                </span>
-                <input
-                  type="number"
-                  min={0}
-                  step={1}
-                  value={qty}
-                  disabled={submitting}
-                  onChange={(e) => handleQtyChange(denom, e.target.value)}
-                  className="w-20 px-2 py-1 text-right font-mono rounded-lg border border-slate-200 focus:border-primary focus:outline-none"
-                />
-                <span className="font-mono tabular-nums text-right text-slate-900 font-semibold w-28">
-                  {formatCurrency(sub)}
-                </span>
-              </div>
-            );
-          })}
+      </DrawerBody>
+      <DrawerFooter>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose} disabled={submitting}>
+            Hủy
+          </Button>
+          <Button type="submit" loading={submitting} icon={<Save size={16} />} className="flex-1 md:flex-none">
+            Lưu Biên bản Kiểm kê
+          </Button>
         </div>
-      </div>
-
-      <Alert variant={estimatedDiff === 0 ? 'info' : 'warning'} title="Đối chiếu tạm tính với Sổ Quỹ hiện tại">
-        Số dư Sổ Quỹ (tham khảo): <strong>{formatCurrency(bookBalanceHint)}</strong> • Thực kiểm:{' '}
-        <strong>{formatCurrency(actualBalance)}</strong> • Chênh lệch dự kiến:{' '}
-        <strong className={estimatedDiff >= 0 ? 'text-emerald-700' : 'text-rose-700'}>
-          {estimatedDiff >= 0 ? '+' : ''}
-          {formatCurrency(estimatedDiff)}
-        </strong>{' '}
-        (Hệ thống sẽ chốt chính xác số dư Sổ Quỹ tại cuối ngày kiểm kê khi lưu).
-      </Alert>
-
-      <Textarea
-        label="Nguyên nhân chênh lệch / Ghi chú kiểm kê"
-        rows={2}
-        fullWidth
-        disabled={submitting}
-        value={differenceReason}
-        placeholder="VD: Kiểm kê định kỳ cuối tháng, khớp 100% hoặc ghi rõ nguyên nhân thừa/thiếu..."
-        onChange={(e) => setDifferenceReason(e.target.value)}
-      />
-
-      <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-        <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={submitting}>
-          Hủy
-        </Button>
-        <Button type="submit" variant="primary" size="sm" loading={submitting} leftIcon={<Save size={14} />}>
-          Lưu Biên bản Kiểm kê
-        </Button>
-      </div>
+      </DrawerFooter>
     </form>
   );
 }
 
-export function CashCountFormModal({
+export function CashCountFormDrawer({
   isOpen,
   onClose,
   bookBalanceHint = 0,
   onSuccess,
-}: CashCountFormModalProps) {
+}: CashCountFormDrawerProps) {
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      size="lg"
-      title="Lập Biên bản Kiểm kê Quỹ Tiền mặt (TT99)"
-    >
+    <Drawer isOpen={isOpen} onClose={onClose} label={TITLE} width={720}>
+      <DrawerHeader compact title={TITLE} onClose={onClose} />
       {isOpen && (
         <CashCountFormBody
           bookBalanceHint={bookBalanceHint}
@@ -231,6 +239,6 @@ export function CashCountFormModal({
           onSuccess={onSuccess}
         />
       )}
-    </Modal>
+    </Drawer>
   );
 }

@@ -7,8 +7,8 @@ import { Download, RefreshCw } from 'lucide-react';
 import { Alert, Button, Select, Skeleton } from '@/components';
 import { getVatLedgerReport } from '@/actions';
 import { formatCurrency, getErrorMessage } from '@/utils';
-import { exportVatLedgerExcel } from '../../_utils';
-import { QUARTER_OPTIONS, TAX_MONTH_OPTIONS } from './tax-tab.constants';
+import { exportVatLedgerExcel } from '@/utils/finance/excel';
+import { QUARTER_OPTIONS, TAX_MONTH_OPTIONS } from './tax.constants';
 import { VatLedgerTable } from './vat-ledger-table';
 
 interface VatLedgerSectionProps {

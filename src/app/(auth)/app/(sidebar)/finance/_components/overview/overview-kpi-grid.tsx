@@ -10,15 +10,17 @@ import {
   Wallet,
 } from 'lucide-react';
 import { Badge, StatsCard } from '@/components';
+import { FINANCE_PAGE_META } from '@/config/finance';
+import { usePageTransition } from '@/contexts';
 import { formatCurrency } from '@/utils/currency';
-import type { FinanceDashboard, FinanceTabKey } from '@/types';
+import type { FinanceDashboard } from '@/types';
 
 export interface OverviewKpiGridProps {
   dashboard: FinanceDashboard;
-  onNavigateTab: (tab: FinanceTabKey) => void;
 }
 
-export function OverviewKpiGrid({ dashboard, onNavigateTab }: OverviewKpiGridProps) {
+export function OverviewKpiGrid({ dashboard }: OverviewKpiGridProps) {
+  const { navigateTo } = usePageTransition();
   const hasTaxImpact =
     dashboard.nonDeductibleExpenseTotal > 0 ||
     dashboard.nonDeductibleInventoryWipTotal > 0 ||
@@ -31,37 +33,37 @@ export function OverviewKpiGrid({ dashboard, onNavigateTab }: OverviewKpiGridPro
           title="Quỹ Tiền mặt (TK 1111)"
           value={formatCurrency(dashboard.cashBalance)}
           icon={<Wallet size={18} />}
-          onClick={() => onNavigateTab('cash')}
+          onClick={() => navigateTo(FINANCE_PAGE_META.cash.path)}
         />
         <StatsCard
           title="Tiền gửi Ngân hàng (112)"
           value={formatCurrency(dashboard.totalBankBalance)}
           icon={<Building2 size={18} />}
-          onClick={() => onNavigateTab('bank')}
+          onClick={() => navigateTo(FINANCE_PAGE_META.bank.path)}
         />
         <StatsCard
           title="Doanh thu kỳ"
           value={formatCurrency(dashboard.revenueTotal)}
           icon={<TrendingUp size={18} />}
-          onClick={() => onNavigateTab('reports')}
+          onClick={() => navigateTo(FINANCE_PAGE_META.reports.path)}
         />
         <StatsCard
           title="Chi phí kỳ"
           value={formatCurrency(dashboard.expenseTotal)}
           icon={<ArrowUpRight size={18} />}
-          onClick={() => onNavigateTab('reports')}
+          onClick={() => navigateTo(FINANCE_PAGE_META.reports.path)}
         />
         <StatsCard
           title="Phải thu KH (TK 131)"
           value={formatCurrency(dashboard.totalReceivable)}
           icon={<ArrowDownLeft size={18} />}
-          onClick={() => onNavigateTab('ar_ap')}
+          onClick={() => navigateTo(`${FINANCE_PAGE_META.debts.path}?view=receivable`)}
         />
         <StatsCard
           title="Phải trả NCC (TK 331)"
           value={formatCurrency(dashboard.totalPayable)}
           icon={<ArrowUpRight size={18} />}
-          onClick={() => onNavigateTab('ar_ap')}
+          onClick={() => navigateTo(`${FINANCE_PAGE_META.debts.path}?view=payable`)}
         />
       </div>
 
@@ -74,14 +76,14 @@ export function OverviewKpiGrid({ dashboard, onNavigateTab }: OverviewKpiGridPro
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => onNavigateTab('cash')}
+                onClick={() => navigateTo(FINANCE_PAGE_META.cash.path)}
                 className="text-xs font-semibold text-primary hover:underline cursor-pointer"
               >
                 Sổ Quỹ →
               </button>
               <button
                 type="button"
-                onClick={() => onNavigateTab('bank')}
+                onClick={() => navigateTo(FINANCE_PAGE_META.bank.path)}
                 className="text-xs font-semibold text-primary hover:underline cursor-pointer"
               >
                 Ngân hàng →
@@ -145,7 +147,7 @@ export function OverviewKpiGrid({ dashboard, onNavigateTab }: OverviewKpiGridPro
             </span>
             <button
               type="button"
-              onClick={() => onNavigateTab('tax')}
+              onClick={() => navigateTo(FINANCE_PAGE_META.tax.path)}
               className="text-xs font-semibold text-primary hover:underline cursor-pointer shrink-0"
             >
               Chi tiết B4 / TNDN →

@@ -19,7 +19,7 @@ import { formatCurrency, getErrorMessage, showErrorToast, showSuccessToast } fro
 import { PitEntriesTable } from './pit-entries-table';
 
 const PitExcelImportModal = dynamic(
-  () => import('./modals/pit-excel-import-modal').then((m) => m.PitExcelImportModal),
+  () => import('../modals/pit-excel-import-modal').then((m) => m.PitExcelImportModal),
   { ssr: false },
 );
 

@@ -9,7 +9,7 @@ import { formatCurrency } from '@/utils';
 import {
   PHASE3_RC_PLACEHOLDER_SLOTS,
   type StatutorySubTabKey,
-} from './statutory-tax-tab.constants';
+} from './statutory-tax.constants';
 
 export interface ReconciliationPanelProps {
   filings: StatutoryFiling[];

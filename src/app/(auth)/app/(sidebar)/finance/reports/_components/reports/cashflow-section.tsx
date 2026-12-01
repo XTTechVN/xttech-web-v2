@@ -17,7 +17,7 @@ import { Alert, Button, Select, Skeleton } from '@/components';
 import { getCashflowReport } from '@/actions';
 import { formatCurrency, getErrorMessage } from '@/utils';
 import { exportCashflowExcel } from './reports-export';
-import { CASHFLOW_GRANULARITY_OPTIONS } from './reports-tab.constants';
+import { CASHFLOW_GRANULARITY_OPTIONS } from './reports.constants';
 
 interface CashflowSectionProps {
   fromDate: string;

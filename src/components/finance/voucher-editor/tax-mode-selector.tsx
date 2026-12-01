@@ -43,11 +43,11 @@ export function HasValidInvoiceSelector({
 }: HasValidInvoiceSelectorProps) {
   return (
     <div className="space-y-2.5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-white">
+      <div className="flex flex-col justify-between gap-3 rounded-block border border-slate-200/80 bg-white p-3 sm:flex-row sm:items-center">
         <div className="flex items-start gap-2.5">
           <div
             className={cn(
-              'p-2 rounded-lg shrink-0 mt-0.5',
+              'mt-0.5 shrink-0 rounded-control p-2',
               hasValidInvoice
                 ? 'bg-emerald-50 text-emerald-700'
                 : 'bg-amber-50 text-amber-700',
@@ -61,13 +61,13 @@ export function HasValidInvoiceSelector({
                 ? 'Có Hóa đơn GTGT hợp lệ (Đủ điều kiện Thuế)'
                 : 'Không có Hóa đơn GTGT (Hoặc chứng từ nội bộ)'}
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">
+            <div className="mt-0.5 text-xs text-slate-500">
               Bật nếu giao dịch có Hóa đơn điện tử GTGT hợp pháp; tắt nếu là chi nội bộ, chi lẻ không hóa đơn hoặc bút toán tổng hợp.
             </div>
           </div>
         </div>
 
-        <div className="shrink-0 pl-9 sm:pl-0">
+        <div className="flex min-h-11 shrink-0 items-center pl-9 sm:pl-0">
           <Switch
             label="Có Hóa đơn GTGT hợp lệ"
             checked={hasValidInvoice}
@@ -94,5 +94,3 @@ export function HasValidInvoiceSelector({
     </div>
   );
 }
-
-export const TaxModeSelector = HasValidInvoiceSelector;

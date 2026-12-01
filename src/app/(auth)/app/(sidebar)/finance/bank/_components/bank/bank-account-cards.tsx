@@ -2,7 +2,8 @@
 
 import React from 'react';
 import { ArrowDownLeft, ArrowUpRight, BookOpen, Building2 } from 'lucide-react';
-import { Badge, Button } from '@/components';
+import { Button, Tag } from '@/components-remake';
+import { useCan } from '@/hooks';
 import { formatCurrency } from '@/utils/currency';
 import { cn } from '@/utils/cn';
 import type { BankAccount, VoucherType } from '@/types';
@@ -22,16 +23,10 @@ export function BankAccountCards({
   onQuickCreate,
   onOpenLedger,
 }: BankAccountCardsProps) {
-  if (banks.length === 0) {
-    return (
-      <div className="p-6 rounded-xl bg-white border border-dashed border-slate-300 text-center text-xs text-slate-500">
-        Chưa có tài khoản ngân hàng nào. Vào tab <strong>Thiết lập kế toán</strong> để thêm tài khoản ngân hàng công ty.
-      </div>
-    );
-  }
+  const canCreate = useCan().can('finance_voucher:create');
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
       {banks.map((bank) => {
         const isSelected = selectedBankId === bank.id;
         return (
@@ -39,75 +34,74 @@ export function BankAccountCards({
             key={bank.id}
             onClick={() => onSelectBank(isSelected ? null : bank.id)}
             className={cn(
-              'p-4 rounded-xl bg-white border transition-all cursor-pointer flex flex-col justify-between gap-3 shadow-2xs',
+              'flex cursor-pointer flex-col justify-between gap-3 rounded-block border bg-white p-4 transition',
               isSelected
                 ? 'border-primary ring-2 ring-primary/20'
-                : 'border-slate-200 hover:border-primary/40',
+                : 'border-slate-200/80 hover:border-primary/40',
             )}
           >
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-start gap-2.5 min-w-0">
-                <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
-                  <Building2 size={18} />
-                </div>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                <Building2 size={18} className="mt-0.5 flex-none text-primary" />
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-bold text-sm text-slate-900">{bank.bankName}</span>
-                    <Badge variant="primary" size="sm">
-                      {bank.code}
-                    </Badge>
+                  {/* Nút để chọn tài khoản bằng bàn phím; click nổi lên thẻ */}
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    className="cursor-pointer text-left text-sm font-bold text-slate-900"
+                  >
+                    {bank.bankName}
+                  </button>
+                  <div className="mt-0.5">
+                    <Tag tone="teal">{bank.code}</Tag>
                   </div>
-                  <div className="font-mono text-xs font-semibold text-primary mt-0.5">
+                  <div className="mt-0.5 font-mono text-xs font-semibold text-primary">
                     {bank.accountNumber}
                   </div>
-                  <div className="text-[11px] text-slate-500 truncate">
+                  <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">
                     {bank.accountHolder} • TK {bank.glAccountCode || '1121'}
                   </div>
                 </div>
               </div>
-              <div className="text-right shrink-0">
-                <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
-                  Số dư hiện tại
-                </div>
-                <div className="text-base font-bold font-mono tabular-nums text-primary">
+              <div className="flex-none text-right">
+                <div className="text-xs text-slate-500">Số dư hiện tại</div>
+                <div className="font-mono text-base font-bold tabular-nums text-primary">
                   {formatCurrency(bank.currentBalance)}
                 </div>
-                <div className="text-[10px] font-mono tabular-nums text-slate-400">
+                <div className="font-mono text-xs tabular-nums text-slate-500">
                   ĐK: {formatCurrency(bank.openingBalance)}
                 </div>
               </div>
             </div>
 
             <div
-              className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100"
+              className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  leftIcon={<ArrowDownLeft size={13} />}
-                  onClick={() => onQuickCreate('bank_receipt', bank.id)}
-                >
-                  Báo Có
-                </Button>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="primary"
-                  leftIcon={<ArrowUpRight size={13} />}
-                  onClick={() => onQuickCreate('bank_payment', bank.id)}
-                >
-                  Ủy nhiệm chi
-                </Button>
-              </div>
+              {canCreate && (
+                <>
+                  <Button
+                    variant="outline"
+                    icon={<ArrowDownLeft size={16} />}
+                    onClick={() => onQuickCreate('bank_receipt', bank.id)}
+                    className="px-3"
+                  >
+                    Báo Có
+                  </Button>
+                  <Button
+                    icon={<ArrowUpRight size={16} />}
+                    onClick={() => onQuickCreate('bank_payment', bank.id)}
+                    className="px-3"
+                  >
+                    Ủy nhiệm chi
+                  </Button>
+                </>
+              )}
               <Button
-                type="button"
-                size="xs"
                 variant="ghost"
-                leftIcon={<BookOpen size={13} />}
+                icon={<BookOpen size={16} />}
                 onClick={() => onOpenLedger(bank)}
+                className="ml-auto px-3"
               >
                 Sổ TGNH
               </Button>

@@ -3,23 +3,15 @@
 import React, { useState } from 'react';
 import dayjs from 'dayjs';
 import { BookCheck, Calculator, Eye, Play } from 'lucide-react';
-import {
-  Alert,
-  Badge,
-  Button,
-  Checkbox,
-  ConfirmActionModal,
-  Input,
-  Select,
-  Skeleton,
-} from '@/components';
+import { Alert, Checkbox, Input } from '@/components';
+import { Button, ConfirmDelete, DateTimeField, Select, TabState, Tag } from '@/components-remake';
 import { executeClosing, getClosingPreview } from '@/actions';
+import { CitEstimateCard } from '@/components/finance/shared';
 import { useCan } from '@/hooks';
 import type { ClosingExecuteResponse, ClosingPreview } from '@/types';
 import { showErrorToast, showSuccessToast } from '@/utils';
-import { CitEstimateCard } from './cit-estimate-card';
 import { ClosingPreviewPanel } from './closing-preview-panel';
-import { MONTH_LABELS } from './gl-closing-tab.constants';
+import { MONTH_LABELS } from './closing.constants';
 
 interface ClosingWizardSectionProps {
   onOpenVoucherDetail: (voucherId: number) => void;
@@ -96,40 +88,36 @@ export function ClosingWizardSection({
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3.5 py-2.5">
+      <div className="space-y-4 rounded-block border border-slate-200/80 bg-white p-4">
+        <div className="flex flex-col justify-between gap-2 rounded-control border border-primary/20 bg-primary/5 px-3.5 py-2.5 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2 text-xs text-slate-700">
-            <BookCheck size={16} className="text-primary shrink-0" />
+            <BookCheck size={16} className="shrink-0 text-primary" />
             <span>
               Quy trình Kết chuyển Hợp nhất Sổ Tài chính (<strong>911 → 4212</strong>): tổng hợp
               toàn bộ doanh thu &amp; chi phí trong kỳ, phân tách tính hợp lệ thuế TNDN (B4).
             </span>
           </div>
-          <Badge variant="primary" size="sm">
-            Mã kỳ: {closingCode}
-          </Badge>
+          <Tag tone="teal" className="shrink-0 self-start sm:self-auto">{`Mã kỳ: ${closingCode}`}</Tag>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-          <Select label="Năm tài chính" value={String(year)} onChange={(e) => setYear(Number(e.target.value))} options={yearOptions} fullWidth />
-          <Select label="Tháng kết chuyển" value={String(month)} onChange={(e) => setMonth(Number(e.target.value))} options={monthOptions} fullWidth />
-          <Input label="Ngày ghi sổ (Mặc định cuối tháng)" type="date" value={postingDate} onChange={(e) => setPostingDate(e.target.value)} fullWidth />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+          <Select label="Năm tài chính" value={String(year)} onChange={(v) => setYear(Number(v))} options={yearOptions} />
+          <Select label="Tháng kết chuyển" value={String(month)} onChange={(v) => setMonth(Number(v))} options={monthOptions} />
+          <DateTimeField label="Ngày ghi sổ (Mặc định cuối tháng)" value={postingDate} onChange={setPostingDate} />
           <Input label="Diễn giải tùy chỉnh" placeholder={`Kết chuyển KQKD T${month}/${year}`} value={description} onChange={(e) => setDescription(e.target.value)} fullWidth />
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+        <div className="flex flex-col justify-between gap-3 border-t border-slate-100 pt-2 sm:flex-row sm:items-center">
           <Checkbox
             label="Tự động Ghi sổ cái (Post GL) ngay sau khi sinh chứng từ kết chuyển"
             checked={autoPost}
             onChange={(e) => setAutoPost(e.target.checked)}
           />
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" loading={loadingPreview} onClick={handlePreview} leftIcon={<Calculator size={14} />}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" loading={loadingPreview} onClick={handlePreview} icon={<Calculator size={16} />}>
               Xem trước Kết chuyển
             </Button>
             <Button
-              variant="primary"
-              size="sm"
               disabled={
                 !canPost ||
                 Boolean(preview?.isPeriodLocked) ||
@@ -137,7 +125,7 @@ export function ClosingWizardSection({
                 loadingPreview
               }
               onClick={() => setConfirmOpen(true)}
-              leftIcon={<Play size={14} />}
+              icon={<Play size={16} />}
             >
               Chạy Kết chuyển 911 → 4212
             </Button>
@@ -147,14 +135,14 @@ export function ClosingWizardSection({
 
       {lastResult && lastResult.vouchers.length > 0 && (
         <Alert variant="success" title="Kết chuyển cuối kỳ thành công">
-          <div className="flex flex-wrap items-center gap-2 mt-1">
+          <div className="mt-1 flex flex-wrap items-center gap-2">
             <span>Đã tạo {lastResult.closedCount} chứng từ kết chuyển:</span>
             {lastResult.vouchers.map((v) => (
               <button
                 key={v.id}
                 type="button"
                 onClick={() => onOpenVoucherDetail(v.id)}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-emerald-300 text-emerald-800 font-mono font-bold hover:bg-emerald-100 cursor-pointer"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-control border border-emerald-300 bg-white px-2 py-0.5 font-mono font-bold text-emerald-800 hover:bg-emerald-100 lg:min-h-0"
               >
                 <Eye size={12} />
                 {v.voucherNo}
@@ -171,25 +159,22 @@ export function ClosingWizardSection({
         />
       )}
 
-      {loadingPreview ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-24 w-full" />
-        </div>
-      ) : preview ? (
-        <ClosingPreviewPanel preview={preview} onOpenVoucherDetail={onOpenVoucherDetail} />
-      ) : null}
+      <TabState loading={loadingPreview} empty={false} emptyText="">
+        {preview && <ClosingPreviewPanel preview={preview} onOpenVoucherDetail={onOpenVoucherDetail} />}
+      </TabState>
 
-      <ConfirmActionModal
+      <ConfirmDelete
         isOpen={confirmOpen}
         onClose={() => setConfirmOpen(false)}
-        variant="primary"
-        confirmText="Thực hiện kết chuyển"
+        tone="primary"
+        warning=""
+        confirmLabel="Thực hiện kết chuyển"
         title="Xác nhận Kết chuyển Cuối kỳ (911 → 4212)"
-        description={`Hệ thống sẽ tổng hợp doanh thu & chi phí tháng ${month}/${year} trên Sổ Tài chính (chứng từ ${closingCode}) và kết chuyển lãi/lỗ 911 → 4212 vào sổ cái.`}
-        loading={executing}
+        pending={executing}
         onConfirm={handleExecute}
-      />
+      >
+        {`Hệ thống sẽ tổng hợp doanh thu & chi phí tháng ${month}/${year} trên Sổ Tài chính (chứng từ ${closingCode}) và kết chuyển lãi/lỗ 911 → 4212 vào sổ cái.`}
+      </ConfirmDelete>
     </div>
   );
 }

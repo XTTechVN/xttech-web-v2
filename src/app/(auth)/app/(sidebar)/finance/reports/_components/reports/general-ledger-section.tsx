@@ -8,7 +8,7 @@ import { getGeneralLedgerReport } from '@/actions';
 import { getTaxDeductibleBadge } from '@/config/finance';
 import type { Account, ReportViewMode } from '@/types';
 import { formatCurrency, getErrorMessage, includesSearchText } from '@/utils';
-import { exportGeneralLedgerExcel } from '../../_utils';
+import { exportGeneralLedgerExcel } from '@/utils/finance/excel';
 
 interface GeneralLedgerSectionProps {
   accounts: Account[];

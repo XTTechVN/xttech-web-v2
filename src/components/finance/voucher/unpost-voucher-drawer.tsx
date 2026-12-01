@@ -2,11 +2,14 @@
 
 import React, { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { Alert, Button, Modal, Textarea } from '@/components';
-import { formatCurrency } from '@/utils/currency';
+import { Alert, Textarea } from '@/components';
+import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components-remake';
 import type { VoucherDetail, VoucherSummary } from '@/types';
+import { VoucherSummaryBox } from './voucher-summary-box';
 
-export interface UnpostVoucherModalProps {
+const TITLE = 'Bỏ ghi sổ cái chứng từ';
+
+export interface UnpostVoucherDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   voucher: VoucherSummary | VoucherDetail | null;
@@ -40,77 +43,64 @@ function UnpostVoucherFormBody({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono font-bold text-slate-900">{voucher.voucherNo}</span>
-          <span className="font-mono font-bold text-primary tabular-nums">
-            {formatCurrency(voucher.totalAmount)}
-          </span>
+    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+      <DrawerBody>
+        <div className="space-y-4 pt-4">
+          <VoucherSummaryBox voucher={voucher} />
+
+          <Alert variant="warning" title="Ghi nhận Nhật ký Kiểm toán & Bảo vệ Tồn quỹ">
+            Thao tác <strong>Bỏ ghi sổ</strong> sẽ gỡ bút toán Sổ Cái, kiểm tra dòng thời gian tồn quỹ tiền mặt (TK 111*) để tránh âm quỹ, kiểm tra khóa cứng tờ khai thuế và lưu vết bất biến vào Audit Log.
+          </Alert>
+
+          <div className="space-y-1.5">
+            <Textarea
+              label="Lý do bỏ ghi sổ cái (Bắt buộc ≥ 5 ký tự) *"
+              rows={3}
+              fullWidth
+              disabled={loading}
+              value={reason}
+              placeholder="VD: Nhập sai số tiền thuế GTGT trên hóa đơn đầu vào, cần gỡ ra để chỉnh sửa..."
+              onChange={(e) => {
+                setReason(e.target.value);
+                if (validationError) setValidationError(null);
+              }}
+            />
+            {validationError && (
+              <p role="alert" className="text-xs font-medium text-red-600">{validationError}</p>
+            )}
+          </div>
         </div>
-        <div className="text-slate-600">{voucher.description}</div>
-      </div>
-
-      <Alert variant="warning" title="Ghi nhận Nhật ký Kiểm toán & Bảo vệ Tồn quỹ">
-        Thao tác <strong>Bỏ ghi sổ</strong> sẽ gỡ bút toán Sổ Cái, kiểm tra dòng thời gian tồn quỹ tiền mặt (TK 111*) để tránh âm quỹ, kiểm tra khóa cứng tờ khai thuế và lưu vết bất biến vào Audit Log.
-      </Alert>
-
-      <div className="space-y-1.5">
-        <Textarea
-          label="Lý do bỏ ghi sổ cái (Bắt buộc ≥ 5 ký tự) *"
-          rows={3}
-          fullWidth
-          disabled={loading}
-          value={reason}
-          placeholder="VD: Nhập sai số tiền thuế GTGT trên hóa đơn đầu vào, cần gỡ ra để chỉnh sửa..."
-          onChange={(e) => {
-            setReason(e.target.value);
-            if (validationError) setValidationError(null);
-          }}
-        />
-        {validationError && (
-          <p className="text-xs font-medium text-rose-600">{validationError}</p>
-        )}
-      </div>
-
-      <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onClose}
-          disabled={loading}
-        >
-          Đóng
-        </Button>
-        <Button
-          type="submit"
-          variant="danger"
-          size="sm"
-          loading={loading}
-          leftIcon={<RotateCcw size={14} />}
-        >
-          Xác nhận Bỏ ghi sổ
-        </Button>
-      </div>
+      </DrawerBody>
+      <DrawerFooter>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose} disabled={loading}>
+            Đóng
+          </Button>
+          <Button
+            type="submit"
+            variant="danger"
+            loading={loading}
+            icon={<RotateCcw size={16} />}
+            className="flex-1 md:flex-none"
+          >
+            Xác nhận Bỏ ghi sổ
+          </Button>
+        </div>
+      </DrawerFooter>
     </form>
   );
 }
 
-export function UnpostVoucherModal({
+export function UnpostVoucherDrawer({
   isOpen,
   onClose,
   voucher,
   loading = false,
   onConfirm,
-}: UnpostVoucherModalProps) {
+}: UnpostVoucherDrawerProps) {
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      size="sm"
-      title="Bỏ ghi sổ cái chứng từ"
-    >
+    <Drawer isOpen={isOpen} onClose={onClose} label={TITLE}>
+      <DrawerHeader compact title={TITLE} onClose={onClose} />
       {isOpen && voucher && (
         <UnpostVoucherFormBody
           key={`${voucher.id}-${voucher.updatedAt}`}
@@ -120,6 +110,6 @@ export function UnpostVoucherModal({
           onConfirm={onConfirm}
         />
       )}
-    </Modal>
+    </Drawer>
   );
 }

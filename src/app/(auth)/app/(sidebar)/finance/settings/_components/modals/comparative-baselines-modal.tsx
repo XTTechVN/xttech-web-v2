@@ -10,7 +10,7 @@ import { getErrorMessage, showErrorToast, showSuccessToast } from '@/utils';
 import {
   COMPARATIVE_BASELINE_FORM_OPTIONS,
   COMPARATIVE_BASELINE_PRESETS,
-} from './modals.constants';
+} from '../settings/comparative-baselines.constants';
 
 export interface ComparativeBaselinesModalProps {
   isOpen: boolean;

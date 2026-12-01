@@ -2,15 +2,8 @@
 
 import React, { useMemo } from 'react';
 import { Wallet } from 'lucide-react';
-import {
-  Alert,
-  Badge,
-  Checkbox,
-  CurrencyInput,
-  Input,
-  Select,
-  Textarea,
-} from '@/components';
+import { Alert, Checkbox, CurrencyInput, Textarea } from '@/components';
+import { DateTimeField, Select, Tag } from '@/components-remake';
 import { readVietnameseNumber } from '@/utils/currency';
 import type {
   AutoPostingTemplate,
@@ -26,6 +19,8 @@ import {
 import { InvoiceDeductibilityBanner } from './invoice-deductibility-banner';
 import { VoucherAttachmentsTab } from './voucher-attachments-tab';
 import { VoucherPartnerFields } from './voucher-partner-fields';
+
+const NO_PROJECT_LABEL = '-- Không gắn công trình --';
 
 export interface WorkshopFormState {
   voucherType: VoucherType;
@@ -85,43 +80,38 @@ export function WorkshopVoucherForm({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-primary/5 border border-primary/20 text-xs">
-        <div className="flex items-center gap-2 text-primary font-semibold">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-block border border-primary/20 bg-primary/5 px-3.5 py-2.5 text-xs">
+        <div className="flex items-center gap-2 font-semibold text-primary">
           <Wallet size={15} />
           <span>Quỹ Tiền mặt duy nhất: TK {lookups.setting?.defaultCashAccountCode || '1111'}</span>
         </div>
-        <Badge variant="primary" size="sm">
-          1 Sổ Tài chính hợp nhất
-        </Badge>
+        <Tag tone="teal">1 Sổ Tài chính hợp nhất</Tag>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Select
           label="Loại phiếu tiền mặt *"
-          fullWidth
           disabled={disabled}
           value={state.voucherType}
           options={WORKSHOP_VOUCHER_TYPES}
-          onChange={(e) => onChange({ voucherType: e.target.value as VoucherType })}
+          onChange={(value) => onChange({ voucherType: value as VoucherType })}
         />
-        <Input
+        <DateTimeField
           label="Ngày chi / thu *"
-          type="date"
-          fullWidth
           disabled={disabled}
           value={state.voucherDate}
-          onChange={(e) => onChange({ voucherDate: e.target.value })}
+          onChange={(voucherDate) => onChange({ voucherDate })}
         />
         <Select
           label="Lý do Thu / Chi thường gặp *"
-          fullWidth
           searchable
+          menuMinWidth={360}
           disabled={disabled}
           placeholder="Chọn lý do nhanh..."
-          value={state.templateId ?? ''}
-          options={workshopTemplates.map((t) => ({ value: t.id, label: t.name }))}
-          onChange={(e) => {
-            const id = e.target.value ? Number(e.target.value) : null;
+          value={state.templateId ? String(state.templateId) : ''}
+          options={workshopTemplates.map((t) => ({ value: String(t.id), label: t.name }))}
+          onChange={(value) => {
+            const id = value ? Number(value) : null;
             onSelectTemplate(workshopTemplates.find((t) => t.id === id) || null);
           }}
         />
@@ -133,25 +123,21 @@ export function WorkshopVoucherForm({
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Select
           label={
             selectedTemplate?.requiresProject
               ? 'Công trình / Dự án *'
               : 'Công trình / Dự án (Không bắt buộc)'
           }
-          fullWidth
           searchable
           disabled={disabled}
-          placeholder="Chọn công trình..."
-          value={state.projectId ?? ''}
-          options={[
-            { value: '', label: '-- Không gắn công trình --' },
-            ...lookups.projects.map((p) => ({ value: p.id, label: `${p.code} - ${p.name}` })),
-          ]}
-          onChange={(e) =>
-            onChange({ projectId: e.target.value ? Number(e.target.value) : null })
-          }
+          clearLabel={NO_PROJECT_LABEL}
+          // Có giá trị mà không tìm thấy trong danh sách thì không được ghi là "không gắn"
+          placeholder={state.projectId ? 'Chọn công trình...' : NO_PROJECT_LABEL}
+          value={state.projectId ? String(state.projectId) : ''}
+          options={lookups.projects.map((p) => ({ value: String(p.id), label: `${p.code} - ${p.name}` }))}
+          onChange={(value) => onChange({ projectId: value ? Number(value) : null })}
         />
 
         <CurrencyInput
@@ -165,7 +151,7 @@ export function WorkshopVoucherForm({
       </div>
 
       {state.amount > 0 && (
-        <div className="px-3 py-1.5 rounded-md bg-slate-50 border border-slate-200 text-xs text-slate-600">
+        <div className="rounded-control border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600">
           Bằng chữ:{' '}
           <span className="font-semibold italic text-slate-800">
             {readVietnameseNumber(Math.round(state.amount))}
@@ -173,7 +159,7 @@ export function WorkshopVoucherForm({
         </div>
       )}
 
-      <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
+      <div className="space-y-2.5 rounded-block border border-slate-200/80 bg-slate-50 p-3">
         <Checkbox
           label="Có Hóa đơn GTGT hợp lệ (Đủ điều kiện hạch toán thuế)"
           checked={state.hasValidInvoice}

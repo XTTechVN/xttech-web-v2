@@ -6,25 +6,28 @@ import dayjs from 'dayjs';
 import { ArrowRight, Calculator, Calendar, Landmark, Plus, RefreshCw, Wrench } from 'lucide-react';
 import { Badge, Button, Input } from '@/components';
 import { getFinanceDashboard, getStatutoryPeriodOverview } from '@/actions/finance';
-import type { FinanceTabKey, VoucherType } from '@/types';
-import { getCurrentMonthDateRange } from './overview-tab.constants';
+import { FINANCE_PAGE_META } from '@/config/finance';
+import { usePageTransition } from '@/contexts';
+import { useCan } from '@/hooks';
+import type { VoucherType } from '@/types';
+import { getCurrentMonthDateRange } from '@/utils/finance';
 import { OverviewKpiGrid } from './overview-kpi-grid';
 import { OverviewCashflowChart } from './overview-cashflow-chart';
 import { OverviewQueuesPanel } from './overview-queues-panel';
 
-export interface OverviewTabProps {
+export interface OverviewViewProps {
   canViewStatutoryTax?: boolean;
   onCreateVoucher: (mode?: 'workshop' | 'accountant', voucherType?: VoucherType) => void;
   onOpenVoucherDetail: (voucherId: number) => void;
-  onNavigateTab: (tab: FinanceTabKey) => void;
 }
 
-export function OverviewTab({
+export function OverviewView({
   canViewStatutoryTax = false,
   onCreateVoucher,
   onOpenVoucherDetail,
-  onNavigateTab,
-}: OverviewTabProps) {
+}: OverviewViewProps) {
+  const canCreate = useCan().can('finance_voucher:create');
+  const { navigateTo } = usePageTransition();
   const defaultRange = getCurrentMonthDateRange();
   const [fromDate, setFromDate] = useState(defaultRange.fromDate);
   const [toDate, setToDate] = useState(defaultRange.toDate);
@@ -90,25 +93,29 @@ export function OverviewTab({
           >
             Làm mới
           </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="xs"
-            leftIcon={<Wrench size={13} />}
-            onClick={() => onCreateVoucher('workshop', 'cash_payment')}
-          >
-            + Chi Xưởng nhanh
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            size="xs"
-            leftIcon={<Calculator size={13} />}
-            onClick={() => onCreateVoucher('accountant', 'general_journal')}
-          >
-            <Plus size={12} className="mr-0.5" />
-            Lập Phiếu Kế toán
-          </Button>
+          {canCreate && (
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                size="xs"
+                leftIcon={<Wrench size={13} />}
+                onClick={() => onCreateVoucher('workshop', 'cash_payment')}
+              >
+                + Chi Xưởng nhanh
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="xs"
+                leftIcon={<Calculator size={13} />}
+                onClick={() => onCreateVoucher('accountant', 'general_journal')}
+              >
+                <Plus size={12} className="mr-0.5" />
+                Lập Phiếu Kế toán
+              </Button>
+            </>
+          )}
         </div>
       </div>
 
@@ -133,7 +140,7 @@ export function OverviewTab({
             type="button"
             variant="outline"
             size="xs"
-            onClick={() => onNavigateTab('statutory_tax')}
+            onClick={() => navigateTo(FINANCE_PAGE_META.statutory.path)}
             rightIcon={<ArrowRight size={13} />}
           >
             Mở BCTC &amp; Thuế
@@ -147,12 +154,11 @@ export function OverviewTab({
         </div>
       ) : (
         <>
-          <OverviewKpiGrid dashboard={dashboard} onNavigateTab={onNavigateTab} />
+          <OverviewKpiGrid dashboard={dashboard} />
           <OverviewCashflowChart series={dashboard.cashflowSeries} />
           <OverviewQueuesPanel
             dashboard={dashboard}
             onOpenVoucherDetail={onOpenVoucherDetail}
-            onNavigateTab={onNavigateTab}
           />
         </>
       )}

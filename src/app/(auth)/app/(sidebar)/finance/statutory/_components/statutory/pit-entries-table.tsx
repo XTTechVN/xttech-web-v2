@@ -4,7 +4,7 @@ import React from 'react';
 import { Trash2 } from 'lucide-react';
 import { CurrencyInput, Input } from '@/components';
 import type { PitContractCategory, PitEntryInput, PitEntryStatus } from '@/types';
-import { PIT_CATEGORY_OPTIONS } from './statutory-tax-tab.constants';
+import { PIT_CATEGORY_OPTIONS } from './statutory-tax.constants';
 
 export interface PitEntriesTableProps {
   rows: PitEntryInput[];

@@ -2,7 +2,7 @@
 
 import React, { useRef } from 'react';
 import { Camera, ExternalLink, FileText, Trash2, Upload } from 'lucide-react';
-import { Button } from '@/components';
+import { Button, IconAction } from '@/components-remake';
 import type { VoucherAttachment } from '@/types';
 import { getFileUrl } from '@/utils/string';
 
@@ -65,35 +65,30 @@ export function VoucherAttachmentsTab({
       <div
         className={
           compact
-            ? 'flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-dashed border-slate-300 bg-slate-50/70'
-            : 'flex flex-col sm:flex-row items-center justify-between gap-3 p-4 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70'
+            ? 'flex flex-wrap items-center justify-between gap-2 rounded-block border border-dashed border-slate-300 bg-slate-50 p-3'
+            : 'flex flex-col items-center justify-between gap-3 rounded-block border-2 border-dashed border-slate-300 bg-slate-50 p-4 sm:flex-row'
         }
       >
         <div className="text-xs text-slate-600">
           <div className="font-semibold text-slate-800">
             Ảnh hóa đơn, phiếu giao hàng, biên bản nghiệm thu
           </div>
-          <div className="text-[11px] text-slate-500">
+          <div className="text-slate-500">
             Hỗ trợ ảnh chụp điện thoại, PDF, XML hóa đơn (tối đa 10MB/tệp).
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <Button
-            type="button"
             variant="outline"
-            size="xs"
             disabled={disabled}
-            leftIcon={<Camera size={14} />}
+            icon={<Camera size={16} />}
             onClick={() => cameraInputRef.current?.click()}
           >
             Chụp ảnh
           </Button>
           <Button
-            type="button"
-            variant="primary"
-            size="xs"
             disabled={disabled}
-            leftIcon={<Upload size={14} />}
+            icon={<Upload size={16} />}
             onClick={() => fileInputRef.current?.click()}
           >
             Chọn tệp
@@ -106,13 +101,13 @@ export function VoucherAttachmentsTab({
           {existingAttachments.map((att, idx) => (
             <div
               key={`${att.fileUrl}-${idx}`}
-              className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs"
+              className="flex items-center justify-between gap-2 rounded-control border border-slate-200 bg-white px-3 py-1 text-xs"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <FileText size={15} className="text-primary shrink-0" />
                 <span className="truncate font-medium text-slate-800">{att.fileName}</span>
                 {att.fileSize ? (
-                  <span className="text-[11px] text-slate-400 shrink-0">
+                  <span className="text-slate-500 shrink-0">
                     ({formatBytes(att.fileSize)})
                   </span>
                 ) : null}
@@ -122,20 +117,16 @@ export function VoucherAttachmentsTab({
                   href={getFileUrl(att.fileUrl)}
                   target="_blank"
                   rel="noreferrer"
-                  className="p-1.5 text-primary hover:bg-primary/10 rounded-md"
+                  className="flex size-11 items-center justify-center rounded-full text-primary hover:bg-primary/10 md:size-9"
                   title="Xem chứng từ"
+                  aria-label="Xem chứng từ"
                 >
                   <ExternalLink size={14} />
                 </a>
                 {!disabled && (
-                  <button
-                    type="button"
-                    onClick={() => onRemoveExistingAttachment(idx)}
-                    className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md cursor-pointer"
-                    title="Gỡ tệp"
-                  >
+                  <IconAction label="Gỡ tệp" danger onClick={() => onRemoveExistingAttachment(idx)}>
                     <Trash2 size={14} />
-                  </button>
+                  </IconAction>
                 )}
               </div>
             </div>
@@ -144,24 +135,19 @@ export function VoucherAttachmentsTab({
           {pendingFiles.map((file, idx) => (
             <div
               key={`${file.name}-${file.size}-${idx}`}
-              className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-emerald-200 bg-emerald-50/50 text-xs"
+              className="flex items-center justify-between gap-2 rounded-control border border-emerald-200 bg-emerald-50/50 px-3 py-1 text-xs"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <Upload size={14} className="text-emerald-600 shrink-0" />
                 <span className="truncate font-medium text-emerald-900">{file.name}</span>
-                <span className="text-[11px] text-emerald-700 shrink-0">
+                <span className="text-emerald-700 shrink-0">
                   Chờ tải lên ({formatBytes(file.size)})
                 </span>
               </div>
               {!disabled && (
-                <button
-                  type="button"
-                  onClick={() => onRemovePendingFile(idx)}
-                  className="p-1 text-emerald-700 hover:text-red-600 rounded cursor-pointer"
-                  title="Bỏ tệp này"
-                >
+                <IconAction label="Bỏ tệp này" danger onClick={() => onRemovePendingFile(idx)}>
                   <Trash2 size={14} />
-                </button>
+                </IconAction>
               )}
             </div>
           ))}

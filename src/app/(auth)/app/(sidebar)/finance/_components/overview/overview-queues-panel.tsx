@@ -10,24 +10,26 @@ import {
 } from 'lucide-react';
 import { Alert, Badge } from '@/components';
 import {
+  FINANCE_PAGE_META,
   getTaxDeductibleBadge,
   VOUCHER_STATUS_MAP,
   VOUCHER_TYPE_MAP,
 } from '@/config/finance';
+import { usePageTransition } from '@/contexts';
 import { formatCurrency } from '@/utils/currency';
-import type { FinanceDashboard, FinanceTabKey } from '@/types';
+import type { FinanceDashboard } from '@/types';
 
 export interface OverviewQueuesPanelProps {
   dashboard: FinanceDashboard;
   onOpenVoucherDetail: (voucherId: number) => void;
-  onNavigateTab: (tab: FinanceTabKey) => void;
 }
 
 export function OverviewQueuesPanel({
   dashboard,
   onOpenVoucherDetail,
-  onNavigateTab,
 }: OverviewQueuesPanelProps) {
+  const { navigateTo } = usePageTransition();
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <div className="lg:col-span-5 space-y-3">
@@ -39,7 +41,7 @@ export function OverviewQueuesPanel({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
             <button
               type="button"
-              onClick={() => onNavigateTab('cash')}
+              onClick={() => navigateTo(FINANCE_PAGE_META.cash.path)}
               className="flex items-center justify-between p-3 rounded-xl border border-amber-200 bg-amber-50/60 hover:bg-amber-50 transition text-left cursor-pointer"
             >
               <div className="flex items-center gap-2.5">
@@ -60,7 +62,7 @@ export function OverviewQueuesPanel({
 
             <button
               type="button"
-              onClick={() => onNavigateTab('cash')}
+              onClick={() => navigateTo(FINANCE_PAGE_META.cash.path)}
               className="flex items-center justify-between p-3 rounded-xl border border-sky-200 bg-sky-50/60 hover:bg-sky-50 transition text-left cursor-pointer"
             >
               <div className="flex items-center gap-2.5">
@@ -81,7 +83,7 @@ export function OverviewQueuesPanel({
 
             <button
               type="button"
-              onClick={() => onNavigateTab('ar_ap')}
+              onClick={() => navigateTo(FINANCE_PAGE_META.debts.path)}
               className="flex items-center justify-between p-3 rounded-xl border border-primary/20 bg-primary/5 hover:bg-primary/10 transition text-left cursor-pointer"
             >
               <div className="flex items-center gap-2.5">
@@ -119,7 +121,7 @@ export function OverviewQueuesPanel({
           <h3 className="text-sm font-bold text-slate-900">Chứng từ phát sinh gần đây</h3>
           <button
             type="button"
-            onClick={() => onNavigateTab('cash')}
+            onClick={() => navigateTo(FINANCE_PAGE_META.cash.path)}
             className="text-xs font-semibold text-primary hover:underline cursor-pointer"
           >
             Xem tất cả →

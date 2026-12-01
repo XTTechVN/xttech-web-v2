@@ -2,7 +2,7 @@
 
 import { Fragment } from 'react';
 import { notFound } from 'next/navigation';
-import { DEV_TOOLS, rawSidebarSections } from '@/config';
+import { DEV_TOOLS, isSidebarItemAllowed, rawSidebarSections } from '@/config';
 import { PERSONAS } from '@/generated/personas';
 import { createCan } from '@/hooks/use-can';
 
@@ -51,9 +51,9 @@ export default function DevPermissionMatrixPage() {
                       {item.label}
                     </th>
                     {cans.map((c, idx) => {
+                      const allowed = isSidebarItemAllowed(item, c.access);
                       const code = item.permissions?.find((x) => c.can(x));
-                      const allowed = !item.permissions || !!code;
-                      const scope = code ? c.scopeOf(code) : null;
+                      const scope = allowed && code ? c.scopeOf(code) : null;
                       return (
                         <td key={PERSONAS[idx].key} className="px-2 py-2 text-center">
                           {allowed ? (

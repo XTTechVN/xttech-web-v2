@@ -1,32 +1,42 @@
-import { BookOpen, Link2, Receipt, RefreshCw, Send } from 'lucide-react';
+import { Link2, RefreshCw, Send } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import type { FilterGroup } from '@/components-remake';
 import type { VoucherType } from '@/types';
-import { VOUCHER_TYPE_MAP } from '@/config/finance';
+import { VOUCHER_STATUS_OPTIONS, VOUCHER_TYPE_MAP } from '@/config/finance';
 
 export type BankSubTabKey = 'vouchers' | 'ledger';
 
-export const BANK_SUB_TABS: Array<{
-  value: BankSubTabKey;
-  label: string;
-  icon: LucideIcon;
-}> = [
-  { value: 'vouchers', label: 'Báo Có / Ủy nhiệm chi', icon: Receipt },
-  { value: 'ledger', label: 'Sổ Tiền Gửi Ngân Hàng', icon: BookOpen },
+export const BANK_SUB_TABS: Array<{ value: BankSubTabKey; label: string }> = [
+  { value: 'vouchers', label: 'Báo Có / Ủy nhiệm chi' },
+  { value: 'ledger', label: 'Sổ Tiền Gửi Ngân Hàng' },
 ];
 
-export const BANK_TYPE_FILTER_OPTIONS: Array<{ value: VoucherType; label: string }> = [
+const BANK_TYPE_FILTER_OPTIONS: Array<{ value: VoucherType; label: string }> = [
   { value: 'bank_receipt', label: VOUCHER_TYPE_MAP.bank_receipt.shortLabel || 'Báo Có NH' },
   { value: 'bank_payment', label: VOUCHER_TYPE_MAP.bank_payment.shortLabel || 'Ủy nhiệm chi' },
 ];
 
-export const BANK_INVOICE_FILTER_OPTIONS: Array<{ value: string; label: string }> = [
+const BANK_INVOICE_FILTER_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'true', label: 'Có Hóa đơn GTGT' },
   { value: 'false', label: 'Không có Hóa đơn' },
 ];
 
-export const BANK_TAX_DEDUCTIBLE_OPTIONS: Array<{ value: string; label: string }> = [
+const BANK_TAX_DEDUCTIBLE_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'true', label: 'Được trừ thuế' },
   { value: 'false', label: 'Không được trừ (B4)' },
+];
+
+/** Nhóm lọc đứng trước ô "TK Ngân hàng" (ô này có lựa chọn lấy từ API nên dựng trong panel) */
+export const BANK_TYPE_FILTER_GROUP: FilterGroup = {
+  key: 'type',
+  label: 'Loại giao dịch',
+  options: BANK_TYPE_FILTER_OPTIONS,
+};
+
+export const BANK_VOUCHER_TRAILING_FILTER_GROUPS: FilterGroup[] = [
+  { key: 'status', label: 'Trạng thái', options: VOUCHER_STATUS_OPTIONS },
+  { key: 'invoice', label: 'Hóa đơn GTGT', options: BANK_INVOICE_FILTER_OPTIONS },
+  { key: 'deductible', label: 'Thuế (B4)', options: BANK_TAX_DEDUCTIBLE_OPTIONS },
 ];
 
 export const JETPAY_ACTIONS: Array<{

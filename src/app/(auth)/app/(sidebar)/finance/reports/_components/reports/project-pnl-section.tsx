@@ -8,7 +8,7 @@ import { getProjectPnlReport, getProjects } from '@/actions';
 import { REPORT_VIEW_MODE_MAP } from '@/config/finance';
 import type { ProjectPnlDrilldownMetric, ProjectPnlRow, ReportViewMode } from '@/types';
 import { cn, formatCurrency, getErrorMessage, includesSearchText } from '@/utils';
-import { exportProjectPnlExcel } from '../../_utils';
+import { exportProjectPnlExcel } from '@/utils/finance/excel';
 import {
   ProjectPnlDrilldownDrawer,
   type ProjectPnlDrilldownTarget,
