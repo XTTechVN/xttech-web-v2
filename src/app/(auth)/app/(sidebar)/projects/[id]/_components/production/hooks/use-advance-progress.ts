@@ -25,6 +25,7 @@ export function useAdvanceProgress(projectId: number, onDone?: () => void) {
       queryClient.invalidateQueries({ queryKey: ['project', projectId] });
       queryClient.invalidateQueries({ queryKey: ['project_overview', projectId] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
+      queryClient.invalidateQueries({ queryKey: ['warehouse'] });
       toast.success(
         `Đã cập nhật ${variables.positionIds.length} cửa: ${PROGRESS_STEP_LABEL[variables.targetStep]}`,
       );

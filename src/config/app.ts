@@ -40,3 +40,6 @@ export const BASE_SITE_URL = (
  * Tránh hardcode ID tracking để không làm nhiễm bẩn dữ liệu quảng cáo môi trường Dev/Test
  */
 export const FB_PIXEL_ID = process.env.NEXT_PUBLIC_FB_PIXEL_ID || '';
+
+/** Nhóm Zalo hỗ trợ kỹ thuật, mở từ chân sidebar */
+export const ZALO_SUPPORT_URL = 'https://zalo.me/g/erv3bny3uug6i1qgbqez';

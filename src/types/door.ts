@@ -1,3 +1,4 @@
+import type { SharedCatalogFields } from './catalog';
 import { DOOR_TYPE_MAP } from './formula';
 import { DoorSeries } from './door-series';
 
@@ -148,7 +149,7 @@ export interface DoorImage {
   createdAt: string;
 }
 
-export interface Door {
+export interface Door extends SharedCatalogFields {
   id: number;
   doorSeriesId?: number | null;
   doorSeries?: DoorSeries | null;
@@ -211,7 +212,19 @@ export interface BeadCut {
   calcNote?: string | null;
 }
 
-export interface GlassCellBOM {
+export type GlassPaneShape = 'rect' | 'arch_full' | 'arch_half_left' | 'arch_half_right';
+
+/** Hình học kính nửa vòm (cánh mở quay 2 cánh); null/undefined với dữ liệu cũ. */
+export interface GlassPaneArchFields {
+  paneShape?: GlassPaneShape | null;
+  archRadiusMm?: number | null;
+  edgeOuterMm?: number | null;
+  edgeInnerMm?: number | null;
+  archCenterOffsetMm?: number | null;
+  archCenterHeightMm?: number | null;
+}
+
+export interface GlassCellBOM extends GlassPaneArchFields {
   path: string;
   w: number;
   h: number;
@@ -230,7 +243,7 @@ export interface GlassCellBOM {
   calcNote?: string | null;
 }
 
-export interface GroupedGlassCellBOM {
+export interface GroupedGlassCellBOM extends GlassPaneArchFields {
   glassId?: number | null;
   glassCode?: string | null;
   glassName: string;

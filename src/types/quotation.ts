@@ -33,6 +33,13 @@ export interface ProjectQuotationPreviewRequest {
   discountPercent?: number;
   vatPercent?: number;
   accessoryMode?: 'combined' | 'separated';
+  /** Bật giá riêng cho phụ kiện và cửa nhà cung cấp (mặc định tắt) */
+  usePriceRules?: boolean;
+  /** Mốc giá nhập phụ kiện của một bộ cửa (đồng) */
+  accessoryPriceThreshold?: number;
+  accessoryMultiplierBelow?: number;
+  accessoryMultiplierAbove?: number;
+  supplierMultiplier?: number;
   customSellingPrices?: Record<number, number>;
   customAccessoryPrices?: Record<number, number>;
 }
@@ -49,6 +56,21 @@ export interface QuotationExtraGlassDetailSnapshot {
   suggestedPrice: number;
   sellingPrice: number;
   unitPrice: number;
+}
+
+export interface QuotationAccessoryDetailSnapshot {
+  accessoryId: number | null;
+  comboId: number | null;
+  comboName: string | null;
+  code: string | null;
+  name: string;
+  category: string | null;
+  brandName: string | null;
+  unit: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  note: string | null;
 }
 
 export interface QuotationDoorItemSnapshot {
@@ -82,6 +104,7 @@ export interface QuotationDoorItemSnapshot {
   extraGlassSuggestedPrice?: number;
   extraGlassSellingPrice?: number;
   extraGlassesDetail?: QuotationExtraGlassDetailSnapshot[];
+  accessoriesDetail?: QuotationAccessoryDetailSnapshot[];
   fulfillmentType: DoorFulfillmentType;
   supplierId: number | null;
   supplierName: string | null;
@@ -168,6 +191,8 @@ export interface ProjectQuotationItem {
   approvedAt?: string | null;
   /** Ghi chú duyệt / lý do admin trả lại */
   reviewNote?: string | null;
+  /** Backend báo sẵn thao tác nào làm được (README 6.4); UI chỉ đọc, không tự suy luận */
+  _can?: Partial<Record<'update' | 'submit' | 'approve' | 'reject' | 'send' | 'record_decision', boolean>> | null;
   customerDecidedAt?: string | null;
   /** Ghi chú / lý do khách từ chối */
   customerNote?: string | null;
@@ -186,6 +211,11 @@ export interface ProjectQuotationItem {
   markupPercent: number;
   marginPercent: number;
   accessoryMode: 'combined' | 'separated';
+  usePriceRules: boolean;
+  accessoryPriceThreshold: number;
+  accessoryMultiplierBelow: number;
+  accessoryMultiplierAbove: number;
+  supplierMultiplier: number;
   workshopPrice: number;
   subtotalSellingPrice: number;
   discountAmount: number;
@@ -291,6 +321,8 @@ export interface QuotationOverviewItem {
   approvedByName?: string | null;
   customerDecidedAt?: string | null;
   reviewNote?: string | null;
+  /** Backend báo sẵn thao tác nào làm được (README 6.4); UI chỉ đọc, không tự suy luận */
+  _can?: Partial<Record<'update' | 'submit' | 'approve' | 'reject' | 'send' | 'record_decision', boolean>> | null;
   customerNote?: string | null;
   createdAt: string;
   updatedAt: string;

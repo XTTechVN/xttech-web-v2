@@ -2,11 +2,12 @@
 
 import React, { useState } from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { Button, Input, Modal } from '@/components';
+import { Button, Input, Modal, Select } from '@/components';
 import type { MeasurePositionResponse, ProjectDoorPosition } from '@/types';
 
 interface PositionMeasureModalProps {
-  position: ProjectDoorPosition | null;
+  /** Các cửa của card được bấm; từ 2 cửa trở lên thì chọn cửa cần đo (mỗi cửa đo riêng) */
+  positions: ProjectDoorPosition[] | null;
   isSubmitting: boolean;
   onClose: () => void;
   onMeasure: (
@@ -16,11 +17,13 @@ interface PositionMeasureModalProps {
 }
 
 export function PositionMeasureModal({
-  position,
+  positions,
   isSubmitting,
   onClose,
   onMeasure,
 }: PositionMeasureModalProps) {
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const position = positions?.find((p) => p.id === selectedId) ?? positions?.[0] ?? null;
   const [prevPosId, setPrevPosId] = useState<number | null>(position?.id ?? null);
   const [actualWidth, setActualWidth] = useState(position?.width ?? 0);
   const [actualHeight, setActualHeight] = useState(position?.height ?? 0);
@@ -35,6 +38,11 @@ export function PositionMeasureModal({
     setMeasureWarning(null);
   }
 
+  const handleClose = () => {
+    setSelectedId(null);
+    onClose();
+  };
+
   const handleConfirm = () => {
     if (!position) return;
     onMeasure(
@@ -48,7 +56,7 @@ export function PositionMeasureModal({
         if (res.toleranceExceeded && res.warningMessage) {
           setMeasureWarning(res.warningMessage);
         } else {
-          onClose();
+          handleClose();
         }
       },
     );
@@ -57,12 +65,30 @@ export function PositionMeasureModal({
   return (
     <Modal
       isOpen={Boolean(position)}
-      onClose={onClose}
+      onClose={handleClose}
       title={`Khảo sát đo ô chờ thực tế - ${position?.code || ''}`}
       className="max-w-md w-full"
     >
       <div className="space-y-4">
-        <div className="p-3 bg-slate-50 rounded-lg text-xs space-y-1">
+        {positions && positions.length > 1 && (
+          <Select
+            label="Cửa cần đo (mỗi cửa đo riêng)"
+            value={String(position?.id ?? '')}
+            onChange={(e) => setSelectedId(Number(e.target.value))}
+            options={positions.map((p) => ({
+              value: String(p.id),
+              label: `${p.code}${p.isMeasured ? ' (đã đo)' : ''}`,
+            }))}
+            fullWidth
+          />
+        )}
+        {positions && positions.length > 1 && (
+          <p className="text-xs text-slate-500">
+            Nếu số đo khác kích thước của nhóm, cửa này sẽ tự tách khỏi nhóm.
+          </p>
+        )}
+
+        <div className="p-3 bg-slate-50 rounded-control text-xs space-y-1">
           <span className="text-slate-400 block font-semibold">
             Kích thước thiết kế ban đầu:
           </span>
@@ -72,7 +98,7 @@ export function PositionMeasureModal({
         </div>
 
         {measureWarning && (
-          <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 flex items-start gap-2">
+          <div className="p-3 bg-amber-50 border border-amber-200 rounded-control text-xs text-amber-800 flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <span>{measureWarning}</span>
           </div>
@@ -104,7 +130,7 @@ export function PositionMeasureModal({
         />
 
         <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-          <Button variant="outline" size="sm" onClick={onClose}>
+          <Button variant="outline" size="sm" onClick={handleClose}>
             Đóng
           </Button>
           <Button

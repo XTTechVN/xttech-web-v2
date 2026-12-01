@@ -67,6 +67,7 @@ export interface DocumentItem {
   approvalStatus: string;
   shareScope: string;
   categoryId?: number | null;
+  categoryName?: string | null;
   category?: {
     id: number;
     name: string;
@@ -85,6 +86,7 @@ export interface DocumentItem {
     email?: string;
   } | null;
   issuingDepartmentId?: number | null;
+  issuingDepartmentName?: string | null;
   issuingDepartment?: {
     id: number;
     name: string;

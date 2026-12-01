@@ -62,6 +62,7 @@ export const DrawTabView: React.FC<DrawTabViewProps> = ({
   globalSeriesId,
   availableSeries,
   allBrandProfiles,
+  footGap,
 }) => {
   const [rightTab, setRightTab] = useState<'inspector' | 'bom'>('inspector');
   const [mobileDrawer, setMobileDrawer] = useState<'toolbox' | 'inspector' | 'bom' | null>(null);
@@ -174,6 +175,7 @@ export const DrawTabView: React.FC<DrawTabViewProps> = ({
         availableProfiles={availableProfiles}
         defaultGlass={defaultGlass}
         allBrandProfiles={allBrandProfiles}
+        footGap={footGap}
       />
 
       <DrawMobileDrawer
@@ -230,6 +232,7 @@ export const DrawTabView: React.FC<DrawTabViewProps> = ({
         globalSeriesId={globalSeriesId}
         availableSeries={availableSeries}
         allBrandProfiles={allBrandProfiles}
+        footGap={footGap}
       />
     </div>
   );

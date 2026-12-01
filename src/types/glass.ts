@@ -1,6 +1,8 @@
+import type { SharedCatalogFields } from './catalog';
+
 export type MaterialType = 'glass' | 'panel' | 'screen_mesh';
 
-export interface GlassCategory {
+export interface GlassCategory extends SharedCatalogFields {
   id: number;
   code: string;
   name: string;
@@ -38,7 +40,7 @@ export interface GlassCategoryQueryParams {
   limit?: number;
 }
 
-export interface Glass {
+export interface Glass extends SharedCatalogFields {
   id: number;
   categoryId: number;
   code: string;

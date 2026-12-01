@@ -35,6 +35,7 @@ export interface ProjectFloorItem {
 }
 
 export interface Project {
+  _can?: { update?: boolean; delete?: boolean };
   id: number;
   code: string;
   name: string;
@@ -49,6 +50,7 @@ export interface Project {
   defaultColorId: number | null;
   startDate: string | null;
   targetDate: string | null;
+  expectedDate?: string | null;
   handoverDate: string | null;
   warrantyMonths?: number;
   warrantyStartDate?: string | null;
@@ -151,6 +153,98 @@ export interface ProjectActivityQueryParams {
   limit?: number;
 }
 
+// Lịch sử tương tác của một bộ cửa
+export type DoorHistoryEvent =
+  | 'created'
+  | 'duplicated'
+  | 'updated'
+  | 'design_saved'
+  | 'measured'
+  | 'supplier_quoted'
+  | 'progress_forward'
+  | 'progress_backward'
+  | 'group_synced'
+  | 'detached'
+  | 'option_changed';
+
+export type DoorHistoryField =
+  | 'code'
+  | 'description'
+  | 'floor'
+  | 'door_type'
+  | 'width'
+  | 'height'
+  | 'template_door'
+  | 'brand'
+  | 'door_series'
+  | 'color'
+  | 'aluminum_color'
+  | 'hardware_color'
+  | 'glass'
+  | 'measure_note'
+  | 'fulfillment_type'
+  | 'supplier'
+  | 'supplier_door'
+  | 'cost_status'
+  | 'supplier_cost_price'
+  | 'installation_included'
+  | 'visual_mode'
+  | 'custom_image'
+  | 'frame_shape'
+  | 'frame_profile'
+  | 'sash_profile'
+  | 'mullion_profile'
+  | 'bead_profile'
+  | 'accessories'
+  | 'accessory_combos'
+  | 'cell_layout'
+  | 'cell_sash_type'
+  | 'cell_glass'
+  | 'cell_profile'
+  | 'gaskets'
+  | 'extras'
+  | 'progress_status'
+  | 'group'
+  | 'other';
+
+export type DoorHistoryCategory =
+  | 'size'
+  | 'profile'
+  | 'series'
+  | 'template'
+  | 'glass'
+  | 'accessory'
+  | 'color'
+  | 'drawing'
+  | 'info'
+  | 'supply';
+
+export type DoorHistoryValue = string | number | boolean | null;
+
+export interface DoorHistoryChange {
+  field: DoorHistoryField;
+  /** Vị trí thay đổi trong bản vẽ hoặc tên phụ kiện, ví dụ "Ô 2 · cánh trái" */
+  scope: string | null;
+  before: DoorHistoryValue;
+  after: DoorHistoryValue;
+}
+
+export interface DoorPositionHistoryItem {
+  id: string;
+  createdAt: string;
+  actor: { id: string; fullName: string; avatar: string | null } | null;
+  actorType: 'user' | 'system';
+  eventType: DoorHistoryEvent;
+  title: string;
+  note: string | null;
+  /** Mã cửa gốc khi thay đổi lan sang từ cửa cùng nhóm */
+  syncedFromCode: string | null;
+  evidenceCount: number;
+  /** false: log cũ không còn giá trị trước và sau */
+  hasDetail: boolean;
+  changes: DoorHistoryChange[];
+}
+
 // Module 002: Tầng & Vị trí cửa
 export type DoorPositionStatus =
   | 'draft'
@@ -213,6 +307,8 @@ export interface ProjectDoorPosition {
   qrCodeToken: string;
   qrUrl?: string | null;
   revision: number;
+  /** UUID nhóm: các cửa cùng thiết kế gộp 1 card (null = cửa đơn, kể cả dữ liệu cũ) */
+  doorGroupId: string | null;
   isMeasured?: boolean;
   measuredAt?: string | null;
   measureNote?: string | null;
@@ -270,7 +366,12 @@ export interface ProjectDoorPositionBulkCreate {
   projectId: number;
   floorId?: number;
   floorName?: string;
-  baseCode: string;
+  /** Sinh mã `{baseCode}-01…`; bắt buộc có `baseCode` hoặc `codes` */
+  baseCode?: string | null;
+  /** Mã từng cửa, độ dài = quantity, 1..50 ký tự, không chứa dấu , hoặc ; */
+  codes?: string[] | null;
+  /** Mặc định true: từ 2 cửa trở lên cùng 1 nhóm (1 card) */
+  groupDoors?: boolean;
   quantity: number;
   description?: string;
   doorType?: string;
@@ -324,6 +425,20 @@ export interface ProjectDoorPositionDuplicate {
   newFloorName?: string;
 }
 
+export interface ProjectDoorPositionGroupMembersCreate {
+  codes: string[];
+}
+
+export interface ProjectDoorPositionGroupDuplicate {
+  codes: string[];
+  floorId?: number;
+}
+
+export interface ProjectDoorPositionGroupDeleteResult {
+  deletedPositionIds: number[];
+  deletedCodes: string[];
+}
+
 export interface MeasurePositionRequest {
   width: number;
   height: number;
@@ -341,6 +456,8 @@ export interface MeasurePositionResponse {
   toleranceExceeded: boolean;
   toleranceDiffMm: number;
   warningMessage?: string | null;
+  /** Kích thước đo khác nhóm nên cửa đã tự tách khỏi nhóm */
+  detachedFromGroup: boolean;
 }
 
 // Module 004: Hợp đồng & Sổ cái thanh toán

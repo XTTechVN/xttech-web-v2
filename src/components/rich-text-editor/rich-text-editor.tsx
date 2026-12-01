@@ -241,8 +241,8 @@ export function RichTextEditor({
       )}
 
       {paperMode ? (
-        <div className="bg-slate-200/75 p-3 sm:p-6 max-h-[480px] overflow-y-auto">
-          <div className="w-full max-w-[720px] h-fit min-h-[520px] mx-auto bg-white shadow-md border border-slate-300/80 rounded-sm px-6 sm:px-12 py-6 sm:py-8">
+        <div className="bg-slate-200/75 p-3 sm:p-6 max-h-[70dvh] overflow-y-auto">
+          <div className="w-full max-w-[720px] h-fit min-h-[520px] mx-auto bg-white shadow-md border border-slate-300/80 rounded-sm px-4 sm:px-8 py-6 sm:py-8">
             {headerSlot}
             <div
               ref={editorRef}

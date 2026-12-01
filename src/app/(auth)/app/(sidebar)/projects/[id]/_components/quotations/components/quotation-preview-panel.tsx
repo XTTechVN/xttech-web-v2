@@ -14,6 +14,7 @@ interface QuotationPreviewPanelProps {
   saveLabel: string;
   isSaving: boolean;
   isSaveDisabled: boolean;
+  canSave: boolean;
   onSave: () => void;
 }
 
@@ -24,12 +25,13 @@ export function QuotationPreviewPanel({
   saveLabel,
   isSaving,
   isSaveDisabled,
+  canSave,
   onSave,
 }: QuotationPreviewPanelProps) {
   return (
-    <div className="bg-white rounded-lg border border-slate-200/60 p-5 shadow-xs space-y-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+    <div className="bg-white rounded-control border border-slate-200/60 p-5 space-y-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-bold text-slate-700">
+        <span className="text-xs font-semibold text-slate-700">
           Kết quả tính thử (theo dữ liệu cửa hiện tại)
         </span>
         {isCalculating && <Loader2 size={14} className="animate-spin text-slate-400" />}
@@ -43,17 +45,19 @@ export function QuotationPreviewPanel({
         <PreviewSkeleton />
       )}
 
-      <Button
-        variant="primary"
-        size="sm"
-        fullWidth
-        leftIcon={<CheckCircle2 size={16} />}
-        loading={isSaving}
-        disabled={isSaveDisabled || isSaving}
-        onClick={onSave}
-      >
-        {saveLabel}
-      </Button>
+      {canSave && (
+        <Button
+          variant="primary"
+          size="sm"
+          fullWidth
+          leftIcon={<CheckCircle2 size={16} />}
+          loading={isSaving}
+          disabled={isSaveDisabled || isSaving}
+          onClick={onSave}
+        >
+          {saveLabel}
+        </Button>
+      )}
     </div>
   );
 }
@@ -73,21 +77,21 @@ function PreviewResult({
   return (
     <div className={`space-y-4 transition-opacity ${isCalculating ? 'opacity-50' : ''}`}>
       {result.isLoss && (
-        <div className="p-2.5 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-center gap-2">
+        <div className="p-2.5 bg-red-50 border border-red-200 rounded-control text-xs text-red-700 flex items-center gap-2">
           <AlertTriangle size={15} className="shrink-0" />
           <span>Giá bán đang thấp hơn chi phí, bạn sẽ bị lỗ!</span>
         </div>
       )}
       {belowCostCount > 0 && (
-        <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-700">
+        <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-control text-xs text-amber-700">
           Có {belowCostCount} bộ cửa đang bán thấp hơn chi phí làm ra.
         </div>
       )}
       {estimatedOutsourcedCount > 0 && (
-        <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 flex items-start gap-2">
+        <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-control text-xs text-amber-800 flex items-start gap-2">
           <AlertTriangle size={15} className="shrink-0 mt-0.5 text-amber-600" />
           <span>
-            Có <span className="font-bold">{estimatedOutsourcedCount}</span> cửa nhập nguyên bộ NCC
+            Có <span className="font-semibold">{estimatedOutsourcedCount}</span> cửa nhập nguyên bộ NCC
             đang dùng giá tạm tính.
           </span>
         </div>
@@ -95,14 +99,14 @@ function PreviewResult({
       {result.warningFlags.map((flag) => (
         <div
           key={flag}
-          className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-700"
+          className="p-2.5 bg-amber-50 border border-amber-200 rounded-control text-xs text-amber-700"
         >
           {flag}
         </div>
       ))}
 
       <div>
-        <span className="text-[11px] font-bold text-slate-500 block mb-1">Khối lượng công trình</span>
+        <span className="text-xs font-semibold text-slate-500 block mb-1">Khối lượng công trình</span>
         <div className="divide-y divide-slate-100">
           <ResultRow label="Số bộ cửa" value={result.totalPositions.toLocaleString('vi-VN')} />
           <ResultRow label="Tổng diện tích cửa" value={`${result.totalAreaM2.toLocaleString('vi-VN')} m²`} />
@@ -111,12 +115,12 @@ function PreviewResult({
       </div>
 
       <div>
-        <span className="text-[11px] font-bold text-slate-500 block mb-1">Cơ cấu tổng báo giá</span>
+        <span className="text-xs font-semibold text-slate-500 block mb-1">Cơ cấu tổng báo giá</span>
         <CompositionPanel data={result} />
       </div>
 
       <div>
-        <span className="text-[11px] font-bold text-slate-500 block mb-1">Từ giá bán đến số tiền khách trả</span>
+        <span className="text-xs font-semibold text-slate-500 block mb-1">Từ giá bán đến số tiền khách trả</span>
         <div className="divide-y divide-slate-100">
           <ResultRow label="Tổng giá bán (đã gồm thuế)" value={formatCurrency(result.subtotalSellingPrice)} />
           <ResultRow label="Giảm giá cho khách" value={`-${formatCurrency(result.discountAmount)}`} tone="red" />

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowUpRight, Phone } from 'lucide-react';
-import { Modal, RegisterInlineForm, XTLogo } from '@/components';
+import { RegisterModal, XTLogo } from '@/components';
 import { CONTACT_INFO } from '@/config/contact';
 import {
   FOOTER_BOTTOM_LINKS,
@@ -17,10 +17,6 @@ export const Footer = () => {
   const currentYear = new Date().getFullYear();
   const pathname = usePathname();
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
-
-  const handleOpenRegisterModal = () => {
-    setIsRegisterModalOpen(true);
-  };
 
   const handleFooterLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     if (href === '/#about' && pathname === '/') {
@@ -56,7 +52,7 @@ export const Footer = () => {
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
             <button
               type="button"
-              onClick={handleOpenRegisterModal}
+              onClick={() => setIsRegisterModalOpen(true)}
               className="inline-flex flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-xl bg-white px-3.5 py-2.5 text-sm font-bold text-primary shadow-sm transition-all hover:bg-teal-50 sm:flex-none sm:px-5"
             >
               Đăng ký sử dụng miễn phí
@@ -206,20 +202,7 @@ export const Footer = () => {
         </div>
       </div>
 
-      <Modal
-        isOpen={isRegisterModalOpen}
-        onClose={() => setIsRegisterModalOpen(false)}
-        size="md"
-        title="Đăng ký sử dụng XTTECH XMS Fab"
-        className="max-w-lg border border-primary/20"
-        bodyClassName="p-5 sm:p-6"
-      >
-        <RegisterInlineForm
-          key={`footer-reg-${isRegisterModalOpen}`}
-          variant="modal"
-          onBack={() => setIsRegisterModalOpen(false)}
-        />
-      </Modal>
+      <RegisterModal isOpen={isRegisterModalOpen} onClose={() => setIsRegisterModalOpen(false)} />
     </footer>
   );
 };

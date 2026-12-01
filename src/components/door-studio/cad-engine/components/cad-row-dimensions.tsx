@@ -27,7 +27,36 @@ interface CadRowDimensionsProps {
 }
 
 const MIN_CHIP_ROW_PX = 14;
-const CHIP_THICKNESS_PX = 12;
+const CHIP_THICKNESS_PX = 15;
+const CHIP_FONT_SIZE = 11;
+
+/** Cỡ chữ (đơn vị viewBox) của số đo tổng thể W / H */
+export const OVERALL_DIMENSION_FONT_SIZE = 15;
+const SEGMENT_DIMENSION_FONT_SIZE = 13;
+const MIN_DIMENSION_FONT_SIZE = 8.5;
+/** Bề rộng trung bình 1 chữ số đậm so với cỡ chữ */
+const DIGIT_WIDTH_RATIO = 0.6;
+/** Khe hở giữa chữ số và đường thước */
+export const DIMENSION_TEXT_GAP = 3;
+
+/** Kiểu chữ dùng chung cho mọi số đo trên bản vẽ: đậm vừa, xanh sẫm, viền trắng mảnh */
+export const DIMENSION_TEXT_PROPS = {
+  fill: '#0b2559',
+  fontFamily: 'system-ui, sans-serif',
+  fontWeight: 600,
+  textAnchor: 'middle',
+  paintOrder: 'stroke',
+  stroke: '#ffffff',
+  strokeWidth: 3,
+  strokeLinejoin: 'round',
+} as const;
+
+/** Cỡ chữ số đo theo đoạn: thu nhỏ vừa đủ khi đoạn ngắn hơn chiều dài con số */
+export const fitDimensionFontSize = (spanPx: number, label: number): number =>
+  Math.max(
+    MIN_DIMENSION_FONT_SIZE,
+    Math.min(SEGMENT_DIMENSION_FONT_SIZE, (spanPx - 3) / (String(label).length * DIGIT_WIDTH_RATIO))
+  );
 
 const RulerSegment: React.FC<{
   ox: number;
@@ -38,34 +67,32 @@ const RulerSegment: React.FC<{
   label: number;
   cellId?: string;
   onEditDimension?: EditDimensionHandler;
-}> = ({ ox, fw, dimSubRightX, topY, botY, label, cellId, onEditDimension }) => (
-  <g>
-    <line x1={ox + fw} y1={topY} x2={dimSubRightX} y2={topY} strokeDasharray="2,2" />
-    <line x1={ox + fw} y1={botY} x2={dimSubRightX} y2={botY} strokeDasharray="2,2" />
-    <line x1={dimSubRightX} y1={topY} x2={dimSubRightX} y2={botY} strokeWidth="0.9" />
-    <circle cx={dimSubRightX} cy={topY} r={2} fill="#2563eb" />
-    <circle cx={dimSubRightX} cy={botY} r={2} fill="#2563eb" />
-    <text
-      x={dimSubRightX - 3}
-      y={(topY + botY) / 2}
-      fontSize="9.5"
-      fill="#1e40af"
-      fontFamily="system-ui, sans-serif"
-      fontWeight="700"
-      textAnchor="middle"
-      dominantBaseline="middle"
-      paintOrder="stroke"
-      stroke="#ffffff"
-      strokeWidth="3.5"
-      strokeLinejoin="round"
-      transform={`rotate(-90, ${dimSubRightX - 3}, ${(topY + botY) / 2})`}
-      className="cursor-pointer hover:fill-red-600 hover:font-bold"
-      onClick={() => onEditDimension?.('cell-h', cellId, label)}
-    >
-      {label}
-    </text>
-  </g>
-);
+}> = ({ ox, fw, dimSubRightX, topY, botY, label, cellId, onEditDimension }) => {
+  const fontSize = fitDimensionFontSize(botY - topY, label);
+  const textX = dimSubRightX - fontSize / 2 - DIMENSION_TEXT_GAP;
+  const textY = (topY + botY) / 2;
+  return (
+    <g>
+      <line x1={ox + fw} y1={topY} x2={dimSubRightX} y2={topY} strokeDasharray="2,2" />
+      <line x1={ox + fw} y1={botY} x2={dimSubRightX} y2={botY} strokeDasharray="2,2" />
+      <line x1={dimSubRightX} y1={topY} x2={dimSubRightX} y2={botY} strokeWidth="0.9" />
+      <circle cx={dimSubRightX} cy={topY} r={2} fill="#2563eb" />
+      <circle cx={dimSubRightX} cy={botY} r={2} fill="#2563eb" />
+      <text
+        {...DIMENSION_TEXT_PROPS}
+        x={textX}
+        y={textY}
+        fontSize={fontSize}
+        dominantBaseline="middle"
+        transform={`rotate(-90, ${textX}, ${textY})`}
+        className="cursor-pointer hover:fill-red-600"
+        onClick={() => onEditDimension?.('cell-h', cellId, label)}
+      >
+        {label}
+      </text>
+    </g>
+  );
+};
 
 /** Chip số đo chiều cao hàng đặt ở mép trái hàng trong cột (nền trắng viền xanh, xoay -90°) */
 const RowChip: React.FC<{
@@ -76,7 +103,10 @@ const RowChip: React.FC<{
   if (row.yBottom - row.yTop < MIN_CHIP_ROW_PX) return null;
   const centerY = (row.yTop + row.yBottom) / 2;
   const centerX = xLeft + CHIP_THICKNESS_PX / 2 + 2;
-  const chipLength = Math.min(row.yBottom - row.yTop - 2, String(row.mm).length * 6 + 8);
+  const chipLength = Math.min(
+    row.yBottom - row.yTop - 2,
+    String(row.mm).length * CHIP_FONT_SIZE * DIGIT_WIDTH_RATIO + 8
+  );
   return (
     <g
       className={row.editableCellId ? 'cursor-pointer' : 'cursor-default'}
@@ -98,10 +128,10 @@ const RowChip: React.FC<{
       <text
         x={centerX}
         y={centerY}
-        fontSize="8"
-        fontWeight="700"
-        fill="#1e3a8a"
-        fontFamily="system-ui, sans-serif"
+        fontSize={Math.min(CHIP_FONT_SIZE, fitDimensionFontSize(chipLength, row.mm))}
+        fontWeight={DIMENSION_TEXT_PROPS.fontWeight}
+        fill={DIMENSION_TEXT_PROPS.fill}
+        fontFamily={DIMENSION_TEXT_PROPS.fontFamily}
         textAnchor="middle"
         dominantBaseline="middle"
         transform={`rotate(-90, ${centerX}, ${centerY})`}

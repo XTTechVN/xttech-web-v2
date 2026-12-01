@@ -1,12 +1,15 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
-import { useState, useEffect, useMemo, useRef } from 'react';
-import { Door, DoorCreate, DoorUpdate, DoorCalculateResponse, SelectedAccessoryItem, normalizeDoorType } from '@/types';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { Door, DoorCreate, DoorUpdate, DoorCalculateResponse, DoorSeries, SelectedAccessoryItem, normalizeDoorType } from '@/types';
 import { calculateDoor, createDoor, updateDoor, getDoorSeriesList, getProfileBars, getAccessoryCombos, getAccessories, getGlasses, getBrandColors, getBrands, } from '@/actions';
 import { FrameShape, SashOpenType, SceneCellNode, StudioMainTab, FrameConfig, SashConfig, FrameCornerJoint, SashCornerJoint, BeadCornerJoint, SlidingSashRole, SashOffsetScope, SashOffsetValues, SashVariantProfiles, DoorCustomExtraItem, DoorSystemFamily, DEFAULT_FRAME_CONFIG, DEFAULT_SASH_CONFIG, MullionInfo, MullionCutType, ColorSwatch, ALUMINUM_PALETTE, GlassGrilleConfig, } from '../studio-types';
 import { ResizeSplitParams } from '../cad-engine/door-cad-renderer';
-import { updateNode, findNode, findParentNode, createDefaultRootCell, rescaleTree, ensureRootCellDimensions, createSplitChildren, applySashTypeToCluster, resizeCellInParent, isInsideSash, findEnclosingFrameUnit, resolveFlatSashMullionPositions, pickGlassConfig, } from '../utils/door-tree-utils';
+import { syncClusterReversalUpdate } from '../cad-engine/cad-reversal-utils';
+import { updateNode, findNode, findParentNode, createDefaultRootCell, rescaleTree, ensureRootCellDimensions, createSplitChildren, applySashTypeToCluster, resizeCellInParent, isInsideSash, findEnclosingFrameUnit, resolveFlatSashMullionPositions, pickGlassConfig, isFootGapCell, } from '../utils/door-tree-utils';
+import { normalizeFootGaps } from '../utils/foot-gap-utils';
+import { useFootGap } from './use-foot-gap';
 import { formatReferenceValue } from '../utils/mullion-reference-utils';
 import { applyGlassVisualToTree } from '../utils/glass-visual-utils';
 import {
@@ -18,8 +21,11 @@ import {
 } from '../utils/profile-combine-utils';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import queryClient from '@/utils/query';
+import { COPY_ON_SAVE_TOAST } from '@/components/catalog';
+import { useCatalogReadOnly } from '@/hooks';
 import toast from 'react-hot-toast';
 import { showErrorToast } from '@/utils';
+import { clampComboQty } from '../panels/accessories/types';
 
 function pickNumber(sources: Array<Record<string, unknown> | undefined>, keys: string[], fallback: number): number {
   for (const src of sources) {
@@ -622,6 +628,8 @@ interface UseDoorStudioStateProps {
   defaultBrandId?: number | null;
   initialTab?: StudioMainTab;
   sketchMode?: boolean;
+  /** Cửa đang mở có nội dung lịch sử thì hiện thêm tab Lịch sử */
+  hasHistory?: boolean;
   onSaveSuccess?: (savedDoor: Door) => void;
   onCustomSave?: (data: {
     name: string;
@@ -642,13 +650,19 @@ export function useDoorStudioState({
   defaultBrandId,
   initialTab = 'info',
   sketchMode = false,
+  hasHistory = false,
   onSaveSuccess,
   onCustomSave,
 }: UseDoorStudioStateProps) {
-  const visibleNavTabs = useMemo<StudioMainTab[]>(
-    () => (sketchMode ? ['info', 'draw', 'view3d'] : ['info', 'draw', 'config', 'bom', 'accessories', 'view3d']),
-    [sketchMode],
-  );
+  const visibleNavTabs = useMemo<StudioMainTab[]>(() => {
+    const tabs: StudioMainTab[] = sketchMode
+      ? ['info', 'draw', 'view3d']
+      : ['info', 'draw', 'config', 'bom', 'accessories', 'view3d'];
+    return hasHistory ? [...tabs, 'history'] : tabs;
+  }, [sketchMode, hasHistory]);
+  const { isPlatformAdmin } = useCatalogReadOnly();
+  // Mẫu hệ thống ngoài dự án: khi lưu sẽ gọi PUT để Backend tự động Copy-on-Write
+  const isSystemTemplate = !onCustomSave && !sketchMode && Boolean(door && door.id > 0 && door.isSystem && !isPlatformAdmin);
   const resolvedInitialTab: StudioMainTab = visibleNavTabs.includes(initialTab)
     ? initialTab
     : sketchMode
@@ -675,8 +689,11 @@ export function useDoorStudioState({
     return door?.doorSeriesId || (typeof sc?.seriesId === 'number' ? sc.seriesId : undefined);
   });
   const prevSeriesIdRef = useRef<number | undefined>(undefined);
+  // Hệ nhôm lúc nạp cửa, để biết người dùng có đổi hệ hay không khi tạo bản sao
+  const loadedSeriesIdRef = useRef<number | undefined>(undefined);
   const wasOpenRef = useRef<boolean>(false);
   const [selectedComboIds, setSelectedComboIds] = useState<number[]>([]);
+  const [selectedComboQuantities, setSelectedComboQuantities] = useState<Record<string, number>>({});
   const [selectedAccessories, setSelectedAccessories] = useState<SelectedAccessoryItem[]>([]);
 
   // Flexible Configurations (Frame & Sash)
@@ -736,6 +753,21 @@ export function useDoorStudioState({
     return [...list].sort((a, b) => a.name.localeCompare(b.name, 'vi', { sensitivity: 'base' }));
   }, [brandsData]);
 
+  // Hãng đã tùy chỉnh (Copy-on-Write) có id riêng nhưng hệ nhôm vẫn gắn vào hãng gốc (`systemSourceId`),
+  // nên so khớp hệ nhôm với hãng phải tính cả hai id, không chỉ so `brandId` trực tiếp.
+  const isSeriesOfBrand = useCallback(
+    (s: DoorSeries, brandId: number | null | undefined): boolean => {
+      if (!brandId) return true;
+      if (s.brandId === brandId) return true;
+      const items = brandsData?.items || [];
+      const selected = items.find((b) => b.id === brandId);
+      if (selected?.systemSourceId && selected.systemSourceId === s.brandId) return true;
+      const seriesBrand = items.find((b) => b.id === s.brandId);
+      return Boolean(seriesBrand?.systemSourceId && seriesBrand.systemSourceId === brandId);
+    },
+    [brandsData]
+  );
+
   const currentSeriesObj = useMemo(
     () => (seriesId ? allAvailableSeries.find((s) => s.id === seriesId) : undefined),
     [allAvailableSeries, seriesId]
@@ -755,8 +787,8 @@ export function useDoorStudioState({
 
   const availableSeries = useMemo(() => {
     if (!effectiveBrandId) return allAvailableSeries;
-    return allAvailableSeries.filter((s) => s.brandId === effectiveBrandId);
-  }, [allAvailableSeries, effectiveBrandId]);
+    return allAvailableSeries.filter((s) => isSeriesOfBrand(s, effectiveBrandId));
+  }, [allAvailableSeries, effectiveBrandId, isSeriesOfBrand]);
 
   const explicitSeriesId = useMemo(() => {
     if (seriesId && (allAvailableSeries.length === 0 || allAvailableSeries.some((s) => s.id === seriesId))) {
@@ -866,6 +898,15 @@ export function useDoorStudioState({
     return deduped.filter((id) => activeIds.has(id));
   }, [selectedComboIds, isCombosLoaded, combosData]);
 
+  // Số lượng từng combo đang chọn (1..99, thiếu key = 1) — gửi lên BE dưới dạng selectedComboQuantities
+  const validSelectedComboQuantities = useMemo(() => {
+    const result: Record<string, number> = {};
+    for (const id of validSelectedComboIds) {
+      result[String(id)] = clampComboQty(selectedComboQuantities[String(id)]);
+    }
+    return result;
+  }, [validSelectedComboIds, selectedComboQuantities]);
+
   // Fetch Individual Accessories
   const { data: accessoriesData } = useQuery({
     queryKey: ['accessories-list'],
@@ -883,7 +924,13 @@ export function useDoorStudioState({
   const availableGlasses = useMemo(() => glassesData?.items || [], [glassesData]);
 
   const defaultGlass = useMemo(() => {
-    return availableGlasses.find((g) => g.isDefault) || availableGlasses[0] || null;
+    // Khớp backend: kính mặc định của doanh nghiệp được ưu tiên hơn kính mặc định hệ thống
+    return (
+      availableGlasses.find((g) => g.isDefault && !g.isSystem) ||
+      availableGlasses.find((g) => g.isDefault) ||
+      availableGlasses[0] ||
+      null
+    );
   }, [availableGlasses]);
 
   // Lấy brandId đang active
@@ -1214,30 +1261,42 @@ export function useDoorStudioState({
       } else if (sc.seriesId) {
         setSeriesId(sc.seriesId);
         prevSeriesIdRef.current = sc.seriesId;
+        loadedSeriesIdRef.current = sc.seriesId;
         const curSeries = allAvailableSeries.find((s) => s.id === sc.seriesId);
         if (curSeries?.brandId) setSelectedBrandId(curSeries.brandId);
         else if (door.doorSeries?.brandId) setSelectedBrandId(door.doorSeries.brandId);
       } else if (door.doorSeriesId) {
         setSeriesId(door.doorSeriesId);
         prevSeriesIdRef.current = door.doorSeriesId;
+        loadedSeriesIdRef.current = door.doorSeriesId;
         if (door.doorSeries?.brandId) setSelectedBrandId(door.doorSeries.brandId);
       } else {
         const fallbackBrandId = door.doorSeries?.brandId || defaultBrandId || (availableBrands[0]?.id ?? null);
         setSelectedBrandId(fallbackBrandId);
         const brandSeriesList = fallbackBrandId
-          ? allAvailableSeries.filter((s) => s.brandId === fallbackBrandId)
+          ? allAvailableSeries.filter((s) => isSeriesOfBrand(s, fallbackBrandId))
           : allAvailableSeries;
         const fallbackSeriesId = brandSeriesList[0]?.id || undefined;
         setSeriesId(fallbackSeriesId);
         prevSeriesIdRef.current = fallbackSeriesId;
+        loadedSeriesIdRef.current = fallbackSeriesId;
       }
+      let loadedComboIds: number[] = [];
       if (sc.selectedComboIds && Array.isArray(sc.selectedComboIds)) {
-        setSelectedComboIds(sc.selectedComboIds);
+        loadedComboIds = sc.selectedComboIds;
       } else if (sc.selectedComboId) {
-        setSelectedComboIds([sc.selectedComboId]);
-      } else {
-        setSelectedComboIds([]);
+        loadedComboIds = [sc.selectedComboId];
       }
+      setSelectedComboIds(loadedComboIds);
+      const rawComboQtys = sc.selectedComboQuantities;
+      const loadedComboQtys: Record<string, number> = {};
+      if (rawComboQtys && typeof rawComboQtys === 'object' && !Array.isArray(rawComboQtys)) {
+        for (const id of loadedComboIds) {
+          const raw = (rawComboQtys as Record<string, unknown>)[String(id)];
+          if (raw !== undefined) loadedComboQtys[String(id)] = clampComboQty(raw);
+        }
+      }
+      setSelectedComboQuantities(loadedComboQtys);
       if (sc.selectedAccessories && Array.isArray(sc.selectedAccessories)) {
         const cleanAccs = (sc.selectedAccessories as Array<Record<string, unknown>>)
           .filter((a) => Boolean(a && a.accessoryId))
@@ -1255,7 +1314,11 @@ export function useDoorStudioState({
       if (sc.rootCell) {
         const targetW = Number(sc.w) || 1400;
         const targetH = Number(sc.h) || 1600;
-        const syncedRoot = ensureRootCellDimensions(sc.rootCell, targetW, targetH);
+        const syncedRoot = normalizeFootGaps(
+          null,
+          ensureRootCellDimensions(sc.rootCell, targetW, targetH),
+          sc.frameShape || 'rect'
+        );
         setRootCell(syncedRoot);
         setHistory([syncedRoot]);
         setHistoryIdx(0);
@@ -1295,7 +1358,7 @@ export function useDoorStudioState({
         const initialBrandId = defaultBrandId || (availableBrands[0]?.id ?? null);
         setSelectedBrandId(initialBrandId);
         const brandSeriesList = initialBrandId
-          ? allAvailableSeries.filter((s) => s.brandId === initialBrandId)
+          ? allAvailableSeries.filter((s) => isSeriesOfBrand(s, initialBrandId))
           : allAvailableSeries;
         const initialSeriesId = brandSeriesList[0]?.id || undefined;
         setSeriesId(initialSeriesId);
@@ -1318,24 +1381,40 @@ export function useDoorStudioState({
     }
   }, [door, isOpen, defaultBrandId, resolvedInitialTab, sketchMode, allAvailableSeries.length]);
 
+  /** Đặt cây ô mà không ghi lịch sử (đang kéo, hoàn tác, làm lại); luôn đồng bộ ô hở chân */
+  const showRoot = (nextRoot: SceneCellNode) => {
+    setRootCell(normalizeFootGaps(rootCell, nextRoot, frameShape));
+  };
+
   const pushState = (newRoot: SceneCellNode) => {
-    const nextHist = [...history.slice(0, historyIdx + 1), newRoot];
+    const syncedRoot = normalizeFootGaps(rootCell, newRoot, frameShape);
+    const nextHist = [...history.slice(0, historyIdx + 1), syncedRoot];
     setHistory(nextHist);
     setHistoryIdx(nextHist.length - 1);
-    setRootCell(newRoot);
+    setRootCell(syncedRoot);
   };
+
+  const footGapBaseRoot = useMemo(() => ensureRootCellDimensions(rootCell, w, h), [rootCell, w, h]);
+  const footGap = useFootGap({
+    baseRoot: footGapBaseRoot,
+    selectedCellId,
+    frameShape,
+    onChangeFrameShape: setFrameShape,
+    onCommit: pushState,
+    onSelectCell: setSelectedCellId,
+  });
 
   const handleUndo = () => {
     if (historyIdx > 0) {
       setHistoryIdx(historyIdx - 1);
-      setRootCell(history[historyIdx - 1]);
+      showRoot(history[historyIdx - 1]);
     }
   };
 
   const handleRedo = () => {
     if (historyIdx < history.length - 1) {
       setHistoryIdx(historyIdx + 1);
-      setRootCell(history[historyIdx + 1]);
+      showRoot(history[historyIdx + 1]);
     }
   };
 
@@ -1362,6 +1441,7 @@ export function useDoorStudioState({
     const countClamped = Math.max(2, Math.min(20, count));
     const targetNode = selectedCellId ? findNode(rootCell, selectedCellId) : null;
     const target = targetNode || rootCell;
+    if (footGap.blockOnCell(target.id)) return;
 
     const children = createSplitChildren(
       target.id,
@@ -1384,6 +1464,7 @@ export function useDoorStudioState({
   const handleCoupleFrame = (direction: 'vertical' | 'horizontal') => {
     const targetNode = selectedCellId ? findNode(rootCell, selectedCellId) : null;
     const target = targetNode || rootCell;
+    if (footGap.blockOnCell(target.id)) return;
 
     const children = createSplitChildren(
       target.id,
@@ -1409,7 +1490,7 @@ export function useDoorStudioState({
       return;
     }
     const targetNode = findNode(rootCell, selectedCellId);
-    if (!targetNode) return;
+    if (!targetNode || footGap.blockOnCell(targetNode.id)) return;
 
     // Chặn nghiêm ngặt: Chỉ chặn khi là ô fix của khung bao ngoài (không nằm trong cánh cửa)
     const inSash = isInsideSash(rootCell, targetNode.id);
@@ -1470,6 +1551,12 @@ export function useDoorStudioState({
     }
     const targetNode = findNode(rootCell, selectedCellId);
     if (!targetNode) return;
+
+    // 0. Ô hở chân: bỏ cả đố hở chân, gộp vào ô phía trên
+    if (isFootGapCell(targetNode)) {
+      footGap.removeCell(targetNode.id);
+      return;
+    }
 
     // 1. Nếu ô đang chọn là ô con bên trong một cụm chia đố cánh (sash_mullion):
     const parentNode = findParentNode(rootCell, selectedCellId);
@@ -1532,6 +1619,8 @@ export function useDoorStudioState({
   };
 
   const handleSelectSashType = (sashType: SashOpenType) => {
+    const targetId = selectedCellId || (rootCell.children?.[0]?.id || rootCell.id);
+    if (footGap.blockOnCell(targetId)) return;
     const isSlimMode = sashConfig.sashStyle === 'slim';
     if (isSlimMode && sashType !== 'fixed') {
       const stStr = String(sashType || '').toLowerCase();
@@ -1554,7 +1643,6 @@ export function useDoorStudioState({
     if (inferredFamily && inferredFamily !== sashConfig.family) {
       setSashConfig((prev) => ({ ...prev, family: inferredFamily }));
     }
-    const targetId = selectedCellId || (rootCell.children?.[0]?.id || rootCell.id);
     const { updatedRoot: initialRoot, nextSelectedId } = applySashTypeToCluster(rootCell, targetId, sashType);
     let updatedRoot = initialRoot;
 
@@ -1647,7 +1735,7 @@ export function useDoorStudioState({
       if (isFinal) {
         pushState(updatedRoot);
       } else {
-        setRootCell(updatedRoot);
+        showRoot(updatedRoot);
       }
     } else if (target === 'cell-h' && cellId) {
       const baseRoot = ensureRootCellDimensions(rootCell, w, h);
@@ -1665,6 +1753,7 @@ export function useDoorStudioState({
   const handleUpdateSelectedCell = (updates: Partial<SceneCellNode>) => {
     if (!selectedCellId) return;
     if (updates.sashType) {
+      if (footGap.blockOnCell(selectedCellId)) return;
       setCurrentSashType(updates.sashType);
       const inferredFamily = inferSashFamilyFromSashType(updates.sashType, sashConfig.family, type);
       if (inferredFamily && inferredFamily !== sashConfig.family) {
@@ -1677,7 +1766,7 @@ export function useDoorStudioState({
       }
       return;
     }
-    pushState(updateNode(rootCell, selectedCellId, updates));
+    pushState(syncClusterReversalUpdate(rootCell, selectedCellId, updates));
   };
 
   // Áp hiệu ứng kính cho mọi ô kính trong cửa (1 bước lịch sử)
@@ -1843,7 +1932,7 @@ export function useDoorStudioState({
       if (isFinal) {
         pushState(updatedRoot);
       } else {
-        setRootCell(updatedRoot);
+        showRoot(updatedRoot);
       }
       return;
     }
@@ -1897,7 +1986,7 @@ export function useDoorStudioState({
     if (isFinal) {
       pushState(updatedRoot);
     } else {
-      setRootCell(updatedRoot);
+      showRoot(updatedRoot);
     }
   };
 
@@ -1914,6 +2003,15 @@ export function useDoorStudioState({
       !hasChildren &&
       parentNode.splitType !== 'sash_mullion' &&
       Boolean(parentNode.sashMullions && parentNode.sashMullions.count > 1);
+
+    // Đố hở chân (đố ngay trên ô để trống): gộp ô trống vào ô phía trên
+    const nextCell = parentNode.children?.[idx + 1];
+    if (parentNode.splitDirection === 'horizontal' && nextCell && isFootGapCell(nextCell)) {
+      footGap.removeCell(nextCell.id);
+      setSelectedMullion(null);
+      setIsMullionModalOpen(false);
+      return;
+    }
 
     if (parentNode.splitType === 'sash_mullion') {
       if (!parentNode.children || parentNode.children.length < 2) return;
@@ -2026,7 +2124,7 @@ export function useDoorStudioState({
       return;
     }
 
-    const transposeTwoLevelSplit = (outerNode: SceneCellNode): SceneCellNode | null => {
+    const transposeTwoLevelSplit = (outerNode: SceneCellNode): SceneCellNode | 'blocked' | null => {
       if (!outerNode.children || outerNode.children.length !== 2 || !outerNode.splitDirection) {
         return null;
       }
@@ -2036,6 +2134,7 @@ export function useDoorStudioState({
       const c0HasInner = c0.children?.length === 2 && c0.splitDirection === innerDir;
       const c1HasInner = c1.children?.length === 2 && c1.splitDirection === innerDir;
       if (!c0HasInner && !c1HasInner) return null;
+      if (footGap.blockTranspose(outerNode)) return 'blocked';
 
       const refInner = c0HasInner ? c0 : c1;
       const innerDim0 = isOuterVert ? refInner.children![0].h : refInner.children![0].w;
@@ -2089,6 +2188,7 @@ export function useDoorStudioState({
     };
 
     const directTransposed = transposeTwoLevelSplit(targetParent);
+    if (directTransposed === 'blocked') return;
     if (directTransposed) {
       pushState(updateNode(rootCell, targetParent.id, directTransposed));
       toast.success('Đã đảo chiều ưu tiên giao điểm đố (Local transpose)');
@@ -2098,6 +2198,7 @@ export function useDoorStudioState({
     const grandParent = findParentNode(rootCell, targetParent.id);
     if (grandParent) {
       const parentTransposed = transposeTwoLevelSplit(grandParent);
+      if (parentTransposed === 'blocked') return;
       if (parentTransposed) {
         pushState(updateNode(rootCell, grandParent.id, parentTransposed));
         toast.success('Đã đảo chiều ưu tiên giao điểm đố (Local transpose)');
@@ -2179,6 +2280,7 @@ export function useDoorStudioState({
             sashConfig,
             seriesId: effectiveSeriesId,
             selectedComboIds: validSelectedComboIds,
+            selectedComboQuantities: validSelectedComboQuantities,
             selectedComboId: validSelectedComboIds[0] || null,
             selectedAccessories,
           },
@@ -2195,12 +2297,29 @@ export function useDoorStudioState({
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [isOpen, sketchMode, door?.id, initialSystemConfig, w, h, frameShape, aluminumColor, rootCell, frameConfig, sashConfig, effectiveSeriesId, validSelectedComboIds, selectedAccessories]);
+  }, [isOpen, sketchMode, door?.id, initialSystemConfig, w, h, frameShape, aluminumColor, rootCell, frameConfig, sashConfig, effectiveSeriesId, validSelectedComboIds, validSelectedComboQuantities, selectedAccessories]);
 
   const handleToggleCombo = (comboId: number) => {
     setSelectedComboIds((prev) =>
       prev.includes(comboId) ? prev.filter((id) => id !== comboId) : [...prev, comboId]
     );
+    // Bỏ chọn (hoặc chọn lại) combo thì xóa số lượng cũ, quay về mặc định 1
+    setSelectedComboQuantities((prev) => {
+      const key = String(comboId);
+      if (!(key in prev)) return prev;
+      return Object.fromEntries(Object.entries(prev).filter(([k]) => k !== key));
+    });
+  };
+
+  const handleSetComboQty = (comboId: number, qty: number) => {
+    setSelectedComboQuantities((prev) => ({ ...prev, [String(comboId)]: clampComboQty(qty) }));
+  };
+
+  const handleUpdateComboQty = (comboId: number, delta: number) => {
+    setSelectedComboQuantities((prev) => ({
+      ...prev,
+      [String(comboId)]: clampComboQty(clampComboQty(prev[String(comboId)]) + delta),
+    }));
   };
 
   const handleUpdateAccessoryQty = (accessoryId: number, delta: number) => {
@@ -2235,6 +2354,7 @@ export function useDoorStudioState({
 
   const handleClearAllAccessories = () => {
     setSelectedComboIds([]);
+    setSelectedComboQuantities({});
     setSelectedAccessories([]);
   };
 
@@ -2284,6 +2404,7 @@ export function useDoorStudioState({
         sashConfig,
         seriesId: effectiveSeriesId,
         selectedComboIds: validSelectedComboIds,
+        selectedComboQuantities: validSelectedComboQuantities,
         selectedComboId: validSelectedComboIds[0] || null,
         selectedAccessories,
       };
@@ -2334,7 +2455,7 @@ export function useDoorStudioState({
       queryClient.invalidateQueries({ queryKey: ['doors-stats'] });
       queryClient.invalidateQueries({ queryKey: ['project_positions'] });
       if (!onCustomSave) {
-        toast.success(door?.id ? 'Cập nhật thiết kế thành công' : 'Lưu thiết kế thành công');
+        toast.success(isSystemTemplate ? COPY_ON_SAVE_TOAST : door?.id ? 'Cập nhật thiết kế thành công' : 'Lưu thiết kế thành công');
       }
       onSaveSuccess?.(savedDoor);
       onClose();
@@ -2383,10 +2504,12 @@ export function useDoorStudioState({
     hardwareColor,
     setHardwareColor,
     frameShape,
-    setFrameShape,
+    handleSelectFrameShape: footGap.selectFrameShape,
+    footGap: footGap.controller,
     seriesId: effectiveSeriesId,
     setSeriesId,
     selectedComboIds: validSelectedComboIds,
+    selectedComboQuantities: validSelectedComboQuantities,
     selectedAccessories,
     frameConfig,
     setFrameConfig,
@@ -2416,6 +2539,7 @@ export function useDoorStudioState({
     isCalculating,
     availableSeries,
     allAvailableSeries,
+    isSeriesOfBrand,
     availableProfiles,
     allBrandProfiles,
     availableBeads,
@@ -2448,11 +2572,14 @@ export function useDoorStudioState({
     handleLocalTransposeMullion,
     handleSaveGrille,
     handleToggleCombo,
+    handleSetComboQty,
+    handleUpdateComboQty,
     handleUpdateAccessoryQty,
     handleSetAccessoryQty,
     handleClearAllAccessories,
     saveMutation,
     isSaving,
+    isSystemTemplate,
     pushState,
   };
 }

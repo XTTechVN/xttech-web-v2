@@ -28,13 +28,7 @@ export function getCategoryMaterialType(cat: GlassCategory): 'glass' | 'panel' |
   const name = (cat.name || '').toLowerCase();
 
   // Nhận diện Lưới
-  if (
-    code.includes('luoi') ||
-    code.includes('mesh') ||
-    code.includes('screen') ||
-    name.includes('lưới') ||
-    name.includes('inox')
-  ) {
+  if (code.includes('luoi') || code.includes('mesh') || code.includes('screen') || name.includes('lưới') || name.includes('inox')) {
     return 'screen_mesh';
   }
 
@@ -59,6 +53,9 @@ export function getCategoryMaterialType(cat: GlassCategory): 'glass' | 'panel' |
   return 'glass';
 }
 
+// Thứ tự ưu tiên theo loại chính: Kính -> Tấm -> Lưới
+const TYPE_PRIORITY: Record<'glass' | 'panel' | 'screen_mesh', number> = { glass: 1, panel: 2, screen_mesh: 3 };
+
 export function GlassCategorySidebar({
   categories,
   selectedType,
@@ -68,13 +65,6 @@ export function GlassCategorySidebar({
   glassCount = 0,
   glassTypeCounts,
 }: GlassCategorySidebarProps) {
-  // Thứ tự ưu tiên theo loại chính: Kính -> Tấm -> Lưới
-  const TYPE_PRIORITY: Record<'glass' | 'panel' | 'screen_mesh', number> = {
-    glass: 1,
-    panel: 2,
-    screen_mesh: 3,
-  };
-
   // Sắp xếp nhóm chủng loại ở FE: 1 theo loại -> 2 theo tên A-Z
   const sortedCategories = useMemo(() => {
     return [...categories].sort((a, b) => {
@@ -100,13 +90,11 @@ export function GlassCategorySidebar({
   ];
 
   return (
-    <div className="w-full md:w-60 lg:w-64 shrink-0 bg-white border-b md:border-b-0 md:border-r border-slate-200 rounded-none p-3 flex flex-row md:flex-col gap-2 shadow-none sticky top-0 z-10 md:h-[calc(100vh-105px)] overflow-x-auto md:overflow-x-hidden md:overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+    <div className="relative w-full shrink-0 rounded-block border border-slate-200 bg-white md:min-h-64 md:w-48 lg:w-52"><div className="flex flex-row gap-2 overflow-x-auto p-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:absolute md:inset-0 md:flex-col md:overflow-x-hidden md:overflow-y-auto">
       {/* 1. Tiêu đề & Bộ lọc 3 loại chính */}
       <div className="hidden md:block">
-        <div className="px-1 py-1 mb-2 text-xs font-semibold text-slate-500">
-          Loại vật liệu chính
-        </div>
-        <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100/90 rounded-lg">
+        <div className="px-1 py-1 mb-2 text-xs font-semibold text-slate-500">Loại vật liệu chính</div>
+        <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100/90 rounded-control">
           {TYPE_TABS.map((tab) => {
             const isActive = selectedType === tab.id;
             return (
@@ -117,10 +105,8 @@ export function GlassCategorySidebar({
                   onSelectType(tab.id);
                   onSelectCategory('all');
                 }}
-                className={`py-1.5 px-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer text-center truncate ${
-                  isActive
-                    ? 'bg-white text-primary shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                className={`py-1.5 px-1 rounded-control text-[11px] font-semibold transition-all cursor-pointer text-center truncate ${
+                  isActive ? 'bg-white text-primary shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
                 title={tab.label}
               >
@@ -132,18 +118,14 @@ export function GlassCategorySidebar({
       </div>
 
       {/* 2. Mục: Tất cả quy cách thuộc loại đang chọn */}
-      <div className="hidden md:block px-1 pt-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-        Chủng loại ({filteredCategories.length})
-      </div>
+      <div className="hidden md:block px-1 pt-2 text-[11px] font-semibold text-slate-400">Chủng loại ({filteredCategories.length})</div>
 
       {/* Nút Xem tất cả trong loại */}
       <button
         type="button"
         onClick={() => onSelectCategory('all')}
-        className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 md:w-full text-left ${
-          selectedCategory === 'all'
-            ? 'bg-primary text-white shadow-xs'
-            : 'text-slate-600 hover:bg-slate-100'
+        className={`flex items-center justify-between px-3 py-2 rounded-control text-xs font-semibold transition-all cursor-pointer shrink-0 md:w-full text-left ${
+          selectedCategory === 'all' ? 'bg-primary text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
         }`}
       >
         <div className="flex items-center gap-2 min-w-0">
@@ -152,10 +134,10 @@ export function GlassCategorySidebar({
             {selectedType === 'glass'
               ? 'Tất cả loại kính'
               : selectedType === 'panel'
-              ? 'Tất cả loại tấm'
-              : selectedType === 'screen_mesh'
-              ? 'Tất cả loại lưới'
-              : 'Tất cả quy cách tấm'}
+                ? 'Tất cả loại tấm'
+                : selectedType === 'screen_mesh'
+                  ? 'Tất cả loại lưới'
+                  : 'Tất cả quy cách tấm'}
           </span>
         </div>
       </button>
@@ -170,10 +152,8 @@ export function GlassCategorySidebar({
               key={cat.id}
               type="button"
               onClick={() => onSelectCategory(cat.id)}
-              className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer shrink-0 md:w-full text-left ${
-                isSelected
-                  ? 'bg-primary text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-100'
+              className={`flex items-center justify-between px-3 py-2 rounded-control text-xs font-semibold transition-all cursor-pointer shrink-0 md:w-full text-left ${
+                isSelected ? 'bg-primary text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
               }`}
               title={cat.description || cat.name}
             >
@@ -185,12 +165,9 @@ export function GlassCategorySidebar({
           );
         })}
 
-        {filteredCategories.length === 0 && (
-          <div className="text-[11px] text-slate-400 italic px-3 py-2">
-            Chưa có chủng loại nào trong mục này
-          </div>
-        )}
+        {filteredCategories.length === 0 && <div className="text-[11px] text-slate-400 italic px-3 py-2">Chưa có chủng loại nào trong mục này</div>}
       </div>
+    </div>
     </div>
   );
 }

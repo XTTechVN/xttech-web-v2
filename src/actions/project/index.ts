@@ -237,6 +237,20 @@ export const getProjectActivities = async (
   }
 };
 
+export const getDoorPositionHistory = async (
+  projectId: number,
+  positionId: number,
+  params: { offset: number; limit: number },
+): Promise<BaseResponseWithPagination<import('@/types').DoorPositionHistoryItem>> => {
+  try {
+    const response = await api.get(`/api/v1/projects/${projectId}/positions/${positionId}/history`, { params });
+    return response.data;
+  } catch (error: unknown) {
+    console.warn('API error getDoorPositionHistory', error);
+    throw error;
+  }
+};
+
 // --- Module 002: Tầng & Vị trí cửa ---
 
 export const getProjectFloors = async (
@@ -374,6 +388,60 @@ export const deleteProjectPosition = async (
     await api.delete(`/api/v1/projects/${projectId}/positions/${positionId}`);
   } catch (error) {
     console.warn('API error deleteProjectPosition', error);
+    throw error;
+  }
+};
+
+export const addProjectPositionGroupMembers = async (
+  projectId: number,
+  groupId: string,
+  data: import('@/types').ProjectDoorPositionGroupMembersCreate,
+): Promise<import('@/types').ProjectDoorPosition[]> => {
+  try {
+    const response = await api.post(`/api/v1/projects/${projectId}/positions/groups/${groupId}/members`, data);
+    return response.data;
+  } catch (error) {
+    console.warn('API error addProjectPositionGroupMembers', error);
+    throw error;
+  }
+};
+
+export const duplicateProjectPositionGroup = async (
+  projectId: number,
+  groupId: string,
+  data: import('@/types').ProjectDoorPositionGroupDuplicate,
+): Promise<import('@/types').ProjectDoorPosition[]> => {
+  try {
+    const response = await api.post(`/api/v1/projects/${projectId}/positions/groups/${groupId}/duplicate`, data);
+    return response.data;
+  } catch (error) {
+    console.warn('API error duplicateProjectPositionGroup', error);
+    throw error;
+  }
+};
+
+export const deleteProjectPositionGroup = async (
+  projectId: number,
+  groupId: string,
+): Promise<import('@/types').ProjectDoorPositionGroupDeleteResult> => {
+  try {
+    const response = await api.delete(`/api/v1/projects/${projectId}/positions/groups/${groupId}`);
+    return response.data;
+  } catch (error) {
+    console.warn('API error deleteProjectPositionGroup', error);
+    throw error;
+  }
+};
+
+export const detachProjectPosition = async (
+  projectId: number,
+  positionId: number,
+): Promise<import('@/types').ProjectDoorPosition> => {
+  try {
+    const response = await api.put(`/api/v1/projects/${projectId}/positions/${positionId}/detach`);
+    return response.data;
+  } catch (error) {
+    console.warn('API error detachProjectPosition', error);
     throw error;
   }
 };

@@ -1,26 +1,16 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
-import React, { useState, useMemo, useEffect, Suspense } from 'react';
+import React, { Suspense } from 'react';
 import dynamic from 'next/dynamic';
-import {
-  Columns,
-  ListChecks,
-  Building2,
-  ShieldCheck,
-  Layers,
-  Ruler,
-  PackageOpen,
-  LayoutGrid,
-  Store,
-} from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
-import { usePermission } from '@/hooks';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Skeleton } from '@/components';
+import { AccessDenied } from '@/components/access-denied';
+import { PageHeading, Tabs } from '@/components-remake';
+import { useCan } from '@/hooks';
 
 const ConfigTabFallback = () => (
   <div className="p-4">
-    <Skeleton className="h-96 w-full rounded-xl" />
+    <Skeleton className="h-96 w-full rounded-block" />
   </div>
 );
 
@@ -36,116 +26,52 @@ const AccessoryCombosTab = dynamic(() => import('./accessory-combos'), { loading
 
 interface ConfigTab {
   id: string;
-  label: string;
+  title: string;
+  description: string;
   component: React.ComponentType;
-  icon: React.ReactNode;
-  roles: string[];
 }
 
-const ALL_ROLES = ['super', 'admin', 'accountant', 'hr', 'sale', 'employee', 'technician'];
-
+// Mục được chọn từ menu bên trái qua ?tab=; cổng quyền ở trang, mọi mục cùng nhóm quyền `catalog`
 const TABS: ConfigTab[] = [
-  {
-    id: 'brand',
-    label: 'Hãng cung cấp',
-    component: BrandTab,
-    icon: <Building2 size={16} />,
-    roles: ALL_ROLES,
-  },
-  {
-    id: 'series',
-    label: 'Hệ nhôm',
-    component: SeriesTab,
-    icon: <Layers size={16} />,
-    roles: ALL_ROLES,
-  },
-  {
-    id: 'profile-bars',
-    label: 'Thanh profile',
-    component: ProfileBarsTab,
-    icon: <Ruler size={16} />,
-    roles: ALL_ROLES,
-  },
-  {
-    id: 'glass-gaskets',
-    label: 'Kính, Panel & Lưới muỗi',
-    component: GlassGasketsTab,
-    icon: <ShieldCheck size={16} />,
-    roles: ALL_ROLES,
-  },
-  {
-    id: 'doors',
-    label: 'Biên dạng cửa',
-    component: DoorsTab,
-    icon: <Columns size={16} />,
-    roles: ALL_ROLES,
-  },
-  {
-    id: 'door-templates',
-    label: 'Mẫu cửa',
-    component: DoorTemplatesTab,
-    icon: <LayoutGrid size={16} />,
-    roles: ALL_ROLES,
-  },
-  {
-    id: 'supplier-doors',
-    label: 'Cửa nhập NCC',
-    component: SupplierDoorsTab,
-    icon: <Store size={16} />,
-    roles: ALL_ROLES,
-  },
-  {
-    id: 'accessories',
-    label: 'Phụ kiện, Roan & Keo',
-    component: AccessoriesTab,
-    icon: <ListChecks size={16} />,
-    roles: ALL_ROLES,
-  },
-  {
-    id: 'accessory-combos',
-    label: 'Combo phụ kiện',
-    component: AccessoryCombosTab,
-    icon: <PackageOpen size={16} />,
-    roles: ALL_ROLES,
-  },
+  { id: 'brand', title: 'Hãng cung cấp', description: 'Thương hiệu nhôm, phụ kiện và hệ màu.', component: BrandTab },
+  { id: 'series', title: 'Hệ nhôm', description: 'Các hệ nhôm theo từng hãng.', component: SeriesTab },
+  { id: 'profile-bars', title: 'Thanh profile', description: 'Thanh nhôm theo hệ và hãng.', component: ProfileBarsTab },
+  { id: 'door-templates', title: 'Mẫu cửa', description: 'Mẫu cửa dựng sẵn.', component: DoorTemplatesTab },
+  { id: 'supplier-doors', title: 'Cửa nhập', description: 'Cửa mua nguyên bộ từ nhà cung cấp.', component: SupplierDoorsTab },
+  { id: 'accessories', title: 'Phụ kiện', description: 'Phụ kiện cửa, roan và keo.', component: AccessoriesTab },
+  { id: 'accessory-combos', title: 'Combo phụ kiện', description: 'Bộ phụ kiện đi cùng nhau.', component: AccessoryCombosTab },
+  { id: 'glass-gaskets', title: 'Kính', description: 'Quy cách kính, tấm và lưới.', component: GlassGasketsTab },
+  { id: 'doors', title: 'Biên dạng cửa', description: 'Biên dạng cửa và định mức vật tư.', component: DoorsTab },
 ];
 
+// Thanh tab: các mục từng có trong menu (Biên dạng cửa vẫn vào được bằng ?tab=doors, như trước)
+const MENU_TABS = TABS.filter((t) => t.id !== 'doors');
+
 function ProjectConfigurationContent() {
-  const searchParams = useSearchParams();
-  const urlTab = searchParams.get('tab');
-  const { hasRole } = usePermission();
+  const { can, isReady } = useCan();
+  const router = useRouter();
+  const pathname = usePathname();
+  const urlTab = useSearchParams().get('tab');
+  const tab = TABS.find((t) => t.id === (urlTab === 'aluminum' ? 'brand' : urlTab)) ?? TABS[0];
+  const Active = tab.component;
 
-  const availableTabs = useMemo(() => {
-    return TABS.filter((tab) => hasRole(tab.roles));
-  }, [hasRole]);
-
-  const [activeTab, setActiveTab] = useState<string>(() => {
-    if (urlTab === 'aluminum') return 'brand';
-    if (urlTab && TABS.some((t) => t.id === urlTab)) {
-      return urlTab;
-    }
-    return 'brand';
-  });
-
-  useEffect(() => {
-    if (urlTab && availableTabs.some((t) => t.id === urlTab) && urlTab !== activeTab) {
-      setActiveTab(urlTab);
-    }
-  }, [urlTab, availableTabs, activeTab]);
-
-  useEffect(() => {
-    if (availableTabs.length > 0 && !availableTabs.some((t) => t.id === activeTab)) {
-      setActiveTab(availableTabs[0].id);
-    }
-  }, [availableTabs, activeTab]);
-
-  const currentTab = availableTabs.find((t) => t.id === activeTab) || availableTabs[0];
-  const ActiveComponent = currentTab?.component || BrandTab;
+  if (!isReady) return <ConfigTabFallback />;
+  if (!can('catalog:read')) return <AccessDenied />;
 
   return (
-    <div className="flex flex-col gap-4 text-black">
-      <div className="min-h-[400px]">
-        {ActiveComponent && <ActiveComponent />}
+    <div className="font-body [&_h1]:font-heading [&_h2]:font-heading [&_h3]:font-heading">
+      <div className="px-4 pt-4 md:px-6 md:pt-6">
+        <PageHeading title="Danh mục vật tư" description={tab.description} />
+      </div>
+      <Tabs
+        tabs={MENU_TABS.map((t) => ({ value: t.id, label: t.title }))}
+        value={tab.id}
+        onChange={(id) => router.replace(`${pathname}?tab=${id}`, { scroll: false })}
+        label="Nhóm danh mục vật tư"
+        className="px-4 md:px-6"
+      />
+      <div className="pt-4">
+        <Active key={tab.id} />
       </div>
     </div>
   );
@@ -153,13 +79,7 @@ function ProjectConfigurationContent() {
 
 export default function ProjectConfigurationPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="p-8 text-center text-slate-500 font-medium">
-          Đang tải cấu hình dự án...
-        </div>
-      }
-    >
+    <Suspense fallback={<ConfigTabFallback />}>
       <ProjectConfigurationContent />
     </Suspense>
   );

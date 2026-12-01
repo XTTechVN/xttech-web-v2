@@ -9,7 +9,7 @@ export interface SectionDotItem {
 }
 
 const SECTION_DOTS: SectionDotItem[] = [
-  { id: 'about', label: 'Tổng quan XTTech' },
+  { id: 'about', label: 'Tổng quan XT Tech' },
   { id: 'advise-cad', label: 'Bản vẽ 2D & 3D' },
   { id: 'brands', label: 'Hãng nhôm & Phụ kiện' },
   { id: 'pain-points', label: 'Vấn đề gặp phải' },
@@ -25,12 +25,11 @@ export const HeroSectionDots = () => {
   const [isOnDarkSurface, setIsOnDarkSurface] = useState<boolean>(true);
   const [indicator, setIndicator] = useState<{ top: number; height: number }>({ top: 0, height: 20 });
   const buttonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const scrollLockUntilRef = useRef<number>(0);
+  // Khoá cập nhật activeId trong 700ms sau khi click điều hướng (null = không khoá)
+  const scrollLockTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const elements = SECTION_DOTS.map((item) => document.getElementById(item.id)).filter(
-      (el): el is HTMLElement => Boolean(el),
-    );
+    const elements = SECTION_DOTS.map((item) => document.getElementById(item.id)).filter((el): el is HTMLElement => Boolean(el));
     if (elements.length === 0) return;
 
     const handleScroll = () => {
@@ -39,14 +38,12 @@ export const HeroSectionDots = () => {
 
       const aboutEl = document.getElementById('about');
       const contactEl = document.getElementById('contact');
-      const overAbout = aboutEl
-        ? navCenterY >= aboutEl.offsetTop && navCenterY <= aboutEl.offsetTop + aboutEl.offsetHeight
-        : false;
+      const overAbout = aboutEl ? navCenterY >= aboutEl.offsetTop && navCenterY <= aboutEl.offsetTop + aboutEl.offsetHeight : false;
       const overContact = contactEl ? navCenterY >= contactEl.offsetTop : false;
       setIsOnDarkSurface(overAbout || overContact);
 
       // Khi vừa click điều hướng, giữ activeId ở mục đích để thanh trượt lướt thẳng mượt mà
-      if (Date.now() < scrollLockUntilRef.current) {
+      if (scrollLockTimerRef.current !== null) {
         return;
       }
 
@@ -67,7 +64,10 @@ export const HeroSectionDots = () => {
 
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (scrollLockTimerRef.current !== null) window.clearTimeout(scrollLockTimerRef.current);
+    };
   }, []);
 
   useLayoutEffect(() => {
@@ -81,7 +81,10 @@ export const HeroSectionDots = () => {
 
   const handleScrollTo = (id: string) => {
     setActiveId(id);
-    scrollLockUntilRef.current = Date.now() + 700;
+    if (scrollLockTimerRef.current !== null) window.clearTimeout(scrollLockTimerRef.current);
+    scrollLockTimerRef.current = window.setTimeout(() => {
+      scrollLockTimerRef.current = null;
+    }, 700);
 
     if (id === 'about') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -93,14 +96,13 @@ export const HeroSectionDots = () => {
     }
   };
 
-  const isOnDarkBanner = isOnDarkSurface;
 
   return (
     <nav
       aria-label="Điều hướng các khối nội dung"
       className={cn(
         'group/nav fixed top-1/2 left-3 z-30 hidden -translate-y-1/2 rounded-2xl transition-all duration-300 lg:flex xl:left-4 2xl:left-6',
-        isOnDarkBanner
+        isOnDarkSurface
           ? '2xl:hover:bg-slate-950/80 2xl:hover:px-3.5 2xl:hover:py-3 2xl:hover:shadow-xl 2xl:hover:ring-1 2xl:hover:ring-white/15 2xl:hover:backdrop-blur-md'
           : '2xl:hover:bg-white/92 2xl:hover:px-3.5 2xl:hover:py-3 2xl:hover:shadow-lg 2xl:hover:ring-1 2xl:hover:ring-slate-200/80 2xl:hover:backdrop-blur-md',
       )}
@@ -115,9 +117,7 @@ export const HeroSectionDots = () => {
           }}
           className={cn(
             'pointer-events-none absolute top-0 left-0 w-[3px] rounded-full transition-[transform,height,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
-            isOnDarkBanner
-              ? 'bg-white shadow-[0_0_8px_rgba(255,255,255,0.6)]'
-              : 'bg-primary shadow-[0_0_8px_rgba(4,88,99,0.35)]',
+            isOnDarkSurface ? 'bg-white shadow-[0_0_8px_rgba(255,255,255,0.6)]' : 'bg-primary shadow-[0_0_8px_rgba(4,88,99,0.35)]',
           )}
         />
 
@@ -143,10 +143,10 @@ export const HeroSectionDots = () => {
                 className={cn(
                   'w-5 text-left font-mono text-[11px] font-bold tracking-tight transition-colors duration-300',
                   isActive
-                    ? isOnDarkBanner
+                    ? isOnDarkSurface
                       ? 'text-white'
                       : 'text-primary'
-                    : isOnDarkBanner
+                    : isOnDarkSurface
                       ? 'text-white/55 group-hover:text-white'
                       : 'text-slate-400 group-hover:text-primary',
                 )}
@@ -159,10 +159,10 @@ export const HeroSectionDots = () => {
                 className={cn(
                   'block rounded-full transition-all duration-300',
                   isActive
-                    ? isOnDarkBanner
+                    ? isOnDarkSurface
                       ? 'h-[2px] w-7 bg-white'
                       : 'h-[2px] w-7 bg-primary'
-                    : isOnDarkBanner
+                    : isOnDarkSurface
                       ? 'h-[1.5px] w-4 bg-white/40 group-hover:w-6 group-hover:bg-white/80'
                       : 'h-[1.5px] w-4 bg-slate-300 group-hover:w-6 group-hover:bg-primary/70',
                 )}
@@ -173,10 +173,10 @@ export const HeroSectionDots = () => {
                 className={cn(
                   'hidden text-xs font-semibold whitespace-nowrap transition-all duration-300 2xl:inline',
                   isActive
-                    ? isOnDarkBanner
+                    ? isOnDarkSurface
                       ? 'translate-x-0 text-white opacity-100'
                       : 'translate-x-0 text-slate-900 opacity-100'
-                    : isOnDarkBanner
+                    : isOnDarkSurface
                       ? '-translate-x-1 text-white/80 opacity-0 group-hover/nav:translate-x-0 group-hover/nav:opacity-100 group-hover:text-white'
                       : '-translate-x-1 text-slate-600 opacity-0 group-hover/nav:translate-x-0 group-hover/nav:opacity-100 group-hover:text-slate-900',
                 )}

@@ -9,6 +9,7 @@ import {
   SCOPE_TYPE_OPTIONS,
 } from '@/config';
 import type { ProjectFloor, ProjectQuotationPreviewRequest } from '@/types';
+import { PriceRulesFields } from './quotation-price-rules-fields';
 import { Hint, PriceBlock, PricingModeHelpTooltip } from './quotation-primitives';
 
 interface QuotationConfigFormProps {
@@ -75,8 +76,8 @@ export function QuotationConfigForm({
       </PriceBlock>
 
       <PriceBlock
-        title="2. Báo giá cho phần nào?"
-        description="Chọn báo giá cho cả công trình hay chỉ một số tầng"
+        title="2. Phạm vi & cách tính giá phụ kiện"
+        description="Chọn phần được báo giá, cách hiển thị và cách tính giá phụ kiện, cửa nhà cung cấp"
       >
         <div className="grid grid-cols-1 gap-4">
           <Select
@@ -107,6 +108,9 @@ export function QuotationConfigForm({
             onToggle={toggleFloor}
           />
         )}
+        <div className="border-t border-slate-100 pt-4">
+          <PriceRulesFields config={config} patchConfig={patchConfig} isReadOnly={isReadOnly} />
+        </div>
       </PriceBlock>
 
       <PriceBlock
@@ -277,7 +281,7 @@ function FloorPicker({ floors, selectedIds, isReadOnly, isMissingFloors, onToggl
               type="button"
               disabled={isReadOnly}
               onClick={() => onToggle(floor.id)}
-              className={`px-2.5 py-1 rounded-md text-xs border transition-colors disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${
+              className={`px-2.5 py-1 rounded-control text-xs border transition-colors disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${
                 isActive
                   ? 'bg-primary text-white border-primary'
                   : 'bg-white text-slate-600 border-slate-200 hover:border-primary/40'
@@ -292,7 +296,7 @@ function FloorPicker({ floors, selectedIds, isReadOnly, isMissingFloors, onToggl
         )}
       </div>
       {isMissingFloors && (
-        <span className="text-[11px] text-amber-600 block">Hãy chọn ít nhất 1 tầng để xem giá.</span>
+        <span className="text-xs text-amber-600 block">Hãy chọn ít nhất 1 tầng để xem giá.</span>
       )}
     </div>
   );

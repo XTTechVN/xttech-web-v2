@@ -10,12 +10,13 @@ import {
   customerRejectQuotation,
   requestQuotationSigning,
   returnQuotation,
+  submitAndApproveQuotation,
   submitQuotation,
 } from '@/actions';
 import { Badge, Button } from '@/components';
 import { QUOTATION_STATUS_MAP } from '@/config';
-import { usePermission } from '@/hooks/user-permission';
-import { showErrorToast } from '@/utils';
+import { useCan } from '@/hooks';
+import { canApproveFromDraft, QUOTATION_CHANGED_MESSAGE, showErrorToast } from '@/utils';
 import type { ProjectQuotationDetail } from '@/types';
 import { invalidateQuotationQueries } from '../../hooks/use-active-quotation';
 import { AcceptModal, ReasonModal, type ReasonAction } from './quotation-approval-modals';
@@ -38,19 +39,30 @@ const STEP_HINT: Record<string, string> = {
 
 /** Vòng duyệt báo giá: sale trình -> admin duyệt -> gửi khách -> khách đồng ý / từ chối. */
 export function QuotationApprovalBar({ projectId, quotation }: QuotationApprovalBarProps) {
-  const { isAdmin, hasRole } = usePermission();
-  const canSell = isAdmin || hasRole('sale');
+  const can = quotation._can ?? {};
+  const { can: hasPermission } = useCan();
+  const isDraftApprovable = canApproveFromDraft(quotation, hasPermission('quotation:approve'));
   const [reasonAction, setReasonAction] = useState<ReasonAction | null>(null);
   const [isAccepting, setIsAccepting] = useState(false);
   const status = QUOTATION_STATUS_MAP[quotation.status] ?? { label: quotation.status, variant: 'default' };
 
   const run = useMutation({
     mutationFn: (action: () => Promise<unknown>) => action(),
-    onSuccess: () => invalidateQuotationQueries(projectId),
     onError: (err) => showErrorToast(err, 'Không thực hiện được thao tác báo giá'),
+    // Làm mới cả khi lỗi: duyệt từ nháp có thể đã trình xong rồi mới lỗi
+    onSettled: () => invalidateQuotationQueries(projectId),
   });
   const act = (action: () => Promise<unknown>, message: string) =>
     run.mutate(action, { onSuccess: () => toast.success(message) });
+
+  const approveDraft = () =>
+    run.mutate(() => submitAndApproveQuotation(quotation, projectId), {
+      onSuccess: (res) => {
+        const result = res as Awaited<ReturnType<typeof submitAndApproveQuotation>>;
+        if (result.isApproved) toast.success('Đã duyệt báo giá');
+        else toast(QUOTATION_CHANGED_MESSAGE, { duration: 6000 });
+      },
+    });
 
   const sendEmail = () =>
     run.mutate(() => requestQuotationSigning(projectId, quotation.id, { sendEmail: true }), {
@@ -78,23 +90,27 @@ export function QuotationApprovalBar({ projectId, quotation }: QuotationApproval
       },
     });
 
-  const canDecide = canSell && ['approved', 'sent'].includes(quotation.status);
+  const canDecide = (can.send || can.record_decision) && ['approved', 'sent'].includes(quotation.status);
   const isBlocked = quotation.isOutdated;
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-xs lg:flex-row lg:items-center lg:justify-between">
+    <div className="flex flex-col gap-3 rounded-control border border-slate-200 bg-white px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex items-start gap-2 text-xs text-slate-600">
         <ShieldCheck size={15} className="mt-0.5 shrink-0 text-primary" />
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-slate-800">
+            <span className="font-semibold text-slate-800">
               {quotation.code} (v{quotation.version})
             </span>
             <Badge variant={status.variant} size="sm">
               {status.label}
             </Badge>
           </div>
-          <p>{STEP_HINT[quotation.status]}</p>
+          <p>
+            {isDraftApprovable
+              ? 'Báo giá đang nháp. Bạn có quyền duyệt, bấm Duyệt báo giá để duyệt ngay.'
+              : STEP_HINT[quotation.status]}
+          </p>
           {quotation.reviewNote && (
             <p className="text-amber-700">Admin ghi chú: {quotation.reviewNote}</p>
           )}
@@ -103,7 +119,17 @@ export function QuotationApprovalBar({ projectId, quotation }: QuotationApproval
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {quotation.status === 'draft' && canSell && (
+        {isDraftApprovable && (
+          <Button
+            size="sm"
+            leftIcon={<CheckCircle2 size={14} />}
+            disabled={isBlocked || run.isPending}
+            onClick={approveDraft}
+          >
+            Duyệt báo giá
+          </Button>
+        )}
+        {quotation.status === 'draft' && can.submit && !isDraftApprovable && (
           <Button
             size="sm"
             leftIcon={<Send size={14} />}
@@ -113,11 +139,14 @@ export function QuotationApprovalBar({ projectId, quotation }: QuotationApproval
             Trình duyệt
           </Button>
         )}
-        {quotation.status === 'pending_approval' && isAdmin && (
+        {quotation.status === 'pending_approval' && (can.approve || can.reject) && (
           <>
-            <Button size="sm" variant="outline" leftIcon={<Undo2 size={14} />} onClick={() => setReasonAction('return')}>
-              Trả lại
-            </Button>
+            {can.reject && (
+              <Button size="sm" variant="outline" leftIcon={<Undo2 size={14} />} onClick={() => setReasonAction('return')}>
+                Trả lại
+              </Button>
+            )}
+            {can.approve && (
             <Button
               size="sm"
               leftIcon={<CheckCircle2 size={14} />}
@@ -126,9 +155,10 @@ export function QuotationApprovalBar({ projectId, quotation }: QuotationApproval
             >
               Duyệt báo giá
             </Button>
+            )}
           </>
         )}
-        {quotation.status === 'approved' && isAdmin && (
+        {quotation.status === 'approved' && can.reject && (
           <Button size="sm" variant="ghost" leftIcon={<Undo2 size={14} />} onClick={() => setReasonAction('return')}>
             Thu hồi duyệt
           </Button>

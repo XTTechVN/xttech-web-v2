@@ -29,6 +29,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
   initialTab,
   sketchMode = false,
   templateDoorName,
+  historyContent,
   onOpenTemplatePicker,
   onSaveSuccess,
   onCustomSave,
@@ -40,6 +41,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
     defaultBrandId,
     initialTab,
     sketchMode,
+    hasHistory: Boolean(historyContent),
     onSaveSuccess,
     onCustomSave,
   });
@@ -67,7 +69,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
     } else if (field === 'brandId') {
       const nextBrandId = typeof val === 'number' ? val : null;
       state.setSelectedBrandId(nextBrandId);
-      const nextSeries = state.allAvailableSeries.filter((s) => !nextBrandId || s.brandId === nextBrandId);
+      const nextSeries = state.allAvailableSeries.filter((s) => state.isSeriesOfBrand(s, nextBrandId));
       state.setSeriesId(nextSeries[0]?.id || undefined);
     } else if (field === 'aluminumColor') state.setAluminumColor(String(val ?? ''));
     else if (field === 'hardwareColor') state.setHardwareColor(String(val ?? ''));
@@ -87,7 +89,18 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
           onSelectTab={state.setActiveMainTab}
           templateDoorName={templateDoorName}
           fallbackName={state.name}
-          onOpenTemplatePicker={onOpenTemplatePicker}
+          onOpenTemplatePicker={
+            onOpenTemplatePicker
+              ? () =>
+                  onOpenTemplatePicker({
+                    w: state.w,
+                    h: state.h,
+                    rootCell: state.rootCell,
+                    aluminumColor: state.aluminumColor,
+                    hardwareColor: state.hardwareColor,
+                  })
+              : undefined
+          }
           sketchMode={sketchMode}
         />
       }
@@ -95,6 +108,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
         <StudioModalFooter
           sketchMode={sketchMode}
           isSaving={state.isSaving}
+          isSystemTemplate={state.isSystemTemplate}
           onClose={onClose}
           onSave={() => state.saveMutation()}
         />
@@ -150,7 +164,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
           onChangeDimension={state.handleChangeDimension}
           onSelectAluminumColor={state.setAluminumColor}
           onSelectHardwareColor={state.setHardwareColor}
-          onSelectFrameShape={state.setFrameShape}
+          onSelectFrameShape={state.handleSelectFrameShape}
           onSelectSashType={state.handleSelectSashType}
           onSplitMullion={state.handleSplitMullion}
           onCoupleFrame={state.handleCoupleFrame}
@@ -184,6 +198,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
           globalSeriesId={state.seriesId}
           availableSeries={state.availableSeries}
           allBrandProfiles={state.allBrandProfiles}
+          footGap={state.footGap}
         />
       )}
 
@@ -221,6 +236,11 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
             combos={state.availableCombos}
             selectedComboIds={state.selectedComboIds}
             onToggleCombo={state.handleToggleCombo}
+            comboQuantity={{
+              quantities: state.selectedComboQuantities,
+              onSet: state.handleSetComboQty,
+              onUpdate: state.handleUpdateComboQty,
+            }}
             accessories={state.availableAccessories}
             brands={state.availableAccessoryBrands}
             selectedAccessories={state.selectedAccessories}
@@ -252,6 +272,10 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
             onSelectHardwareColor={state.setHardwareColor}
           />
         </div>
+      )}
+
+      {state.activeMainTab === 'history' && (
+        <div className="flex-1 h-full overflow-y-auto bg-slate-50/60">{historyContent}</div>
       )}
 
       <StudioModalOverlays

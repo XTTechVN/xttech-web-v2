@@ -6,6 +6,7 @@ import { FrameConfig, SashConfig, SceneCellNode, OPEN_DIRECTION_BADGES } from '.
 import { detectProfileIssues } from '../utils/detect-profile-issues';
 import { ResultsHardwareSection } from './results';
 import { Calculator, Info, MapPin } from 'lucide-react';
+import { formatHalfArchCaption } from '@/utils/glass-excel/glass-pane-half-arch';
 
 export { detectProfileIssues };
 
@@ -712,6 +713,7 @@ export const ResultsTabView: React.FC<ResultsTabViewProps> = ({
                       <tbody className="divide-y divide-gray-100 text-xs">
                         {cellsList.map((cell, idx) => {
                           const isSelected = selectedGlassIndex === idx;
+                          const halfArchCaption = formatHalfArchCaption(cell.glassW, cell.glassH, cell);
                           return (
                             <tr
                               key={idx}
@@ -737,6 +739,9 @@ export const ResultsTabView: React.FC<ResultsTabViewProps> = ({
                                     </span>
                                   )}
                                 </div>
+                                {halfArchCaption && (
+                                  <div className="mt-0.5 text-[10px] font-medium text-primary">{halfArchCaption}</div>
+                                )}
                               </td>
                               <td className="py-2.5 px-3 text-right font-bold text-gray-900">
                                 {cell.glassW} × {cell.glassH}

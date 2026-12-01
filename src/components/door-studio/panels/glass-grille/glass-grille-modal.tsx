@@ -204,6 +204,8 @@ export const GlassGrilleModal: React.FC<GlassGrilleModalProps> = ({
               patterns={state.patterns}
               isLoadingPatterns={state.isLoadingPatterns}
               onApplyTemplate={state.handleApplyTemplate}
+              onUpdateTemplate={state.handleUpdateTemplate}
+              isUpdatingTemplate={state.updatePatternMutation.isPending}
               onDeleteTemplate={state.handleDeleteTemplate}
             />
           </div>
@@ -317,6 +319,8 @@ export const GlassGrilleModal: React.FC<GlassGrilleModalProps> = ({
                       patterns={state.patterns}
                       isLoadingPatterns={state.isLoadingPatterns}
                       onApplyTemplate={state.handleApplyTemplate}
+                      onUpdateTemplate={state.handleUpdateTemplate}
+                      isUpdatingTemplate={state.updatePatternMutation.isPending}
                       onDeleteTemplate={state.handleDeleteTemplate}
                     />
                   )}

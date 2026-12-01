@@ -1,5 +1,6 @@
 @import './../styles/font.css';
 @import './../styles/color.css';
+@import './../styles/remake.css';
 @import './../styles/scrollbar.css';
 @import './../styles/news-media.css';
 @import './../styles/introduce.css';
@@ -14,13 +15,22 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-lexend), sans-serif;
+  --font-body: var(--font-be-vietnam), var(--font-lexend), sans-serif;
+  --font-heading: var(--font-lexend), sans-serif;
   --font-mono: var(--font-geist-mono), monospace;
-}
+  --radius-block: 8px;
+  --radius-control: 8px;
+  --animate-rise: rise 0.32s ease-out backwards;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 }
 

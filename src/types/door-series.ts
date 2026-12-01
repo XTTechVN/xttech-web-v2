@@ -1,6 +1,7 @@
 import type { Brand } from './brand';
+import type { SharedCatalogFields } from './catalog';
 
-export interface DoorSeries {
+export interface DoorSeries extends SharedCatalogFields {
   id: number;
   brandId: number;
   code: string;

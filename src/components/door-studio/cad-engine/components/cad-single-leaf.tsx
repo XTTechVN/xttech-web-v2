@@ -4,10 +4,13 @@ import { CadMetrics, LeafCell } from '../cad-types';
 import {
   LeafGeometry,
   hasDefaultLeafHandle,
+  isSecondaryLeafOfPair,
   resolveHandleHeightMm,
   resolveHandleY,
 } from '../cad-leaf-geometry';
+import { resolveLeverHandleStyle } from '../../utils/door-handle-style';
 import { buildSashSubPanes } from '../cad-leaf-subpanes';
+import { isLeafReversalOpenBottom, resolveLeafReversalBoxRect } from '../cad-reversal-utils';
 import { renderCadGrille } from './cad-grille';
 import { CadLeafHardware, resolveLeafHandleFlags } from './cad-leaf-hardware';
 import { CadOpeningSymbol } from './cad-opening-symbol';
@@ -38,10 +41,13 @@ const CadSlimLeafBody: React.FC<{
   node: SceneCellNode;
   geometry: LeafGeometry;
   leaf: LeafCell;
+  isHydraulic: boolean;
   aluminumColor: string;
   onSelectCell: (cellId: string | null) => void;
-}> = ({ node, geometry, leaf, aluminumColor, onSelectCell }) => {
+}> = ({ node, geometry, leaf, isHydraulic, aluminumColor, onSelectCell }) => {
   const { sashBox, hasReversalSash, reversalD } = geometry;
+  const reversalRect = resolveLeafReversalBoxRect(leaf, isHydraulic);
+  const isReversalOpenBottom = isLeafReversalOpenBottom(leaf, isHydraulic);
   const guideLine = (xRatio: number) => (
     <line
       x1={sashBox.x + sashBox.w * xRatio}
@@ -56,7 +62,7 @@ const CadSlimLeafBody: React.FC<{
   return (
     <g>
       {hasReversalSash && (
-        <CadSashBox sx={leaf.x} sy={leaf.y} sw={leaf.w} sh={leaf.h} aluminumColor={aluminumColor} joint="45" effectiveSashD={reversalD} />
+        <CadSashBox sx={reversalRect.x} sy={reversalRect.y} sw={reversalRect.w} sh={reversalRect.h} aluminumColor={aluminumColor} joint="45" effectiveSashD={reversalD} isOpenBottom={isReversalOpenBottom} />
       )}
       <g
         onClick={(e) => {
@@ -103,9 +109,13 @@ export const CadSingleLeaf: React.FC<CadSingleLeafProps> = ({
 
   if (!isFixed && sashConfig?.sashStyle === 'slim' && !flags.isSlidingDoorSash) {
     return (
-      <CadSlimLeafBody node={node} geometry={geometry} leaf={leaf} aluminumColor={aluminumColor} onSelectCell={onSelectCell} />
+      <CadSlimLeafBody node={node} geometry={geometry} leaf={leaf} isHydraulic={isHydraulic} aluminumColor={aluminumColor} onSelectCell={onSelectCell} />
     );
   }
+
+  const reversalRect = resolveLeafReversalBoxRect(leaf, isHydraulic);
+  const isReversalOpenBottom = isLeafReversalOpenBottom(leaf, isHydraulic);
+  const isFixedBeadOpenBottom = Boolean(isFixed && hasReversalWall && isReversalOpenBottom);
 
   const { subPanes, mullionBars } = buildSashSubPanes({
     node,
@@ -114,15 +124,11 @@ export const CadSingleLeaf: React.FC<CadSingleLeafProps> = ({
     mullionThickness: metrics.sashMullion,
     beadWidth: leaf.beadW ?? metrics.bead,
     aluminumColor,
+    isOpenBottom: isFixedBeadOpenBottom,
   });
 
-  const isSecondaryOfPair =
-    node.sashType === 'swing_left' &&
-    node.hasLock !== true &&
-    allLeaves.some(
-      (other) => other.node.id !== node.id && other.node.sashType === 'swing_right' && Math.abs(other.y - leaf.y) < 10
-    );
-  const shouldRenderHandle = !isFixed && !isSecondaryOfPair && (node.hasLock ?? hasDefaultLeafHandle(node.sashType));
+  const shouldRenderHandle =
+    !isFixed && !isSecondaryLeafOfPair(node, leaf.y, allLeaves) && (node.hasLock ?? hasDefaultLeafHandle(node.sashType));
   const handleY = resolveHandleY(geometry, resolveHandleHeightMm(node, Boolean(sashConfig?.isHydraulic)), {
     doorHeightMm,
     originY,
@@ -133,7 +139,16 @@ export const CadSingleLeaf: React.FC<CadSingleLeafProps> = ({
     <g>
       {/* Khung thanh đảo cho ô Fix (Đảo vách) / ô Cánh (Đảo cánh) */}
       {(hasReversalWall || hasReversalSash) && (
-        <CadSashBox sx={leaf.x} sy={leaf.y} sw={leaf.w} sh={leaf.h} aluminumColor={aluminumColor} joint="45" effectiveSashD={reversalD} />
+        <CadSashBox
+          sx={reversalRect.x}
+          sy={reversalRect.y}
+          sw={reversalRect.w}
+          sh={reversalRect.h}
+          aluminumColor={aluminumColor}
+          joint="45"
+          effectiveSashD={reversalD}
+          isOpenBottom={isReversalOpenBottom}
+        />
       )}
 
       {/* Khung cánh cửa */}
@@ -236,6 +251,7 @@ export const CadSingleLeaf: React.FC<CadSingleLeafProps> = ({
           scale={metrics.scale}
           hardwareColor={hardwareColor}
           isHydraulic={isHydraulic}
+          leverStyle={resolveLeverHandleStyle(sashConfig?.family, doorHeightMm)}
         />
       )}
 

@@ -121,6 +121,41 @@ export function findEnclosingFrameUnit(
   };
 }
 
+export const FOOT_GAP_PANE_TYPE = 'void';
+/** Chiều cao tối thiểu (mm) của ô hở chân và của mỗi ô còn lại trong cùng phép chia */
+export const FOOT_GAP_MIN_MM = 100;
+
+/** Ô hở chân: ô lá để trống. Node cha còn sót 'void' không tính, để không mở đáy cả cây con */
+export const isFootGapCell = (node: SceneCellNode): boolean =>
+  node.paneType === FOOT_GAP_PANE_TYPE && !node.children?.length;
+
+/**
+ * Chia chiều cao cho các hàng của một phép chia ngang. Ô hở chân giữ nguyên chiều cao (kích thước tuyệt đối),
+ * các ô còn lại chia phần còn lại theo tỉ lệ. Trả null khi không có ô hở chân hoặc phần còn lại không đủ
+ * chỗ: khi đó cả hàng chia theo tỉ lệ như bình thường.
+ */
+const resolveFootGapRowSpans = (children: SceneCellNode[], targetSpan: number): number[] | null => {
+  const isFixedRow = (c: SceneCellNode) => isFootGapCell(c) && c.h > 0;
+  const fixed = children.filter(isFixedRow);
+  const others = children.filter((c) => !isFixedRow(c));
+  // Làm tròn mm giống backend để hai bên ra cùng một số
+  const rest = targetSpan - fixed.reduce((sum, c) => sum + Math.round(c.h), 0);
+  if (fixed.length === 0 || others.length === 0 || rest < FOOT_GAP_MIN_MM * others.length) return null;
+
+  const totalWeight = others.reduce((sum, c) => sum + (c.h || 1), 0);
+  const lastOther = others[others.length - 1];
+  let accumulated = 0;
+  return children.map((c) => {
+    if (isFixedRow(c)) return Math.round(c.h);
+    const span =
+      c === lastOther
+        ? Math.max(1, rest - accumulated)
+        : Math.max(1, Math.round((rest * (c.h || 1)) / totalWeight));
+    accumulated += span;
+    return span;
+  });
+};
+
 export const rescaleTree = (node: SceneCellNode, scaleX: number, scaleY: number): SceneCellNode => {
   const newW = Math.max(1, Math.round(node.w * scaleX));
   const newH = Math.max(1, Math.round(node.h * scaleY));
@@ -134,15 +169,18 @@ export const rescaleTree = (node: SceneCellNode, scaleX: number, scaleY: number)
     if (isVert || isHoriz) {
       const targetSpan = isVert ? newW : newH;
       const totalWeight = node.children.reduce((sum, c) => sum + ((isVert ? c.w : c.h) || 1), 0);
+      const footGapSpans = isHoriz ? resolveFootGapRowSpans(node.children, targetSpan) : null;
       let accumulated = 0;
 
       nextChildren = node.children.map((c, idx) => {
         const isLast = idx === count - 1;
         const weight = (isVert ? c.w : c.h) || 1;
         const ratio = totalWeight > 0 ? weight / totalWeight : 1 / count;
-        const childSpan = isLast
-          ? Math.max(1, targetSpan - accumulated)
-          : Math.max(1, Math.round(targetSpan * ratio));
+        const childSpan =
+          footGapSpans?.[idx] ??
+          (isLast
+            ? Math.max(1, targetSpan - accumulated)
+            : Math.max(1, Math.round(targetSpan * ratio)));
         accumulated += childSpan;
 
         const targetChildW = isVert ? childSpan : newW;

@@ -1,4 +1,6 @@
-export interface Brand {
+import type { SharedCatalogFields } from './catalog';
+
+export interface Brand extends SharedCatalogFields {
   id: number;
   code: string;
   name: string;
@@ -25,7 +27,12 @@ export interface BrandCreate {
   isActive?: boolean;
   sortOrder?: number;
   barLengthMm?: number | null;
+  /** Hệ màu tạo cùng lúc với hãng */
+  colors?: BrandCreateColor[];
 }
+
+/** Một màu gửi kèm khi tạo hãng (backend tự gán `brandId`) */
+export type BrandCreateColor = Required<Omit<BrandColorCreate, 'brandId'>>;
 
 export interface BrandUpdate {
   code?: string;
@@ -49,7 +56,7 @@ export interface BrandQueryParams {
   limit?: number;
 }
 
-export interface BrandColor {
+export interface BrandColor extends SharedCatalogFields {
   id: number;
   brandId: number;
   code: string;
@@ -97,13 +104,30 @@ export interface BrandColorQueryParams {
   limit?: number;
 }
 
-export function isBrandFavorite(brand: Pick<Brand, 'sortOrder'>): boolean {
-  return (brand.sortOrder ?? 0) > 0;
+/** Lấy `isPlatformAdmin` từ `useCatalogReadOnly()` (hoặc truyền hàm kiểm tra tương thích) */
+type BrandFavoriteGuard = boolean | ((brand: Pick<Brand, 'isSystem'>) => boolean);
+
+// Bản hệ thống chưa CoW (ở org thường) không tính là hãng mặc định của org
+export function isBrandFavorite(brand: Pick<Brand, 'sortOrder' | 'isSystem'>, guard: BrandFavoriteGuard): boolean {
+  const isBlocked = typeof guard === 'function' ? guard(brand) : !guard && !!brand.isSystem;
+  return !isBlocked && (brand.sortOrder ?? 0) > 0;
 }
 
-export function getDefaultBrandId<T extends Pick<Brand, 'id' | 'sortOrder'>>(
+// Mỗi nhóm (nhôm, phụ kiện) chỉ có một hãng mặc định; hãng `both` thuộc cả hai nhóm, hãng chưa có loại tính là nhóm nhôm
+export const brandGroupsOf = (b: Pick<Brand, 'brandType'>): string[] =>
+  b.brandType === 'both' ? ['aluminum', 'accessory'] : b.brandType === 'accessory' ? ['accessory'] : ['aluminum'];
+
+// Các hãng mặc định khác cùng nhóm với `b` (cần bỏ cờ khi đặt `b` làm mặc định)
+export function otherFavoritesOf<T extends Pick<Brand, 'id' | 'brandType' | 'sortOrder' | 'isSystem'>>(
   brands: T[],
-): number | null {
-  const favoriteBrand = brands.find(isBrandFavorite);
+  b: Pick<Brand, 'id' | 'brandType'>,
+  guard: BrandFavoriteGuard,
+): T[] {
+  const groups = brandGroupsOf(b);
+  return brands.filter((x) => x.id !== b.id && isBrandFavorite(x, guard) && brandGroupsOf(x).some((g) => groups.includes(g)));
+}
+
+export function getDefaultBrandId<T extends Pick<Brand, 'id' | 'sortOrder' | 'isSystem'>>(brands: T[], guard: BrandFavoriteGuard): number | null {
+  const favoriteBrand = brands.find((x) => isBrandFavorite(x, guard));
   return favoriteBrand?.id ?? brands[0]?.id ?? null;
 }

@@ -2,10 +2,14 @@
 
 import React from 'react';
 import { Loader2, Save } from 'lucide-react';
+import { CopyOnSaveNotice } from '@/components/catalog';
+import { cn } from '@/utils/cn';
 
 interface StudioModalFooterProps {
   sketchMode: boolean;
   isSaving: boolean;
+  /** Đang mở mẫu cửa hệ thống ngoài dự án: lưu sẽ tự động CoW sang bản tùy chỉnh của doanh nghiệp */
+  isSystemTemplate: boolean;
   onClose: () => void;
   onSave: () => void;
 }
@@ -13,16 +17,21 @@ interface StudioModalFooterProps {
 export function StudioModalFooter({
   sketchMode,
   isSaving,
+  isSystemTemplate,
   onClose,
   onSave,
 }: StudioModalFooterProps) {
   return (
-    <div className="flex items-center justify-between w-full px-2 py-1">
-      <div className="text-xs text-slate-500 hidden sm:block truncate pr-2">
-        {sketchMode
-          ? 'Phác thảo mặt đứng 2D minh họa (không tính bóc tách nhôm)'
-          : 'Bản vẽ CAD vector và bảng bóc tách tự động cập nhật'}
-      </div>
+    <div className={cn('flex items-center justify-between w-full px-2 py-1', isSystemTemplate && 'flex-col gap-2 sm:flex-row')}>
+      {isSystemTemplate ? (
+        <CopyOnSaveNotice className="py-2 text-xs sm:mr-2" />
+      ) : (
+        <div className="text-xs text-slate-500 hidden sm:block truncate pr-2">
+          {sketchMode
+            ? 'Phác thảo mặt đứng 2D minh họa (không tính bóc tách nhôm)'
+            : 'Bản vẽ CAD vector và bảng bóc tách tự động cập nhật'}
+        </div>
+      )}
       <div className="flex items-center gap-2 ml-auto">
         <button
           type="button"

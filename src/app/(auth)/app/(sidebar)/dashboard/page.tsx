@@ -2,7 +2,9 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { UserRole } from '@/config';
+import { AccessDenied } from '@/components/access-denied';
+import { PageHeading } from '@/components-remake';
+import { useCan } from '@/hooks';
 import {
   AdminDashboard,
   HRDashboard,
@@ -13,47 +15,28 @@ import {
 } from './_pages';
 
 const Dashboard = () => {
-  const [userRole, setUserRole] = useState<UserRole>('admin');
+  const { can, isReady } = useCan();
 
-  // Đồng bộ role từ cookie lúc component mount
-  useEffect(() => {
-    const xtAuthCookie = document.cookie
-      .split('; ')
-      .find((row) => row.startsWith('xt-auth='))
-      ?.split('=')[1];
-
-    if (xtAuthCookie) {
-      try {
-        const parsed = JSON.parse(decodeURIComponent(xtAuthCookie));
-        const firstRole = parsed.roles?.[0];
-        const roleCode = typeof firstRole === 'string' ? firstRole : firstRole?.code;
-        if (roleCode) {
-          setUserRole(roleCode as UserRole);
-        }
-      } catch {}
-    }
-  }, []);
-
+  // Trang tổng quan theo nhóm việc của người dùng (suy từ quyền, không so tên role)
   const renderDashboard = () => {
-    switch (userRole) {
-      case 'super':
-      case 'admin':
-        return <AdminDashboard />;
-      case 'hr':
-        return <HRDashboard />;
-      case 'sale':
-        return <SaleDashboard />;
-      case 'technician':
-        return <TechnicianDashboard />;
-      case 'accountant':
-        return <AccountantDashboard />;
-      case 'employee':
-      default:
-        return <EmployeeDashboard />;
-    }
+    if (can('role:assign_permission')) return <AdminDashboard />;
+    if (can('attendance_request:review')) return <HRDashboard />;
+    if (can('quotation:submit')) return <SaleDashboard />;
+    if (can('door:calculate')) return <TechnicianDashboard />;
+    if (can('payment:create')) return <AccountantDashboard />;
+    return <EmployeeDashboard />;
   };
 
-  return <div className="p-4">{renderDashboard()}</div>;
+  // Chờ quyền tải xong để không nháy sai giao diện (menu đã chặn người thiếu dashboard:read)
+  if (!isReady) return null;
+  if (!can('dashboard:read')) return <AccessDenied />;
+
+  return (
+    <div className="p-4 font-body md:p-6 [&_h1]:font-heading [&_h2]:font-heading [&_h3]:font-heading [&_h4]:font-heading">
+      <PageHeading className="hidden md:block" title="Tổng quan" description="Nhân sự, chấm công, dự án và việc cần xử lý hôm nay." />
+      {renderDashboard()}
+    </div>
+  );
 };
 
 export default Dashboard;

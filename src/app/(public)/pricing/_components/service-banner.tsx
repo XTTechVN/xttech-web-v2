@@ -1,17 +1,14 @@
 import React from 'react';
-import { CreditCard, Rocket, Layers, HardHat, Briefcase } from 'lucide-react';
+import { CreditCard, Wrench, Layers, HardHat, Briefcase } from 'lucide-react';
 
 interface ServiceBannerProps {
   activeMainTab?: string;
   onMainTabChange?: (tabId: string) => void;
 }
 
-/* Màu nhấn (cyan) – đồng bộ theo --hero-accent-raw */
-const ACCENT = '#25f4f4';
-
 const MAIN_TABS = [
   { id: 'bang-gia', label: 'Bảng giá', icon: CreditCard },
-  { id: 'trien-khai', label: 'Triển khai', icon: Rocket },
+  { id: 'trien-khai', label: 'Triển khai', icon: Wrench },
 ];
 
 /* 3 ngành hiển thị dưới tiêu đề – khớp với 3 tab ở PricingTabs */
@@ -19,6 +16,13 @@ const INDUSTRIES = [
   { label: 'Nhôm Kính & Nội Thất', icon: Layers },
   { label: 'Xây dựng & Đội thợ', icon: HardHat },
   { label: 'HCNS, Kế Toán, Kinh doanh', icon: Briefcase },
+];
+
+/* 3 thẻ xem trước giá theo năm. `isLabel`: dòng phụ là tên gói thay vì giá gạch ngang */
+const PREVIEW_CARDS = [
+  { price: '590k', sub: '~5.9tr/năm', tag: 'Tiết kiệm 1.18tr', isLabel: false },
+  { price: '1.29tr', sub: '~12.9tr/năm', tag: 'Tiết kiệm 2.58tr', isLabel: false },
+  { price: '29.9tr', sub: 'Platinum - Bạch kim', tag: '1TB • ∞', isLabel: true },
 ];
 
 const ServiceBanner = ({ activeMainTab = 'bang-gia', onMainTabChange }: ServiceBannerProps) => {
@@ -37,7 +41,7 @@ const ServiceBanner = ({ activeMainTab = 'bang-gia', onMainTabChange }: ServiceB
           {/* Main Title */}
           <h1 className="mb-2 text-2xl font-extrabold leading-[1.15] tracking-tight text-gray-900 sm:text-4xl xl:text-5xl">
             Bảng giá minh bạch cho ngành{' '}
-            <span className="text-primary">Nhôm , Xây dựng & Kinh doanh</span> 
+            <span className="text-primary">Nhôm - Xây dựng & Kinh doanh</span> 
           </h1>
 
           {/* 3 ngành áp dụng */}
@@ -95,57 +99,38 @@ const ServiceBanner = ({ activeMainTab = 'bang-gia', onMainTabChange }: ServiceB
               Tiết kiệm khi trả theo năm
             </div>
 
-            {/* Pricing Cards Grid */}
             <div className="mb-4 grid grid-cols-3 gap-2 sm:gap-3">
-              {/* Gói 1 */}
-              <div className="group flex cursor-pointer flex-col justify-between rounded-xl border border-primary/10 bg-primary/5 p-2 text-center transition-all duration-300 hover:scale-105 hover:bg-primary hover:text-white hover:shadow-lg sm:p-3">
-                <div>
-                  <div className="text-base font-bold text-primary transition-colors group-hover:text-[var(--hero-accent-to)] sm:text-lg">
-                    590k
+              {PREVIEW_CARDS.map((card) => (
+                <div
+                  key={card.price}
+                  className="group flex cursor-pointer flex-col justify-between rounded-xl border border-primary/10 bg-primary/5 p-2 text-center transition-all duration-300 hover:scale-105 hover:bg-primary hover:text-white hover:shadow-lg sm:p-3"
+                >
+                  <div>
+                    <div
+                      className={`font-bold text-primary transition-colors group-hover:text-[var(--hero-accent-to)] ${
+                        card.isLabel ? 'text-sm sm:text-base' : 'text-base sm:text-lg'
+                      }`}
+                    >
+                      {card.price}
+                    </div>
+                    <div
+                      className={`mt-0.5 text-[10px] transition-colors ${
+                        card.isLabel ? 'font-medium text-gray-500 group-hover:text-white/80' : 'text-gray-400 line-through group-hover:text-white/70'
+                      }`}
+                    >
+                      {card.sub}
+                    </div>
                   </div>
-                  <div className="mt-0.5 text-[10px] text-gray-400 line-through transition-colors group-hover:text-white/70">
-                    ~5.9tr/năm
-                  </div>
-                </div>
-                <div className="mt-2 rounded bg-primary/10 px-1 py-0.5 text-[9px] font-semibold text-primary transition-all group-hover:bg-gradient-to-r group-hover:from-[var(--hero-accent-from)] group-hover:to-[var(--hero-accent-to)] group-hover:text-white sm:text-[10px]">
-                  Tiết kiệm 1.18tr
-                </div>
-              </div>
-
-              {/* Gói 2 */}
-              <div className="group flex cursor-pointer flex-col justify-between rounded-xl border border-primary/10 bg-primary/5 p-2 text-center transition-all duration-300 hover:scale-105 hover:bg-primary hover:text-white hover:shadow-lg sm:p-3">
-                <div>
-                  <div className="text-base font-bold text-primary transition-colors group-hover:text-[var(--hero-accent-to)] sm:text-lg">
-                    1.29tr
-                  </div>
-                  <div className="mt-0.5 text-[10px] text-gray-400 line-through transition-colors group-hover:text-white/70">
-                    ~12.9tr/năm
-                  </div>
-                </div>
-                <div className="mt-2 rounded bg-primary/10 px-1 py-0.5 text-[9px] font-semibold text-primary transition-all group-hover:bg-gradient-to-r group-hover:from-[var(--hero-accent-from)] group-hover:to-[var(--hero-accent-to)] group-hover:text-white sm:text-[10px]">
-                  Tiết kiệm 2.58tr
-                </div>
-              </div>
-
-              {/* Gói 3 */}
-              <div className="group flex cursor-pointer flex-col justify-between rounded-xl border border-primary/10 bg-primary/5 p-2 text-center transition-all duration-300 hover:scale-105 hover:bg-primary hover:text-white hover:shadow-lg sm:p-3">
-                <div>
-                  <div className="text-sm font-bold text-primary transition-colors group-hover:text-[var(--hero-accent-to)] sm:text-base">
-                    29.9tr
-                  </div>
-                  <div className="mt-0.5 text-[10px] font-medium text-gray-500 transition-colors group-hover:text-white/80">
-                    Kim cương
+                  <div className="mt-2 rounded bg-primary/10 px-1 py-0.5 text-[9px] font-semibold text-primary transition-all group-hover:bg-gradient-to-r group-hover:from-[var(--hero-accent-from)] group-hover:to-[var(--hero-accent-to)] group-hover:text-white sm:text-[10px]">
+                    {card.tag}
                   </div>
                 </div>
-                <div className="mt-2 rounded bg-primary/10 px-1 py-0.5 text-[9px] font-semibold text-primary transition-all group-hover:bg-gradient-to-r group-hover:from-[var(--hero-accent-from)] group-hover:to-[var(--hero-accent-to)] group-hover:text-white sm:text-[10px]">
-                  1TB • ∞
-                </div>
-              </div>
+              ))}
             </div>
 
             {/* Footer Note */}
             <div className="border-t border-gray-100 pt-3 text-[10px] leading-relaxed text-gray-400 sm:text-[11px]">
-              * Gói Kim cương áp dụng theo năm. Giá đã bao gồm VAT, hỗ trợ 1-1. Mua thêm lẻ áp dụng khi vượt hạn
+              * Gói Platinum - Bạch kim áp dụng theo năm. Giá đã bao gồm VAT, hỗ trợ 1-1. Mua thêm lẻ áp dụng khi vượt hạn
               mức.
             </div>
           </div>

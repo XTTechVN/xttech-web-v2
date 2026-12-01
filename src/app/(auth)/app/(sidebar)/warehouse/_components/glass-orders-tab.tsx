@@ -1,127 +1,84 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Plus, RefreshCw } from 'lucide-react';
 import { getProjectGlassOrders, getProjects } from '@/actions';
-import { Button, Select } from '@/components';
 import { GlassOrderGenerateModal, GlassOrdersTable } from '@/components/warehouse';
-import { GlassOrder, WarehouseSupplier } from '@/types';
-import { showErrorToast } from '@/utils';
+import { Button, Select } from '@/components-remake';
+import { useCan } from '@/hooks';
+import type { WarehouseSupplier } from '@/types';
 
-interface GlassOrdersTabProps {
+interface Props {
   suppliers: WarehouseSupplier[];
 }
 
-export function GlassOrdersTab({ suppliers }: GlassOrdersTabProps) {
-  const [projects, setProjects] = useState<Array<{ id: number; name: string; code?: string }>>([]);
-  const [selectedProjectId, setSelectedProjectId] = useState<number | undefined>();
-  const [glassOrders, setGlassOrders] = useState<GlassOrder[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [showGenerateModal, setShowGenerateModal] = useState(false);
+// Đơn đặt kính theo dự án. Bảng đơn và hộp thoại bóc tách dùng chung với trang sản xuất của dự án nên giữ nguyên.
+export function GlassOrdersTab({ suppliers }: Props) {
+  const { can } = useCan();
+  const [selected, setSelected] = useState('');
+  const [generating, setGenerating] = useState(false);
 
-  const glassSuppliers = suppliers.filter((s) => s.supplierType === 'glass');
+  const projects = useQuery({
+    queryKey: ['warehouse', 'glass-projects'],
+    queryFn: () => getProjects({ limit: 100 }),
+    enabled: can('project:read'),
+    staleTime: 5 * 60 * 1000,
+  });
+  const list = projects.data?.items ?? [];
+  const projectId = Number(selected || list[0]?.id) || undefined;
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await getProjects({ limit: 50 });
-        if (cancelled) return;
-        const list = res?.items || [];
-        setProjects(list.map((p) => ({ id: p.id, name: p.name, code: p.code })));
-        if (list.length > 0) {
-          const firstId = list[0].id;
-          setSelectedProjectId(firstId);
-          const ordersRes = await getProjectGlassOrders(firstId);
-          if (!cancelled) setGlassOrders(ordersRes?.items || []);
-        }
-      } catch (err: unknown) {
-        if (!cancelled) showErrorToast(err, 'Lỗi tải dữ liệu đơn đặt kính');
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const fetchOrders = async (projId: number) => {
-    setLoading(true);
-    try {
-      const res = await getProjectGlassOrders(projId);
-      setGlassOrders(res?.items || []);
-    } catch (err: unknown) {
-      showErrorToast(err, 'Lỗi tải danh sách đơn đặt kính');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleProjectChange = (projId: number) => {
-    setSelectedProjectId(projId);
-    if (projId) {
-      fetchOrders(projId);
-    } else {
-      setGlassOrders([]);
-    }
-  };
+  const orders = useQuery({
+    queryKey: ['warehouse', 'glass-orders', projectId],
+    queryFn: () => getProjectGlassOrders(projectId!),
+    enabled: !!projectId,
+  });
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex flex-1 items-center gap-3">
-          <label className="text-xs font-semibold text-slate-700 uppercase tracking-wider shrink-0">
-            Dự Án:
-          </label>
-          <div className="w-full sm:w-80">
-            <Select
-              value={selectedProjectId || ''}
-              onChange={(e) => handleProjectChange(Number(e.target.value))}
-              options={projects.map((p) => ({
-                value: p.id,
-                label: `${p.code ? `[${p.code}] ` : ''}${p.name}`,
-              }))}
-              className="text-xs"
-            />
-          </div>
+    <div className="flex flex-col gap-4">
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1 md:max-w-md">
+          <Select
+            label="Dự án"
+            value={String(projectId ?? '')}
+            options={list.map((p) => ({ value: String(p.id), label: p.name, hint: p.code }))}
+            onChange={setSelected}
+            loading={projects.isLoading}
+            placeholder={can('project:read') ? 'Chưa có dự án' : 'Cần quyền xem dự án'}
+          />
+        </div>
+        <div className="ml-auto flex flex-none items-center gap-2">
           <Button
             variant="outline"
-            size="sm"
-            onClick={() => selectedProjectId && fetchOrders(selectedProjectId)}
-            leftIcon={<RefreshCw size={13} className={loading ? 'animate-spin' : ''} />}
-            className="text-xs"
+            icon={<RefreshCw size={16} className={orders.isFetching ? 'animate-spin' : ''} />}
+            iconOnly="mobile"
+            disabled={!projectId}
+            onClick={() => orders.refetch()}
           >
             Làm mới
           </Button>
+          {can('glass_order:create') && (
+            <Button icon={<Plus size={18} />} iconOnly="mobile" disabled={!projectId} onClick={() => setGenerating(true)}>
+              Lập đơn đặt kính
+            </Button>
+          )}
         </div>
-
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => setShowGenerateModal(true)}
-          disabled={!selectedProjectId}
-          leftIcon={<Plus size={14} />}
-          className="text-xs shrink-0"
-        >
-          Bóc Tách & Lập Đơn Đặt Kính
-        </Button>
       </div>
 
       <GlassOrdersTable
-        key={selectedProjectId ?? 'none'}
-        projectId={selectedProjectId}
-        orders={glassOrders}
-        loading={loading}
-        onRefresh={() => selectedProjectId && fetchOrders(selectedProjectId)}
+        key={projectId ?? 'none'}
+        projectId={projectId}
+        orders={orders.data?.items ?? []}
+        loading={orders.isLoading}
+        onRefresh={() => orders.refetch()}
       />
 
       <GlassOrderGenerateModal
-        isOpen={showGenerateModal}
-        onClose={() => setShowGenerateModal(false)}
-        projectId={selectedProjectId}
-        glassSuppliers={glassSuppliers}
-        onSuccess={() => selectedProjectId && fetchOrders(selectedProjectId)}
+        isOpen={generating}
+        onClose={() => setGenerating(false)}
+        projectId={projectId}
+        glassSuppliers={suppliers.filter((s) => s.supplierType === 'glass')}
+        onSuccess={() => orders.refetch()}
       />
     </div>
   );

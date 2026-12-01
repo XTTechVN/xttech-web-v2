@@ -1,11 +1,12 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { Heading } from '@/components';
+import { isTopLayer, lockScroll, popLayer, pushLayer, unlockScroll } from '@/components-remake/layers';
 import { motion, AnimatePresence } from 'motion/react';
 
 export interface ModalProps {
@@ -51,28 +52,26 @@ const Modal: React.FC<ModalProps> = ({
     setMounted(true);
   }, []);
 
-  // Khóa cuộn trang khi Modal mở
+  // Khóa cuộn trang và đứng vào ngăn xếp lớp nổi: Esc chỉ đóng lớp trên cùng, không kéo theo drawer bên dưới
+  const closeRef = useRef({ onClose, disabled });
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    closeRef.current = { onClose, disabled };
+  });
+  useEffect(() => {
+    if (!isOpen) return;
+    const layer = pushLayer();
+    lockScroll();
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isTopLayer(layer) && !closeRef.current.disabled) closeRef.current.onClose();
+    };
+    // Cùng nghe trên document như Drawer / Select: nghe trên window thì lớp trên đã đóng xong, Modal đóng theo
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.body.style.overflow = '';
+      document.removeEventListener('keydown', handleKeyDown);
+      popLayer(layer);
+      unlockScroll();
     };
   }, [isOpen]);
-
-  // Đóng Modal khi nhấn phím Escape
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen && !disabled) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose, disabled]);
 
   if (!mounted) return null;
 

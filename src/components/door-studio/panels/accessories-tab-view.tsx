@@ -10,7 +10,14 @@ import {
   formatAccessoryUnit,
 } from '@/types';
 import { Search, Boxes, Package, Plus } from 'lucide-react';
-import { ComboCategoryTab, detectComboCategory, detectComboBrand, getEffectiveComboPrice } from './accessories/types';
+import {
+  ComboCategoryTab,
+  ComboQuantityControl,
+  clampComboQty,
+  detectComboCategory,
+  detectComboBrand,
+  getEffectiveComboPrice,
+} from './accessories/types';
 import { SelectedItemsPanel } from './accessories/selected-items-panel';
 import { IndividualAccessoriesView } from './accessories/individual-accessories-view';
 import { ComboModal } from './accessories/modals';
@@ -19,6 +26,7 @@ interface AccessoriesTabViewProps {
   combos: AccessoryCombo[];
   selectedComboIds: number[];
   onToggleCombo: (comboId: number) => void;
+  comboQuantity: ComboQuantityControl;
   accessories: Accessory[];
   brands?: Brand[];
   selectedAccessories: SelectedAccessoryItem[];
@@ -42,6 +50,7 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
   combos,
   selectedComboIds,
   onToggleCombo,
+  comboQuantity,
   accessories,
   brands = [],
   selectedAccessories,
@@ -119,8 +128,12 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
   );
 
   const totalCombosPrice = useMemo(
-    () => selectedCombos.reduce((sum, c) => sum + getEffectiveComboPrice(c), 0),
-    [selectedCombos]
+    () =>
+      selectedCombos.reduce(
+        (sum, c) => sum + getEffectiveComboPrice(c) * clampComboQty(comboQuantity.quantities[String(c.id)]),
+        0
+      ),
+    [selectedCombos, comboQuantity.quantities]
   );
 
   const totalIndividualPrice = useMemo(() =>
@@ -465,6 +478,7 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
             <SelectedItemsPanel
               selectedCombos={selectedCombos}
               onToggleCombo={onToggleCombo}
+              comboQuantity={comboQuantity}
               selectedAccessories={selectedAccessories}
               accessories={accessories}
               onUpdateAccessoryQty={onUpdateAccessoryQty}

@@ -1,10 +1,12 @@
 import React from 'react';
 import { SceneCellNode } from '../../studio-types';
-import { CAD_CONFIG } from '../cad-config';
+import { CAD_CONFIG, LeverHandleStyle } from '../cad-config';
 import { LeafGeometry } from '../cad-leaf-geometry';
 
 type HandleSide = 'left' | 'right';
 
+const KEYHOLE_COLOR = '#111';
+const DETAIL_RING_COLOR = '#cbd5e1';
 const HARDWARE_STROKE = '#000';
 const HARDWARE_STROKE_WIDTH = '0.5';
 const PULL_BAR_STROKE = '#0f172a';
@@ -75,36 +77,74 @@ interface LeverHandleProps {
   side: HandleSide;
   scale: number;
   hardwareColor: string;
+  variant: LeverHandleStyle;
 }
 
-/** Tay gạt (đế + cần) cho cửa mở quay / lật */
-export const CadLeverHandle: React.FC<LeverHandleProps> = ({ centerX, handleY, side, scale, hardwareColor }) => {
-  const { PLATE_LENGTH_MM, PLATE_WIDTH_MM, LEVER_LENGTH_MM, LEVER_THICKNESS_MM } = CAD_CONFIG.HARDWARE.LEVER;
-  const plateLength = hardwarePx(PLATE_LENGTH_MM, scale);
-  const plateWidth = hardwarePx(PLATE_WIDTH_MM, scale);
-  const leverLength = hardwarePx(LEVER_LENGTH_MM, scale);
-  const leverThickness = hardwarePx(LEVER_THICKNESS_MM, scale);
-  const leverX = side === 'right' ? centerX - leverLength : centerX;
+/** Tay gạt cánh mở quay / quay lật: cửa sổ dùng đế bầu dục ngắn, cửa đi dùng ốp khóa dài có lỗ khóa */
+export const CadLeverHandle: React.FC<LeverHandleProps> = ({
+  centerX,
+  handleY,
+  side,
+  scale,
+  hardwareColor,
+  variant,
+}) => {
+  const spec = CAD_CONFIG.HARDWARE.LEVER[variant];
+  const plateLength = hardwarePx(spec.PLATE_LENGTH_MM, scale);
+  const plateWidth = hardwarePx(spec.PLATE_WIDTH_MM, scale);
+  const leverLength = hardwarePx(spec.LEVER_LENGTH_MM, scale);
+  const leverThickness = hardwarePx(spec.LEVER_THICKNESS_MM, scale);
+  /** Tọa độ Y của một điểm trên đế, tính theo khoảng cách mm từ đỉnh đế */
+  const plateYAt = (fromTopMm: number) =>
+    handleY + plateLength * ((fromTopMm - spec.PIVOT_FROM_TOP_MM) / spec.PLATE_LENGTH_MM);
+  const leverX = side === 'right' ? centerX - leverLength : centerX - leverThickness / 2;
+  const screwOffsets =
+    spec.SCREW_INSET_MM === null ? [] : [spec.SCREW_INSET_MM, spec.PLATE_LENGTH_MM - spec.SCREW_INSET_MM];
+  const keyholeY = spec.KEYHOLE_FROM_TOP_MM === null ? null : plateYAt(spec.KEYHOLE_FROM_TOP_MM);
 
   return (
     <>
       <rect
         x={centerX - plateWidth / 2}
-        y={handleY - plateLength / 2}
+        y={plateYAt(0)}
         width={plateWidth}
         height={plateLength}
-        rx={Math.min(1.5, plateWidth / 3)}
+        rx={plateWidth * spec.PLATE_CORNER_RATIO}
         fill={hardwareColor}
         stroke={HARDWARE_STROKE}
         strokeWidth={HARDWARE_STROKE_WIDTH}
       />
-      <circle cx={centerX} cy={handleY + plateLength / 4} r={Math.max(0.6, plateWidth / 4.5)} fill="#111" />
+      {screwOffsets.map((fromTopMm) => (
+        <circle
+          key={fromTopMm}
+          cx={centerX}
+          cy={plateYAt(fromTopMm)}
+          r={plateWidth * 0.11}
+          fill={KEYHOLE_COLOR}
+          stroke={DETAIL_RING_COLOR}
+          strokeWidth="0.3"
+        />
+      ))}
+      {keyholeY !== null && (
+        <g fill={KEYHOLE_COLOR} stroke={DETAIL_RING_COLOR} strokeWidth="0.35">
+          <rect x={centerX - plateWidth * 0.08} y={keyholeY} width={plateWidth * 0.16} height={plateWidth * 0.5} />
+          <circle cx={centerX} cy={keyholeY} r={plateWidth * 0.19} />
+        </g>
+      )}
       <rect
         x={leverX}
         y={handleY - leverThickness / 2}
-        width={leverLength}
+        width={leverLength + leverThickness / 2}
         height={leverThickness}
-        rx={Math.min(1.2, leverThickness / 2)}
+        rx={leverThickness / 2}
+        fill={hardwareColor}
+        stroke={HARDWARE_STROKE}
+        strokeWidth={HARDWARE_STROKE_WIDTH}
+      />
+      <circle
+        cx={centerX}
+        cy={handleY}
+        r={leverThickness * 0.62}
         fill={hardwareColor}
         stroke={HARDWARE_STROKE}
         strokeWidth={HARDWARE_STROKE_WIDTH}
@@ -212,6 +252,7 @@ interface DoubleDoorHardwareProps {
   scale: number;
   hardwareColor: string;
   isHydraulic: boolean;
+  leverStyle: LeverHandleStyle;
 }
 
 /** Tay nắm của ô 2 cánh mở quay đối xứng (swing_double) */
@@ -223,6 +264,7 @@ export const CadDoubleDoorHardware: React.FC<DoubleDoorHardwareProps> = ({
   scale,
   hardwareColor,
   isHydraulic,
+  leverStyle,
 }) => (
   <g className="cursor-pointer" onClick={(e) => e.stopPropagation()}>
     {isHydraulic ? (
@@ -249,6 +291,7 @@ export const CadDoubleDoorHardware: React.FC<DoubleDoorHardwareProps> = ({
         side="left"
         scale={scale}
         hardwareColor={hardwareColor}
+        variant={leverStyle}
       />
     )}
   </g>
@@ -296,6 +339,7 @@ interface CadLeafHardwareProps {
   scale: number;
   hardwareColor: string;
   isHydraulic: boolean;
+  leverStyle: LeverHandleStyle;
 }
 
 /** Tay nắm & khóa của 1 cánh đơn: khóa sập / tay D (cửa lùa), tay gạt / ống thủy lực / thanh hất (mở quay, hất, lật) */
@@ -306,6 +350,7 @@ export const CadLeafHardware: React.FC<CadLeafHardwareProps> = ({
   scale,
   hardwareColor,
   isHydraulic,
+  leverStyle,
 }) => {
   const { sashBox, thickness } = geometry;
   const flags = resolveLeafHandleFlags(node);
@@ -377,7 +422,14 @@ export const CadLeafHardware: React.FC<CadLeafHardwareProps> = ({
           hardwareColor={hardwareColor}
         />
       ) : (
-        <CadLeverHandle centerX={centerX} handleY={handleY} side={side} scale={scale} hardwareColor={hardwareColor} />
+        <CadLeverHandle
+          centerX={centerX}
+          handleY={handleY}
+          side={side}
+          scale={scale}
+          hardwareColor={hardwareColor}
+          variant={leverStyle}
+        />
       )
     );
   };

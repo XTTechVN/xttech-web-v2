@@ -26,19 +26,14 @@ export const ROUTE_METADATA_MAP: Record<string, RouteMeta> = {
     iconName: 'CalendarOff',
   },
   '/app/employees': {
-    title: 'Danh sách nhân sự',
-    subtitle: 'Hồ sơ cán bộ công nhân viên',
+    title: 'Nhân sự',
+    subtitle: 'Nhân viên, phòng ban & vai trò',
     iconName: 'Users',
   },
   '/app/departments': {
     title: 'Phòng ban & Cơ cấu',
     subtitle: 'Quản lý phòng ban tổ chức',
     iconName: 'Building2',
-  },
-  '/app/roles': {
-    title: 'Phân quyền hệ thống',
-    subtitle: 'Quản lý vai trò & Quyền hạn',
-    iconName: 'Sliders',
   },
   '/app/shifts': {
     title: 'Ca làm việc',
@@ -54,6 +49,52 @@ export const ROUTE_METADATA_MAP: Record<string, RouteMeta> = {
     title: 'Quản lý kho',
     subtitle: 'Vật tư, tồn kho & xuất nhập',
     iconName: 'Warehouse',
+  },
+  // Route con tài chính phải đứng trước '/app/finance': getRouteMetadata lấy tiền tố khớp đầu tiên
+  '/app/finance/cash': {
+    title: 'Tiền mặt',
+    subtitle: 'Phiếu thu chi, sổ quỹ & kiểm kê quỹ',
+    iconName: 'Landmark',
+  },
+  '/app/finance/bank': {
+    title: 'Ngân hàng',
+    subtitle: 'Báo có, ủy nhiệm chi & sổ tiền gửi',
+    iconName: 'Landmark',
+  },
+  '/app/finance/debts': {
+    title: 'Công nợ',
+    subtitle: 'Phải thu, phải trả, tạm ứng & hàng chờ',
+    iconName: 'Landmark',
+  },
+  '/app/finance/closing': {
+    title: 'Tổng hợp & khóa sổ',
+    subtitle: 'Chứng từ tổng hợp, kết chuyển & khóa kỳ',
+    iconName: 'Landmark',
+  },
+  '/app/finance/tax': {
+    title: 'Thuế & hóa đơn',
+    subtitle: 'Hóa đơn điện tử, bảng kê GTGT & chi phí B4',
+    iconName: 'Landmark',
+  },
+  '/app/finance/reports': {
+    title: 'Báo cáo tài chính',
+    subtitle: 'Lãi lỗ công trình, sổ cái & dòng tiền',
+    iconName: 'Landmark',
+  },
+  '/app/finance/statutory': {
+    title: 'BCTC & kê khai thuế',
+    subtitle: 'Tờ khai, BCTC & đối chiếu chéo',
+    iconName: 'Landmark',
+  },
+  '/app/finance/settings': {
+    title: 'Thiết lập kế toán',
+    subtitle: 'Chế độ kế toán, tài khoản & danh mục',
+    iconName: 'Landmark',
+  },
+  '/app/finance': {
+    title: 'Tài chính - Kế toán',
+    subtitle: 'Quản lý quỹ, ngân hàng, hóa đơn & báo cáo tài chính',
+    iconName: 'Landmark',
   },
   '/app/projects/configuration': {
     title: 'Cấu hình dự án',
@@ -71,15 +112,20 @@ export const ROUTE_METADATA_MAP: Record<string, RouteMeta> = {
     subtitle: 'Đóng góp ý kiến cải tiến hệ thống',
     iconName: 'MessageSquarePlus',
   },
-  '/app/news': {
+  '/platform/news': {
     title: 'Quản trị tin tức',
     subtitle: 'Bài viết, sự kiện & bình luận công khai',
     iconName: 'Newspaper',
   },
-  '/app/app-versions': {
+  '/platform/app-versions': {
     title: 'Cập nhật ứng dụng',
     subtitle: 'Thông tin phiên bản & Phát hành',
     iconName: 'Smartphone',
+  },
+  '/app/access/roles': {
+    title: 'Vai trò & quyền',
+    subtitle: 'Tạo vai trò và chọn quyền cho vai trò',
+    iconName: 'ShieldCheck',
   },
   '/app/profile': {
     title: 'Hồ sơ cá nhân',

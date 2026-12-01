@@ -1,5 +1,6 @@
 import type { DoorCalculateResponse, DoorSeries, Glass, ProfileBar } from '@/types';
 import type { ResizeSplitParams } from '../cad-engine/door-cad-renderer';
+import type { FootGapController } from '../hooks/use-foot-gap';
 import type {
   ColorSwatch,
   FrameConfig,
@@ -70,4 +71,5 @@ export interface DrawTabViewProps {
   globalSeriesId?: number;
   availableSeries?: DoorSeries[];
   allBrandProfiles?: ProfileBar[];
+  footGap?: FootGapController;
 }

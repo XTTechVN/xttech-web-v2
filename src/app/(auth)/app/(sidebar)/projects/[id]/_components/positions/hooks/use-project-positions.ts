@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
@@ -8,12 +8,14 @@ import {
   createProjectFloor,
   deleteProjectFloor,
   getProjectPositions,
+  bulkCreateProjectPositions,
   createProjectPosition,
   updateProjectPosition,
   deleteProjectPosition,
   duplicateProjectPosition,
   measureProjectPosition,
 } from '@/actions';
+import { applyTemplateKeepingDesign, type StudioDesignSnapshot } from '@/components/door-studio';
 import type {
   Door,
   ProjectDoorPosition,
@@ -21,7 +23,7 @@ import type {
   ProjectDoorPositionUpdate,
 } from '@/types';
 import queryClient from '@/utils/query';
-import { showErrorToast } from '@/utils';
+import { groupPositions, showErrorToast } from '@/utils';
 import {
   generateNextPositionCode,
   type PositionDrawInitPayload,
@@ -38,6 +40,7 @@ export function useProjectPositions(projectId: number) {
   const [studioTemplateDoorId, setStudioTemplateDoorId] = useState<number | null>(null);
   const [studioTemplateDoorName, setStudioTemplateDoorName] = useState<string | null>(null);
   const [isReplaceTemplatePickerOpen, setIsReplaceTemplatePickerOpen] = useState(false);
+  const studioDesignRef = useRef<StudioDesignSnapshot | null>(null);
 
   const { data: floors = [], isLoading: isLoadingFloors } = useQuery({
     queryKey: ['project_floors', projectId],
@@ -63,6 +66,23 @@ export function useProjectPositions(projectId: number) {
     }
     return map;
   }, [allPositions]);
+
+  // Card = 1 cửa đơn hoặc N cửa cùng nhóm. Số liệu hiển thị tính theo CỬA, kèm số card.
+  const allCards = useMemo(() => groupPositions(allPositions), [allPositions]);
+
+  const floorCardCountsMap = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const card of allCards) {
+      const floorId = card.representative.floorId;
+      if (floorId != null) map.set(floorId, (map.get(floorId) ?? 0) + 1);
+    }
+    return map;
+  }, [allCards]);
+
+  const cards = useMemo(() => {
+    if (selectedFloorId === 'all') return allCards;
+    return allCards.filter((card) => card.representative.floorId === selectedFloorId);
+  }, [allCards, selectedFloorId]);
 
   const positions = useMemo(() => {
     if (selectedFloorId === 'all') return allPositions;
@@ -158,6 +178,12 @@ export function useProjectPositions(projectId: number) {
       } else {
         toast.success('Đã lưu số đo thực tế');
       }
+      if (res.detachedFromGroup) {
+        toast(`Cửa ${res.positionCode} có kích thước khác nhóm nên đã tách khỏi nhóm.`, {
+          icon: 'ℹ️',
+          duration: 6000,
+        });
+      }
     },
     onError: (err) => showErrorToast(err, 'Lỗi lưu kích thước đo đạc'),
   });
@@ -222,19 +248,23 @@ export function useProjectPositions(projectId: number) {
     setPendingDrawInit(null);
     setStudioTemplateDoorId(null);
     setStudioTemplateDoorName(null);
+    studioDesignRef.current = null;
   };
 
-  const handleSwitchStudioTemplateDoor = (pickedDoor: Door, defaultW?: number, defaultH?: number) => {
-    if (!editingStudioPosition && !pendingDrawInit) return;
-    const rawSc = (pickedDoor.systemConfig || {}) as Record<string, unknown>;
-    const fallbackW = editingStudioPosition?.width || pendingDrawInit?.width || 1200;
-    const fallbackH = editingStudioPosition?.height || pendingDrawInit?.height || 2200;
-    const nextW = editingStudioPosition?.isMeasured
-      ? editingStudioPosition.width
-      : defaultW || Number(rawSc.w) || Number(rawSc.width) || fallbackW;
-    const nextH = editingStudioPosition?.isMeasured
-      ? editingStudioPosition.height
-      : defaultH || Number(rawSc.h) || Number(rawSc.height) || fallbackH;
+  const handleOpenReplaceTemplatePicker = (design: StudioDesignSnapshot) => {
+    studioDesignRef.current = design;
+    setIsReplaceTemplatePickerOpen(true);
+  };
+
+  const handleSwitchStudioTemplateDoor = (pickedDoor: Door) => {
+    const design = studioDesignRef.current;
+    if ((!editingStudioPosition && !pendingDrawInit) || !design) return;
+    studioDesignRef.current = null;
+
+    const applied = applyTemplateKeepingDesign(
+      (pickedDoor.systemConfig || {}) as Record<string, unknown>,
+      design
+    );
     const currentCode =
       editingStudioPosition?.code ||
       studioDoor?.code ||
@@ -251,12 +281,24 @@ export function useProjectPositions(projectId: number) {
       doorSeriesId: pickedDoor.doorSeriesId || editingStudioPosition?.doorSeriesId || pendingDrawInit?.doorSeriesId || undefined,
       doorSeries: pickedDoor.doorSeries || pendingDrawInit?.doorSeries,
       imagePath: pickedDoor.imagePath || null,
-      specification: `${nextW}×${nextH}mm`,
-      systemConfig: { ...structuredClone(rawSc), w: nextW, h: nextH, width: nextW, height: nextH },
+      specification: `${applied.width}×${applied.height}mm`,
+      systemConfig: applied.systemConfig,
       createdAt: '',
       updatedAt: '',
     });
-    toast.success(`Đã áp dụng mẫu cửa: ${pickedDoor.name}`);
+    const isResized = applied.width !== design.w || applied.height !== design.h;
+    toast.success(
+      isResized
+        ? `Đã áp dụng mẫu cửa: ${pickedDoor.name}. Kích thước đổi từ ${design.w}×${design.h} thành ${applied.width}×${applied.height} mm.`
+        : `Đã áp dụng mẫu cửa: ${pickedDoor.name}`,
+      isResized ? { duration: 6000 } : undefined
+    );
+    if (applied.lostFootGap) {
+      toast(
+        'Mẫu mới không có ô hở chân nên bản vẽ không còn phần hở chân. Cần giữ thì bấm "Thêm đố hở chân" ở ô fix sát sàn.',
+        { duration: 8000 }
+      );
+    }
   };
 
   const handleStudioCustomSave = async (saveData: {
@@ -288,13 +330,45 @@ export function useProjectPositions(projectId: number) {
         systemConfig: saveData.systemConfig,
       });
       invalidatePositionsAndProject();
-      toast.success(isOutsourced ? 'Đã lưu phác thảo 2D cửa NCC' : 'Đã cập nhật bản vẽ vị trí cửa dự án');
+      const groupSize =
+        allCards.find((card) => card.representative.id === editingStudioPosition.id)?.members.length ?? 1;
+      const groupNote = groupSize > 1 ? ` (áp dụng cho ${groupSize} cửa trong nhóm)` : '';
+      toast.success(
+        `${isOutsourced ? 'Đã lưu phác thảo 2D cửa NCC' : 'Đã cập nhật bản vẽ vị trí cửa dự án'}${groupNote}`,
+      );
       return;
     }
 
     const finalCode = saveData.code.trim() || pendingDrawInit?.code || generateNextPositionCode(allPositions);
     const targetFloorId =
       pendingDrawInit?.floorId ?? (typeof selectedFloorId === 'number' ? selectedFloorId : floors[0]?.id);
+    const quantity = pendingDrawInit?.quantity ?? 1;
+    if (quantity > 1 && pendingDrawInit) {
+      // Mã đầu có thể được sửa trong Studio; các mã còn lại giữ như đã nhập ở bước khởi tạo
+      const codes = [finalCode, ...pendingDrawInit.codes.slice(1)];
+      const createdList = await bulkCreateProjectPositions(projectId, {
+        projectId,
+        codes,
+        groupDoors: pendingDrawInit.groupDoors,
+        quantity,
+        floorId: targetFloorId ? Number(targetFloorId) : undefined,
+        templateDoorId: studioTemplateDoorId ?? undefined,
+        description: saveData.name.trim() || pendingDrawInit.description || finalCode,
+        doorType: saveData.type || pendingDrawInit.doorType || 'casement_door',
+        width: saveData.width,
+        height: saveData.height,
+        brandId: pendingDrawInit.brandId ?? studioDoor?.doorSeries?.brandId ?? undefined,
+        doorSeriesId: saveData.doorSeriesId || pendingDrawInit.doorSeriesId || undefined,
+        systemConfig: saveData.systemConfig,
+      });
+      invalidatePositionsAndProject();
+      toast.success(
+        createdList[0]?.doorGroupId
+          ? `Đã thêm ${createdList.length} cửa vào dự án (gộp 1 card)`
+          : `Đã thêm ${createdList.length} cửa vào dự án`,
+      );
+      return;
+    }
     const created = await createProjectPosition(projectId, {
       projectId,
       code: finalCode,
@@ -321,8 +395,11 @@ export function useProjectPositions(projectId: number) {
     floors,
     allPositions,
     positions,
+    allCards,
+    cards,
     hasOutsourcedDoors,
     floorCountsMap,
+    floorCardCountsMap,
     selectedFloorId,
     setSelectedFloorId,
     currentFloorName,
@@ -345,6 +422,7 @@ export function useProjectPositions(projectId: number) {
     studioTemplateDoorName,
     isReplaceTemplatePickerOpen,
     setIsReplaceTemplatePickerOpen,
+    handleOpenReplaceTemplatePicker,
     handleConfirmDrawInit,
     handleOpenStudioForPosition,
     handleCloseStudio,

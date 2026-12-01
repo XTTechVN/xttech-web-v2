@@ -1,13 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
-import { FolderOpen, PenTool, Plus, Store } from 'lucide-react';
-import { Button, DoorStudioModal } from '@/components';
+import React, { useMemo, useState } from 'react';
+import { DoorStudioModal } from '@/components';
+import { useCan } from '@/hooks';
 import type { ProjectDoorPosition, ProjectFloor } from '@/types';
 import { SupplierQuoteUpdateModal } from '../shared';
 import { FloorSidebar } from './components/floor-sidebar';
 import { PositionCard } from './components/position-card';
+import { PositionGroupDialogs } from './components/position-group-dialogs';
+import { PositionHistoryTimeline } from './components/position-history';
+import { PositionsEmptyState } from './components/positions-empty-state';
 import { PositionsHeaderBar } from './components/positions-header-bar';
+import { usePositionGroupActions } from './hooks/use-position-group-actions';
 import { useProjectPositions } from './hooks/use-project-positions';
 import { ConfirmDeleteModal } from './modals/confirm-delete-modal';
 import { FloorCreateModal } from './modals/floor-create-modal';
@@ -28,8 +32,11 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
     floors,
     allPositions,
     positions,
+    allCards,
+    cards,
     hasOutsourcedDoors,
     floorCountsMap,
+    floorCardCountsMap,
     selectedFloorId,
     setSelectedFloorId,
     currentFloorName,
@@ -51,29 +58,42 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
     studioTemplateDoorName,
     isReplaceTemplatePickerOpen,
     setIsReplaceTemplatePickerOpen,
+    handleOpenReplaceTemplatePicker,
     handleConfirmDrawInit,
     handleOpenStudioForPosition,
     handleCloseStudio,
     handleSwitchStudioTemplateDoor,
     handleStudioCustomSave,
+    invalidatePositionsAndProject,
   } = useProjectPositions(projectId);
+  const groupActions = usePositionGroupActions(projectId, invalidatePositionsAndProject);
+  const { can } = useCan();
 
   const [isFloorModalOpen, setIsFloorModalOpen] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [isSupplierPickerOpen, setIsSupplierPickerOpen] = useState(false);
   const [isRfqModalOpen, setIsRfqModalOpen] = useState(false);
   const [quoteModalPos, setQuoteModalPos] = useState<ProjectDoorPosition | null>(null);
-  const [editingBasicPos, setEditingBasicPos] = useState<ProjectDoorPosition | null>(null);
-  const [measuringPos, setMeasuringPos] = useState<ProjectDoorPosition | null>(null);
-  const [qrModalPos, setQrModalPos] = useState<ProjectDoorPosition | null>(null);
+  const [editingKey, setEditingKey] = useState<string | null>(null);
+  const [measuringIds, setMeasuringIds] = useState<number[] | null>(null);
+  const [qrIds, setQrIds] = useState<number[] | null>(null);
   const [floorToDelete, setFloorToDelete] = useState<ProjectFloor | null>(null);
   const [positionToDelete, setPositionToDelete] = useState<ProjectDoorPosition | null>(null);
 
+  // Tra lại từ dữ liệu mới nhất (không giữ ảnh chụp cũ) để revision và danh sách cửa luôn đúng sau khi tải lại
+  const editingGroup = useMemo(() => allCards.find((card) => card.key === editingKey) ?? null, [allCards, editingKey]);
+  const measuringPositions = useMemo(() => {
+    const list = measuringIds ? allPositions.filter((p) => measuringIds.includes(p.id)) : [];
+    return list.length ? list : null;
+  }, [allPositions, measuringIds]);
+  const qrPositions = useMemo(() => {
+    const list = qrIds ? allPositions.filter((p) => qrIds.includes(p.id)) : [];
+    return list.length ? list : null;
+  }, [allPositions, qrIds]);
+
   const isStudioSketchMode = editingStudioPosition?.fulfillmentType === 'outsourced';
-  const studioBrandId =
-    editingStudioPosition?.brandId ?? pendingDrawInit?.brandId ?? studioDoor?.doorSeries?.brandId ?? null;
-  const studioSeriesId =
-    studioDoor?.doorSeriesId ?? editingStudioPosition?.doorSeriesId ?? pendingDrawInit?.doorSeriesId ?? null;
+  const studioBrandId = editingStudioPosition?.brandId ?? pendingDrawInit?.brandId ?? studioDoor?.doorSeries?.brandId ?? null;
+  const studioSeriesId = studioDoor?.doorSeriesId ?? editingStudioPosition?.doorSeriesId ?? pendingDrawInit?.doorSeriesId ?? null;
 
   return (
     <div className="flex flex-col md:flex-row items-start gap-4">
@@ -81,16 +101,19 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
         floors={floors}
         selectedFloorId={selectedFloorId}
         totalCount={allPositions.length}
+        totalCardCount={allCards.length}
         floorCountsMap={floorCountsMap}
+        floorCardCountsMap={floorCardCountsMap}
         isLoading={isLoadingFloors}
         onSelectFloor={setSelectedFloorId}
         onAddFloorClick={() => setIsFloorModalOpen(true)}
         onDeleteFloor={(floor) => setFloorToDelete(floor)}
       />
 
-      <div className="flex-1 w-full bg-white rounded-xl border border-slate-200/80 p-4 shadow-2xs space-y-4">
+      <div className="flex-1 w-full bg-white rounded-block border border-slate-200/80 p-4 shadow-2xs space-y-4">
         <PositionsHeaderBar
           positionsCount={positions.length}
+          cardsCount={cards.length}
           currentFloorName={currentFloorName}
           hasOutsourcedDoors={hasOutsourcedDoors}
           onOpenDrawInit={() => setIsDrawInitOpen(true)}
@@ -101,52 +124,36 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
 
         {isLoadingPositions ? (
           <div className="py-16 text-center text-xs text-slate-400">Đang tải dữ liệu cửa...</div>
-        ) : positions.length === 0 ? (
-          <div className="py-16 flex flex-col items-center justify-center text-center space-y-2">
-            <div className="p-3 bg-slate-50 text-slate-300 rounded-full">
-              <FolderOpen size={36} />
-            </div>
-            <p className="text-xs text-slate-500 font-medium">
-              Chưa có vị trí cửa nào trong {currentFloorName.toLowerCase()}.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<Store size={14} />}
-                onClick={() => setIsSupplierPickerOpen(true)}
-                className="text-xs font-semibold border-primary/30 text-primary hover:bg-primary/5"
-              >
-                Thêm cửa NCC
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<PenTool size={14} />}
-                onClick={() => setIsDrawInitOpen(true)}
-                className="text-xs font-semibold border-primary/30 text-primary hover:bg-primary/5"
-              >
-                Vẽ cửa mới
-              </Button>
-              <Button variant="primary" size="sm" leftIcon={<Plus size={14} />} onClick={() => setIsPickerOpen(true)} className="text-xs">
-                Chọn mẫu cửa ngay
-              </Button>
-            </div>
-          </div>
+        ) : cards.length === 0 ? (
+          <PositionsEmptyState
+            currentFloorName={currentFloorName}
+            onOpenSupplierPicker={() => setIsSupplierPickerOpen(true)}
+            onOpenDrawInit={() => setIsDrawInitOpen(true)}
+            onOpenTemplatePicker={() => setIsPickerOpen(true)}
+          />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {positions.map((pos) => (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))] gap-4">
+            {cards.map((card) => (
               <PositionCard
-                key={pos.id}
-                position={pos}
+                key={card.key}
+                group={card}
                 isDuplicating={duplicatePositionMutation.isPending}
                 onOpenStudio={handleOpenStudioForPosition}
                 onOpenSupplierQuote={setQuoteModalPos}
-                onEdit={setEditingBasicPos}
-                onMeasure={setMeasuringPos}
-                onQrCode={setQrModalPos}
-                onDuplicate={(p) => duplicatePositionMutation.mutate(p)}
-                onDelete={(p) => setPositionToDelete(p)}
+                onManageGroup={(g) => groupActions.setMembersGroupId(g.groupId)}
+                onEdit={(g) => setEditingKey(g.key)}
+                onMeasure={(g) => setMeasuringIds(g.members.map((p) => p.id))}
+                onQrCode={(g) => setQrIds(g.members.map((p) => p.id))}
+                onDuplicate={(g) =>
+                  g.groupId && g.members.length > 1
+                    ? groupActions.setDuplicateGroupId(g.groupId)
+                    : duplicatePositionMutation.mutate(g.representative)
+                }
+                onDelete={(g) =>
+                  g.groupId && g.members.length > 1
+                    ? groupActions.setGroupToDelete(g)
+                    : setPositionToDelete(g.representative)
+                }
               />
             ))}
           </div>
@@ -182,12 +189,7 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
         onOpenSketchAfterCreate={handleOpenStudioForPosition}
       />
 
-      <OutsourcedRfqModal
-        isOpen={isRfqModalOpen}
-        onClose={() => setIsRfqModalOpen(false)}
-        projectId={projectId}
-        positions={allPositions}
-      />
+      <OutsourcedRfqModal isOpen={isRfqModalOpen} onClose={() => setIsRfqModalOpen(false)} projectId={projectId} positions={allPositions} />
 
       <SupplierQuoteUpdateModal
         isOpen={Boolean(quoteModalPos)}
@@ -197,13 +199,12 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
       />
 
       <PositionEditModal
-        position={editingBasicPos}
+        position={editingGroup?.representative ?? null}
+        groupCodes={editingGroup?.members.map((p) => p.code)}
         floors={floors}
         isSubmitting={updatePositionMutation.isPending}
-        onClose={() => setEditingBasicPos(null)}
-        onSubmit={(posId, data) =>
-          updatePositionMutation.mutate({ posId, data }, { onSuccess: () => setEditingBasicPos(null) })
-        }
+        onClose={() => setEditingKey(null)}
+        onSubmit={(posId, data) => updatePositionMutation.mutate({ posId, data }, { onSuccess: () => setEditingKey(null) })}
       />
 
       <FloorCreateModal
@@ -214,13 +215,23 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
       />
 
       <PositionMeasureModal
-        position={measuringPos}
+        positions={measuringPositions}
         isSubmitting={measurePositionMutation.isPending}
-        onClose={() => setMeasuringPos(null)}
+        onClose={() => setMeasuringIds(null)}
         onMeasure={(payload, onSuccess) => measurePositionMutation.mutate(payload, { onSuccess })}
       />
 
-      <PositionQrModal position={qrModalPos} onClose={() => setQrModalPos(null)} />
+      <PositionQrModal positions={qrPositions} onClose={() => setQrIds(null)} />
+
+      <PositionGroupDialogs
+        floors={floors}
+        allPositions={allPositions}
+        allCards={allCards}
+        actions={groupActions}
+        onMeasure={(pos) => setMeasuringIds([pos.id])}
+        onQrCode={(pos) => setQrIds([pos.id])}
+        onSupplierQuote={setQuoteModalPos}
+      />
 
       <ConfirmDeleteModal
         isOpen={Boolean(floorToDelete)}
@@ -244,8 +255,7 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
         title="Xác nhận xóa vị trí cửa"
         description={
           <>
-            Bạn có chắc chắn muốn xóa vị trí cửa{' '}
-            <strong className="text-slate-900 font-semibold">{positionToDelete?.code}</strong>
+            Bạn có chắc chắn muốn xóa vị trí cửa <strong className="text-slate-900 font-semibold">{positionToDelete?.code}</strong>
             {positionToDelete?.description ? ` (${positionToDelete.description})` : ''}?
           </>
         }
@@ -266,8 +276,17 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
         initialTab={studioInitialTab}
         sketchMode={isStudioSketchMode}
         templateDoorName={studioTemplateDoorName}
-        onOpenTemplatePicker={isStudioSketchMode ? undefined : () => setIsReplaceTemplatePickerOpen(true)}
+        onOpenTemplatePicker={isStudioSketchMode ? undefined : handleOpenReplaceTemplatePicker}
         onCustomSave={handleStudioCustomSave}
+        historyContent={
+          editingStudioPosition && can('project_door_position:read') ? (
+            <PositionHistoryTimeline
+              key={editingStudioPosition.id}
+              projectId={projectId}
+              positionId={editingStudioPosition.id}
+            />
+          ) : undefined
+        }
       />
 
       <TemplateDoorPickerModal

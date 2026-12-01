@@ -1,0 +1,93 @@
+// hook-allow: R008 (User yêu cầu phiếu kho dùng lại modal rộng thay cho drawer)
+'use client';
+
+import { useRef, useState } from 'react';
+import { Modal } from '@/components';
+import { Button } from '@/components-remake';
+import type { ReceiptType, WarehouseItem, WarehouseReceiptItemCreatePayload, WarehouseSupplier } from '@/types';
+import { ReceiptForm } from '../receipt-form/receipt-form';
+import { RECEIPT_FORM_ID } from '../receipt-form/receipt.constants';
+
+interface Props {
+  isOpen: boolean;
+  onClose: () => void;
+  items: WarehouseItem[];
+  suppliers: WarehouseSupplier[];
+  initialItems?: WarehouseReceiptItemCreatePayload[];
+  /** Danh sách vật tư / NCC còn đang tải: chưa dựng form (form lấy giá trị đầu từ dữ liệu này) */
+  loading?: boolean;
+  onSuccess?: () => void;
+}
+
+// Modal rộng lập phiếu kho: lưu chờ duyệt, hoặc tạo và duyệt ngay. Bấm ra nền không đóng để khỏi mất phiếu đang nhập.
+export default function ReceiptFormModal({ isOpen, onClose, items, suppliers, initialItems, loading, onSuccess }: Props) {
+  const [pending, setPending] = useState(false);
+  const [type, setType] = useState<ReceiptType>('import');
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  const approveRef = useRef(false);
+
+  // Mỗi lần mở lại bắt đầu từ phiếu nhập (điều chỉnh state ngay khi render, không dùng effect)
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) setType('import');
+  }
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      disabled={pending}
+      closeOnOverlayClick={false}
+      title={type === 'import' ? 'Lập phiếu nhập kho mới' : 'Lập phiếu xuất kho mới'}
+      size="xl"
+      className="font-body md:h-[92vh] md:max-w-[min(1400px,calc(100vw-2rem))]"
+      bodyClassName="flex flex-col gap-4"
+      footer={
+        <div className="grid w-full grid-cols-[repeat(2,minmax(0,1fr))] gap-2 md:flex md:justify-end">
+          <Button variant="outline" disabled={pending} onClick={onClose}>
+            Đóng
+          </Button>
+          <Button
+            variant="outline"
+            type="submit"
+            form={RECEIPT_FORM_ID}
+            disabled={pending || loading}
+            onClick={() => {
+              approveRef.current = true;
+            }}
+          >
+            Tạo & duyệt ngay
+          </Button>
+          <Button
+            type="submit"
+            form={RECEIPT_FORM_ID}
+            className="col-span-2"
+            loading={pending}
+            disabled={loading}
+            onClick={() => {
+              approveRef.current = false;
+            }}
+          >
+            Lưu phiếu (chưa duyệt)
+          </Button>
+        </div>
+      }
+    >
+      {loading ? (
+        <p className="py-6 text-center text-sm text-slate-500">Đang tải dữ liệu kho...</p>
+      ) : (
+        <ReceiptForm
+          type={type}
+          onTypeChange={setType}
+          items={items}
+          suppliers={suppliers}
+          initialItems={initialItems}
+          approveRef={approveRef}
+          onSaved={onSuccess}
+          onDone={onClose}
+          onPendingChange={setPending}
+        />
+      )}
+    </Modal>
+  );
+}

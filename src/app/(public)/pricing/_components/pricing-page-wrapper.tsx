@@ -18,19 +18,14 @@ const PricingPageWrapper = () => {
         onMainTabChange={setActiveMainTab}
       />
 
-      {/* Tab Content */}
-      {activeMainTab === 'bang-gia' && (
-        <div>
-          <PricingTabs />
-        </div>
-      )}
+      {activeMainTab === 'bang-gia' && <PricingTabs />}
 
       {activeMainTab === 'trien-khai' && (
-        <div>
+        <>
           <InforBanner />
           <PricingSection />
-          <Combo/>
-        </div>
+          <Combo />
+        </>
       )}
     </div>
   );

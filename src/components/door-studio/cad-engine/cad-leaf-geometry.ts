@@ -1,5 +1,6 @@
 import { SashCornerJoint, SashConfig, SceneCellNode, SlidingSashRole } from '../studio-types';
 import { CadMetrics, EdgeThickness, LeafCell } from './cad-types';
+import { isLeafReversalOpenBottom } from './cad-reversal-utils';
 
 export interface CadRect {
   x: number;
@@ -96,7 +97,29 @@ const DEFAULT_HANDLE_SASH_TYPES: readonly string[] = [
 export const hasDefaultLeafHandle = (sashType: string | undefined): boolean =>
   DEFAULT_HANDLE_SASH_TYPES.includes(sashType || '');
 
-/** Cao độ tay nắm / khóa (mm, tính từ đáy cửa) */export const resolveHandleHeightMm = (node: SceneCellNode, isGlobalHydraulic: boolean): number =>
+/** Dung sai theo trục dọc để coi 2 cánh nằm cùng một hàng */
+const SAME_ROW_TOLERANCE = 10;
+
+/**
+ * Cánh phụ của cặp mở quay (2 ô cánh riêng): cánh trái không được chỉ định khóa khi cùng hàng có cánh phải.
+ * Cánh phụ không lắp tay nắm — dùng chung cho hình vẽ 2D, vùng kéo và mô hình 3D.
+ */
+export const isSecondaryLeafOfPair = (
+  node: SceneCellNode,
+  y: number,
+  leaves: ReadonlyArray<{ node: SceneCellNode; y: number }>
+): boolean =>
+  node.sashType === 'swing_left' &&
+  node.hasLock !== true &&
+  leaves.some(
+    (other) =>
+      other.node.id !== node.id &&
+      other.node.sashType === 'swing_right' &&
+      Math.abs(other.y - y) < SAME_ROW_TOLERANCE
+  );
+
+/** Cao độ tay nắm / khóa (mm, tính từ đáy cửa) */
+export const resolveHandleHeightMm = (node: SceneCellNode, isGlobalHydraulic: boolean): number =>
   node.handleHeight || (isGlobalHydraulic || node.isHydraulic ? 1050 : Math.round(node.h / 2));
 
 /** Tọa độ Y (px) của tâm tay nắm, kẹp trong lòng cánh */
@@ -119,17 +142,19 @@ const resolveDoubleGeometry = (
   baseSashEdges: EdgeThickness,
   hasReversalSash: boolean,
   sashJoint: SashCornerJoint,
-  reversalWidth: number
+  reversalWidth: number,
+  isReversalOpenBottom: boolean
 ): LeafGeometry => {
   const { x: cx, y: cy, w: cw, h: ch } = leaf;
   const reversalD = hasReversalSash
     ? Math.max(0, Math.min(reversalWidth, (Math.min(cw, ch) - 20) / 2))
     : 0;
+  const revBot = isReversalOpenBottom ? 0 : reversalD;
   const sashBox: CadRect = {
     x: cx + reversalD,
     y: cy + reversalD,
     w: Math.max(10, cw - 2 * reversalD),
-    h: Math.max(10, ch - 2 * reversalD),
+    h: Math.max(10, ch - reversalD - revBot),
   };
   const halfW = (sashBox.w - metrics.astragal) / 2;
   const thickness = clampEdgeThickness(baseSashEdges, halfW, sashBox.h);
@@ -167,16 +192,29 @@ export const resolveLeafGeometry = (
   const role = resolveSlidingRole(leaf, allLeaves);
   const sashJoint = leaf.sashCornerJoint ?? resolveSashJoint(role, sashConfig);
   const baseSashEdges = leaf.sashEdges ?? resolveBaseThickness(role, metrics);
+  const consumedByCluster = Boolean(leaf.reversalConsumedByCluster);
   // Ô có ghi đè đảo riêng dùng chế độ/bề rộng của ô; ngược lại theo cấu hình chung
-  const reversalMode = leaf.effectiveReversalMode ?? metrics.reversalMode;
-  const reversalWidth = leaf.reversalD ?? metrics.reversal;
-  const hasReversalWall = isFixed && reversalMode === 'wall';
-  const hasReversalSash = !isFixed && reversalMode === 'sash';
+  const reversalMode = consumedByCluster ? 'none' : (leaf.effectiveReversalMode ?? metrics.reversalMode);
+  const reversalWidth = consumedByCluster ? 0 : (leaf.reversalD ?? metrics.reversal);
+  const hasReversalWall = !consumedByCluster && isFixed && reversalMode === 'wall';
+  const hasReversalSash = !consumedByCluster && !isFixed && reversalMode === 'sash';
+  const isReversalOpenBottom = isLeafReversalOpenBottom(leaf, Boolean(sashConfig?.isHydraulic || node.isHydraulic));
 
-  if (isDouble) return resolveDoubleGeometry(leaf, metrics, baseSashEdges, hasReversalSash, sashJoint, reversalWidth);
+  if (isDouble) {
+    return resolveDoubleGeometry(
+      leaf,
+      metrics,
+      baseSashEdges,
+      hasReversalSash,
+      sashJoint,
+      reversalWidth,
+      isReversalOpenBottom
+    );
+  }
 
   const hasReversal = hasReversalWall || hasReversalSash;
   const reversalD = hasReversal ? Math.max(0, Math.min(reversalWidth, (Math.min(cw, ch) - 10) / 2)) : 0;
+  const revBot = isReversalOpenBottom ? 0 : reversalD;
 
   if (isFixed) {
     return {
@@ -191,7 +229,7 @@ export const resolveLeafGeometry = (
         x: cx + reversalD,
         y: cy + reversalD,
         w: Math.max(MIN_INNER_PX, cw - 2 * reversalD),
-        h: Math.max(MIN_INNER_PX, ch - 2 * reversalD),
+        h: Math.max(MIN_INNER_PX, ch - reversalD - revBot),
       },
       sashJoint,
     };
@@ -201,7 +239,7 @@ export const resolveLeafGeometry = (
     x: cx + reversalD,
     y: cy + reversalD,
     w: Math.max(MIN_INNER_PX, cw - 2 * reversalD),
-    h: Math.max(MIN_INNER_PX, ch - 2 * reversalD),
+    h: Math.max(MIN_INNER_PX, ch - reversalD - revBot),
   };
   const thickness = clampEdgeThickness(baseSashEdges, sashBox.w, sashBox.h);
   return {

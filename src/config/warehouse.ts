@@ -124,6 +124,11 @@ export const GLASS_MANUAL_REASON_OPTIONS: Array<{ value: ManualReason; label: st
   { value: 'other', label: 'Khác' },
 ];
 
+export const GLASS_PANE_SHAPE_LABEL_MAP: Record<string, string> = {
+  arch_half_left: 'Nửa vòm trái',
+  arch_half_right: 'Nửa vòm phải',
+};
+
 export const FRAME_SHAPE_LABEL_MAP: Record<string, string> = {
   rect: 'Chữ nhật',
   arch_half: 'Vòm bán nguyệt',

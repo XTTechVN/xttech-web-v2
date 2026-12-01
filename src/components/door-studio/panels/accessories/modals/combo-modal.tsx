@@ -6,7 +6,10 @@ import { Modal } from '@/components/modal';
 import { Input } from '@/components/input';
 import { Button } from '@/components/button';
 import { Select } from '@/components/select';
+import { COPY_ON_SAVE_TOAST, CopyOnSaveNotice } from '@/components/catalog';
+import { useCatalogReadOnly } from '@/hooks';
 import { Calculator, Check } from 'lucide-react';
+import { Button as DrawerButton, Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components-remake';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import queryClient from '@/utils/query';
 import toast from 'react-hot-toast';
@@ -39,7 +42,11 @@ export interface ComboModalProps {
   brandId?: number | null;
   defaultApplyFor?: 'khung' | 'canh' | 'huong_mo' | 'khac';
   onCreated?: (combo: AccessoryCombo) => void;
+  /** Hiện trong ngăn kéo bên phải thay cho hộp thoại (trang cấu hình) */
+  asDrawer?: boolean;
 }
+
+const COMBO_FORM_ID = 'combo-form';
 
 export function ComboModal({
   isOpen,
@@ -50,8 +57,11 @@ export function ComboModal({
   brandId,
   defaultApplyFor = 'khung',
   onCreated,
+  asDrawer = false,
 }: ComboModalProps) {
+  const { isPlatformAdmin } = useCatalogReadOnly();
   const isEdit = Boolean(combo && !isCopy);
+  const isSystemEdit = Boolean(combo && !isCopy && combo.isSystem && !isPlatformAdmin);
   const { register, control, handleSubmit, reset, setValue, watch } = useForm<AccessoryComboCreate>({
     defaultValues: DEFAULT_VALUES,
   });
@@ -135,7 +145,7 @@ export function ComboModal({
         applyFor: combo.applyFor ?? 'khung',
         openingType: combo.openingType ?? null,
         description: combo.description ?? '',
-        brandId: combo.brandId ?? brandId ?? null,
+        brandId: combo.brandId ?? (brandId ?? null),
         comboItems: resolveComboItemsForForm(combo.comboItems, accessories),
         totalComboPrice: Number(combo.totalComboPrice) || 0,
         isDefault: isCopy ? false : (combo.isDefault ?? false),
@@ -155,23 +165,34 @@ export function ComboModal({
   const { mutate, isPending } = useMutation({
     mutationFn: async (data: AccessoryComboCreate) => {
       const payload = buildComboSubmitPayload(data, suggestedTotal, accessories, combo, brandId);
+      // Không đổi giá thì giữ giá gốc (kể cả 0), không thay bằng tổng gợi ý
+      if (isSystemEdit && combo && Number(data.totalComboPrice) === (Number(combo.totalComboPrice) || 0)) {
+        payload.totalComboPrice = Number(combo.totalComboPrice) || 0;
+      }
       return isEdit && combo ? updateAccessoryCombo(combo.id, payload) : createAccessoryCombo(payload);
     },
     onSuccess: (savedCombo) => {
       queryClient.invalidateQueries({ queryKey: ['accessory-combos'] });
       queryClient.invalidateQueries({ queryKey: ['accessory-combos-list'] });
-      toast.success(isEdit ? 'Cập nhật gói combo thành công' : isCopy ? 'Sao chép gói combo thành công' : 'Thêm gói combo thành công');
+      toast.success(
+        isSystemEdit ? COPY_ON_SAVE_TOAST : isEdit ? 'Cập nhật gói combo thành công' : isCopy ? 'Sao chép gói combo thành công' : 'Thêm gói combo thành công',
+      );
       if (!isEdit && savedCombo) onCreated?.(savedCombo);
       onClose();
     },
     onError: (err) => showErrorToast(err, isEdit ? 'Lỗi khi cập nhật' : 'Lỗi khi tạo mới'),
   });
 
-  const modalTitle = isEdit ? 'Sửa gói combo phụ kiện' : isCopy ? 'Sao chép gói combo phụ kiện' : 'Tạo gói combo phụ kiện mới';
+  const modalTitle = isEdit
+    ? 'Sửa gói combo phụ kiện'
+    : isCopy
+      ? 'Sao chép gói combo phụ kiện'
+      : 'Tạo gói combo phụ kiện mới';
+  const submitLabel = isEdit ? 'Lưu thay đổi' : 'Tạo mới combo';
 
-  return (
-    <Modal isOpen={isOpen} onClose={onClose} title={modalTitle} size="lg">
-      <form onSubmit={handleSubmit((d) => mutate(d))} className="flex flex-col gap-4">
+  const form = (
+      <form id={COMBO_FORM_ID} onSubmit={handleSubmit((d) => mutate(d))} className={asDrawer ? 'flex flex-col gap-4 py-4' : 'flex flex-col gap-4'}>
+        {isSystemEdit && <CopyOnSaveNotice />}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <Input label="Mã gói combo *" placeholder="VD: COMBO_CD_1C_KL" {...register('code', { required: true })} />
           <Input label="Tên thương mại gói *" placeholder="VD: Combo Cửa đi 1 cánh Kinlong" {...register('name', { required: true })} />
@@ -294,11 +315,37 @@ export function ComboModal({
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 pt-4 border-t border-gray-100">
-          <Button variant="outline" onClick={onClose} type="button">Hủy</Button>
-          <Button variant="primary" type="submit" loading={isPending}>{isEdit ? 'Lưu thay đổi' : 'Tạo mới combo'}</Button>
-        </div>
+        {!asDrawer && (
+          <div className="flex justify-end gap-2 pt-4 border-t border-gray-100">
+            <Button variant="outline" onClick={onClose} type="button">Hủy</Button>
+            <Button variant="primary" type="submit" loading={isPending}>{submitLabel}</Button>
+          </div>
+        )}
       </form>
+  );
+
+  if (asDrawer) {
+    return (
+      <Drawer isOpen={isOpen} onClose={onClose} label={modalTitle} width={640}>
+        <DrawerHeader compact title={modalTitle} onClose={onClose} />
+        <DrawerBody>{form}</DrawerBody>
+        <DrawerFooter>
+          <div className="flex justify-end gap-2">
+            <DrawerButton variant="outline" className="flex-1 md:flex-none" disabled={isPending} onClick={onClose}>
+              Hủy
+            </DrawerButton>
+            <DrawerButton type="submit" form={COMBO_FORM_ID} className="flex-1 md:flex-none" loading={isPending}>
+              {submitLabel}
+            </DrawerButton>
+          </div>
+        </DrawerFooter>
+      </Drawer>
+    );
+  }
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title={modalTitle} size="lg">
+      {form}
     </Modal>
   );
 }

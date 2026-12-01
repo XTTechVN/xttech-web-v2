@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { FileText, Ruler } from 'lucide-react';
 import { Select } from '@/components';
 import type { Brand, DoorSeries } from '@/types';
@@ -42,10 +42,8 @@ export const InfoTabView: React.FC<InfoTabViewProps> = ({
   aluminumColors,
   sketchMode = false,
 }) => {
-  const filteredSeriesList = useMemo(() => {
-    if (!brandId) return doorSeriesList;
-    return doorSeriesList.filter((s) => s.brandId === brandId);
-  }, [doorSeriesList, brandId]);
+  // `doorSeriesList` đã được lọc theo hãng (kể cả hãng Copy-on-Write) ở `useDoorStudioState.availableSeries`.
+  const filteredSeriesList = doorSeriesList;
 
   return (
     <div className="flex-1 overflow-y-auto bg-slate-50/70 p-4 lg:p-6">

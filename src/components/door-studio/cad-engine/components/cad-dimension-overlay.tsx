@@ -1,9 +1,21 @@
 import React from 'react';
 import { SceneCellNode, SashConfig } from '../../studio-types';
 import { CadMetrics, LeafCell, MullionBar, VerticalSlice } from '../cad-types';
-import { hasDefaultLeafHandle, resolveHandleHeightMm, resolveHandleY, resolveLeafGeometry } from '../cad-leaf-geometry';
+import {
+  hasDefaultLeafHandle,
+  isSecondaryLeafOfPair,
+  resolveHandleHeightMm,
+  resolveHandleY,
+  resolveLeafGeometry,
+} from '../cad-leaf-geometry';
 import { getColumnRowChains, getMultiRowChains, isRowChainsAligned } from '../cad-row-chains';
-import { CadRowDimensions } from './cad-row-dimensions';
+import {
+  CadRowDimensions,
+  DIMENSION_TEXT_GAP,
+  DIMENSION_TEXT_PROPS,
+  OVERALL_DIMENSION_FONT_SIZE,
+  fitDimensionFontSize,
+} from './cad-row-dimensions';
 import { CadLockRulers } from './cad-lock-rulers';
 
 interface CadDimensionOverlayProps {
@@ -61,6 +73,7 @@ export const CadDimensionOverlay: React.FC<CadDimensionOverlayProps> = ({
   const dimBotY = botRefY + (hasVertSubDims ? 44 : 26);
   const dimSubRightX = ox + fw + 20;
   const dimRightX = ox + fw + (hasHorizSubDims ? 44 : 26);
+  const overallHeightTextX = dimRightX - OVERALL_DIMENSION_FONT_SIZE / 2 - DIMENSION_TEXT_GAP;
 
   // Lọc và sắp xếp các đố ngang / đố dọc từ cây layout để gióng thước chuẩn vào tim đố
   const horizMullions = (mullions || [])
@@ -101,16 +114,7 @@ export const CadDimensionOverlay: React.FC<CadDimensionOverlayProps> = ({
       l.node.sashType === 'tilt_down';
     if (isBottomOrTop) return false;
 
-    const isSecondaryOfPair =
-      l.node.sashType === 'swing_left' &&
-      l.node.hasLock !== true &&
-      leaves.some(
-        (other) =>
-          other.node.id !== l.node.id &&
-          other.node.sashType === 'swing_right' &&
-          Math.abs(other.y - l.y) < 10
-      );
-    if (isSecondaryOfPair) return false;
+    if (isSecondaryLeafOfPair(l.node, l.y, leaves)) return false;
 
     const defaultHasHandle = hasDefaultLeafHandle(l.node.sashType);
     return (l.node.hasLock ?? defaultHasHandle) && l.node.hasLock !== false;
@@ -176,7 +180,7 @@ export const CadDimensionOverlay: React.FC<CadDimensionOverlayProps> = ({
 
               // Tự động tối ưu cỡ chữ chống đè chữ khi chia nhiều ô
               const showText = segW >= 16;
-              const fontSize = segW < 32 ? (segW < 22 ? '7' : '8') : '9.5';
+              const fontSize = fitDimensionFontSize(segW, child.w);
               const isEditable = !child.isHybrid && Boolean(child.editableCellId || child.id);
 
               return (
@@ -188,21 +192,12 @@ export const CadDimensionOverlay: React.FC<CadDimensionOverlayProps> = ({
                   <circle cx={rightX} cy={dimSubBotY} r={2} fill="#2563eb" />
                   {showText && (
                     <text
+                      {...DIMENSION_TEXT_PROPS}
                       x={(leftX + rightX) / 2}
-                      y={dimSubBotY - 3}
-                      textAnchor="middle"
+                      y={dimSubBotY - DIMENSION_TEXT_GAP - 1}
                       fontSize={fontSize}
-                      fill="#1e40af"
-                      fontFamily="system-ui, sans-serif"
-                      fontWeight="700"
-                      paintOrder="stroke"
-                      stroke="#ffffff"
-                      strokeWidth="3.5"
-                      strokeLinejoin="round"
                       className={
-                        isEditable
-                          ? 'cursor-pointer hover:fill-red-600 hover:font-bold'
-                          : 'cursor-default select-none'
+                        isEditable ? 'cursor-pointer hover:fill-red-600' : 'cursor-default select-none'
                       }
                       onClick={() => {
                         if (isEditable) {
@@ -250,18 +245,11 @@ export const CadDimensionOverlay: React.FC<CadDimensionOverlayProps> = ({
         <circle cx={ox} cy={dimBotY} r={2.2} fill="#2563eb" />
         <circle cx={ox + fw} cy={dimBotY} r={2.2} fill="#2563eb" />
         <text
+          {...DIMENSION_TEXT_PROPS}
           x={ox + fw / 2}
-          y={dimBotY - 4}
-          textAnchor="middle"
-          fontSize="10.5"
-          fill="#1e40af"
-          fontFamily="system-ui, sans-serif"
-          fontWeight="800"
-          paintOrder="stroke"
-          stroke="#ffffff"
-          strokeWidth="4"
-          strokeLinejoin="round"
-          className="cursor-pointer hover:fill-red-600 hover:font-bold"
+          y={dimBotY - DIMENSION_TEXT_GAP - 1}
+          fontSize={OVERALL_DIMENSION_FONT_SIZE}
+          className="cursor-pointer hover:fill-red-600"
           onClick={() => onEditDimension?.('w')}
         >
           {w}
@@ -276,20 +264,13 @@ export const CadDimensionOverlay: React.FC<CadDimensionOverlayProps> = ({
         <circle cx={dimRightX} cy={oy} r={2.2} fill="#2563eb" />
         <circle cx={dimRightX} cy={oy + fh} r={2.2} fill="#2563eb" />
         <text
-          x={dimRightX - 4}
+          {...DIMENSION_TEXT_PROPS}
+          x={overallHeightTextX}
           y={oy + fh / 2}
-          fontSize="10.5"
-          fill="#1e40af"
-          fontFamily="system-ui, sans-serif"
-          fontWeight="800"
-          textAnchor="middle"
+          fontSize={OVERALL_DIMENSION_FONT_SIZE}
           dominantBaseline="middle"
-          paintOrder="stroke"
-          stroke="#ffffff"
-          strokeWidth="4"
-          strokeLinejoin="round"
-          transform={`rotate(-90, ${dimRightX - 4}, ${oy + fh / 2})`}
-          className="cursor-pointer hover:fill-red-600 hover:font-bold"
+          transform={`rotate(-90, ${overallHeightTextX}, ${oy + fh / 2})`}
+          className="cursor-pointer hover:fill-red-600"
           onClick={() => onEditDimension?.('h')}
         >
           {h}

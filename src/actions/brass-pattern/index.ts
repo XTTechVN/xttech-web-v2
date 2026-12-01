@@ -1,11 +1,11 @@
 import api from '@/utils/api';
 import type { BaseResponseWithPagination, GlassGrilleConfig } from '@/components';
+import type { SharedCatalogFields } from '@/types';
 
-export interface BrassPatternItem {
+export interface BrassPatternItem extends SharedCatalogFields {
   id: number;
   name: string;
   description?: string;
-  isSystem: boolean;
   isActive: boolean;
   patternData: Partial<GlassGrilleConfig>;
   createdAt?: string;
@@ -16,6 +16,13 @@ export interface BrassPatternCreate {
   name: string;
   description?: string;
   patternData: Partial<GlassGrilleConfig>;
+}
+
+export interface BrassPatternUpdate {
+  name?: string;
+  description?: string;
+  isActive?: boolean;
+  patternData?: Partial<GlassGrilleConfig>;
 }
 
 export interface BrassPatternQueryParams {
@@ -53,6 +60,16 @@ export const createBrassPattern = async (data: BrassPatternCreate): Promise<Bras
     return response.data;
   } catch (error) {
     console.warn('API error createBrassPattern', error);
+    throw error;
+  }
+};
+
+export const updateBrassPattern = async (id: number, data: BrassPatternUpdate): Promise<BrassPatternItem> => {
+  try {
+    const response = await api.put(`/api/v1/brass-patterns/${id}`, data);
+    return response.data;
+  } catch (error) {
+    console.warn(`API error updateBrassPattern ${id}`, error);
     throw error;
   }
 };

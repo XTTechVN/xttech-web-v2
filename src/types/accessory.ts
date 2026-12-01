@@ -1,21 +1,8 @@
 import type { AccessoryCategory } from './accessory-category';
 import type { Brand } from './brand';
+import type { SharedCatalogFields } from './catalog';
 
-export type AccessoryUnit =
-  | 'set'
-  | 'pcs'
-  | 'pair'
-  | 'unit'
-  | 'roll'
-  | 'box'
-  | 'bag'
-  | 'meter'
-  | 'bottle'
-  | 'sheet'
-  | 'bar'
-  | 'sqm'
-  | 'kg'
-  | 'tube';
+export type AccessoryUnit = 'set' | 'pcs' | 'pair' | 'unit' | 'roll' | 'box' | 'bag' | 'meter' | 'bottle' | 'sheet' | 'bar' | 'sqm' | 'kg' | 'tube';
 
 export interface AccessoryUnitConfig {
   label: string;
@@ -129,7 +116,7 @@ export const ACCESSORY_COLOR_MAP: Record<string, string> = {
   brown: 'Nâu cafe',
 };
 
-export interface Accessory {
+export interface Accessory extends SharedCatalogFields {
   id: number;
   code: string | null;
   categoryId?: number | null;
