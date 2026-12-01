@@ -1,8 +1,8 @@
 'use client';
 
+import { CatalogOriginTags } from '@/components/catalog';
 import { DataTable, Tag, type Column } from '@/components-remake';
 import type { DoorSeries } from '@/types';
-import { SystemTag } from '../../_components/shared-catalog';
 import { jointLabel } from './format';
 
 const status = (s: DoorSeries) => (s.isActive !== false ? <Tag tone="green">Hoạt động</Tag> : <Tag>Tạm ngưng</Tag>);
@@ -20,7 +20,7 @@ const COLUMNS: Column<DoorSeries>[] = [
         </span>
         <span className="mt-1 flex flex-wrap items-center gap-1.5">
           <Tag tone="blue">{s.code}</Tag>
-          {s.isSystem && <SystemTag />}
+          <CatalogOriginTags item={s} />
         </span>
       </>
     ),
@@ -57,7 +57,7 @@ export function SeriesList({ rows, onOpen }: Props) {
           </div>
           <p className="flex flex-wrap items-center gap-1.5">
             <Tag tone="blue">{s.code}</Tag>
-            {s.isSystem && <SystemTag />}
+            <CatalogOriginTags item={s} />
             {s.cornerJointType && <Tag tone="violet">{jointLabel(s.cornerJointType)}</Tag>}
           </p>
           <p className="text-xs text-slate-500">Độ dày {thickness(s)}</p>

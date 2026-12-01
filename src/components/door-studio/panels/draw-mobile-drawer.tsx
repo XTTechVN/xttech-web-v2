@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import type { DoorCalculateResponse, DoorSeries, Glass, ProfileBar } from '@/types';
 import { BomSidebar } from '../bom-sidebar';
 import { isNodeTouchingBottom } from '../cad-engine/cad-cell-config-resolver';
+import type { FootGapController } from '../hooks/use-foot-gap';
 import type {
   ColorSwatch,
   FrameConfig,
@@ -76,6 +77,7 @@ interface DrawMobileDrawerProps {
   globalSeriesId?: number;
   availableSeries?: DoorSeries[];
   allBrandProfiles?: ProfileBar[];
+  footGap?: FootGapController;
 }
 
 export const DrawMobileDrawer: React.FC<DrawMobileDrawerProps> = ({
@@ -132,6 +134,7 @@ export const DrawMobileDrawer: React.FC<DrawMobileDrawerProps> = ({
   globalSeriesId,
   availableSeries,
   allBrandProfiles,
+  footGap,
 }) => {
   if (!mobileDrawer) return null;
 
@@ -247,6 +250,7 @@ export const DrawMobileDrawer: React.FC<DrawMobileDrawerProps> = ({
               globalSeriesId={globalSeriesId}
               availableSeries={availableSeries}
               allBrandProfiles={allBrandProfiles}
+              footGap={footGap}
             />
           )}
 

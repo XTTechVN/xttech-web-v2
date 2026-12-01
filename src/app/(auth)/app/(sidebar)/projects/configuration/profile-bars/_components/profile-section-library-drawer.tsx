@@ -8,7 +8,9 @@ import { showErrorToast } from '@/utils';
 import { getProfileSections, createProfileSection, deleteProfileSection, getProfileBars } from '@/actions';
 import type { ProfileSection, ProfileSectionCreate } from '@/types';
 import { Button } from '@/components';
+import { CatalogOriginTags, RestoreToDefault, isItemCustomized } from '@/components/catalog';
 import { DrawerBody, DrawerHeader, SideDrawer } from '@/components-remake';
+import { useCan } from '@/hooks';
 import { Search, Upload, Trash2, FolderOpen, Loader2, CheckCircle } from 'lucide-react';
 
 interface ProfileSectionLibraryDrawerProps {
@@ -63,6 +65,10 @@ function parseSvgFile(svgText: string, fileName: string, category: string): Prof
 }
 
 export function ProfileSectionLibraryDrawer({ isOpen, onClose, onSelect, selectedSectionId }: ProfileSectionLibraryDrawerProps) {
+  const { can } = useCan();
+  const canCreate = can('catalog:create');
+  const canUpdate = can('catalog:update');
+  const canDelete = can('catalog:delete');
   const [searchInput, setSearchInput] = useState('');
   const [activeSearch, setActiveSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
@@ -172,26 +178,32 @@ export function ProfileSectionLibraryDrawer({ isOpen, onClose, onSelect, selecte
                 ))}
               </select>
 
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={isEditMode}
-                  onChange={(e) => setIsEditMode(e.target.checked)}
-                  className="rounded border-slate-300 text-primary focus:ring-primary/30 w-4 h-4 cursor-pointer"
-                />
-                <span>Sửa mặt cắt</span>
-              </label>
+              {canDelete && (
+                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={isEditMode}
+                    onChange={(e) => setIsEditMode(e.target.checked)}
+                    className="rounded border-slate-300 text-primary focus:ring-primary/30 w-4 h-4 cursor-pointer"
+                  />
+                  <span>Sửa mặt cắt</span>
+                </label>
+              )}
 
-              <input ref={fileInputRef} type="file" accept=".svg" onChange={handleFileUpload} className="hidden" />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isUploading}
-                className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-amber-500 hover:bg-amber-600 text-white rounded-control text-xs font-bold transition shadow-2xs cursor-pointer disabled:opacity-50"
-              >
-                {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                <span>Tải lên file mới</span>
-              </button>
+              {canCreate && (
+                <>
+                  <input ref={fileInputRef} type="file" accept=".svg" onChange={handleFileUpload} className="hidden" />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isUploading}
+                    className="inline-flex items-center gap-1.5 h-9 px-3.5 bg-amber-500 hover:bg-amber-600 text-white rounded-control text-xs font-bold transition shadow-2xs cursor-pointer disabled:opacity-50"
+                  >
+                    {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                    <span>Tải lên file mới</span>
+                  </button>
+                </>
+              )}
             </div>
 
             <button
@@ -219,9 +231,11 @@ export function ProfileSectionLibraryDrawer({ isOpen, onClose, onSelect, selecte
             <div className="flex flex-col items-center justify-center h-64 gap-2 text-slate-400 bg-slate-50/50 rounded-block border border-dashed border-slate-200">
               <FolderOpen className="w-10 h-10 text-slate-300" />
               <p className="text-xs font-medium">Chưa có mặt cắt nào trong thư viện</p>
-              <button type="button" onClick={() => fileInputRef.current?.click()} className="mt-1 text-xs text-primary font-bold hover:underline">
-                + Bấm vào đây để tải lên file SVG đầu tiên
-              </button>
+              {canCreate && (
+                <button type="button" onClick={() => fileInputRef.current?.click()} className="mt-1 text-xs text-primary font-bold hover:underline">
+                  + Bấm vào đây để tải lên file SVG đầu tiên
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] sm:grid-cols-[repeat(3,minmax(0,1fr))] gap-3">
@@ -240,7 +254,7 @@ export function ProfileSectionLibraryDrawer({ isOpen, onClose, onSelect, selecte
                         : 'border-slate-200/90 bg-white hover:border-primary/50 hover:shadow-md'
                     }`}
                   >
-                    {isEditMode && (
+                    {isEditMode && canDelete && (
                       <button
                         type="button"
                         onClick={(e) => {
@@ -252,6 +266,17 @@ export function ProfileSectionLibraryDrawer({ isOpen, onClose, onSelect, selecte
                       >
                         ✕
                       </button>
+                    )}
+
+                    {canUpdate && isItemCustomized(sec) && (
+                      <div className="absolute top-1.5 left-1.5 z-10" onClick={(e) => e.stopPropagation()}>
+                        <RestoreToDefault
+                          kind="profile-section"
+                          id={sec.id}
+                          name={sec.name}
+                          isCustomized
+                        />
+                      </div>
                     )}
 
                     {isSelected && !isEditMode && (
@@ -279,7 +304,8 @@ export function ProfileSectionLibraryDrawer({ isOpen, onClose, onSelect, selecte
                       <div className="text-[10px] text-slate-400 tabular-nums mt-0.5">{sec.code}</div>
                     </div>
 
-                    <div className="w-full flex items-center justify-center gap-1.5 mt-2 pt-2 border-t border-slate-100">
+                    <div className="w-full flex flex-wrap items-center justify-center gap-1 mt-2 pt-2 border-t border-slate-100">
+                      <CatalogOriginTags item={sec} />
                       <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                         {usageCount} profile
                       </span>
@@ -301,7 +327,9 @@ export function ProfileSectionLibraryDrawer({ isOpen, onClose, onSelect, selecte
                 <Trash2 className="w-5 h-5" />
               </div>
               <h4 className="font-bold text-base text-slate-800">Xóa mặt cắt khỏi thư viện?</h4>
-              <p className="text-xs text-slate-500">Thao tác này sẽ xóa vĩnh viễn mẫu vector SVG này khỏi hệ thống.</p>
+              <p className="text-xs text-slate-500">
+                Mẫu của doanh nghiệp sẽ bị xóa khỏi danh sách; mẫu mặc định của hệ thống sẽ được ẩn khỏi doanh nghiệp (có thể khôi phục lại).
+              </p>
               <div className="flex gap-2 justify-center mt-2">
                 <Button variant="outline" size="sm" onClick={() => setDeleteConfirmId(null)} disabled={isDeleting}>
                   Hủy

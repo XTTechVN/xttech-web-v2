@@ -50,6 +50,47 @@ export const ROUTE_METADATA_MAP: Record<string, RouteMeta> = {
     subtitle: 'Vật tư, tồn kho & xuất nhập',
     iconName: 'Warehouse',
   },
+  // Route con tài chính phải đứng trước '/app/finance': getRouteMetadata lấy tiền tố khớp đầu tiên
+  '/app/finance/cash': {
+    title: 'Tiền mặt',
+    subtitle: 'Phiếu thu chi, sổ quỹ & kiểm kê quỹ',
+    iconName: 'Landmark',
+  },
+  '/app/finance/bank': {
+    title: 'Ngân hàng',
+    subtitle: 'Báo có, ủy nhiệm chi & sổ tiền gửi',
+    iconName: 'Landmark',
+  },
+  '/app/finance/debts': {
+    title: 'Công nợ',
+    subtitle: 'Phải thu, phải trả, tạm ứng & hàng chờ',
+    iconName: 'Landmark',
+  },
+  '/app/finance/closing': {
+    title: 'Tổng hợp & khóa sổ',
+    subtitle: 'Chứng từ tổng hợp, kết chuyển & khóa kỳ',
+    iconName: 'Landmark',
+  },
+  '/app/finance/tax': {
+    title: 'Thuế & hóa đơn',
+    subtitle: 'Hóa đơn điện tử, bảng kê GTGT & chi phí B4',
+    iconName: 'Landmark',
+  },
+  '/app/finance/reports': {
+    title: 'Báo cáo tài chính',
+    subtitle: 'Lãi lỗ công trình, sổ cái & dòng tiền',
+    iconName: 'Landmark',
+  },
+  '/app/finance/statutory': {
+    title: 'BCTC & kê khai thuế',
+    subtitle: 'Tờ khai, BCTC & đối chiếu chéo',
+    iconName: 'Landmark',
+  },
+  '/app/finance/settings': {
+    title: 'Thiết lập kế toán',
+    subtitle: 'Chế độ kế toán, tài khoản & danh mục',
+    iconName: 'Landmark',
+  },
   '/app/finance': {
     title: 'Tài chính - Kế toán',
     subtitle: 'Quản lý quỹ, ngân hàng, hóa đơn & báo cáo tài chính',

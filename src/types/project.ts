@@ -153,6 +153,98 @@ export interface ProjectActivityQueryParams {
   limit?: number;
 }
 
+// Lịch sử tương tác của một bộ cửa
+export type DoorHistoryEvent =
+  | 'created'
+  | 'duplicated'
+  | 'updated'
+  | 'design_saved'
+  | 'measured'
+  | 'supplier_quoted'
+  | 'progress_forward'
+  | 'progress_backward'
+  | 'group_synced'
+  | 'detached'
+  | 'option_changed';
+
+export type DoorHistoryField =
+  | 'code'
+  | 'description'
+  | 'floor'
+  | 'door_type'
+  | 'width'
+  | 'height'
+  | 'template_door'
+  | 'brand'
+  | 'door_series'
+  | 'color'
+  | 'aluminum_color'
+  | 'hardware_color'
+  | 'glass'
+  | 'measure_note'
+  | 'fulfillment_type'
+  | 'supplier'
+  | 'supplier_door'
+  | 'cost_status'
+  | 'supplier_cost_price'
+  | 'installation_included'
+  | 'visual_mode'
+  | 'custom_image'
+  | 'frame_shape'
+  | 'frame_profile'
+  | 'sash_profile'
+  | 'mullion_profile'
+  | 'bead_profile'
+  | 'accessories'
+  | 'accessory_combos'
+  | 'cell_layout'
+  | 'cell_sash_type'
+  | 'cell_glass'
+  | 'cell_profile'
+  | 'gaskets'
+  | 'extras'
+  | 'progress_status'
+  | 'group'
+  | 'other';
+
+export type DoorHistoryCategory =
+  | 'size'
+  | 'profile'
+  | 'series'
+  | 'template'
+  | 'glass'
+  | 'accessory'
+  | 'color'
+  | 'drawing'
+  | 'info'
+  | 'supply';
+
+export type DoorHistoryValue = string | number | boolean | null;
+
+export interface DoorHistoryChange {
+  field: DoorHistoryField;
+  /** Vị trí thay đổi trong bản vẽ hoặc tên phụ kiện, ví dụ "Ô 2 · cánh trái" */
+  scope: string | null;
+  before: DoorHistoryValue;
+  after: DoorHistoryValue;
+}
+
+export interface DoorPositionHistoryItem {
+  id: string;
+  createdAt: string;
+  actor: { id: string; fullName: string; avatar: string | null } | null;
+  actorType: 'user' | 'system';
+  eventType: DoorHistoryEvent;
+  title: string;
+  note: string | null;
+  /** Mã cửa gốc khi thay đổi lan sang từ cửa cùng nhóm */
+  syncedFromCode: string | null;
+  evidenceCount: number;
+  /** false: log cũ không còn giá trị trước và sau */
+  hasDetail: boolean;
+  changes: DoorHistoryChange[];
+}
+
 // Module 002: Tầng & Vị trí cửa
 export type DoorPositionStatus =
   | 'draft'

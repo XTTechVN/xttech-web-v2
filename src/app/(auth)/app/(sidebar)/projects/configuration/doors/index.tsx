@@ -1,6 +1,6 @@
 'use client';
 
-import { useCan, useCatalogReadOnly } from '@/hooks';
+import { useCan } from '@/hooks';
 import React, { useState } from 'react';
 import { Heading, StatsCard, DoorStudioModal } from '@/components';
 import Table from './_components/table';
@@ -16,7 +16,6 @@ import { showErrorToast } from '@/utils';
 
 const Page = () => {
   const { can } = useCan();
-  const { isReadOnly } = useCatalogReadOnly();
   const [selectedBrandId, setSelectedBrandId] = useState<number | undefined>(undefined);
   const [selectedSeriesId, setSelectedSeriesId] = useState<number | undefined>(undefined);
 
@@ -60,7 +59,7 @@ const Page = () => {
   });
 
   const totalDoors = doorData?.length || 0;
-  const canEditSelected = can('catalog:update') && !isReadOnly(selectedDoor);
+  const canEditSelected = can('door:update');
 
   const stats = [
     {

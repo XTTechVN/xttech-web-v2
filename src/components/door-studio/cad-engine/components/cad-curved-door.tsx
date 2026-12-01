@@ -1,6 +1,8 @@
 import React from 'react';
 import { ArchConfig, FrameConfig, FrameShape, SashConfig, SceneCellNode } from '../../studio-types';
 import { CadGlassEffectOverlay } from './cad-glass-effect-overlay';
+import { CadLeverHandle } from './cad-leaf-hardware';
+import { resolveLeverHandleStyle } from '../../utils/door-handle-style';
 import {
   getArchCenterlinePath,
   getArchXAtY,
@@ -595,30 +597,43 @@ export const CadCurvedDoubleDoor: React.FC<CadCurvedDoubleDoorProps> = ({
           }}
         >
           <title>{`Tay nắm khóa (Cao độ: ${handleHVal}mm - Nhấp để sửa)`}</title>
-          {/* Đế khóa (Escutcheon) */}
-          <rect
-            x={hx - 2.5}
-            y={lockY - 12}
-            width={5}
-            height={24}
-            rx={1.8}
-            fill={hardwareColor}
-            stroke="#0f172a"
-            strokeWidth="0.7"
-          />
-          {/* Tay gạt ngang (Lever) hướng sang phải */}
-          <rect
-            x={hx - 1}
-            y={lockY - 3.5}
-            width={17}
-            height={4}
-            rx={1.8}
-            fill={hardwareColor}
-            stroke="#0f172a"
-            strokeWidth="0.75"
-          />
-          {/* Lỗ ruột khóa */}
-          <circle cx={hx} cy={lockY + 6.5} r={1} fill="#94a3b8" />
+          {isHyd ? (
+            <>
+              {/* Đế khóa (Escutcheon) */}
+              <rect
+                x={hx - 2.5}
+                y={lockY - 12}
+                width={5}
+                height={24}
+                rx={1.8}
+                fill={hardwareColor}
+                stroke="#0f172a"
+                strokeWidth="0.7"
+              />
+              {/* Tay gạt ngang (Lever) hướng sang phải */}
+              <rect
+                x={hx - 1}
+                y={lockY - 3.5}
+                width={17}
+                height={4}
+                rx={1.8}
+                fill={hardwareColor}
+                stroke="#0f172a"
+                strokeWidth="0.75"
+              />
+              {/* Lỗ ruột khóa */}
+              <circle cx={hx} cy={lockY + 6.5} r={1} fill="#94a3b8" />
+            </>
+          ) : (
+            <CadLeverHandle
+              centerX={hx}
+              handleY={lockY}
+              side="left"
+              scale={fh / (h || 1)}
+              hardwareColor={hardwareColor}
+              variant={resolveLeverHandleStyle(sashConfig?.family, h)}
+            />
+          )}
         </g>
       )}
     </g>
@@ -838,7 +853,8 @@ export const CadCurvedSingleDoor: React.FC<CadCurvedSingleDoorProps> = ({
     oy + dFrameEff + dSash + 30,
     Math.min(yBotOuter - dSash - 20, oy + effFh - Math.round((handleHVal / (h || 1)) * fh))
   );
-  const handleSide = isLeftSwing ? 'right' : 'left';
+  // Quay lật lắp tay nắm ở đố phải, giống cánh chữ nhật
+  const handleSide = isLeftSwing || isTiltTurn ? 'right' : 'left';
   const xLockOuter = getArchXAtY(
     frameShape,
     ox,
@@ -1017,27 +1033,40 @@ export const CadCurvedSingleDoor: React.FC<CadCurvedSingleDoorProps> = ({
           }}
         >
           <title>{`Tay nắm khóa (Cao độ: ${handleHVal}mm - Nhấp để sửa)`}</title>
-          <rect
-            x={xLockOuter - 2.5}
-            y={lockY - 12}
-            width={5}
-            height={24}
-            rx={1.8}
-            fill={hardwareColor}
-            stroke="#0f172a"
-            strokeWidth="0.7"
-          />
-          <rect
-            x={handleSide === 'right' ? xLockOuter - 15 : xLockOuter - 1}
-            y={lockY - 3.5}
-            width={16}
-            height={4}
-            rx={1.8}
-            fill={hardwareColor}
-            stroke="#0f172a"
-            strokeWidth="0.75"
-          />
-          <circle cx={xLockOuter} cy={lockY + 6.5} r={1} fill="#94a3b8" />
+          {isHyd ? (
+            <>
+              <rect
+                x={xLockOuter - 2.5}
+                y={lockY - 12}
+                width={5}
+                height={24}
+                rx={1.8}
+                fill={hardwareColor}
+                stroke="#0f172a"
+                strokeWidth="0.7"
+              />
+              <rect
+                x={handleSide === 'right' ? xLockOuter - 15 : xLockOuter - 1}
+                y={lockY - 3.5}
+                width={16}
+                height={4}
+                rx={1.8}
+                fill={hardwareColor}
+                stroke="#0f172a"
+                strokeWidth="0.75"
+              />
+              <circle cx={xLockOuter} cy={lockY + 6.5} r={1} fill="#94a3b8" />
+            </>
+          ) : (
+            <CadLeverHandle
+              centerX={xLockOuter}
+              handleY={lockY}
+              side={handleSide}
+              scale={fh / (h || 1)}
+              hardwareColor={hardwareColor}
+              variant={resolveLeverHandleStyle(sashConfig?.family, h)}
+            />
+          )}
         </g>
       )}
 

@@ -33,6 +33,13 @@ export interface ProjectQuotationPreviewRequest {
   discountPercent?: number;
   vatPercent?: number;
   accessoryMode?: 'combined' | 'separated';
+  /** Bật giá riêng cho phụ kiện và cửa nhà cung cấp (mặc định tắt) */
+  usePriceRules?: boolean;
+  /** Mốc giá nhập phụ kiện của một bộ cửa (đồng) */
+  accessoryPriceThreshold?: number;
+  accessoryMultiplierBelow?: number;
+  accessoryMultiplierAbove?: number;
+  supplierMultiplier?: number;
   customSellingPrices?: Record<number, number>;
   customAccessoryPrices?: Record<number, number>;
 }
@@ -204,6 +211,11 @@ export interface ProjectQuotationItem {
   markupPercent: number;
   marginPercent: number;
   accessoryMode: 'combined' | 'separated';
+  usePriceRules: boolean;
+  accessoryPriceThreshold: number;
+  accessoryMultiplierBelow: number;
+  accessoryMultiplierAbove: number;
+  supplierMultiplier: number;
   workshopPrice: number;
   subtotalSellingPrice: number;
   discountAmount: number;

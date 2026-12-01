@@ -1,3 +1,5 @@
+import type { EvidenceMediaItem } from './cutting-plan';
+
 export type StaffTaskStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled';
 
 export type StaffTaskPriority = 'low' | 'medium' | 'high' | 'urgent';
@@ -66,6 +68,7 @@ export interface StaffTask {
   deadlineState: StaffTaskDeadlineState;
 
   completionNote: string | null;
+  completionMedia: EvidenceMediaItem[];
   managerNote: string | null;
 
   createdAt: string;
@@ -115,11 +118,13 @@ export interface StaffTaskUpdatePayload {
 
 export interface StaffTaskCompletePayload {
   completionNote?: string | null;
+  completionMedia?: EvidenceMediaItem[];
 }
 
 export interface StaffTaskBulkCompletePayload {
   taskIds: number[];
   completionNote?: string | null;
+  completionMedia?: EvidenceMediaItem[];
 }
 
 export interface StaffTaskBulkCompleteResponse {
@@ -148,7 +153,53 @@ export interface StaffTaskQueryParams {
   assigneeId?: string;
   departmentId?: number;
   projectId?: number;
+  createdFrom?: string;
+  createdTo?: string;
   dueFrom?: string;
   dueTo?: string;
+}
+
+// --- Thống kê công việc theo nhân viên trong tháng (tính theo hạn hoàn thành) ---
+
+export interface StaffTaskMonthlyReportParams {
+  /** YYYY-MM */
+  month: string;
+  departmentId?: number;
+}
+
+export interface StaffTaskReportMetrics {
+  /** Không gồm việc đã hủy */
+  totalCount: number;
+  completedCount: number;
+  completedOnTimeCount: number;
+  completedLateCount: number;
+  incompleteCount: number;
+  notDueCount: number;
+  overdueCount: number;
+  cancelledCount: number;
+  /** 0..100; null khi totalCount = 0 */
+  onTimeRate: number | null;
+  lateRate: number | null;
+  incompleteRate: number | null;
+}
+
+export interface StaffTaskReportSummary extends StaffTaskReportMetrics {
+  employeeCount: number;
+}
+
+export interface StaffTaskEmployeeReportRow extends StaffTaskReportMetrics {
+  assigneeId: string;
+  assigneeName: string | null;
+  assigneeEmail: string | null;
+  departmentName: string | null;
+  isFormerEmployee: boolean;
+}
+
+export interface StaffTaskMonthlyReport {
+  month: string;
+  departmentId: number | null;
+  generatedAt: string;
+  summary: StaffTaskReportSummary;
+  items: StaffTaskEmployeeReportRow[];
 }
 

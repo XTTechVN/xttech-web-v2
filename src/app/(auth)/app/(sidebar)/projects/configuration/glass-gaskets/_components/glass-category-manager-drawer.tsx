@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
+import { CatalogOriginTags, RestoreToDefault, isItemCustomized } from '@/components/catalog';
 import { Drawer, DrawerBody, DrawerHeader, SectionAdd, Tabs, Tag } from '@/components-remake';
+import { useCan } from '@/hooks';
 import type { GlassCategory } from '@/types';
 import { getCategoryMaterialType } from './glass-category-sidebar';
 
@@ -22,7 +24,12 @@ const ROW_BTN = 'flex size-11 flex-none cursor-pointer items-center justify-cent
 
 // Quản lý nhóm chủng loại: danh sách theo loại chính; thêm/sửa mở drawer con
 export function GlassCategoryManagerDrawer({ isOpen, onClose, categories, onAdd, onEdit, onDelete }: Props) {
+  const { can } = useCan();
   const [tab, setTab] = useState<MaterialType>('glass');
+
+  const canCreate = can('catalog:create');
+  const canUpdate = can('catalog:update');
+  const canDelete = can('catalog:delete');
 
   const byType = useMemo(() => {
     const map: Record<MaterialType, GlassCategory[]> = { glass: [], panel: [], screen_mesh: [] };
@@ -46,7 +53,7 @@ export function GlassCategoryManagerDrawer({ isOpen, onClose, categories, onAdd,
         <div className="py-3">
           <div className="mb-1 flex items-center justify-between gap-2">
             <p className="text-xs text-slate-500">{rows.length} nhóm</p>
-            <SectionAdd label="Thêm nhóm" onClick={onAdd} />
+            {canCreate && <SectionAdd label="Thêm nhóm" onClick={onAdd} />}
           </div>
           {rows.length === 0 ? (
             <p className="py-8 text-center text-sm text-slate-500">Chưa có nhóm nào trong loại này.</p>
@@ -60,16 +67,29 @@ export function GlassCategoryManagerDrawer({ isOpen, onClose, categories, onAdd,
                     </p>
                     <p className="mt-1 flex flex-wrap items-center gap-1.5">
                       <Tag tone="blue">{c.code}</Tag>
+                      <CatalogOriginTags item={c} />
                       {c.isActive === false && <Tag>Khóa</Tag>}
                     </p>
                     {c.description && <p className="mt-1 line-clamp-2 text-xs text-slate-500">{c.description}</p>}
                   </div>
-                  <button type="button" aria-label={`Sửa nhóm ${c.name}`} className={ROW_BTN} onClick={() => onEdit(c)}>
-                    <Pencil size={16} />
-                  </button>
-                  <button type="button" aria-label={`Xóa nhóm ${c.name}`} className={`${ROW_BTN} md:hover:text-red-600`} onClick={() => onDelete(c)}>
-                    <Trash2 size={16} />
-                  </button>
+                  {canUpdate && (
+                    <RestoreToDefault
+                      kind="glass-category"
+                      id={c.id}
+                      name={c.name}
+                      isCustomized={isItemCustomized(c)}
+                    />
+                  )}
+                  {canUpdate && (
+                    <button type="button" aria-label={`Sửa nhóm ${c.name}`} className={ROW_BTN} onClick={() => onEdit(c)}>
+                      <Pencil size={16} />
+                    </button>
+                  )}
+                  {canDelete && (
+                    <button type="button" aria-label={`Xóa nhóm ${c.name}`} className={`${ROW_BTN} md:hover:text-red-600`} onClick={() => onDelete(c)}>
+                      <Trash2 size={16} />
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

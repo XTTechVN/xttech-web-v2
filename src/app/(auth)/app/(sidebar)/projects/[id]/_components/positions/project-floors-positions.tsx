@@ -2,11 +2,13 @@
 
 import React, { useMemo, useState } from 'react';
 import { DoorStudioModal } from '@/components';
+import { useCan } from '@/hooks';
 import type { ProjectDoorPosition, ProjectFloor } from '@/types';
 import { SupplierQuoteUpdateModal } from '../shared';
 import { FloorSidebar } from './components/floor-sidebar';
 import { PositionCard } from './components/position-card';
 import { PositionGroupDialogs } from './components/position-group-dialogs';
+import { PositionHistoryTimeline } from './components/position-history';
 import { PositionsEmptyState } from './components/positions-empty-state';
 import { PositionsHeaderBar } from './components/positions-header-bar';
 import { usePositionGroupActions } from './hooks/use-position-group-actions';
@@ -65,6 +67,7 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
     invalidatePositionsAndProject,
   } = useProjectPositions(projectId);
   const groupActions = usePositionGroupActions(projectId, invalidatePositionsAndProject);
+  const { can } = useCan();
 
   const [isFloorModalOpen, setIsFloorModalOpen] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
@@ -275,6 +278,15 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
         templateDoorName={studioTemplateDoorName}
         onOpenTemplatePicker={isStudioSketchMode ? undefined : handleOpenReplaceTemplatePicker}
         onCustomSave={handleStudioCustomSave}
+        historyContent={
+          editingStudioPosition && can('project_door_position:read') ? (
+            <PositionHistoryTimeline
+              key={editingStudioPosition.id}
+              projectId={projectId}
+              positionId={editingStudioPosition.id}
+            />
+          ) : undefined
+        }
       />
 
       <TemplateDoorPickerModal

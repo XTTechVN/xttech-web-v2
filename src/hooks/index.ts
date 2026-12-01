@@ -15,3 +15,4 @@ export * from './use-explorer-pointer-drag';
 export * from './use-bulk-delete-selection';
 export * from './use-can';
 export * from './use-catalog-read-only';
+export * from './use-department-options';

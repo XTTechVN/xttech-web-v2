@@ -1,5 +1,14 @@
 import type { Door } from '@/types';
-import type { StudioMainTab } from './studio-types';
+import type { SceneCellNode, StudioMainTab } from './studio-types';
+
+/** Thiết kế đang vẽ tại thời điểm mở hộp chọn mẫu khác */
+export interface StudioDesignSnapshot {
+  w: number;
+  h: number;
+  rootCell: SceneCellNode;
+  aluminumColor: string;
+  hardwareColor: string;
+}
 
 export interface DoorStudioModalSaveData {
   name: string;
@@ -20,7 +29,9 @@ export interface DoorStudioModalProps {
   initialTab?: StudioMainTab;
   sketchMode?: boolean;
   templateDoorName?: string | null;
-  onOpenTemplatePicker?: (currentDims?: { w: number; h: number }) => void;
+  /** Nội dung tab Lịch sử do route cung cấp; bỏ trống thì không hiện tab */
+  historyContent?: React.ReactNode;
+  onOpenTemplatePicker?: (design: StudioDesignSnapshot) => void;
   onSaveSuccess?: (savedDoor: Door) => void;
   onCustomSave?: (data: DoorStudioModalSaveData) => Promise<void>;
 }

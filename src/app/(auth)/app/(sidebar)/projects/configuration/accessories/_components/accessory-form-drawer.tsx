@@ -61,11 +61,10 @@ const DEFAULT_VALUES: AccessoryCreate = {
 };
 
 export function AccessoryFormDrawer({ isOpen, onClose, accessory, brands, defaultBrandId }: AccessoryFormDrawerProps) {
-  const { isReadOnly } = useCatalogReadOnly();
-  // Phụ kiện hệ thống: form điền sẵn, lưu bằng API tạo
-  const isCopy = Boolean(accessory) && isReadOnly(accessory);
-  const isEdit = Boolean(accessory) && !isCopy;
-  const codeRequired = !(isCopy && !accessory?.code);
+  const { isPlatformAdmin } = useCatalogReadOnly();
+  const isEdit = Boolean(accessory);
+  const isSystemEdit = Boolean(accessory?.isSystem && !isPlatformAdmin);
+  const codeRequired = !(isEdit && !accessory?.code);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -94,8 +93,7 @@ export function AccessoryFormDrawer({ isOpen, onClose, accessory, brands, defaul
 
     if (accessory) {
       reset({
-        // Bản sao không thay hãng trống bằng hãng đang chọn
-        brandId: accessory.brandId ?? (isCopy ? 0 : (defaultBrandId ?? 0)),
+        brandId: accessory.brandId ?? (defaultBrandId ?? 0),
         categoryId: accessory.categoryId ?? undefined,
         code: accessory.code || '',
         name: accessory.name || '',
@@ -112,7 +110,7 @@ export function AccessoryFormDrawer({ isOpen, onClose, accessory, brands, defaul
         categoryId: categories[0]?.id,
       });
     }
-  }, [isOpen, accessory, isCopy, defaultBrandId]);
+  }, [isOpen, accessory, defaultBrandId]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -147,17 +145,17 @@ export function AccessoryFormDrawer({ isOpen, onClose, accessory, brands, defaul
     mutationFn: (data: AccessoryCreate) => createAccessory({ data, file: selectedFile || undefined }),
     onSuccess: () => {
       invalidateAccessoryAndComboQueries();
-      toast.success(isCopy ? COPY_ON_SAVE_TOAST : 'Thêm phụ kiện thành công');
+      toast.success('Thêm phụ kiện thành công');
       onClose();
     },
-    onError: (err) => showErrorToast(err, isCopy ? 'Lỗi khi tạo bản sao phụ kiện' : 'Lỗi khi thêm phụ kiện mới'),
+    onError: (err) => showErrorToast(err, 'Lỗi khi thêm phụ kiện mới'),
   });
 
   const { mutate: updateMutate, isPending: isUpdating } = useMutation({
     mutationFn: (data: AccessoryUpdate) => updateAccessory(accessory!.id, { data, file: selectedFile || undefined }),
     onSuccess: () => {
       invalidateAccessoryAndComboQueries();
-      toast.success('Cập nhật phụ kiện thành công');
+      toast.success(isSystemEdit ? COPY_ON_SAVE_TOAST : 'Cập nhật phụ kiện thành công');
       onClose();
     },
     onError: (err) => showErrorToast(err, 'Lỗi khi cập nhật phụ kiện'),
@@ -171,27 +169,19 @@ export function AccessoryFormDrawer({ isOpen, onClose, accessory, brands, defaul
       costPrice: Number(data.costPrice) || 0,
     };
     if (isEdit) updateMutate(payload);
-    else if (isCopy) {
-      createMutate({
-        ...payload,
-        brandId: data.brandId ? Number(data.brandId) : null,
-        code: data.code || undefined,
-        specification: data.specification || undefined,
-        imagePath: selectedFile ? undefined : (accessory?.imagePath ?? undefined),
-      });
-    } else createMutate(payload);
+    else createMutate(payload);
   };
 
   const isPending = isCreating || isUpdating;
 
-  const title = isCopy ? 'Chỉnh sửa phụ kiện (tạo bản sao)' : isEdit ? 'Chỉnh sửa phụ kiện' : 'Thêm phụ kiện';
+  const title = isEdit ? 'Chỉnh sửa phụ kiện' : 'Thêm phụ kiện';
 
   return (
     <Drawer isOpen={isOpen} onClose={onClose} label={title} width={560}>
       <DrawerHeader compact title={title} onClose={onClose} />
       <DrawerBody>
       <form id={ACCESSORY_FORM_ID} onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 py-4">
-        {isCopy && <CopyOnSaveNotice />}
+        {isSystemEdit && <CopyOnSaveNotice />}
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1.5">Hình ảnh</label>
           <div className="flex items-center gap-3">
@@ -287,7 +277,7 @@ export function AccessoryFormDrawer({ isOpen, onClose, accessory, brands, defaul
             Hủy
           </Button>
           <Button type="submit" form={ACCESSORY_FORM_ID} className="flex-1 md:flex-none" loading={isPending}>
-            {isCopy ? 'Tạo bản sao' : isEdit ? 'Lưu thay đổi' : 'Thêm phụ kiện'}
+            {isEdit ? 'Lưu thay đổi' : 'Thêm phụ kiện'}
           </Button>
         </div>
       </DrawerFooter>

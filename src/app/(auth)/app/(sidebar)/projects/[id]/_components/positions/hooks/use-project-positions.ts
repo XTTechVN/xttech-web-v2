@@ -15,6 +15,7 @@ import {
   duplicateProjectPosition,
   measureProjectPosition,
 } from '@/actions';
+import { applyTemplateKeepingDesign, type StudioDesignSnapshot } from '@/components/door-studio';
 import type {
   Door,
   ProjectDoorPosition,
@@ -39,7 +40,7 @@ export function useProjectPositions(projectId: number) {
   const [studioTemplateDoorId, setStudioTemplateDoorId] = useState<number | null>(null);
   const [studioTemplateDoorName, setStudioTemplateDoorName] = useState<string | null>(null);
   const [isReplaceTemplatePickerOpen, setIsReplaceTemplatePickerOpen] = useState(false);
-  const studioCurrentDimsRef = useRef<{ w: number; h: number } | null>(null);
+  const studioDesignRef = useRef<StudioDesignSnapshot | null>(null);
 
   const { data: floors = [], isLoading: isLoadingFloors } = useQuery({
     queryKey: ['project_floors', projectId],
@@ -247,40 +248,23 @@ export function useProjectPositions(projectId: number) {
     setPendingDrawInit(null);
     setStudioTemplateDoorId(null);
     setStudioTemplateDoorName(null);
-    studioCurrentDimsRef.current = null;
+    studioDesignRef.current = null;
   };
 
-  const handleOpenReplaceTemplatePicker = (currentDims?: { w: number; h: number }) => {
-    if (currentDims && currentDims.w > 0 && currentDims.h > 0) {
-      studioCurrentDimsRef.current = { w: currentDims.w, h: currentDims.h };
-    } else {
-      studioCurrentDimsRef.current = null;
-    }
+  const handleOpenReplaceTemplatePicker = (design: StudioDesignSnapshot) => {
+    studioDesignRef.current = design;
     setIsReplaceTemplatePickerOpen(true);
   };
 
-  const handleSwitchStudioTemplateDoor = (pickedDoor: Door, defaultW?: number, defaultH?: number) => {
-    if (!editingStudioPosition && !pendingDrawInit) return;
-    const rawSc = (pickedDoor.systemConfig || {}) as Record<string, unknown>;
-    const studioDoorSc = (studioDoor?.systemConfig || {}) as Record<string, unknown>;
-    const liveDims = studioCurrentDimsRef.current;
-    studioCurrentDimsRef.current = null;
+  const handleSwitchStudioTemplateDoor = (pickedDoor: Door) => {
+    const design = studioDesignRef.current;
+    if ((!editingStudioPosition && !pendingDrawInit) || !design) return;
+    studioDesignRef.current = null;
 
-    const currentW =
-      (liveDims && liveDims.w > 0 ? liveDims.w : undefined) ||
-      (Number(studioDoorSc.w) > 0 ? Number(studioDoorSc.w) : undefined) ||
-      (Number(studioDoorSc.width) > 0 ? Number(studioDoorSc.width) : undefined) ||
-      (editingStudioPosition?.width && editingStudioPosition.width > 0 ? editingStudioPosition.width : undefined) ||
-      (pendingDrawInit?.width && pendingDrawInit.width > 0 ? pendingDrawInit.width : undefined);
-    const currentH =
-      (liveDims && liveDims.h > 0 ? liveDims.h : undefined) ||
-      (Number(studioDoorSc.h) > 0 ? Number(studioDoorSc.h) : undefined) ||
-      (Number(studioDoorSc.height) > 0 ? Number(studioDoorSc.height) : undefined) ||
-      (editingStudioPosition?.height && editingStudioPosition.height > 0 ? editingStudioPosition.height : undefined) ||
-      (pendingDrawInit?.height && pendingDrawInit.height > 0 ? pendingDrawInit.height : undefined);
-
-    const nextW = currentW || defaultW || Number(rawSc.w) || Number(rawSc.width) || 1200;
-    const nextH = currentH || defaultH || Number(rawSc.h) || Number(rawSc.height) || 2200;
+    const applied = applyTemplateKeepingDesign(
+      (pickedDoor.systemConfig || {}) as Record<string, unknown>,
+      design
+    );
     const currentCode =
       editingStudioPosition?.code ||
       studioDoor?.code ||
@@ -297,12 +281,24 @@ export function useProjectPositions(projectId: number) {
       doorSeriesId: pickedDoor.doorSeriesId || editingStudioPosition?.doorSeriesId || pendingDrawInit?.doorSeriesId || undefined,
       doorSeries: pickedDoor.doorSeries || pendingDrawInit?.doorSeries,
       imagePath: pickedDoor.imagePath || null,
-      specification: `${nextW}×${nextH}mm`,
-      systemConfig: { ...structuredClone(rawSc), w: nextW, h: nextH, width: nextW, height: nextH },
+      specification: `${applied.width}×${applied.height}mm`,
+      systemConfig: applied.systemConfig,
       createdAt: '',
       updatedAt: '',
     });
-    toast.success(`Đã áp dụng mẫu cửa: ${pickedDoor.name}`);
+    const isResized = applied.width !== design.w || applied.height !== design.h;
+    toast.success(
+      isResized
+        ? `Đã áp dụng mẫu cửa: ${pickedDoor.name}. Kích thước đổi từ ${design.w}×${design.h} thành ${applied.width}×${applied.height} mm.`
+        : `Đã áp dụng mẫu cửa: ${pickedDoor.name}`,
+      isResized ? { duration: 6000 } : undefined
+    );
+    if (applied.lostFootGap) {
+      toast(
+        'Mẫu mới không có ô hở chân nên bản vẽ không còn phần hở chân. Cần giữ thì bấm "Thêm đố hở chân" ở ô fix sát sàn.',
+        { duration: 8000 }
+      );
+    }
   };
 
   const handleStudioCustomSave = async (saveData: {

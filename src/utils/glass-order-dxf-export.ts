@@ -1,19 +1,31 @@
 import toast from 'react-hot-toast';
-import { GlassOrder, GlassOrderItem } from '@/types';
+import { GlassOrder, GlassOrderItem, GlassPaneArchFields } from '@/types';
 import { ArchConfig, FrameShape } from '@/components/door-studio/studio-types';
 import { computeArchMetrics } from '@/components/door-studio/cad-engine/cad-geometry';
 import {
   GLASS_GRIND_LABEL_MAP,
   GLASS_MANUAL_REASON_MAP,
   FRAME_SHAPE_LABEL_MAP,
+  GLASS_PANE_SHAPE_LABEL_MAP,
 } from '@/config/warehouse';
+import {
+  HalfArchGeometry,
+  halfArchDxfAngles,
+  isHalfArchShape,
+  resolveHalfArchGeometry,
+} from './glass-excel/glass-pane-half-arch';
 
 export { GLASS_GRIND_LABEL_MAP, GLASS_MANUAL_REASON_MAP, FRAME_SHAPE_LABEL_MAP };
 
 export function formatPaneShapeSummary(
   frameShape?: string | null,
   archConfig?: { radiusMm?: number } | null,
+  archFields?: GlassPaneArchFields | null,
 ): string {
+  if (archFields && isHalfArchShape(archFields.paneShape)) {
+    const halfLabel = GLASS_PANE_SHAPE_LABEL_MAP[archFields.paneShape];
+    return archFields.archRadiusMm ? `${halfLabel} (R=${Math.round(archFields.archRadiusMm)})` : halfLabel;
+  }
   if (!frameShape || frameShape === 'rect') {
     return FRAME_SHAPE_LABEL_MAP.rect;
   }
@@ -24,7 +36,7 @@ export function formatPaneShapeSummary(
   return baseLabel;
 }
 
-interface GroupedGlassPane {
+interface GroupedGlassPane extends GlassPaneArchFields {
   groupIndex: number;
   widthMm: number;
   heightMm: number;
@@ -97,7 +109,10 @@ function groupGlassOrderItems(items: GlassOrderItem[]): GroupedGlassPane[] {
   for (const it of items) {
     const shape = (it.frameShape || 'rect') as FrameShape;
     const radius = it.archConfig?.radiusMm || 0;
-    const key = `${it.glassType}|${it.widthMm}|${it.heightMm}|${it.grindType || 'grind_edge'}|${shape}|${radius}`;
+    const halfKey = isHalfArchShape(it.paneShape)
+      ? `|${it.paneShape}|${it.archRadiusMm}|${it.edgeOuterMm}|${it.edgeInnerMm}|${it.archCenterOffsetMm}|${it.archCenterHeightMm}`
+      : '';
+    const key = `${it.glassType}|${it.widthMm}|${it.heightMm}|${it.grindType || 'grind_edge'}|${shape}|${radius}${halfKey}`;
     const posLabel =
       it.positionCode ||
       it.doorName ||
@@ -120,6 +135,12 @@ function groupGlassOrderItems(items: GlassOrderItem[]): GroupedGlassPane[] {
     grindType: entry.item.grindType || 'grind_edge',
     frameShape: (entry.item.frameShape || 'rect') as FrameShape,
     archConfig: entry.item.archConfig || null,
+    paneShape: entry.item.paneShape ?? null,
+    archRadiusMm: entry.item.archRadiusMm ?? null,
+    edgeOuterMm: entry.item.edgeOuterMm ?? null,
+    edgeInnerMm: entry.item.edgeInnerMm ?? null,
+    archCenterOffsetMm: entry.item.archCenterOffsetMm ?? null,
+    archCenterHeightMm: entry.item.archCenterHeightMm ?? null,
     qty: entry.qty,
     totalAreaM2: Number(entry.area.toFixed(3)),
     positionSummary: Array.from(entry.labels).slice(0, 4).join(', '),
@@ -181,6 +202,21 @@ function renderStandardArchPane(x0: number, y0: number, w: number, h: number, sh
   return entities;
 }
 
+function renderHalfArchPane(x0: number, y0: number, geo: HalfArchGeometry): string[] {
+  const w = geo.widthMm;
+  const { startDeg, endDeg } = halfArchDxfAngles(geo);
+  const lowTopY = Math.min(geo.leftTopY, geo.rightTopY);
+  return [
+    dxfLine('GLASS_CUT', x0, y0, x0 + w, y0),
+    dxfLine('GLASS_CUT', x0 + w, y0, x0 + geo.rightTopX, y0 + geo.rightTopY),
+    dxfLine('GLASS_CUT', x0, y0, x0 + geo.leftTopX, y0 + geo.leftTopY),
+    dxfArc('GLASS_CUT', x0 + geo.centerX, y0 + geo.centerY, geo.radiusMm, startDeg, endDeg),
+    dxfLine('DIMENSIONS', x0, y0 + lowTopY, x0 + w, y0 + lowTopY, 'DASHED'),
+    dxfText('DIMENSIONS', x0 + 15, y0 + lowTopY + 12, 18, `H_NGOAI=${Math.round(geo.outerMm)} | H_TRONG=${Math.round(geo.innerMm)}`),
+    dxfText('DIMENSIONS', x0 + w / 2 - 45, y0 + geo.boxHeightMm + 18, 22, `R=${Math.round(geo.radiusMm)}`),
+  ];
+}
+
 function renderRoundedCornerPane(x0: number, y0: number, w: number, h: number, shape: FrameShape, archConfig: ArchConfig | null): string[] {
   const r = Math.min(Math.min(w, h) * 0.25, archConfig?.radiusMm || Math.round(Math.min(w, h) * 0.2));
   const isAll4 = shape === 'round_4_corner';
@@ -201,10 +237,18 @@ function renderRoundedCornerPane(x0: number, y0: number, w: number, h: number, s
   return entities;
 }
 
+function resolveGroupShapeLabel(group: GroupedGlassPane): string {
+  if (isHalfArchShape(group.paneShape)) return GLASS_PANE_SHAPE_LABEL_MAP[group.paneShape];
+  return FRAME_SHAPE_LABEL_MAP[group.frameShape] || group.frameShape;
+}
+
 function renderSingleGlassGroup(group: GroupedGlassPane, x0: number, y0: number): string[] {
   const { widthMm: w, heightMm: h, frameShape: shape, archConfig } = group;
   const entities: string[] = [];
-  if (shape === 'circle' || shape === 'ellipse') {
+  const halfArch = resolveHalfArchGeometry(w, h, group);
+  if (halfArch) {
+    entities.push(...renderHalfArchPane(x0, y0, halfArch));
+  } else if (shape === 'circle' || shape === 'ellipse') {
     entities.push(dxfCircle('GLASS_CUT', x0 + w / 2, y0 + h / 2, Math.min(w, h) / 2));
   } else if (shape === 'arch_pointed' || shape === 'arch_pointed_leg') {
     entities.push(...renderPointedArchPane(x0, y0, w, h, shape, archConfig));
@@ -222,7 +266,7 @@ function renderSingleGlassGroup(group: GroupedGlassPane, x0: number, y0: number)
     dxfText('DIMENSIONS', x0 + w + 55, y0 + h / 2, 24, `CAO: ${h} mm`),
   );
   const grindLabel = GLASS_GRIND_LABEL_MAP[group.grindType] || group.grindType;
-  const shapeLabel = FRAME_SHAPE_LABEL_MAP[shape] || shape;
+  const shapeLabel = resolveGroupShapeLabel(group);
   const textBaseY = y0 - 105;
   entities.push(
     dxfText('TEXT_INFO', x0, textBaseY, 26, `[#${group.groupIndex}] SL: ${group.qty} TAM (${w} x ${h} mm) - ${group.totalAreaM2} m2`),
@@ -246,7 +290,7 @@ function renderTitleBlock(fullOrder: GlassOrder, groups: GroupedGlassPane[], top
   );
   groups.forEach((g, idx) => {
     const rowY = headerY - 155 - idx * 36;
-    const shapeLabel = FRAME_SHAPE_LABEL_MAP[g.frameShape] || g.frameShape;
+    const shapeLabel = resolveGroupShapeLabel(g);
     entities.push(
       dxfText(
         'TEXT_INFO',

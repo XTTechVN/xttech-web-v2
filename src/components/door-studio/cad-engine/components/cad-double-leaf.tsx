@@ -1,5 +1,6 @@
 import React from 'react';
 import { SceneCellNode } from '../../studio-types';
+import { LeverHandleStyle } from '../cad-config';
 import { CadMetrics, LeafCell } from '../cad-types';
 import { LeafGeometry, resolveHandleHeightMm, resolveHandleY } from '../cad-leaf-geometry';
 import { isLeafReversalOpenBottom, resolveLeafReversalBoxRect } from '../cad-reversal-utils';
@@ -24,6 +25,7 @@ interface CadDoubleLeafProps {
   isGlobalHydraulic: boolean;
   aluminumColor: string;
   hardwareColor: string;
+  leverStyle: LeverHandleStyle;
 }
 
 /** Ô 2 cánh mở quay đối xứng (swing_double): 2 khung cánh + đố động giữa + tay nắm */
@@ -38,6 +40,7 @@ export const CadDoubleLeaf: React.FC<CadDoubleLeafProps> = ({
   isGlobalHydraulic,
   aluminumColor,
   hardwareColor,
+  leverStyle,
 }) => {
   const { sashBox, thickness, reversalD, hasReversalSash, sashJoint } = geometry;
   const astragalWidth = metrics.astragal;
@@ -116,6 +119,7 @@ export const CadDoubleLeaf: React.FC<CadDoubleLeafProps> = ({
         scale={metrics.scale}
         hardwareColor={hardwareColor}
         isHydraulic={isHydraulic}
+        leverStyle={leverStyle}
       />
     </g>
   );

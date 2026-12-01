@@ -1,7 +1,8 @@
 'use client';
 
-import { ArrowLeftRight, ChevronLeft, ChevronRight } from 'lucide-react';
-import { Chip, DateTimeField, IconAction } from '@/components-remake';
+import { ArrowLeftRight } from 'lucide-react';
+import { Chip, DateTimeField, MonthStepper } from '@/components-remake';
+import { currentMonth, shiftMonth } from '@/utils';
 
 export interface Period {
   mode: 'month' | 'range';
@@ -12,10 +13,6 @@ export interface Period {
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
-
-// Theo giờ máy (toISOString là UTC nên 00:00–07:00 ở Việt Nam bị lùi ngày/tháng)
-export const localDay = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-export const currentMonth = () => localDay().slice(0, 7);
 
 /** Mặc định xem mọi ngày (không giới hạn), như màn hình cũ */
 export const defaultPeriod = (): Period => ({ mode: 'range', month: currentMonth(), from: '', to: '' });
@@ -29,19 +26,13 @@ export function periodRange(p: Period): { from: string; to: string } {
   return { from: `${y}-${pad(m)}-01`, to: `${y}-${pad(m)}-${pad(new Date(y, m, 0).getDate())}` };
 }
 
-const shift = (month: string, delta: number) => {
-  const [y, m] = month.split('-').map(Number);
-  const d = new Date(y, m - 1 + delta, 1);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-};
-
 const monthEnd = (y: number, m: number) => `${y}-${pad(m)}-${pad(new Date(y, m, 0).getDate())}`;
 
 // Chọn nhanh: Tất cả, Tháng này, Tháng trước, Năm nay
 const PRESETS: { key: string; label: string; make: () => Period }[] = [
   { key: 'all', label: 'Tất cả', make: defaultPeriod },
   { key: 'this_month', label: 'Tháng này', make: () => ({ mode: 'month', month: currentMonth(), from: '', to: '' }) },
-  { key: 'last_month', label: 'Tháng trước', make: () => ({ mode: 'month', month: shift(currentMonth(), -1), from: '', to: '' }) },
+  { key: 'last_month', label: 'Tháng trước', make: () => ({ mode: 'month', month: shiftMonth(currentMonth(), -1), from: '', to: '' }) },
   {
     key: 'this_year',
     label: 'Năm nay',
@@ -81,22 +72,7 @@ export function PeriodBar({ value, onChange }: { value: Period; onChange: (p: Pe
           <ArrowLeftRight size={16} />
         </button>
         {isMonth ? (
-          <div className="flex min-w-0 flex-1 items-center gap-1 md:flex-none">
-            <IconAction label="Tháng trước" onClick={() => onChange({ ...value, month: shift(value.month, -1) })}>
-              <ChevronLeft size={18} />
-            </IconAction>
-            <DateTimeField
-              label="Tháng xem"
-              hideLabel
-              mode="month"
-              value={value.month}
-              onChange={(month) => month && onChange({ ...value, month })}
-              className="min-w-0 flex-1 md:w-40 md:flex-none"
-            />
-            <IconAction label="Tháng sau" onClick={() => onChange({ ...value, month: shift(value.month, 1) })}>
-              <ChevronRight size={18} />
-            </IconAction>
-          </div>
+          <MonthStepper value={value.month} onChange={(month) => onChange({ ...value, month })} />
         ) : (
           <>
             <span className="min-w-0 flex-1 text-sm text-slate-600 md:hidden">Từ ngày – đến ngày</span>

@@ -13,20 +13,22 @@ interface Props {
   confirmLabel?: string;
   /** Mặc định cảnh báo không hoàn tác; truyền chuỗi rỗng để bỏ */
   warning?: string;
+  /** Màu nút xác nhận; 'primary' cho hành động không phá hủy (ghi sổ, khóa kỳ, khởi tạo) */
+  tone?: 'danger' | 'primary';
   onClose: () => void;
   onConfirm: () => void;
 }
 
-/** Hộp xác nhận xóa ngắn dùng chung; hành động phá hủy luôn đi qua đây */
-export function ConfirmDelete({ isOpen, title, children, pending, confirmLabel = 'Xác nhận xóa', warning = 'Hành động này không thể hoàn tác.', onClose, onConfirm }: Props) {
+/** Hộp xác nhận ngắn dùng chung; hành động phá hủy luôn đi qua đây */
+export function ConfirmDelete({ isOpen, title, children, pending, confirmLabel = 'Xác nhận xóa', warning = 'Hành động này không thể hoàn tác.', tone = 'danger', onClose, onConfirm }: Props) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} className="m-2 w-full max-w-md">
-      <p className="py-2 text-sm leading-relaxed text-slate-600">{children}{warning && ` ${warning}`}</p>
+      <div className="py-2 text-sm leading-relaxed text-slate-600">{children}{warning && ` ${warning}`}</div>
       <div className="mt-6 flex justify-end gap-3">
         <Button variant="outline" onClick={onClose} disabled={pending}>
           Hủy
         </Button>
-        <Button variant="danger" loading={pending} onClick={onConfirm}>
+        <Button variant={tone} loading={pending} onClick={onConfirm}>
           {confirmLabel}
         </Button>
       </div>

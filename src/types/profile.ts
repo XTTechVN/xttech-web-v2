@@ -1,7 +1,8 @@
 import type { Brand } from './brand';
+import type { SharedCatalogFields } from './catalog';
 import type { DoorSeries } from './door-series';
 
-export interface ProfileSection {
+export interface ProfileSection extends SharedCatalogFields {
   id: number;
   code: string;
   name: string;
@@ -65,9 +66,7 @@ export interface ProfileBarCompanion {
   companionSectionHeightMm?: number | null;
 }
 
-export interface ProfileBar {
-  /** Bản ghi dùng chung của nền tảng: org khác chỉ đọc, nhân bản về để chỉnh */
-  isSystem?: boolean;
+export interface ProfileBar extends SharedCatalogFields {
   id: number;
   brandId: number;
   seriesId: number;

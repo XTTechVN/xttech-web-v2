@@ -1,8 +1,7 @@
 import type { Brand } from './brand';
+import type { SharedCatalogFields } from './catalog';
 
-export interface DoorSeries {
-  /** Bản ghi dùng chung của nền tảng: org khác chỉ đọc, nhân bản về để chỉnh */
-  isSystem?: boolean;
+export interface DoorSeries extends SharedCatalogFields {
   id: number;
   brandId: number;
   code: string;

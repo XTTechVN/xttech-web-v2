@@ -1,4 +1,6 @@
-export interface AccessoryCategory {
+import type { SharedCatalogFields } from './catalog';
+
+export interface AccessoryCategory extends SharedCatalogFields {
   id: number;
   code: string;
   name: string;

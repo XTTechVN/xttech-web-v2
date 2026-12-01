@@ -97,7 +97,29 @@ const DEFAULT_HANDLE_SASH_TYPES: readonly string[] = [
 export const hasDefaultLeafHandle = (sashType: string | undefined): boolean =>
   DEFAULT_HANDLE_SASH_TYPES.includes(sashType || '');
 
-/** Cao độ tay nắm / khóa (mm, tính từ đáy cửa) */export const resolveHandleHeightMm = (node: SceneCellNode, isGlobalHydraulic: boolean): number =>
+/** Dung sai theo trục dọc để coi 2 cánh nằm cùng một hàng */
+const SAME_ROW_TOLERANCE = 10;
+
+/**
+ * Cánh phụ của cặp mở quay (2 ô cánh riêng): cánh trái không được chỉ định khóa khi cùng hàng có cánh phải.
+ * Cánh phụ không lắp tay nắm — dùng chung cho hình vẽ 2D, vùng kéo và mô hình 3D.
+ */
+export const isSecondaryLeafOfPair = (
+  node: SceneCellNode,
+  y: number,
+  leaves: ReadonlyArray<{ node: SceneCellNode; y: number }>
+): boolean =>
+  node.sashType === 'swing_left' &&
+  node.hasLock !== true &&
+  leaves.some(
+    (other) =>
+      other.node.id !== node.id &&
+      other.node.sashType === 'swing_right' &&
+      Math.abs(other.y - y) < SAME_ROW_TOLERANCE
+  );
+
+/** Cao độ tay nắm / khóa (mm, tính từ đáy cửa) */
+export const resolveHandleHeightMm = (node: SceneCellNode, isGlobalHydraulic: boolean): number =>
   node.handleHeight || (isGlobalHydraulic || node.isHydraulic ? 1050 : Math.round(node.h / 2));
 
 /** Tọa độ Y (px) của tâm tay nắm, kẹp trong lòng cánh */

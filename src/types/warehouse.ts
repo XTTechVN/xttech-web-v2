@@ -1,4 +1,5 @@
 import { ArchConfig, FrameShape } from '@/components/door-studio/studio-types';
+import type { GlassPaneArchFields } from './door';
 
 export type SupplierType = 'aluminum' | 'accessory' | 'glass' | 'consumable' | 'door_set';
 
@@ -256,7 +257,7 @@ export interface ShortageCheckResponse {
 }
 
 // Glass Order
-export interface GlassOrderItem {
+export interface GlassOrderItem extends GlassPaneArchFields {
   id: number;
   glassOrderId: number;
   positionId?: number | null;
@@ -320,7 +321,7 @@ export interface GlassOrderGeneratePayload {
   note?: string;
 }
 
-export interface GlassPanePreviewItem {
+export interface GlassPanePreviewItem extends GlassPaneArchFields {
   positionId?: number | null;
   sourcePositionRevision?: number;
   paneLabel?: string | null;

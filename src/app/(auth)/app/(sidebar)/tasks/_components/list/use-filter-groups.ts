@@ -1,10 +1,9 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getDepartments, getEmployees } from '@/actions';
+import { getEmployees } from '@/actions';
 import { TASK_CATEGORY_OPTIONS, TASK_DEADLINE_STATE_OPTIONS, TASK_PRIORITY_OPTIONS, TASK_SOURCE_TYPE_OPTIONS, TASK_STATUS_OPTIONS } from '@/config';
 import type { FilterGroup } from '@/components-remake';
-import { useCan } from '@/hooks';
-import type { Department } from '@/types';
+import { useCan, useDepartmentOptions } from '@/hooks';
 
 const STALE = 5 * 60 * 1000;
 
@@ -25,16 +24,7 @@ export function useTaskFilterGroups(showUser: boolean): FilterGroup[] {
     enabled: showUser && can('user:read'),
     staleTime: STALE,
   });
-  const departments = useQuery({
-    queryKey: ['departments', 'task-filter'],
-    queryFn: () => getDepartments({ limit: 100 }),
-    enabled: showUser && can('department:read'),
-    staleTime: STALE,
-  });
-  const deptList = useMemo<Department[]>(
-    () => (Array.isArray(departments.data) ? departments.data : (departments.data?.items ?? [])),
-    [departments.data],
-  );
+  const deptList = useDepartmentOptions(showUser && can('department:read'));
 
   return useMemo<FilterGroup[]>(
     () =>

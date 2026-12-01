@@ -14,12 +14,11 @@ import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
 import { BrandLogo } from './brand-logo';
 import { BRAND_TYPES, refreshBrands } from './format';
-import { loadBrandColors } from './load-brand-colors';
 
 export const BRAND_FORM_ID = 'brand-form';
 
 interface Props {
-  /** Có = sửa (hãng hệ thống: tạo bản sao); không có = thêm mới */
+  /** Có = sửa (bản hệ thống: tự động CoW trên backend); không có = thêm mới */
   initial?: Brand;
   onDone: (brand: Brand) => void;
   onPendingChange: (pending: boolean) => void;
@@ -27,16 +26,15 @@ interface Props {
 
 export function BrandForm({ initial, onDone, onPendingChange }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const { isReadOnly } = useCatalogReadOnly();
-  const copySource = initial && isReadOnly(initial) ? initial : null;
+  const { isPlatformAdmin } = useCatalogReadOnly();
+  const isSystemEdit = Boolean(initial?.isSystem && !isPlatformAdmin);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [code, setCode] = useState(initial?.code ?? '');
   const [name, setName] = useState(initial?.name ?? '');
   const [type, setType] = useState(initial?.brandType ?? 'aluminum');
   const [origin, setOrigin] = useState(initial?.originCountry ?? '');
-  // Bản sao giữ nguyên ô trống của bản gốc, không điền mặc định 6000
-  const [barLength, setBarLength] = useState(String(initial?.barLengthMm ?? (copySource ? '' : 6000)));
+  const [barLength, setBarLength] = useState(String(initial?.barLengthMm ?? (initial ? '' : 6000)));
   const [website, setWebsite] = useState(initial?.website ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [active, setActive] = useState(initial ? initial.isActive : true);
@@ -66,20 +64,17 @@ export function BrandForm({ initial, onDone, onPendingChange }: Props) {
         originCountry: origin.trim() || null,
         website: website.trim() || null,
         description: description.trim() || null,
-        barLengthMm: copySource ? (barLength ? Number(barLength) : null) : Number(barLength) || 6000,
+        barLengthMm: initial ? (barLength ? Number(barLength) : null) : Number(barLength) || 6000,
         isActive: active,
       };
-      if (copySource) {
-        // Tải màu trước khi tạo: lỗi tải thì không tạo bản sao thiếu màu
-        const colors = await loadBrandColors(copySource.id);
-        return createBrand({ ...data, logoPath: file ? null : (copySource.logoPath ?? null), sortOrder: 0, colors }, file);
-      }
       return initial ? updateBrand(initial.id, data, file) : createBrand(data, file);
     },
-    onSuccess: (brand) => {
-      refreshBrands();
-      if (copySource) queryClient.invalidateQueries({ queryKey: ['brand-colors'] });
-      toast.success(copySource ? COPY_ON_SAVE_TOAST : initial ? 'Đã cập nhật thương hiệu' : 'Đã thêm thương hiệu');
+    onSuccess: async (brand) => {
+      await refreshBrands();
+      if (brand.id !== initial?.id) {
+        await queryClient.invalidateQueries({ queryKey: ['brand-colors'] });
+      }
+      toast.success(isSystemEdit ? COPY_ON_SAVE_TOAST : initial ? 'Đã cập nhật thương hiệu' : 'Đã thêm thương hiệu');
       onDone(brand);
     },
     onError: (e) => showErrorToast(e, 'Không thể lưu thương hiệu'),
@@ -91,8 +86,8 @@ export function BrandForm({ initial, onDone, onPendingChange }: Props) {
     const next: Record<string, string> = {};
     if (!code.trim()) next.code = 'Vui lòng nhập mã thương hiệu';
     if (!name.trim()) next.name = 'Vui lòng nhập tên thương hiệu';
-    const keptFromSource = !!copySource && barLength === String(copySource.barLengthMm);
-    if (barLength && !keptFromSource && !(Number(barLength) > 0)) next.barLength = 'Chiều dài phải lớn hơn 0';
+    const keptFromInitial = !!initial && barLength === String(initial.barLengthMm);
+    if (barLength && !keptFromInitial && !(Number(barLength) > 0)) next.barLength = 'Chiều dài phải lớn hơn 0';
     setErrors(next);
     if (Object.keys(next).length) return;
     onPendingChange(true);
@@ -101,7 +96,7 @@ export function BrandForm({ initial, onDone, onPendingChange }: Props) {
 
   return (
     <form id={BRAND_FORM_ID} onSubmit={submit} noValidate className="flex flex-col gap-4">
-      {copySource && <CopyOnSaveNotice />}
+      {isSystemEdit && <CopyOnSaveNotice />}
       <div className="flex items-center gap-3">
         {preview ? (
           <img src={preview} alt="Logo mới chọn" className="size-16 flex-none rounded-control border border-slate-200 object-contain p-1" />

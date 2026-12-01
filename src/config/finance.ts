@@ -1,4 +1,5 @@
 import type { BadgeProps } from '@/components';
+import type { TagTone } from '@/components-remake';
 import type {
   AccountCategory,
   AccountingRegime,
@@ -8,7 +9,7 @@ import type {
   CostFlowType,
   CostGroup,
   FilingFrequency,
-  FinanceTabKey,
+  FinancePageKey,
   MaturityTerm,
   OverheadAllocationBasis,
   PartnerType,
@@ -35,6 +36,16 @@ export interface FinanceDictItem {
   variant: BadgeVariant;
   badgeClass: string;
 }
+
+/** Đổi `variant` của các map tài chính sang màu `Tag` của giao diện mới */
+export const FINANCE_BADGE_TONE_MAP: Record<BadgeVariant, TagTone> = {
+  default: 'slate',
+  primary: 'teal',
+  success: 'green',
+  warning: 'amber',
+  danger: 'red',
+  info: 'blue',
+};
 
 export const ACCOUNTING_REGIME_MAP: Record<AccountingRegime | AccountRegimeScope, FinanceDictItem> = {
   tt99: {
@@ -530,89 +541,79 @@ export const VIETNAM_BANKS: VietnamBankMeta[] = [
   { code: 'HDB', shortName: 'HDBank', fullName: 'Ngân hàng TMCP Phát triển TP. Hồ Chí Minh' },
 ];
 
-export interface FinanceTabMeta {
-  id: FinanceTabKey;
-  sectionId: string;
-  label: string;
-  shortLabel: string;
+export interface FinancePageMeta {
+  path: string;
+  title: string;
   description: string;
-  iconKey: string;
 }
 
-export const FINANCE_TABS_META: FinanceTabMeta[] = [
-  {
-    id: 'overview',
-    sectionId: 'finance-overview',
-    label: 'Tổng quan tài chính',
-    shortLabel: 'Tổng quan',
+export const FINANCE_PAGE_META: Record<FinancePageKey, FinancePageMeta> = {
+  overview: {
+    path: '/app/finance',
+    title: 'Tổng quan tài chính',
     description: 'Số dư Quỹ tiền mặt TK 1111, ngân hàng, kết quả kinh doanh và dự toán thuế TNDN.',
-    iconKey: 'LayoutDashboard',
   },
-  {
-    id: 'cash',
-    sectionId: 'finance-cash',
-    label: 'Quỹ tiền mặt (TK 1111)',
-    shortLabel: 'Tiền mặt',
+  cash: {
+    path: '/app/finance/cash',
+    title: 'Quỹ tiền mặt (TK 1111)',
     description: 'Phiếu thu/chi tiền mặt và Sổ quỹ S07-DN duy nhất theo TK 1111.',
-    iconKey: 'Wallet',
   },
-  {
-    id: 'bank',
-    sectionId: 'finance-bank',
-    label: 'Ngân hàng',
-    shortLabel: 'Ngân hàng',
+  bank: {
+    path: '/app/finance/bank',
+    title: 'Ngân hàng',
     description: 'Tài khoản ngân hàng công ty, ủy nhiệm chi, báo có và đối chiếu sổ phụ.',
-    iconKey: 'Building2',
   },
-  {
-    id: 'ar_ap',
-    sectionId: 'finance-ar-ap',
-    label: 'Công nợ & Hàng chờ',
-    shortLabel: 'Công nợ',
+  debts: {
+    path: '/app/finance/debts',
+    title: 'Công nợ & Hàng chờ',
     description: 'Tuổi nợ phải thu/phải trả và hàng chờ hạch toán bán tự động từ Dự án/Kho.',
-    iconKey: 'ArrowLeftRight',
   },
-  {
-    id: 'gl_closing',
-    sectionId: 'finance-gl',
-    label: 'Tổng hợp & Khóa sổ',
-    shortLabel: 'Tổng hợp',
+  closing: {
+    path: '/app/finance/closing',
+    title: 'Tổng hợp & Khóa sổ',
     description: 'Chứng từ nghiệp vụ khác, Sổ cái S03b-DN, số dư đầu kỳ, kết chuyển 911 và khóa kỳ.',
-    iconKey: 'BookOpenCheck',
   },
-  {
-    id: 'tax',
-    sectionId: 'finance-tax',
-    label: 'Thuế & Hóa đơn ĐT',
-    shortLabel: 'Thuế & HĐĐT',
+  tax: {
+    path: '/app/finance/tax',
+    title: 'Thuế & Hóa đơn ĐT',
     description: 'Đọc XML hóa đơn điện tử, bảng kê GTGT đầu vào/ra và chi phí loại trừ B4 / TNDN.',
-    iconKey: 'FileSpreadsheet',
   },
-  {
-    id: 'reports',
-    sectionId: 'finance-reports',
-    label: 'Báo cáo tài chính',
-    shortLabel: 'Báo cáo',
+  reports: {
+    path: '/app/finance/reports',
+    title: 'Báo cáo tài chính',
     description: 'Bảng cân đối phát sinh, Sổ cái, lãi/lỗ công trình và lưu chuyển dòng tiền.',
-    iconKey: 'BarChart3',
   },
-  {
-    id: 'statutory_tax',
-    sectionId: 'finance-statutory-tax',
-    label: 'BCTC & Kê khai Thuế',
-    shortLabel: 'BCTC & Thuế',
+  statutory: {
+    path: '/app/finance/statutory',
+    title: 'BCTC & Kê khai Thuế',
     description: 'Tờ khai 01/GTGT (TT80/TT89), 05/KK-TNCN, BCTC chuẩn TT99/2025, đối chiếu chéo & kết xuất.',
-    iconKey: 'Landmark',
   },
-  {
-    id: 'settings',
-    sectionId: 'finance-settings',
-    label: 'Thiết lập kế toán',
-    shortLabel: 'Thiết lập',
+  settings: {
+    path: '/app/finance/settings',
+    title: 'Thiết lập kế toán',
     description: 'Thông tư 99/133, hệ thống tài khoản, khoản mục chi phí và mẫu định khoản nhanh.',
-    iconKey: 'Settings',
   },
-];
+};
+
+// Khóa tab cũ (`/app/finance?tab=`) sang trang mới. Backend vẫn trả `jumpTab` theo các khóa này.
+export const LEGACY_FINANCE_TAB_PATHS: Record<string, string> = {
+  overview: FINANCE_PAGE_META.overview.path,
+  cash: FINANCE_PAGE_META.cash.path,
+  bank: FINANCE_PAGE_META.bank.path,
+  ar_ap: FINANCE_PAGE_META.debts.path,
+  gl_closing: FINANCE_PAGE_META.closing.path,
+  tax: FINANCE_PAGE_META.tax.path,
+  reports: FINANCE_PAGE_META.reports.path,
+  statutory_tax: FINANCE_PAGE_META.statutory.path,
+  settings: FINANCE_PAGE_META.settings.path,
+};
+
+/** Đường dẫn ứng với khóa tab cũ; khóa lạ về Tổng quan. */
+export function getLegacyFinanceTabPath(tab: string): string {
+  return Object.hasOwn(LEGACY_FINANCE_TAB_PATHS, tab)
+    ? LEGACY_FINANCE_TAB_PATHS[tab]
+    : FINANCE_PAGE_META.overview.path;
+}
 
 // =========================================================================
 // BATCH 1A DICTIONARIES (CONTROLS, CASH COUNT & OVERHEAD ALLOCATION)

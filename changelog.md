@@ -2,6 +2,124 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-01 (Đặt kính: kính nửa vòm trái/phải của cửa vòm 2 cánh)
+### Added
+- Kiểu `GlassPaneArchFields` (`paneShape`, `archRadiusMm`, `edgeOuterMm`, `edgeInnerMm`, `archCenterOffsetMm`, `archCenterHeightMm`, đều tùy chọn) trên `GlassOrderItem`, `GlassCellBOM`, `GroupedGlassCellBOM`.
+- `glass-pane-half-arch.ts`: tính hình học nửa vòm (cánh phải lật gương cánh trái), vẽ viền canvas, góc cung DXF, chú thích.
+### Changed
+- Excel đặt kính: kính cánh trái và cánh phải thành hai mã riêng (mỗi dòng số lượng 1), hình vẽ là nửa vòm kèm `R=… mm` và `H_ngoài | H_trong`; cột hình dạng ghi "Nửa vòm trái/phải (R=…)".
+- Bản vẽ DXF: nửa vòm xuất bằng LINE + ARC cùng tọa độ với hình Excel.
+- Tab Kết quả của Door Studio: ô "Chủng loại kính" có chú thích nửa vòm khi có số liệu.
+- Dữ liệu cũ (không có `paneShape`, hoặc `arch_full`/`rect`) giữ nguyên cách gom nhóm và vẽ.
+
+## [Unreleased] - 2026-12-01 (Door Studio: ô "Hệ nhôm" trống khi hãng đã được tùy chỉnh Copy-on-Write)
+### Fixed
+- Vẽ cửa mới ở doanh nghiệp đã có bản hãng riêng (vd hãng FV id 2223, `systemSourceId` 498): danh sách hệ nhôm ra "Không tìm thấy kết quả" vì hệ nhôm vẫn gắn hãng gốc (498) còn bộ lọc so `brandId` trực tiếp.
+- `useDoorStudioState` thêm `isSeriesOfBrand` (tính cả `systemSourceId` của hãng) thay cho 3 bộ lọc `s.brandId === ...`; `studio-modal.tsx` dùng lại khi đổi hãng; `info-tab-view.tsx` bỏ lọc lặp vì `availableSeries` đã lọc sẵn.
+
+## [Unreleased] - 2026-12-01 (Tài chính - Kế toán: giao diện mới cho Công nợ, Tổng hợp & khóa sổ, số dư đầu kỳ, Đợt 3)
+### Changed
+- `finance/debts`, `finance/closing` và hộp số dư đầu kỳ chuyển sang `components-remake` (Drawer, DataTable, bộ lọc mới); số dư đầu kỳ hỏi lại khi đóng form đang nhập dở. API, query, công thức và quyền không đổi.
+- Bỏ nút "Làm mới" riêng từng mục và nút lập chứng từ trùng với đầu trang; tải lỗi hiện nút "Thử lại"; thẻ điện thoại của chứng từ tổng hợp và hàng chờ có đủ nút như bản máy tính.
+
+## [Unreleased] - 2026-12-01 (Tài chính - Kế toán: giao diện mới cho trang Tiền mặt và Ngân hàng, Đợt 2D-2E)
+### Added
+- Dùng chung: `LedgerSummary` (`components/finance/shared/`), `VoucherRowActions` (`components/finance/voucher/`), prop `DateRangeFields.showPresets` (Tháng này / Tháng trước / Năm nay), hàm `getPreviousMonthDateRange`, `getCurrentYearDateRange` (`utils/finance`).
+- Danh sách phiếu, tài khoản ngân hàng, kiểm kê quỹ và hai sổ có trạng thái đang tải / lỗi kèm "Thử lại" / trống.
+### Changed
+- Trang Tiền mặt và Ngân hàng dùng giao diện mới. Dưới 1024px danh sách thành thẻ, nút ghi sổ / in / sửa / bỏ ghi sổ / hủy nằm dưới thẻ, dòng tổng nằm cuối danh sách; từ 1024px tới dưới 1280px cột Trạng thái, TK Ngân hàng, Phiếu xử lý gộp vào cột bên cạnh. Sổ quỹ và sổ tiền gửi cuộn ngang khi hẹp.
+- Bấm dòng hoặc số chứng từ để xem chi tiết (bỏ nút hình mắt).
+- Bộ lọc gom vào ngăn kéo "Lọc". Lập biên bản kiểm kê, hủy biên bản và xem trước JetPay mở bằng ngăn kéo (`*-drawer.tsx`); xác nhận ghi sổ dùng `ConfirmDelete`.
+- Trang Tiền mặt bỏ tiêu đề thẻ quỹ, hai cặp nút Phiếu Thu / Phiếu Chi và nút "Làm mới" của tab kiểm kê (đã có ở đầu trang).
+- Chữ hướng dẫn nhắc "tab" cũ đổi thành "trang".
+- Sổ tiền gửi chỉ gọi API khi đã đủ Từ ngày và Đến ngày.
+
+## [Unreleased] - 2026-12-01 (Tài chính - Kế toán: giao diện mới cho hộp thoại và form chứng từ, Đợt 2A-2C)
+### Added
+- Dùng chung: `components/finance/shared/` có `LedgerTable` (kèm `LEDGER_CLASS`) và `DateRangeFields`; `FINANCE_BADGE_TONE_MAP` trong `config/finance.ts`.
+- Prop tùy chọn: `ConfirmDelete.tone`, `DataTable.footer`, `DataTable.cardActions`, `Tabs.autoScroll`. Nơi đang dùng không đổi hành vi.
+- Đóng form chứng từ đang nhập dở (nút X, Hủy, Esc, bấm nền) sẽ hỏi lại.
+### Changed
+- Hộp thoại chi tiết, hủy, bỏ ghi sổ, duyệt nội bộ và form chứng từ chuyển từ hộp giữa màn hình sang ngăn kéo (`Drawer`), file `*-drawer.tsx` trong `components/finance/voucher/`. Áp dụng ở mọi trang tài chính.
+- Form chứng từ dùng ô chọn, ô ngày, nút, nhãn và tab mới; ở điện thoại bốn ô chính của dòng hạch toán cuộn ngang. Ô chọn trong lưới dòng hạch toán và mẫu định khoản vẫn là bản cũ để giữ thao tác bàn phím.
+- Chi tiết chứng từ có trạng thái lỗi kèm nút "Thử lại" khi không tải được.
+
+## [Unreleased] - 2026-12-01 (Tài chính - Kế toán: tách thành 9 trang, Đợt 1)
+### Changed
+- Phân hệ tài chính tách từ một trang nhiều tab thành 9 route: `/app/finance` (Tổng quan), `/cash`, `/bank`, `/debts`, `/closing`, `/tax`, `/reports`, `/statutory`, `/settings`; menu nhóm "Tài chính - Kế toán" có 9 mục. BCTC & kê khai thuế đòi đủ `finance:read` và `finance_statutory:read`, Thiết lập đòi đủ `finance:read` và `finance_setting:manage` (cờ mới `requireAll` của menu).
+- Link cũ `/app/finance?tab=` tự chuyển sang trang mới.
+- Tab con nằm trên URL (`?view=`): F5 giữ tab, link được tới tab con. Thẻ Phải thu / Phải trả, "Xem bản BCTC" và "Kiểm tra tại BCTC & Thuế" mở đúng tab con.
+- Nút tạo chứng từ ở đầu trang chỉ còn ở Tổng quan (Phiếu Thu, Phiếu Chi, Chứng từ Kế toán), Tiền mặt (Phiếu Thu, Phiếu Chi) và Tổng hợp & khóa sổ (Chứng từ Kế toán). Nút Báo Có / Ủy nhiệm chi trong trang Ngân hàng giữ nguyên. "Làm mới" có ở mọi trang.
+- Hai nút tạo nhanh ở Tổng quan và nút Báo Có / Ủy nhiệm chi trên thẻ tài khoản ngân hàng chỉ hiện khi có `finance_voucher:create`.
+- Phần dùng chung chuyển sang `src/components/finance/`, `src/utils/finance/`, `src/hooks/finance/`; form chứng từ và số dư đầu kỳ chỉ tải mã khi mở lần đầu. Giao diện bên trong từng trang chưa đổi.
+### Fixed
+- Ghi sổ / bỏ ghi sổ ngay trên danh sách phiếu tiền mặt, phiếu ngân hàng, hộp thoại hủy chứng từ và thao tác kiểm kê quỹ làm mới cả báo cáo khi chuyển giữa các trang trong phân hệ. Còn vài đường có từ trước vẫn có thể hiện số cũ tối đa 3 phút (lưu hóa đơn trong form chứng từ, đánh dấu đã nộp và bổ sung dòng tiền ở tờ khai, sổ công nợ đối tượng, rời phân hệ rồi quay lại).
+
+## [Unreleased] - 2026-12-01 (Báo giá dự án: bật/tắt giá phụ kiện & giá nhà cung cấp)
+### Added
+- Khối cấu hình "6. Giá phụ kiện & giá nhà cung cấp" ở tab Báo giá của dự án: công tắc bật/tắt (mặc định tắt), dấu `?` giải thích (`PriceRulesHelpTooltip`, hiện đúng số đang nhập) và 4 ô nhập mốc phụ kiện, hệ số dưới mốc, hệ số từ mốc trở lên, hệ số cửa nhà cung cấp (chỉ hiện khi bật, khóa khi báo giá chỉ đọc).
+- Trường `usePriceRules`, `accessoryPriceThreshold`, `accessoryMultiplierBelow`, `accessoryMultiplierAbove`, `supplierMultiplier` tại `src/types/quotation.ts` (request và báo giá đã lưu), giá trị mặc định và map từ báo giá đã lưu trong `quotation-form-utils.ts`.
+
+## [Unreleased] - 2026-12-01 (Danh mục vật tư: Sửa/Xóa trực tiếp bản hệ thống theo Copy-on-Write & Shadowing)
+### Added
+- Kiểu dùng chung `SharedCatalogFields` (`isSystem`, `systemSourceId`, `isCustomized`) tại `src/types/catalog.ts` và đồng bộ lên toàn bộ interface danh mục.
+- Action `restoreCatalogItem` (`POST /api/v1/catalog/{kind}/{id}/restore-default`, `CatalogRestoreResponse`) tại `src/actions/catalog/index.ts` và `updateBrassPattern` tại `src/actions/brass-pattern/index.ts`.
+- Nhãn `CustomizedTag` ("Đã tùy chỉnh"), `CatalogOriginTags` và nút `RestoreToDefault` ("Khôi phục mặc định" có hộp thoại xác nhận) tại `src/components/catalog/catalog-origin.tsx`.
+### Changed
+- Mở khóa Sửa, Xóa và Xóa hàng loạt trên các dòng `isSystem` cho người dùng có quyền (`useCatalogReadOnly`, `useCatalogBulkDelete`) tại toàn bộ 9 tab cấu hình (`brand`, `series`, `profile-bars`, `accessories`, `accessory-combos`, `glass-gaskets`, `door-templates`, `doors`), các drawer danh mục phụ (`BrandColors`, `AccessoryCategoryManagerDrawer`, `GlassCategoryManagerDrawer`, `ProfileSectionLibraryDrawer`) và `DoorStudio` (bao gồm nan đồng `GrilleRightPanel`).
+- Chuyển các form sửa bản hệ thống sang gọi thẳng API `update*` (tự động cập nhật `selectedId` / `doorId` sang bản ghi shadow mới trả về) và gỡ bỏ thao tác sao chép thủ công `CopyToOrg` / `copyCatalogItem` / `system-door-copy.ts` / `load-brand-colors.ts`.
+- Bổ sung kiểm quyền `useCan()` đầy đủ cho `ProfileSectionLibraryDrawer`, `GlassCategoryManagerDrawer`, `GrilleRightPanel`.
+
+## [Unreleased] - 2026-12-01 (Giao việc: thống kê theo nhân viên trong tháng, xuất Excel)
+### Added
+- Trang **Thống kê công việc** (`/app/tasks/reports`, menu nhóm "Công việc"): chọn tháng, lọc phòng ban, số việc được giao / đã xong / đúng hạn / trễ hạn / chưa xong / quá hạn / đã hủy của từng nhân viên, 3 tỷ lệ chung, nút Xuất Excel. Bảng chia cột theo tỷ lệ, số canh giữa. Chỉ hiện với người có `staff_task:read` và `staff_task:update` ở phạm vi phòng ban hoặc doanh nghiệp.
+- `getStaffTaskMonthlyReport`, `exportStaffTaskMonthlyReport`; `parseBlobError` để lỗi của request tải file hiện đúng thông báo.
+- Dùng chung: `MonthStepper` (`components-remake`), `useDepartmentOptions`, `utils/month.ts` (`localDay`, `currentMonth`, `shiftMonth`).
+### Changed
+- Bộ chọn kỳ ở trang Chấm công và ô phòng ban ở trang Công việc dùng các phần chung trên; giao diện giữ nguyên.
+- Cần backend bản mới được triển khai trước.
+
+## [Unreleased] - 2026-12-01 (Dự án: tab Lịch sử cho từng bộ cửa)
+### Added
+- Door Studio mở từ cửa đã lưu của dự án (kể cả cửa NCC) có tab **Lịch sử**: ai, lúc nào, làm gì, giá trị trước và sau; tải thêm theo trang.
+- Drawer "Quản lý cửa trong nhóm" có nút Lịch sử trên từng cửa.
+- `DoorStudioModal` nhận prop tùy chọn `historyContent`; không truyền thì không hiện tab (màn mẫu cửa không đổi). Bảng dịch mã tại `src/config/door-position-history.ts`.
+- Cần backend bản mới được triển khai trước.
+
+## [Unreleased] - 2026-12-01 (Door Studio: đố hở chân cho ô fix sát sàn)
+### Added
+- Ô fix sát sàn có mục "Hở chân" trong panel thuộc tính: "Thêm đố hở chân" (tách ô, mặc định 200 mm) và "Để trống ô này (hở chân)" cho ô đã chia sẵn. Phần dưới đố không có kính, nẹp, ký hiệu; khung đứng và đố đứng chạy xuống sàn, khung đáy chỉ còn dưới ô kín (2D và 3D).
+- Chiều cao hở chân đo từ sàn tới tim đố, chỉnh bằng cách kéo đố hoặc gõ số (tối thiểu 100 mm); mọi ô hở chân trong bộ cửa cao bằng nhau và giữ nguyên khi đổi kích thước cửa (`utils/foot-gap-utils.ts`, `PaneType` thêm `void`).
+- Ô để trống có nút "Lắp kính lại" và "Bỏ đố hở chân"; xóa ô hoặc xóa đố đó cũng bỏ đố hở chân.
+- Đổi mẫu cửa giữ chiều cao hở chân; mẫu không có ô hở chân thì có thông báo.
+### Changed
+- Khi còn ô hở chân: chặn chia ô, ghép khung, đổi kiểu mở trên ô đó, đổi hình khung khác chữ nhật và đảo chiều giao điểm đố, kèm thông báo.
+- Chưa hỗ trợ khung vòm / tròn. Cần backend bản mới được triển khai trước để tính vật tư đúng.
+
+## [Unreleased] - 2026-12-01 (Giao việc: ảnh / video chứng thực khi hoàn thành)
+### Added
+- Màn Hoàn thành công việc (một việc và hàng loạt) có ô "Ảnh / video chứng thực" không bắt buộc: chụp hoặc chọn tối đa 10 tệp, xem trước, xóa từng tệp; nút xác nhận khóa trong lúc tệp đang tải lên. Hoàn thành hàng loạt dùng chung một bộ tệp cho mọi việc.
+- Chi tiết việc đã hoàn thành có mục "Ảnh / video chứng thực" xem lại (ảnh mở tab mới, video phát tại chỗ).
+- `StaffTask.completionMedia`, `uploadStaffTaskEvidence` (`POST /api/v1/tasks/upload-evidence`); payload hoàn thành thêm `completionMedia`.
+
+## [Unreleased] - 2026-12-01 (Door Studio: đổi mẫu cửa giữ kích thước cánh và ô fix)
+### Changed
+- Đổi sang mẫu khác khi đang thiết kế: cánh và ô fix cửa đang vẽ đã có giữ nguyên kích thước, phần chỉ mẫu mới có lấy theo số lưu trong mẫu, tổng W×H bằng các phần cộng lại (trước đây giữ tổng rồi co giãn cả mẫu theo tỉ lệ). Phần mẫu mới không có thì bỏ, tổng giảm tương ứng (`utils/template-transfer-utils.ts`).
+- Giữ thêm cao độ khóa, màu nhôm, màu phụ kiện, kính đã chọn và vị trí đố trong cánh.
+- Khi tổng thay đổi, thông báo ghi rõ kích thước cũ và mới.
+- Cửa chưa vẽ gì, vách kính không cánh hoặc mẫu không có cấu trúc ô: giữ tổng W×H như trước.
+
+## [Unreleased] - 2026-12-01 (Door Studio: tay nắm riêng cho cửa sổ và cửa đi, 2D và 3D)
+### Changed
+- Cánh mở quay, quay lật, 2 cánh và xếp gấp: cửa sổ vẽ tay gạt đế bầu dục ngắn, cửa đi vẽ ốp khóa dài có lỗ khóa. Phân loại theo hệ cánh (`sashConfig.family`), thiếu thì cao dưới 1800 mm là cửa sổ (`utils/door-handle-style.ts`).
+- Vùng kéo cao độ khóa trên bản vẽ 2D phủ hết ốp khóa cửa đi.
+- Cửa lùa, hất, lật và thủy lực giữ hình tay nắm cũ.
+- Số đo trên bản vẽ 2D dễ đọc hơn: chữ lớn hơn (tổng thể 15, từng ô 13, tự thu nhỏ khi đoạn hẹp), nét đậm 600, màu xanh sẫm, viền trắng mảnh, đặt tách khỏi đường thước; chip chiều cao hàng lớn tương ứng.
+### Fixed
+- 3D: ô 2 cánh và cặp cánh mở quay chỉ còn một tay nắm ở cánh chính như bản vẽ 2D (cửa thủy lực giữ 2 tay).
+- 3D: cánh quay lật lắp tay gạt ở đố phải thay cho thanh ngang ở đáy.
+- Cửa vòm quay lật: tay nắm về đố phải, khớp vùng kéo và cánh chữ nhật.
+
 ## [Unreleased] - 2026-11-30 (Kho: lập phiếu nhập / xuất bằng modal rộng, vật tư dạng bảng)
 ### Changed
 - "Lập phiếu kho" mở bằng modal rộng thay cho drawer: Loại phiếu, Lý do, Nhà cung cấp trên một hàng; mỗi vật tư một dòng bảng (dưới 1024px xếp thành thẻ). Bấm ra nền không đóng modal.

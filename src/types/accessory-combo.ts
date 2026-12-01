@@ -1,4 +1,5 @@
 import type { Brand } from './brand';
+import type { SharedCatalogFields } from './catalog';
 
 export interface AccessoryComboItem {
   accessoryId: number;
@@ -13,9 +14,7 @@ export interface AccessoryComboItem {
   category?: string | null;
 }
 
-export interface AccessoryCombo {
-  /** Bản ghi dùng chung của nền tảng: org khác chỉ đọc, nhân bản về để chỉnh */
-  isSystem?: boolean;
+export interface AccessoryCombo extends SharedCatalogFields {
   id: number;
   code: string;
   name: string;

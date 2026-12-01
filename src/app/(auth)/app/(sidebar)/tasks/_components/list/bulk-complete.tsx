@@ -7,8 +7,9 @@ import toast from 'react-hot-toast';
 import { bulkCompleteStaffTasks, completeStaffTask } from '@/actions';
 import { Textarea } from '@/components';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components-remake';
-import type { StaffTask } from '@/types';
+import type { EvidenceMediaItem, StaffTask } from '@/types';
 import { showErrorToast } from '@/utils';
+import { EvidenceField } from './evidence-field';
 import { fmtDateTime, refreshTasks } from './format';
 
 /** Thanh hiện khi đã chọn việc: bỏ chọn hoặc hoàn thành hàng loạt */
@@ -39,6 +40,8 @@ interface Props {
 
 function Form({ tasks, onClose, onDone }: Omit<Props, 'isOpen'>) {
   const [note, setNote] = useState('');
+  const [media, setMedia] = useState<EvidenceMediaItem[]>([]);
+  const [uploading, setUploading] = useState(false);
   // Mốc chốt lúc mở để cảnh báo "muộn" không đổi khi vẽ lại
   const [openedAt] = useState(() => Date.now());
   const late = tasks.filter((t) => new Date(t.dueAt).getTime() < openedAt).length;
@@ -46,8 +49,8 @@ function Form({ tasks, onClose, onDone }: Omit<Props, 'isOpen'>) {
   const save = useMutation({
     mutationFn: async () => {
       const completionNote = note.trim() || null;
-      if (tasks.length === 1) return completeStaffTask(tasks[0].id, { completionNote });
-      return bulkCompleteStaffTasks({ taskIds: tasks.map((t) => t.id), completionNote });
+      if (tasks.length === 1) return completeStaffTask(tasks[0].id, { completionNote, completionMedia: media });
+      return bulkCompleteStaffTasks({ taskIds: tasks.map((t) => t.id), completionNote, completionMedia: media });
     },
     onSuccess: () => {
       refreshTasks();
@@ -79,6 +82,7 @@ function Form({ tasks, onClose, onDone }: Omit<Props, 'isOpen'>) {
             </p>
           )}
           <Textarea label="Kết quả thực hiện" placeholder="Tóm tắt kết quả đã xử lý" rows={4} fullWidth value={note} onChange={(e) => setNote(e.target.value)} />
+          <EvidenceField value={media} onChange={setMedia} onBusyChange={setUploading} />
         </div>
       </DrawerBody>
       <DrawerFooter>
@@ -86,7 +90,7 @@ function Form({ tasks, onClose, onDone }: Omit<Props, 'isOpen'>) {
           <Button variant="outline" className="flex-1 md:flex-none" disabled={save.isPending} onClick={onClose}>
             Hủy
           </Button>
-          <Button className="flex-1 md:flex-none" loading={save.isPending} onClick={() => save.mutate()}>
+          <Button className="flex-1 md:flex-none" loading={save.isPending} disabled={uploading} onClick={() => save.mutate()}>
             Xác nhận hoàn thành
           </Button>
         </div>

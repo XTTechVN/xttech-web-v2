@@ -22,7 +22,7 @@ interface Props {
 // Chọn hãng ngay trong bộ lọc: ô tìm hãng, ô logo lớn, tên nhỏ bên dưới; sao ở góc để đặt hãng mặc định
 export function BrandTiles({ brands, value, onChange }: Props) {
   const { can } = useCan();
-  const { isReadOnly } = useCatalogReadOnly();
+  const { isPlatformAdmin } = useCatalogReadOnly();
   const [keyword, setKeyword] = useState('');
   const shown = useMemo(() => {
     const q = keyword.trim();
@@ -32,13 +32,14 @@ export function BrandTiles({ brands, value, onChange }: Props) {
   // Mỗi nhóm chỉ một hãng mặc định: đặt hãng mới thì bỏ cờ hãng cũ cùng nhóm
   const toggle = useMutation({
     mutationFn: async (brand: Brand) => {
-      if (isBrandFavorite(brand, isReadOnly)) return updateBrand(brand.id, { sortOrder: 0 });
-      await Promise.all(otherFavoritesOf(brands, brand, isReadOnly).map((b) => updateBrand(b.id, { sortOrder: 0 })));
+      if (isBrandFavorite(brand, isPlatformAdmin)) return updateBrand(brand.id, { sortOrder: 0 });
+      await Promise.all(otherFavoritesOf(brands, brand, isPlatformAdmin).map((b) => updateBrand(b.id, { sortOrder: 0 })));
       return updateBrand(brand.id, { sortOrder: 1 });
     },
-    onSuccess: (_res, brand) => {
+    onSuccess: (saved, brand) => {
       ['brands', 'brands-picker', 'brands-list'].forEach((key) => queryClient.invalidateQueries({ queryKey: [key] }));
-      toast.success(isBrandFavorite(brand, isReadOnly) ? 'Đã bỏ hãng mặc định' : `Đã đặt "${brand.name}" làm hãng mặc định khi vào trang`);
+      if (saved.id !== brand.id && value === brand.id) onChange(saved.id);
+      toast.success(isBrandFavorite(brand, isPlatformAdmin) ? 'Đã bỏ hãng mặc định' : `Đã đặt "${brand.name}" làm hãng mặc định khi vào trang`);
     },
     onError: (e) => showErrorToast(e, 'Không thể cập nhật hãng mặc định'),
   });
@@ -53,7 +54,7 @@ export function BrandTiles({ brands, value, onChange }: Props) {
       <ul role="radiogroup" aria-labelledby="brand-tiles-label" className="grid grid-cols-[repeat(4,minmax(0,1fr))] gap-2">
         {shown.map((b) => {
           const on = b.id === value;
-          const fav = isBrandFavorite(b, isReadOnly);
+          const fav = isBrandFavorite(b, isPlatformAdmin);
           return (
             <li key={b.id} className="relative min-w-0">
               <button
@@ -74,7 +75,7 @@ export function BrandTiles({ brands, value, onChange }: Props) {
                 </span>
                 <span className={cn('w-full truncate text-center text-xs', on ? 'font-medium text-primary' : 'text-slate-600')}>{b.name}</span>
               </button>
-              {can('catalog:update') && !isReadOnly(b) && (
+              {can('catalog:update') && (
                 <button
                   type="button"
                   aria-label={fav ? `Bỏ hãng mặc định ${b.name}` : `Đặt ${b.name} làm hãng mặc định`}

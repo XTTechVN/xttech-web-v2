@@ -22,6 +22,11 @@ export const DEFAULT_PRICING_CONFIG: ProjectQuotationPreviewRequest = {
   discountPercent: 0,
   vatPercent: 10,
   accessoryMode: 'combined',
+  usePriceRules: false,
+  accessoryPriceThreshold: 2500000,
+  accessoryMultiplierBelow: 1.8,
+  accessoryMultiplierAbove: 1.5,
+  supplierMultiplier: 1.85,
 };
 
 // Giá phụ kiện coi là nhập tay khi khác giá gợi ý (bị trần bởi giá bộ cửa)
@@ -69,6 +74,11 @@ export const buildConfigFromQuotation = (
   discountPercent: quotation.discountPercent,
   vatPercent: quotation.vatPercent,
   accessoryMode: quotation.accessoryMode,
+  usePriceRules: quotation.usePriceRules,
+  accessoryPriceThreshold: quotation.accessoryPriceThreshold,
+  accessoryMultiplierBelow: quotation.accessoryMultiplierBelow,
+  accessoryMultiplierAbove: quotation.accessoryMultiplierAbove,
+  supplierMultiplier: quotation.supplierMultiplier,
   ...extractManualPrices(Array.isArray(quotation.snapshotItems) ? quotation.snapshotItems : []),
 });
 

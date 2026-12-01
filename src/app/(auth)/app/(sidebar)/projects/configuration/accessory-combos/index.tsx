@@ -23,7 +23,7 @@ const refreshCombos = () => {
 // Combo phụ kiện theo hãng; hãng chọn trong bộ lọc
 export default function AccessoryCombosTab() {
   const { can } = useCan();
-  const { isReadOnly } = useCatalogReadOnly();
+  const { isPlatformAdmin } = useCatalogReadOnly();
   const [search, setSearch] = useState('');
   const [pickedBrandId, setPickedBrandId] = useState<number | null>(null);
   const [filter, setFilter] = useState<Record<string, string>>({});
@@ -41,7 +41,7 @@ export default function AccessoryCombosTab() {
   });
   const brands = useMemo(() => brandsQuery.data ?? [], [brandsQuery.data]);
   const sortedBrands = useMemo(() => [...brands].sort((a, b) => a.name.localeCompare(b.name, 'vi', { sensitivity: 'base' })), [brands]);
-  const brandId = pickedBrandId ?? getDefaultBrandId(sortedBrands, isReadOnly);
+  const brandId = pickedBrandId ?? getDefaultBrandId(sortedBrands, isPlatformAdmin);
 
   // Tìm theo mã, tên, mô tả và lọc theo loại cửa ở server (như bản cũ)
   const kw = useDebounce(search.trim(), 300);

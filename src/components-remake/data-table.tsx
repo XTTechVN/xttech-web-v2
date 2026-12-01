@@ -36,6 +36,11 @@ interface Props<T> {
   selection?: RowSelection<T>;
   /** Bấm chuột phải lên một dòng (menu thao tác) */
   onContextMenu?: (row: T, e: React.MouseEvent) => void;
+  /** Dòng tổng: `cells` đặt theo `column.key` ở bảng desktop, `card` hiện dưới danh sách thẻ */
+  footer?: { cells: Partial<Record<string, React.ReactNode>>; card: React.ReactNode };
+  /** Nút thao tác dưới thẻ mobile, nằm ngoài vùng bấm mở chi tiết (ẩn khi đang chọn nhiều).
+   *  Ô thao tác ở bảng desktop phải tự `stopPropagation`. */
+  cardActions?: (row: T) => React.ReactNode;
 }
 
 function Check({ checked, partial, disabled, label, onChange }: { checked: boolean; partial?: boolean; disabled?: boolean; label: string; onChange: () => void }) {
@@ -58,8 +63,12 @@ function Check({ checked, partial, disabled, label, onChange }: { checked: boole
 const TH = 'px-4 py-3 text-left text-xs font-medium text-slate-500';
 
 // Từ 1024px: bảng thật (cột phụ từ 1280px); dưới đó: thẻ gọn. Dùng chung cho các tab kho.
-export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: openRow, selection, onContextMenu }: Props<T>) {
+export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: openRow, selection, onContextMenu, footer, cardActions }: Props<T>) {
   const selectable = (r: T) => selection?.isSelectable?.(r) ?? true;
+  const actionsOf = (r: T) => {
+    const node = selection ? null : cardActions?.(r);
+    return node ? <div className="flex flex-wrap items-center justify-end gap-2 px-3 pb-3">{node}</div> : null;
+  };
   // Đang chọn nhiều: bấm dòng chỉ đổi lựa chọn
   const onOpen = selection ? undefined : openRow;
   const onRowClick = (r: T) => (selection ? selectable(r) && selection.onToggle(r) : openRow?.(r));
@@ -113,6 +122,19 @@ export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: ope
             </tr>
           ))}
         </tbody>
+        {footer && (
+          <tfoot className="border-t border-primary/20 bg-primary/5">
+            <tr>
+              {selection && <td />}
+              {columns.map((c) => (
+                <td key={c.key} className={cn('px-4 py-3 text-sm font-semibold text-primary', c.wide && 'hidden xl:table-cell', c.className)}>
+                  {footer.cells[c.key]}
+                </td>
+              ))}
+              {onOpen && <td />}
+            </tr>
+          </tfoot>
+        )}
       </table>
 
       <ul className="divide-y divide-slate-100 lg:hidden">
@@ -132,9 +154,11 @@ export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: ope
             ) : (
               <div className="px-3 py-3">{card(r)}</div>
             )}
+            {actionsOf(r)}
           </li>
         ))}
       </ul>
+      {footer && <div className="border-t border-primary/20 bg-primary/5 px-3 py-3 text-sm font-semibold text-primary lg:hidden">{footer.card}</div>}
     </div>
   );
 }

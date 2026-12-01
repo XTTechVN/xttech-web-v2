@@ -14,7 +14,9 @@ import {
 import { CellFrameOverrideSection } from './cell-frame-override-section';
 import { CellSeriesProfileOverrideSection } from './cell-series-profile-override-section';
 import { CellGlassConfigSection } from './cell-glass-config-section';
-import { EnclosingFrameUnitInfo } from '../utils/door-tree-utils';
+import { CellFootGapSection } from './cell-foot-gap-section';
+import type { FootGapController } from '../hooks/use-foot-gap';
+import { EnclosingFrameUnitInfo, isFootGapCell } from '../utils/door-tree-utils';
 import { computeArchMetrics } from '../cad-engine/cad-geometry';
 import { Select } from '@/components/select';
 import { Grid, Sparkles, Layers, SlidersHorizontal, Check, Lock, DoorClosed } from 'lucide-react';
@@ -47,6 +49,8 @@ interface CellInspectorProps {
   globalSeriesId?: number;
   availableSeries?: DoorSeries[];
   allBrandProfiles?: ProfileBar[];
+  /** Hở chân cho ô fix sát sàn */
+  footGap?: FootGapController;
 }
 
 const LEGGED_ARCH_SHAPES: FrameShape[] = [
@@ -82,6 +86,7 @@ export const CellInspector: React.FC<CellInspectorProps> = ({
   globalSeriesId,
   availableSeries,
   allBrandProfiles,
+  footGap,
 }) => {
   const cellDimKey = selectedCell ? `${selectedCell.id}:${selectedCell.w}:${selectedCell.h}` : '';
   const [dimDraft, setDimDraft] = React.useState<{ key: string; w: number; h: number } | null>(null);
@@ -264,13 +269,16 @@ export const CellInspector: React.FC<CellInspectorProps> = ({
     { id: 'panel', label: 'Panel nhôm' },
   ];
 
-  return (
-    <div className="flex flex-col h-full overflow-y-auto space-y-3 p-3.5 text-xs select-none bg-white">
+  const isFootGap = isFootGapCell(selectedCell);
+
+  /* Phần đầu panel dùng chung cho ô thường và ô hở chân */
+  const summaryCards = (
+    <>
       {/* 1. Header Box */}
       <div className="flex items-center justify-between pb-2 border-b border-slate-100">
         <div className="flex items-center gap-1.5 font-semibold text-slate-800 text-xs">
           <SlidersHorizontal size={14} className="text-primary" />
-          <span>Thuộc tính ô kính</span>
+          <span>{isFootGap ? 'Thuộc tính ô hở chân' : 'Thuộc tính ô kính'}</span>
         </div>
         <button
           type="button"
@@ -284,7 +292,7 @@ export const CellInspector: React.FC<CellInspectorProps> = ({
       {/* 2. Cell Dimensions */}
       <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
         <div className="flex items-center justify-between text-slate-600 font-medium text-xs">
-          <span>Kích thước ô cánh:</span>
+          <span>{isFootGap ? 'Kích thước ô để trống:' : 'Kích thước ô cánh:'}</span>
           <span className="font-bold text-slate-900">
             {selectedCell.w} × {selectedCell.h} mm
           </span>
@@ -306,9 +314,9 @@ export const CellInspector: React.FC<CellInspectorProps> = ({
               className="w-full h-7 px-2 font-bold text-xs rounded border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-primary text-center"
             />
           </div>
-          <div>
+          <div className={isFootGap ? 'col-span-2' : undefined}>
             <div className="flex items-center justify-between text-[11px] text-slate-500 mb-1">
-              <span>Cao (H)</span>
+              <span>{isFootGap ? 'Chiều cao hở chân (sàn đến tim đố)' : 'Cao (H)'}</span>
               <span className="text-[10px] text-slate-400">mm</span>
             </div>
             <input
@@ -324,6 +332,22 @@ export const CellInspector: React.FC<CellInspectorProps> = ({
           </div>
         </div>
       </div>
+
+      {footGap && <CellFootGapSection footGap={footGap} isFootGap={isFootGap} />}
+    </>
+  );
+
+  if (isFootGap) {
+    return (
+      <div className="flex flex-col h-full overflow-y-auto space-y-3 p-3.5 text-xs select-none bg-white">
+        {summaryCards}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col h-full overflow-y-auto space-y-3 p-3.5 text-xs select-none bg-white">
+      {summaryCards}
 
       {/* 3. Kiểu mở riêng ô này */}
       <div className="space-y-1.5 p-3 rounded-lg bg-slate-50 border border-slate-200">

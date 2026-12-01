@@ -21,6 +21,12 @@ import {
   ScrollText,
   Trash2,
   Landmark,
+  BarChart3,
+  Wallet,
+  ArrowLeftRight,
+  BookOpenCheck,
+  FileSpreadsheet,
+  Settings,
 } from 'lucide-react';
 import { SidebarItemProps as SidebarItemType, SidebarSectionProps as SidebarSectionType } from '@/components';
 
@@ -77,8 +83,17 @@ export const acceptedSections = [
   'trash',
   'inbox',
   'tasks',
+  'tasks-reports',
   'catalog',
   'finance',
+  'finance-cash',
+  'finance-bank',
+  'finance-debts',
+  'finance-closing',
+  'finance-tax',
+  'finance-reports',
+  'finance-statutory',
+  'finance-settings',
 ];
 
 // Mục menu hiện khi người dùng có MỘT trong các quyền (lấy từ /me); `platformOnly` chỉ cho quản trị nền tảng
@@ -87,6 +102,8 @@ interface AccessGate {
   platformOnly?: boolean;
   /** Chỉ hiện khi có quyền ở phạm vi dept/org (phạm vi own thì ẩn mục và chặn cả đường dẫn) */
   wide?: boolean;
+  /** Phải có đủ mọi quyền trong `permissions` thay vì một trong số đó */
+  requireAll?: boolean;
 }
 
 export interface SidebarItemWithAccess extends Omit<SidebarItemType, 'subItems'>, AccessGate {}
@@ -103,11 +120,12 @@ export interface Access {
 
 const isWideScope = (scope: string | null | undefined) => scope === 'dept' || scope === 'org';
 
-const isAllowed = (gate: AccessGate, access: Access) => {
+export const isSidebarItemAllowed = (gate: AccessGate, access: Access) => {
   if (gate.platformOnly) return access.isPlatformAdmin;
   if (!gate.permissions) return true;
-  if (!gate.wide) return access.canAny(gate.permissions);
-  return gate.permissions.some((code) => isWideScope(access.scopeOf?.(code)));
+  const holds = (code: string) =>
+    gate.wide ? isWideScope(access.scopeOf?.(code)) : access.canAny([code]);
+  return gate.requireAll ? gate.permissions.every(holds) : gate.permissions.some(holds);
 };
 
 export const rawSidebarSections: SidebarSectionWithAccess[] = [
@@ -138,6 +156,14 @@ export const rawSidebarSections: SidebarSectionWithAccess[] = [
         icon: React.createElement(ClipboardCheck, { size: 18 }),
         href: '/app/tasks',
         permissions: ['staff_task:read'],
+      },
+      {
+        id: 'tasks-reports',
+        label: 'Thống kê công việc',
+        icon: React.createElement(BarChart3, { size: 18 }),
+        href: '/app/tasks/reports',
+        permissions: ['staff_task:update'],
+        wide: true,
       },
       {
         id: 'suggestions',
@@ -272,10 +298,68 @@ export const rawSidebarSections: SidebarSectionWithAccess[] = [
     items: [
       {
         id: 'finance',
-        label: 'Tài chính - Kế toán',
-        icon: React.createElement(Landmark, { size: 18 }),
+        label: 'Tổng quan',
+        icon: React.createElement(LayoutDashboard, { size: 18 }),
         href: '/app/finance',
         permissions: ['finance:read'],
+      },
+      {
+        id: 'finance-cash',
+        label: 'Tiền mặt',
+        icon: React.createElement(Wallet, { size: 18 }),
+        href: '/app/finance/cash',
+        permissions: ['finance:read'],
+      },
+      {
+        id: 'finance-bank',
+        label: 'Ngân hàng',
+        icon: React.createElement(Building2, { size: 18 }),
+        href: '/app/finance/bank',
+        permissions: ['finance:read'],
+      },
+      {
+        id: 'finance-debts',
+        label: 'Công nợ',
+        icon: React.createElement(ArrowLeftRight, { size: 18 }),
+        href: '/app/finance/debts',
+        permissions: ['finance:read'],
+      },
+      {
+        id: 'finance-closing',
+        label: 'Tổng hợp & khóa sổ',
+        icon: React.createElement(BookOpenCheck, { size: 18 }),
+        href: '/app/finance/closing',
+        permissions: ['finance:read'],
+      },
+      {
+        id: 'finance-tax',
+        label: 'Thuế & hóa đơn',
+        icon: React.createElement(FileSpreadsheet, { size: 18 }),
+        href: '/app/finance/tax',
+        permissions: ['finance:read'],
+      },
+      {
+        id: 'finance-reports',
+        label: 'Báo cáo',
+        icon: React.createElement(BarChart3, { size: 18 }),
+        href: '/app/finance/reports',
+        permissions: ['finance:read'],
+      },
+      {
+        id: 'finance-statutory',
+        label: 'BCTC & kê khai thuế',
+        icon: React.createElement(Landmark, { size: 18 }),
+        href: '/app/finance/statutory',
+        permissions: ['finance:read', 'finance_statutory:read'],
+        requireAll: true,
+      },
+      {
+        id: 'finance-settings',
+        label: 'Thiết lập',
+        icon: React.createElement(Settings, { size: 18 }),
+        href: '/app/finance/settings',
+        permissions: ['finance:read', 'finance_setting:manage'],
+        requireAll: true,
       },
     ],
   },
@@ -317,7 +401,7 @@ export const rawSidebarSections: SidebarSectionWithAccess[] = [
 export function getSidebarSections(access: Access): SidebarSectionType[] {
   return rawSidebarSections
     .map((section) => {
-      const items = section.items.filter((item) => isAllowed(item, access));
+      const items = section.items.filter((item) => isSidebarItemAllowed(item, access));
       return { ...section, items } as SidebarSectionType;
     })
     .filter((section) => section.items.length > 0);
@@ -332,7 +416,7 @@ export function isRouteAllowed(path: string, access: Access): boolean {
     for (const item of section.items) {
       if (item.href === path) {
         matched = true;
-        allowed = allowed || isAllowed(item, access);
+        allowed = allowed || isSidebarItemAllowed(item, access);
       }
     }
   }

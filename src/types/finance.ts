@@ -56,15 +56,15 @@ export type SourceQueueType =
   | 'glass_order'
   | 'payroll';
 
-export type FinanceTabKey =
+export type FinancePageKey =
   | 'overview'
   | 'cash'
   | 'bank'
-  | 'ar_ap'
-  | 'gl_closing'
+  | 'debts'
+  | 'closing'
   | 'tax'
   | 'reports'
-  | 'statutory_tax'
+  | 'statutory'
   | 'settings';
 
 // =========================================================================

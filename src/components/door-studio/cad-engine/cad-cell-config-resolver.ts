@@ -7,6 +7,7 @@ import {
   SashCornerJoint,
   SceneCellNode,
 } from '../studio-types';
+import { isFootGapCell } from '../utils/door-tree-utils';
 import { findStudioProfile } from '../utils/profile-combine-utils';
 import { CAD_CONFIG } from './cad-config';
 import { CadReversalMode, EdgeThickness } from './cad-types';
@@ -27,6 +28,8 @@ const isLeafNode = (node: SceneCellNode): boolean =>
   !node.children || node.children.length === 0 || node.splitType === 'sash_mullion';
 
 const getExplicitBottomOverride = (node: SceneCellNode): 'open' | 'closed' | undefined => {
+  // Ô hở chân luôn hở đáy, thắng mọi ghi đè Hở/Kín
+  if (isFootGapCell(node)) return 'open';
   if (node.openBottomOverride === 'open' || node.openBottomOverride === 'closed') {
     return node.openBottomOverride;
   }

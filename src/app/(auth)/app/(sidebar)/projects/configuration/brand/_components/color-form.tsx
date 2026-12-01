@@ -4,13 +4,14 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { createBrandColor, updateBrandColor } from '@/actions';
+import { createBrandColor, getBrandColors, updateBrand, updateBrandColor } from '@/actions';
 import { Input } from '@/components';
 import { Chip, Select } from '@/components-remake';
-import type { BrandColor } from '@/types';
+import { useCatalogReadOnly } from '@/hooks';
+import type { Brand, BrandColor } from '@/types';
 import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
-import { SURFACE_TYPES } from './format';
+import { SURFACE_TYPES, refreshBrands } from './format';
 
 export const COLOR_FORM_ID = 'brand-color-form';
 
@@ -36,14 +37,16 @@ const LIGHT = new Set(['#FFFFFF', '#F5F5F7', '#D8CFC4']);
 const HEX = /^#[0-9a-f]{6}$/i;
 
 interface Props {
-  brandId: number;
+  brand: Brand;
   /** Có = sửa; không có = thêm màu mới */
   initial?: BrandColor;
   onDone: () => void;
+  onBrandUpdated?: (brand: Brand) => void;
   onPendingChange: (pending: boolean) => void;
 }
 
-export function ColorForm({ brandId, initial, onDone, onPendingChange }: Props) {
+export function ColorForm({ brand, initial, onDone, onBrandUpdated, onPendingChange }: Props) {
+  const { isPlatformAdmin } = useCatalogReadOnly();
   const [hex, setHex] = useState((initial?.colorHex || '#333333').toUpperCase());
   const [code, setCode] = useState(initial?.code ?? '');
   const [name, setName] = useState(initial?.name ?? '');
@@ -57,9 +60,13 @@ export function ColorForm({ brandId, initial, onDone, onPendingChange }: Props) 
   const touch = (k: string) => setErrors((e) => (e[k] ? { ...e, [k]: '' } : e));
 
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
+      let targetBrand = brand;
+      if (brand.isSystem && !isPlatformAdmin) {
+        targetBrand = await updateBrand(brand.id, { name: brand.name });
+      }
       const data = {
-        brandId,
+        brandId: targetBrand.id,
         code: code.trim(),
         name: name.trim(),
         colorHex: hex,
@@ -69,10 +76,24 @@ export function ColorForm({ brandId, initial, onDone, onPendingChange }: Props) 
         isDefault,
         isActive: active,
       };
-      return initial ? updateBrandColor(initial.id, data) : createBrandColor(data);
+      if (initial) {
+        let targetColorId = initial.id;
+        if (targetBrand.id !== brand.id) {
+          const cloned = (await getBrandColors({ brandId: targetBrand.id, limit: 1000, offset: 0 })).items;
+          targetColorId = cloned.find((c) => c.systemSourceId === initial.id || c.code === initial.code)?.id ?? initial.id;
+        }
+        await updateBrandColor(targetColorId, data);
+      } else {
+        await createBrandColor(data);
+      }
+      return targetBrand;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['brand-colors'] });
+    onSuccess: async (targetBrand) => {
+      await queryClient.invalidateQueries({ queryKey: ['brand-colors'] });
+      if (targetBrand.id !== brand.id) {
+        await refreshBrands();
+        onBrandUpdated?.(targetBrand);
+      }
       toast.success(initial ? 'Đã cập nhật màu' : 'Đã thêm màu');
       onDone();
     },

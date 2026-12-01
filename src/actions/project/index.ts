@@ -237,6 +237,20 @@ export const getProjectActivities = async (
   }
 };
 
+export const getDoorPositionHistory = async (
+  projectId: number,
+  positionId: number,
+  params: { offset: number; limit: number },
+): Promise<BaseResponseWithPagination<import('@/types').DoorPositionHistoryItem>> => {
+  try {
+    const response = await api.get(`/api/v1/projects/${projectId}/positions/${positionId}/history`, { params });
+    return response.data;
+  } catch (error: unknown) {
+    console.warn('API error getDoorPositionHistory', error);
+    throw error;
+  }
+};
+
 // --- Module 002: Tầng & Vị trí cửa ---
 
 export const getProjectFloors = async (

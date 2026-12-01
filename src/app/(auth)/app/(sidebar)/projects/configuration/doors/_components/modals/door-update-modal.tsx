@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { Input, Button, Modal, Select } from '@/components';
+import { COPY_ON_SAVE_TOAST, CopyOnSaveNotice, RestoreToDefault, isItemCustomized } from '@/components/catalog';
+import { useCatalogReadOnly } from '@/hooks';
 import { CheckCircle2, Upload, Columns, X } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { updateDoor, setPrimaryDoorImage } from '@/actions';
@@ -36,6 +38,8 @@ const DOOR_TYPE_OPTIONS = [
 ];
 
 export function DoorUpdateModal({ isOpen, onClose, title, submitText = 'Xác nhận lưu', initialData, readOnly = false }: DoorUpdateModalProps) {
+  const { isPlatformAdmin } = useCatalogReadOnly();
+  const isSystemEdit = Boolean(initialData?.isSystem && !isPlatformAdmin && !readOnly);
   const {
     register,
     handleSubmit,
@@ -53,10 +57,11 @@ export function DoorUpdateModal({ isOpen, onClose, title, submitText = 'Xác nh�
   const { mutate: updateMutation, isPending: updateIsPending } = useMutation({
     mutationFn: ({ id, data, files, deletedImageIds }: { id: number; data: DoorUpdate; files?: File[]; deletedImageIds?: number[] }) =>
       updateDoor(id, { data, files, deletedImageIds }),
-    onSuccess: async () => {
-      if (initialData?.id && primaryImageId && !selectedNewPrimaryIdx) {
+    onSuccess: async (updatedDoor) => {
+      const targetId = updatedDoor?.id ?? initialData?.id;
+      if (targetId && primaryImageId && !selectedNewPrimaryIdx) {
         try {
-          await setPrimaryDoorImage(initialData.id, primaryImageId);
+          await setPrimaryDoorImage(targetId, primaryImageId);
         } catch {
           // ignore primary image sync warning
         }
@@ -64,7 +69,7 @@ export function DoorUpdateModal({ isOpen, onClose, title, submitText = 'Xác nh�
       queryClient.invalidateQueries({ queryKey: ['doors'] });
       queryClient.invalidateQueries({ queryKey: ['door-templates'] });
       queryClient.invalidateQueries({ queryKey: ['doors-stats'] });
-      toast.success('Cập nhật loại cửa thành công');
+      toast.success(isSystemEdit ? COPY_ON_SAVE_TOAST : 'Cập nhật loại cửa thành công');
       onClose();
       reset();
     },
@@ -166,6 +171,7 @@ export function DoorUpdateModal({ isOpen, onClose, title, submitText = 'Xác nh�
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} className="m-2 max-w-2xl w-full">
       <form onSubmit={handleSubmit(handleConfirm)}>
+      {isSystemEdit && <CopyOnSaveNotice className="mb-4" />}
 <fieldset disabled={readOnly} className="contents">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
           <div className="md:col-span-5 flex flex-col items-center gap-3 w-full">
@@ -306,6 +312,18 @@ export function DoorUpdateModal({ isOpen, onClose, title, submitText = 'Xác nh�
         </div>
 
         <div className="flex gap-2 justify-end w-full mt-6 pt-4 border-t border-gray-150">
+          {!readOnly && initialData && (
+            <div className="mr-auto">
+              <RestoreToDefault
+                kind="door"
+                id={initialData.id}
+                name={initialData.name}
+                isCustomized={isItemCustomized(initialData)}
+                variant="button"
+                onRestored={onClose}
+              />
+            </div>
+          )}
           <Button variant="outline" size="sm" onClick={onClose}>
             {readOnly ? 'Đóng' : 'Hủy'}
           </Button>

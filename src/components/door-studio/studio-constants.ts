@@ -1,4 +1,4 @@
-import { BarChart3, Box, FileText, PenTool, Sliders, Wrench } from 'lucide-react';
+import { BarChart3, Box, FileText, History, PenTool, Sliders, Wrench } from 'lucide-react';
 import type { StudioMainTab } from './studio-types';
 
 export interface StudioNavTabItem {
@@ -14,6 +14,7 @@ export const STUDIO_NAV_TABS: StudioNavTabItem[] = [
   { id: 'bom', label: 'Kết quả', icon: BarChart3 },
   { id: 'accessories', label: 'Phụ kiện', icon: Wrench },
   { id: 'view3d', label: '3D', icon: Box },
+  { id: 'history', label: 'Lịch sử', icon: History },
 ];
 
 export const TYPE_TO_FAMILY_MAP: Record<string, string> = {

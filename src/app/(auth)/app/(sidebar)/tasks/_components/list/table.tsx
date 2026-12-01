@@ -23,6 +23,7 @@ import type {
 } from '@/types';
 import { showErrorToast } from '@/utils';
 import { BulkBar, BulkCompleteDrawer } from './bulk-complete';
+import { TaskDateRangeFilters } from './date-range-filters';
 import { TaskDrawer } from './detail-drawer';
 import TaskFormDrawer from './form-drawer';
 import { isOpenTask, refreshTasks } from './format';
@@ -88,6 +89,10 @@ export default function TaskTable() {
         sourceType: (filters.sourceType as StaffTaskSourceType) || undefined,
         assigneeId,
         departmentId,
+        createdFrom: filters.createdFrom || undefined,
+        createdTo: filters.createdTo || undefined,
+        dueFrom: filters.dueFrom || undefined,
+        dueTo: filters.dueTo || undefined,
       }),
     getNextPageParam: (last) => (last?.meta?.next ? (last.meta.offset ?? 0) + (last.meta.limit ?? PAGE) : undefined),
   });
@@ -232,6 +237,7 @@ export default function TaskTable() {
                 setFilters(next);
                 if (next.deadline) setQuick('all');
               }}
+              after={<TaskDateRangeFilters value={filters} onChange={setFilters} />}
             />
             {canCreate && (
               <Button icon={<Plus size={18} />} iconOnly="mobile" onClick={() => setAdding(true)}>

@@ -2,7 +2,15 @@ import React, { useState, useRef, useEffect } from 'react';
 import { MullionBar, CouplingSeamBar, ResizeSplitParams, LeafCell, CadMetrics } from '../cad-types';
 import { MullionInfo, SashConfig } from '../../studio-types';
 import { CAD_CONFIG } from '../cad-config';
-import { hasDefaultLeafHandle, resolveHandleHeightMm, resolveHandleY, resolveLeafGeometry } from '../cad-leaf-geometry';
+import {
+  hasDefaultLeafHandle,
+  isSecondaryLeafOfPair,
+  resolveHandleHeightMm,
+  resolveHandleY,
+  resolveLeafGeometry,
+} from '../cad-leaf-geometry';
+import { resolveLeverHandleStyle } from '../../utils/door-handle-style';
+import { resolveLeafHandleFlags } from './cad-leaf-hardware';
 
 /** Vùng bắt chuột tối thiểu (px) của đố & vách ghép — tách khỏi hình vẽ để đố mảnh (cửa lớn) vẫn kéo thả dễ */
 const MULLION_HIT_MIN_PX = 10;
@@ -135,16 +143,7 @@ export const CadSplitResizer: React.FC<CadSplitResizerProps> = ({
         node.sashType === 'tilt_down';
       if (isBottomOrTopHandle) continue;
 
-      const isSecondaryOfPair =
-        node.sashType === 'swing_left' &&
-        node.hasLock !== true &&
-        leaves.some(
-          (other) =>
-            other.node.id !== node.id &&
-            other.node.sashType === 'swing_right' &&
-            Math.abs(other.y - cy) < 10
-        );
-      if (isSecondaryOfPair) continue;
+      if (isSecondaryLeafOfPair(node, cy, leaves)) continue;
 
       const sashHasHandle = hasDefaultLeafHandle(node.sashType);
 
@@ -179,7 +178,14 @@ export const CadSplitResizer: React.FC<CadSplitResizerProps> = ({
       }
 
       const pullLengthPx = Math.min(sashBox.h - 40, CAD_CONFIG.HARDWARE.PULL_BAR.LENGTH_MM * scale);
-      const hitH = isHydraulic ? Math.max(48, Math.round(pullLengthPx)) : HANDLE_HIT_HEIGHT_PX;
+      let hitAbove = (isHydraulic ? Math.max(48, Math.round(pullLengthPx)) : HANDLE_HIT_HEIGHT_PX) / 2;
+      let hitBelow = hitAbove;
+      // Tay gạt: đế khóa cửa đi lệch xuống dưới trục cần gạt nên vùng kéo phải phủ hết đế
+      if (!isHydraulic && !resolveLeafHandleFlags(node).isSlidingDoorSash) {
+        const lever = CAD_CONFIG.HARDWARE.LEVER[resolveLeverHandleStyle(sashConfig?.family, h)];
+        hitAbove = Math.max(hitAbove, lever.PIVOT_FROM_TOP_MM * scale);
+        hitBelow = Math.max(hitBelow, (lever.PLATE_LENGTH_MM - lever.PIVOT_FROM_TOP_MM) * scale);
+      }
 
       const leafBottomMm = Math.max(0, Math.round(((oy + fh - (cy + ch)) / (fh || 1)) * h));
       const leafTopMm = Math.min(h, Math.round(((oy + fh - cy) / (fh || 1)) * h));
@@ -190,9 +196,9 @@ export const CadSplitResizer: React.FC<CadSplitResizerProps> = ({
         id: `handle-zone-${node.id}`,
         cellId: node.id,
         x: centerX - hitW / 2,
-        y: handleY - hitH / 2,
+        y: handleY - hitAbove,
         w: hitW,
-        h: hitH,
+        h: hitAbove + hitBelow,
         centerX,
         centerY: handleY,
         handleHeight: handleHVal,

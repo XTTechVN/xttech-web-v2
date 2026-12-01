@@ -4,12 +4,12 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { createStaffTasks, getDepartments, getEmployees, getProjects, updateStaffTask } from '@/actions';
+import { createStaffTasks, getEmployees, getProjects, updateStaffTask } from '@/actions';
 import { Input, Textarea } from '@/components';
 import { TASK_CATEGORY_OPTIONS, TASK_PRIORITY_OPTIONS } from '@/config';
 import { Chip, DateTimeField, SearchField, Select } from '@/components-remake';
-import { useCan } from '@/hooks';
-import type { Department, StaffTask, StaffTaskCategory, StaffTaskPriority } from '@/types';
+import { useCan, useDepartmentOptions } from '@/hooks';
+import type { StaffTask, StaffTaskCategory, StaffTaskPriority } from '@/types';
 import { cn, includesSearchText, showErrorToast } from '@/utils';
 import { DUE_PRESETS, fmtDateTime, initials, presetValue, refreshTasks, toInputValue } from './format';
 
@@ -47,12 +47,7 @@ export function TaskForm({ initial, onDone, onPendingChange }: Props) {
     enabled: can('user:read'),
     staleTime: STALE,
   });
-  const departments = useQuery({
-    queryKey: ['departments', 'task-filter'],
-    queryFn: () => getDepartments({ limit: 100 }),
-    enabled: can('department:read'),
-    staleTime: STALE,
-  });
+  const deptList = useDepartmentOptions(can('department:read'));
   const projects = useQuery({
     queryKey: ['projects', 'task-selector'],
     queryFn: () => getProjects({ limit: 100 }),
@@ -60,10 +55,6 @@ export function TaskForm({ initial, onDone, onPendingChange }: Props) {
     staleTime: STALE,
   });
 
-  const deptList = useMemo<Department[]>(
-    () => (Array.isArray(departments.data) ? departments.data : (departments.data?.items ?? [])),
-    [departments.data],
-  );
   const people = useMemo(() => {
     const kw = staffSearch.trim();
     return (employees.data?.items ?? []).filter(

@@ -8,8 +8,8 @@ import { cn } from '@/utils/cn';
 interface StudioModalFooterProps {
   sketchMode: boolean;
   isSaving: boolean;
-  /** Đang sửa mẫu cửa hệ thống: lưu sẽ tạo bản sao */
-  isSystemCopy: boolean;
+  /** Đang mở mẫu cửa hệ thống ngoài dự án: lưu sẽ tự động CoW sang bản tùy chỉnh của doanh nghiệp */
+  isSystemTemplate: boolean;
   onClose: () => void;
   onSave: () => void;
 }
@@ -17,14 +17,13 @@ interface StudioModalFooterProps {
 export function StudioModalFooter({
   sketchMode,
   isSaving,
-  isSystemCopy,
+  isSystemTemplate,
   onClose,
   onSave,
 }: StudioModalFooterProps) {
   return (
-    <div className={cn('flex items-center justify-between w-full px-2 py-1', isSystemCopy && 'flex-col gap-2 sm:flex-row')}>
-      {isSystemCopy ? (
-        // Hiện cả trên điện thoại: phải báo trước khi lưu
+    <div className={cn('flex items-center justify-between w-full px-2 py-1', isSystemTemplate && 'flex-col gap-2 sm:flex-row')}>
+      {isSystemTemplate ? (
         <CopyOnSaveNotice className="py-2 text-xs sm:mr-2" />
       ) : (
         <div className="text-xs text-slate-500 hidden sm:block truncate pr-2">
@@ -48,7 +47,7 @@ export function StudioModalFooter({
           className="px-4.5 py-2 text-xs font-bold rounded-lg bg-primary hover:bg-primary/90 text-white shadow-2xs flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
         >
           {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-          <span>{sketchMode ? 'Lưu phác thảo' : isSystemCopy ? 'Lưu bản sao' : 'Lưu thiết kế'}</span>
+          <span>{sketchMode ? 'Lưu phác thảo' : 'Lưu thiết kế'}</span>
         </button>
       </div>
     </div>

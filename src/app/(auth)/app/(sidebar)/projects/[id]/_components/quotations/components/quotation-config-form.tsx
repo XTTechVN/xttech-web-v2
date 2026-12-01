@@ -9,6 +9,7 @@ import {
   SCOPE_TYPE_OPTIONS,
 } from '@/config';
 import type { ProjectFloor, ProjectQuotationPreviewRequest } from '@/types';
+import { PriceRulesFields } from './quotation-price-rules-fields';
 import { Hint, PriceBlock, PricingModeHelpTooltip } from './quotation-primitives';
 
 interface QuotationConfigFormProps {
@@ -75,8 +76,8 @@ export function QuotationConfigForm({
       </PriceBlock>
 
       <PriceBlock
-        title="2. Báo giá cho phần nào?"
-        description="Chọn báo giá cho cả công trình hay chỉ một số tầng"
+        title="2. Phạm vi & cách tính giá phụ kiện"
+        description="Chọn phần được báo giá, cách hiển thị và cách tính giá phụ kiện, cửa nhà cung cấp"
       >
         <div className="grid grid-cols-1 gap-4">
           <Select
@@ -107,6 +108,9 @@ export function QuotationConfigForm({
             onToggle={toggleFloor}
           />
         )}
+        <div className="border-t border-slate-100 pt-4">
+          <PriceRulesFields config={config} patchConfig={patchConfig} isReadOnly={isReadOnly} />
+        </div>
       </PriceBlock>
 
       <PriceBlock

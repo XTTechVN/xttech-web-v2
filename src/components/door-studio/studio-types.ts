@@ -34,7 +34,8 @@ export type SashOpenType =
   | 'sliding'
   | (string & {});
 
-export type PaneType = 'glass' | 'screen' | 'louver' | 'panel';
+/** 'void': ô hở chân (để trống, không kính / nẹp / gioăng kính), chỉ hợp lệ ở ô fix sát sàn */
+export type PaneType = 'glass' | 'screen' | 'louver' | 'panel' | 'void';
 export type BeadType = 'square' | 'bevel' | 'round';
 export type BeadJointType = '90' | '45';
 
@@ -367,7 +368,7 @@ export const SASH_TYPE_ITEMS: SashTypeItem[] = [
   { id: 'sliding', name: 'Trượt lùa', description: 'Cánh trượt ngang tiết kiệm diện tích' },
 ];
 
-export type StudioMainTab = 'info' | 'draw' | 'config' | 'bom' | 'accessories' | 'view3d';
+export type StudioMainTab = 'info' | 'draw' | 'config' | 'bom' | 'accessories' | 'view3d' | 'history';
 
 export type FrameCornerJoint = '45' | '90_horiz' | '90_vert' | '45_top_90_bot' | '63';
 export type SashCornerJoint = '45' | '90_vert' | '45_top_90_bot' | '90_horiz' | 'd_left' | 'd_right';
