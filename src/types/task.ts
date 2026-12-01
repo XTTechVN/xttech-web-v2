@@ -1,3 +1,5 @@
+import type { EvidenceMediaItem } from './cutting-plan';
+
 export type StaffTaskStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled';
 
 export type StaffTaskPriority = 'low' | 'medium' | 'high' | 'urgent';
@@ -66,6 +68,7 @@ export interface StaffTask {
   deadlineState: StaffTaskDeadlineState;
 
   completionNote: string | null;
+  completionMedia: EvidenceMediaItem[];
   managerNote: string | null;
 
   createdAt: string;
@@ -115,11 +118,13 @@ export interface StaffTaskUpdatePayload {
 
 export interface StaffTaskCompletePayload {
   completionNote?: string | null;
+  completionMedia?: EvidenceMediaItem[];
 }
 
 export interface StaffTaskBulkCompletePayload {
   taskIds: number[];
   completionNote?: string | null;
+  completionMedia?: EvidenceMediaItem[];
 }
 
 export interface StaffTaskBulkCompleteResponse {

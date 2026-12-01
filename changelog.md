@@ -2,6 +2,12 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-01 (Giao việc: ảnh / video chứng thực khi hoàn thành)
+### Added
+- Màn Hoàn thành công việc (một việc và hàng loạt) có ô "Ảnh / video chứng thực" không bắt buộc: chụp hoặc chọn tối đa 10 tệp, xem trước, xóa từng tệp; nút xác nhận khóa trong lúc tệp đang tải lên. Hoàn thành hàng loạt dùng chung một bộ tệp cho mọi việc.
+- Chi tiết việc đã hoàn thành có mục "Ảnh / video chứng thực" xem lại (ảnh mở tab mới, video phát tại chỗ).
+- `StaffTask.completionMedia`, `uploadStaffTaskEvidence` (`POST /api/v1/tasks/upload-evidence`); payload hoàn thành thêm `completionMedia`.
+
 ## [Unreleased] - 2026-11-30 (Kho: lập phiếu nhập / xuất bằng modal rộng, vật tư dạng bảng)
 ### Changed
 - "Lập phiếu kho" mở bằng modal rộng thay cho drawer: Loại phiếu, Lý do, Nhà cung cấp trên một hàng; mỗi vật tư một dòng bảng (dưới 1024px xếp thành thẻ). Bấm ra nền không đóng modal.

@@ -8,8 +8,9 @@ import toast from 'react-hot-toast';
 import { completeStaffTask, startStaffTask, reopenStaffTask } from '@/actions';
 import { Textarea } from '@/components';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
-import type { StaffTask } from '@/types';
+import type { EvidenceMediaItem, StaffTask } from '@/types';
 import { showErrorToast } from '@/utils';
+import { EvidenceField, EvidenceViewer } from './evidence-field';
 import { TASK_FORM_ID, TaskForm } from './task-form';
 import { categoryLabel, deadlineOf, fmtDateTime, isOpenTask, lateText, priorityOf, refreshTasks, sourceLabel, statusLabel } from './format';
 
@@ -30,6 +31,8 @@ export function TaskDrawer({ task: t, canEdit, canDelete, canAct, onClose, onDel
   const [pending, setPending] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [note, setNote] = useState('');
+  const [media, setMedia] = useState<EvidenceMediaItem[]>([]);
+  const [uploading, setUploading] = useState(false);
   // Mốc thời gian chốt lúc mở màn hoàn thành để cảnh báo "muộn" không đổi khi vẽ lại
   const [openedAt, setOpenedAt] = useState(0);
 
@@ -37,11 +40,19 @@ export function TaskDrawer({ task: t, canEdit, canDelete, canAct, onClose, onDel
     setEditing(false);
     setCompleting(false);
     setNote('');
+    setMedia([]);
+    setUploading(false);
     onClose();
   };
 
+  const cancelComplete = () => {
+    setCompleting(false);
+    setMedia([]);
+    setUploading(false);
+  };
+
   const complete = useMutation({
-    mutationFn: () => completeStaffTask(t!.id, { completionNote: note.trim() || null }),
+    mutationFn: () => completeStaffTask(t!.id, { completionNote: note.trim() || null, completionMedia: media }),
     onSuccess: () => {
       refreshTasks();
       toast.success('Đã xác nhận hoàn thành công việc');
@@ -124,6 +135,7 @@ export function TaskDrawer({ task: t, canEdit, canDelete, canAct, onClose, onDel
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                   />
+                  <EvidenceField value={media} onChange={setMedia} onBusyChange={setUploading} />
                 </div>
               ) : (
                 <>
@@ -192,6 +204,11 @@ export function TaskDrawer({ task: t, canEdit, canDelete, canAct, onClose, onDel
                       <p className="whitespace-pre-line text-sm text-slate-900 [overflow-wrap:anywhere]">{t.completionNote}</p>
                     </DrawerSection>
                   )}
+                  {t.completionMedia?.length > 0 && (
+                    <DrawerSection title="Ảnh / video chứng thực">
+                      <EvidenceViewer items={t.completionMedia} />
+                    </DrawerSection>
+                  )}
                 </>
               )}
             </div>
@@ -205,7 +222,7 @@ export function TaskDrawer({ task: t, canEdit, canDelete, canAct, onClose, onDel
                       variant="outline"
                       className="flex-1 md:flex-none"
                       disabled={pending || complete.isPending}
-                      onClick={() => (editing ? setEditing(false) : setCompleting(false))}
+                      onClick={() => (editing ? setEditing(false) : cancelComplete())}
                     >
                       Hủy
                     </Button>
@@ -214,7 +231,7 @@ export function TaskDrawer({ task: t, canEdit, canDelete, canAct, onClose, onDel
                         Lưu
                       </Button>
                     ) : (
-                      <Button className="flex-1 md:flex-none" loading={complete.isPending} onClick={() => complete.mutate()}>
+                      <Button className="flex-1 md:flex-none" loading={complete.isPending} disabled={uploading} onClick={() => complete.mutate()}>
                         Xác nhận hoàn thành
                       </Button>
                     )}

@@ -1,6 +1,7 @@
 import api from '@/utils/api';
 import type { BaseResponseWithPagination } from '@/components';
 import type {
+  EvidenceMediaItem,
   StaffTask,
   StaffTaskBatchCreateResponse,
   StaffTaskBulkCompletePayload,
@@ -74,5 +75,14 @@ export const reopenStaffTask = async (taskId: number, data: StaffTaskReopenPaylo
 
 export const deleteStaffTask = async (taskId: number): Promise<StaffTask> => {
   const response = await api.delete<StaffTask>(`/api/v1/tasks/${taskId}`);
+  return response.data;
+};
+
+export const uploadStaffTaskEvidence = async (file: File): Promise<EvidenceMediaItem> => {
+  const formData = new FormData();
+  formData.append('file', file);
+  const response = await api.post<EvidenceMediaItem>('/api/v1/tasks/upload-evidence', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
   return response.data;
 };
