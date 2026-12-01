@@ -121,6 +121,7 @@ export default function BrandTab() {
         canEdit={can('catalog:update')}
         canDelete={can('catalog:delete')}
         onClose={() => setSelectedId(null)}
+        onSelectId={setSelectedId}
         onDelete={setDeleting}
       />
       <BrandFormDrawer isOpen={adding} onClose={() => setAdding(false)} />

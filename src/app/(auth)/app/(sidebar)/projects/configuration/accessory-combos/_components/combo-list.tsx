@@ -1,9 +1,9 @@
 'use client';
 
+import { CatalogOriginTags } from '@/components/catalog';
 import { DataTable, Tag, type Column, type TagTone } from '@/components-remake';
 import { getDoorTypeConfig, type AccessoryCombo } from '@/types';
 import { formatCurrency } from '@/utils';
-import { SystemTag } from '../../_components/shared-catalog';
 
 export const APPLY_FOR: Record<string, { label: string; tone: TagTone }> = {
   khung: { label: 'Khung', tone: 'slate' },
@@ -41,7 +41,7 @@ const COLUMNS: Column<AccessoryCombo>[] = [
         </span>
         <span className="mt-1 flex flex-wrap items-center gap-1.5">
           <Tag tone="blue">{c.code}</Tag>
-          {c.isSystem && <SystemTag />}
+          <CatalogOriginTags item={c} />
           {c.isDefault && <Tag tone="amber">Mặc định</Tag>}
         </span>
       </>
@@ -90,7 +90,7 @@ export function ComboList({ rows, onOpen }: Props) {
           </div>
           <p className="flex flex-wrap items-center gap-1.5">
             <Tag tone="blue">{c.code}</Tag>
-            {c.isSystem && <SystemTag />}
+            <CatalogOriginTags item={c} />
             <Tag tone={applyOf(c).tone}>{applyOf(c).label}</Tag>
             {c.isDefault && <Tag tone="amber">Mặc định</Tag>}
           </p>

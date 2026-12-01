@@ -82,6 +82,7 @@ export * from './dashboard';
 export * from './department-roster';
 
 // Aluminum & Profile Master Data
+export * from './catalog';
 export * from './brand';
 export * from './door-series';
 export * from './profile';

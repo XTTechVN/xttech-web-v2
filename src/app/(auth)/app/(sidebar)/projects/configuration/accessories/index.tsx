@@ -30,7 +30,7 @@ const refreshAccessories = () => {
 // Phụ kiện, roan và keo theo hãng; hãng chọn trong bộ lọc
 export default function AccessoriesTab() {
   const { can } = useCan();
-  const { isReadOnly } = useCatalogReadOnly();
+  const { isPlatformAdmin } = useCatalogReadOnly();
   const [search, setSearch] = useState('');
   const [pickedBrandId, setPickedBrandId] = useState<number | null>(null);
   const [filter, setFilter] = useState<Record<string, string>>({});
@@ -54,7 +54,7 @@ export default function AccessoriesTab() {
   });
   const brands = useMemo(() => brandsQuery.data ?? [], [brandsQuery.data]);
   const sortedBrands = useMemo(() => [...brands].sort((a, b) => a.name.localeCompare(b.name, 'vi', { sensitivity: 'base' })), [brands]);
-  const brandId = pickedBrandId ?? getDefaultBrandId(sortedBrands, isReadOnly);
+  const brandId = pickedBrandId ?? getDefaultBrandId(sortedBrands, isPlatformAdmin);
   const categoryId = filter.category ? Number(filter.category) : null;
 
   const categoriesQuery = useQuery({

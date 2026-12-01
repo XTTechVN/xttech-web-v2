@@ -1,11 +1,11 @@
 'use client';
 
-import { useCan, useCatalogReadOnly } from '@/hooks';
+import { useCan, useQueryParam } from '@/hooks';
 import React, { useState, useMemo, useCallback } from 'react';
 import { Columns, Layers, Sparkles, Filter, X } from 'lucide-react';
 import { TableData, TableAction } from '@/components/table';
 import { Button, DoorCadRenderer } from '@/components';
-import { useQueryParam } from '@/hooks';
+import { CatalogOriginTags, RestoreToDefault, isItemCustomized } from '@/components/catalog';
 import { Door, getDoorTypeConfig } from '@/types';
 import { getDoors, getBrands, getDoorSeriesList } from '@/actions';
 import { useQuery } from '@tanstack/react-query';
@@ -70,7 +70,6 @@ const Table: React.FC<TableProps> = ({
   onChangeSeriesId,
 }) => {
   const { can } = useCan();
-  const { isReadOnly } = useCatalogReadOnly();
   const [search, setSearch] = useQueryParam('search');
   const [internalBrandId, setInternalBrandId] = useState<number | undefined>(undefined);
   const [internalSeriesId, setInternalSeriesId] = useState<number | undefined>(undefined);
@@ -145,7 +144,16 @@ const Table: React.FC<TableProps> = ({
         key: 'name',
         label: 'Tên cửa',
         minWidth: '220px',
-        cell: (row: Door) => <span className="font-semibold text-gray-900 text-xs">{row.name}</span>,
+        cell: (row: Door) => (
+          <div className="flex flex-col gap-1">
+            <span className="font-semibold text-gray-900 text-xs">{row.name}</span>
+            {(row.isSystem || isItemCustomized(row)) && (
+              <div className="flex flex-wrap items-center gap-1">
+                <CatalogOriginTags item={row} />
+              </div>
+            )}
+          </div>
+        ),
       },
       {
         key: 'specification',
@@ -159,7 +167,7 @@ const Table: React.FC<TableProps> = ({
         minWidth: '200px',
         cell: (row: Door) => (
           <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-            {can('catalog:update') && !isReadOnly(row) && (
+            {can('door:update') && (
               <button
                 type="button"
                 title="Mở Studio thiết kế cửa"
@@ -179,16 +187,17 @@ const Table: React.FC<TableProps> = ({
               <Layers size={13} />
               BOM
             </button>
+            <RestoreToDefault kind="door" id={row.id} name={row.name} isCustomized={isItemCustomized(row)} />
             <TableAction
               onView={() => onEditClick(row)}
-              onEdit={can('catalog:update') && !isReadOnly(row) ? () => onEditClick(row) : undefined}
-              onDelete={can('catalog:delete') && !isReadOnly(row) ? () => onDeleteClick(row) : undefined}
+              onEdit={can('door:update') ? () => onEditClick(row) : undefined}
+              onDelete={can('door:delete') ? () => onDeleteClick(row) : undefined}
             />
           </div>
         ),
       },
     ],
-    [onEditClick, onDeleteClick, onStudioClick, onViewBOMClick, can, isReadOnly],
+    [onEditClick, onDeleteClick, onStudioClick, onViewBOMClick, can],
   );
 
   const renderCard = useCallback(
@@ -199,10 +208,11 @@ const Table: React.FC<TableProps> = ({
           <div className="flex items-start gap-3">
             <DoorPreviewBox door={row} size="md" />
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${config.className}`}>
                   {config.label}
                 </span>
+                <CatalogOriginTags item={row} />
                 <span className="tabular-nums text-gray-500 text-xs">{row.code || '—'}</span>
               </div>
               <div className="font-semibold text-gray-900 text-sm truncate mt-1">{row.name}</div>
@@ -211,7 +221,8 @@ const Table: React.FC<TableProps> = ({
           </div>
 
           <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-gray-100">
-            {can('catalog:update') && !isReadOnly(row) && (
+            <RestoreToDefault kind="door" id={row.id} name={row.name} isCustomized={isItemCustomized(row)} />
+            {can('door:update') && (
               <button
                 type="button"
                 onClick={() => onStudioClick(row)}
@@ -233,7 +244,7 @@ const Table: React.FC<TableProps> = ({
         </div>
       );
     },
-    [onStudioClick, onViewBOMClick, can, isReadOnly],
+    [onStudioClick, onViewBOMClick, can],
   );
 
   const hasActiveFilters = Boolean(brandId || seriesId || search);
@@ -292,7 +303,7 @@ const Table: React.FC<TableProps> = ({
           )}
         </div>
 
-        {can('catalog:create') && (
+        {can('door:create') && (
           <Button
             variant="primary"
             size="sm"

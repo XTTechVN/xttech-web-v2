@@ -5,6 +5,7 @@ import { BarChart3, Sliders } from 'lucide-react';
 import type { DoorCalculateResponse, DoorSeries, Glass, ProfileBar } from '@/types';
 import { BomSidebar } from '../bom-sidebar';
 import { isNodeTouchingBottom } from '../cad-engine/cad-cell-config-resolver';
+import type { FootGapController } from '../hooks/use-foot-gap';
 import type { FrameConfig, FrameShape, SashConfig, SceneCellNode } from '../studio-types';
 import type { EnclosingFrameUnitInfo } from '../utils/door-tree-utils';
 import { CellInspector } from './cell-inspector';
@@ -44,6 +45,7 @@ interface DrawRightPanelProps {
   availableProfiles?: ProfileBar[];
   defaultGlass?: Glass | null;
   allBrandProfiles?: ProfileBar[];
+  footGap?: FootGapController;
 }
 
 export function DrawRightPanel({
@@ -76,6 +78,7 @@ export function DrawRightPanel({
   availableProfiles,
   defaultGlass,
   allBrandProfiles,
+  footGap,
 }: DrawRightPanelProps) {
   return (
     <div className="w-[320px] xl:w-[340px] shrink-0 h-full bg-white hidden lg:flex flex-col border-l border-slate-200">
@@ -144,6 +147,7 @@ export function DrawRightPanel({
             globalSeriesId={globalSeriesId}
             availableSeries={availableSeries}
             allBrandProfiles={allBrandProfiles}
+            footGap={footGap}
           />
         ) : (
           <BomSidebar calcData={calcData} isLoading={isCalculating} />

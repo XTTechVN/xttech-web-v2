@@ -1,7 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Sparkles, Move, Upload, BookmarkPlus, Check, Trash2, Loader2 } from 'lucide-react';
+import { Sparkles, Move, Upload, BookmarkPlus, Check, Trash2, Loader2, Save } from 'lucide-react';
+import { CatalogOriginTags, RestoreToDefault, isItemCustomized } from '@/components/catalog';
+import { useCan } from '@/hooks';
 import { GlassGrilleMotif } from '../../../studio-types';
 import { MOTIF_DEFS, GrilleMotifSvg, MotifDefinition } from '../../grille-motif-svgs';
 import { SavedTemplateItem } from '../types';
@@ -25,6 +27,8 @@ interface GrilleRightPanelProps {
   patterns: SavedTemplateItem[];
   isLoadingPatterns: boolean;
   onApplyTemplate: (tpl: SavedTemplateItem) => void;
+  onUpdateTemplate?: (tpl: SavedTemplateItem) => void;
+  isUpdatingTemplate?: boolean;
   onDeleteTemplate: (id: string) => void;
 }
 
@@ -45,8 +49,14 @@ export const GrilleRightPanel: React.FC<GrilleRightPanelProps> = ({
   patterns,
   isLoadingPatterns,
   onApplyTemplate,
+  onUpdateTemplate,
+  isUpdatingTemplate = false,
   onDeleteTemplate,
 }) => {
+  const { can } = useCan();
+  const canCreatePattern = can('catalog:create');
+  const canUpdatePattern = can('catalog:update');
+  const canDeletePattern = can('catalog:delete');
   return (
     <div className="w-full lg:w-[310px] shrink-0 border-l border-gray-200/80 bg-white flex flex-col overflow-hidden">
       {/* 2 Tabs Header */}
@@ -199,30 +209,32 @@ export const GrilleRightPanel: React.FC<GrilleRightPanelProps> = ({
           /* TAB TEMPLATES: MẪU LƯU */
           <div className="space-y-4">
             {/* Lưu mẫu mới */}
-            <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl space-y-2">
-              <div className="font-bold text-xs text-gray-900 flex items-center gap-1.5">
-                <BookmarkPlus size={14} className="text-amber-600" />
-                <span>Lưu cấu hình nan hiện tại</span>
+            {canCreatePattern && (
+              <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl space-y-2">
+                <div className="font-bold text-xs text-gray-900 flex items-center gap-1.5">
+                  <BookmarkPlus size={14} className="text-amber-600" />
+                  <span>Lưu cấu hình nan hiện tại</span>
+                </div>
+                <div className="space-y-1.5">
+                  <input
+                    type="text"
+                    placeholder="Nhập tên mẫu nan..."
+                    value={templateName}
+                    onChange={(e) => setTemplateName(e.target.value)}
+                    className="w-full h-8 px-2.5 text-xs bg-white rounded-lg border border-gray-300 focus:outline-none focus:border-amber-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={onSaveTemplate}
+                    disabled={isSavingTemplate}
+                    className="w-full py-1.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-600 disabled:bg-gray-300 text-white font-bold text-xs shadow-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    {isSavingTemplate ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
+                    <span>Lưu vào CSDL</span>
+                  </button>
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <input
-                  type="text"
-                  placeholder="Nhập tên mẫu nan..."
-                  value={templateName}
-                  onChange={(e) => setTemplateName(e.target.value)}
-                  className="w-full h-8 px-2.5 text-xs bg-white rounded-lg border border-gray-300 focus:outline-none focus:border-amber-500"
-                />
-                <button
-                  type="button"
-                  onClick={onSaveTemplate}
-                  disabled={isSavingTemplate}
-                  className="w-full py-1.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-600 disabled:bg-gray-300 text-white font-bold text-xs shadow-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  {isSavingTemplate ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
-                  <span>Lưu vào CSDL</span>
-                </button>
-              </div>
-            </div>
+            )}
 
             {/* Danh sách templates đã lưu */}
             <div className="space-y-2">
@@ -234,50 +246,69 @@ export const GrilleRightPanel: React.FC<GrilleRightPanelProps> = ({
                 </div>
               ) : (
                 <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
-                  {patterns.map((tpl) => (
-                    <div
-                      key={tpl.id}
-                      className="p-3 rounded-xl border border-gray-200 hover:border-amber-300 bg-white hover:bg-amber-50/20 transition-all flex items-start gap-3 group"
-                    >
-                      {/* Mini preview thumbnail */}
-                      <div className="w-11 h-15 rounded-md bg-slate-50 border border-gray-200 shrink-0 overflow-hidden flex items-center justify-center p-0.5">
-                        <GrilleTemplateMiniPreview config={tpl.config} />
-                      </div>
-
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-xs text-gray-900 truncate">{tpl.name}</span>
-                          {tpl.isDefault && (
-                            <span className="px-1.5 py-0.2 rounded text-[9.5px] font-bold bg-amber-100 text-amber-800">
-                              Hệ thống
-                            </span>
-                          )}
+                  {patterns.map((tpl) => {
+                    const numId = Number(tpl.id);
+                    const isValidId = !isNaN(numId) && numId > 0;
+                    return (
+                      <div
+                        key={tpl.id}
+                        className="p-3 rounded-xl border border-gray-200 hover:border-amber-300 bg-white hover:bg-amber-50/20 transition-all flex items-start gap-3 group"
+                      >
+                        {/* Mini preview thumbnail */}
+                        <div className="w-11 h-15 rounded-md bg-slate-50 border border-gray-200 shrink-0 overflow-hidden flex items-center justify-center p-0.5">
+                          <GrilleTemplateMiniPreview config={tpl.config} />
                         </div>
-                        <p className="text-[11px] text-gray-500 line-clamp-2 mt-0.5">{tpl.description}</p>
 
-                        <div className="flex items-center gap-2 mt-2">
-                          <button
-                            type="button"
-                            onClick={() => onApplyTemplate(tpl)}
-                            className="px-2.5 py-1 text-[11px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 rounded-md transition-colors flex items-center gap-1 cursor-pointer"
-                          >
-                            <Check size={12} />
-                            <span>Áp dụng</span>
-                          </button>
-                          {!tpl.isDefault && (
+                        <div className="flex-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-bold text-xs text-gray-900 truncate">{tpl.name}</span>
+                            <CatalogOriginTags item={tpl} />
+                          </div>
+                          <p className="text-[11px] text-gray-500 line-clamp-2 mt-0.5">{tpl.description}</p>
+
+                          <div className="flex flex-wrap items-center gap-1.5 mt-2">
                             <button
                               type="button"
-                              onClick={() => onDeleteTemplate(tpl.id)}
-                              className="p-1 text-gray-400 hover:text-red-600 rounded transition-colors cursor-pointer"
-                              title="Xóa mẫu này"
+                              onClick={() => onApplyTemplate(tpl)}
+                              className="px-2.5 py-1 text-[11px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 rounded-md transition-colors flex items-center gap-1 cursor-pointer"
                             >
-                              <Trash2 size={13} />
+                              <Check size={12} />
+                              <span>Áp dụng</span>
                             </button>
-                          )}
+                            {canUpdatePattern && onUpdateTemplate && isValidId && (
+                              <button
+                                type="button"
+                                disabled={isUpdatingTemplate}
+                                onClick={() => onUpdateTemplate(tpl)}
+                                className="p-1 text-gray-400 hover:text-primary rounded transition-colors cursor-pointer disabled:opacity-50"
+                                title="Cập nhật mẫu này theo cấu hình hiện tại"
+                              >
+                                <Save size={13} />
+                              </button>
+                            )}
+                            {isValidId && (
+                              <RestoreToDefault
+                                kind="brass-pattern"
+                                id={numId}
+                                name={tpl.name}
+                                isCustomized={isItemCustomized(tpl)}
+                              />
+                            )}
+                            {canDeletePattern && (
+                              <button
+                                type="button"
+                                onClick={() => onDeleteTemplate(tpl.id)}
+                                className="p-1 text-gray-400 hover:text-red-600 rounded transition-colors cursor-pointer"
+                                title="Xóa mẫu này"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

@@ -32,7 +32,7 @@ const NO_SERIES = 'Chưa phân hệ nhôm';
 // Mẫu cửa dựng sẵn theo hãng; hãng chọn trong bộ lọc
 export default function DoorTemplatesTab() {
   const { can } = useCan();
-  const { isReadOnly } = useCatalogReadOnly();
+  const { isPlatformAdmin } = useCatalogReadOnly();
   const [search, setSearch] = useState('');
   const [pickedBrandId, setPickedBrandId] = useState<number | null>(null);
   const [filter, setFilter] = useState<Record<string, string>>({});
@@ -46,7 +46,7 @@ export default function DoorTemplatesTab() {
   });
   const brands = useMemo(() => brandsQuery.data ?? [], [brandsQuery.data]);
   const sortedBrands = useMemo(() => [...brands].sort((a, b) => a.name.localeCompare(b.name, 'vi', { sensitivity: 'base' })), [brands]);
-  const brandId = pickedBrandId ?? getDefaultBrandId(sortedBrands, isReadOnly);
+  const brandId = pickedBrandId ?? getDefaultBrandId(sortedBrands, isPlatformAdmin);
 
   const seriesQuery = useQuery({
     queryKey: ['door-series', brandId],
@@ -136,7 +136,7 @@ export default function DoorTemplatesTab() {
           value={filter}
           onChange={setFilter}
         />
-        {can('catalog:create') && (
+        {can('door:create') && (
           <Button className="ml-auto" icon={<Plus size={18} />} iconOnly="mobile" onClick={() => openStudio(null)}>
             Tạo mẫu mới
           </Button>
@@ -156,7 +156,7 @@ export default function DoorTemplatesTab() {
             emptyText={filtered ? 'Không có mẫu cửa khớp bộ lọc.' : `${brandName ? `Hãng ${brandName}` : 'Hãng này'} chưa có mẫu cửa.`}
             emptyAction={
               !filtered &&
-              can('catalog:create') && (
+              can('door:create') && (
                 <Button icon={<Plus size={18} />} onClick={() => openStudio(null)}>
                   Tạo mẫu mới
                 </Button>
@@ -186,9 +186,9 @@ export default function DoorTemplatesTab() {
 
       <DoorTemplateDrawer
         door={selected}
-        canCreate={can('catalog:create')}
-        canEdit={can('catalog:update')}
-        canDelete={can('catalog:delete')}
+        canCreate={can('door:create')}
+        canEdit={can('door:update')}
+        canDelete={can('door:delete')}
         onClose={() => setSelectedId(null)}
         onEdit={openStudio}
         onCopy={copyDoor}

@@ -1,10 +1,10 @@
 'use client';
 
+import { CatalogOriginTags } from '@/components/catalog';
 import { DataTable, Tag, type Column, type RowSelection } from '@/components-remake';
 import type { Glass, GlassCategory } from '@/types';
 import { formatCurrency } from '@/utils';
 import { glassTypeOf } from './format';
-import { SystemTag } from '../../_components/shared-catalog';
 
 const status = (g: Glass) => (g.isActive !== false ? <Tag tone="green">Hoạt động</Tag> : <Tag>Tạm khóa</Tag>);
 const thickness = (g: Glass) => (g.thicknessMm ? `${g.thicknessMm} mm` : '–');
@@ -31,7 +31,7 @@ export function GlassList({ rows, categories, onOpen, selection }: Props) {
           </span>
           <span className="mt-1 flex flex-wrap items-center gap-1.5">
             <Tag tone="blue">{g.code || '–'}</Tag>
-            {g.isSystem && <SystemTag />}
+            <CatalogOriginTags item={g} />
             {g.isDefault && <Tag tone="amber">Mặc định</Tag>}
           </span>
         </>
@@ -65,7 +65,7 @@ export function GlassList({ rows, categories, onOpen, selection }: Props) {
           </div>
           <p className="flex flex-wrap items-center gap-1.5">
             <Tag tone="blue">{g.code || '–'}</Tag>
-            {g.isSystem && <SystemTag />}
+            <CatalogOriginTags item={g} />
             <Tag tone={glassTypeOf(g).tone}>{glassTypeOf(g).label}</Tag>
             {g.isDefault && <Tag tone="amber">Mặc định</Tag>}
           </p>

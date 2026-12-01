@@ -1,7 +1,8 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Camera, Loader2, X } from 'lucide-react';
+import { Image as AntdImage, Modal } from 'antd';
+import { Camera, Loader2, Play, X } from 'lucide-react';
 import { uploadStaffTaskEvidence } from '@/actions';
 import { Button } from '@/components-remake';
 import { BASE_MINIO_URL } from '@/config';
@@ -116,21 +117,73 @@ export function EvidenceField({ value, onChange, onBusyChange }: FieldProps) {
   );
 }
 
-/** Xem lại ảnh / video chứng thực (chỉ đọc): ảnh mở tab mới, video phát tại chỗ */
+/** Xem lại ảnh / video chứng thực (chỉ đọc): ảnh dùng Antd Image.PreviewGroup, video mở modal xem trước */
 export function EvidenceViewer({ items }: { items: EvidenceMediaItem[] }) {
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+
   return (
-    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      {items.map((m, i) => (
-        <li key={`${m.url}-${i}`} className="overflow-hidden rounded-control border border-slate-200 bg-slate-100">
-          {m.type === 'video' ? (
-            <video src={mediaUrl(m.url)} controls preload="metadata" playsInline className="aspect-square size-full bg-black object-contain" />
-          ) : (
-            <a href={mediaUrl(m.url)} target="_blank" rel="noreferrer" aria-label={`Mở ảnh ${m.name ?? i + 1}`}>
-              <img src={mediaUrl(m.url)} alt={m.name ?? 'Ảnh chứng thực'} className="aspect-square size-full object-cover" />
-            </a>
-          )}
-        </li>
-      ))}
-    </ul>
+    <>
+      <AntdImage.PreviewGroup>
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {items.map((m, i) => {
+            const url = mediaUrl(m.url);
+            return (
+              <li
+                key={`${m.url}-${i}`}
+                className="aspect-square overflow-hidden rounded-control border border-slate-200 bg-slate-100 [&_.ant-image]:block [&_.ant-image]:size-full"
+              >
+                {m.type === 'video' ? (
+                  <button
+                    type="button"
+                    onClick={() => setVideoUrl(url)}
+                    aria-label={`Xem video ${m.name ?? i + 1}`}
+                    className="group relative flex size-full cursor-pointer items-center justify-center bg-slate-900 text-white"
+                  >
+                    <video
+                      src={`${url}#t=0.1`}
+                      preload="metadata"
+                      muted
+                      playsInline
+                      className="size-full object-cover opacity-75"
+                    />
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/25 transition group-hover:bg-black/10">
+                      <Play size={22} className="fill-white text-white drop-shadow" />
+                    </span>
+                  </button>
+                ) : (
+                  <AntdImage
+                    src={url}
+                    alt={m.name ?? 'Ảnh chứng thực'}
+                    className="!h-full !w-full object-cover"
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </AntdImage.PreviewGroup>
+
+      <Modal
+        open={!!videoUrl}
+        onCancel={() => setVideoUrl(null)}
+        footer={null}
+        destroyOnHidden
+        centered
+        width={720}
+        title="Video chứng thực"
+      >
+        {videoUrl && (
+          <video
+            src={videoUrl}
+            controls
+            autoPlay
+            playsInline
+            className="max-h-[70vh] w-full rounded-control bg-black object-contain"
+          >
+            Trình duyệt của bạn không hỗ trợ phát video.
+          </video>
+        )}
+      </Modal>
+    </>
   );
 }

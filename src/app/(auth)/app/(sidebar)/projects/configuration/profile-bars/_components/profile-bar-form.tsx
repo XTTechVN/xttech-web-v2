@@ -59,10 +59,9 @@ function buildInitialValues(profileBar: ProfileBar | null, isCopy: boolean, bran
 }
 
 export function ProfileBarForm({ isOpen, onPendingChange, onClose, profileBar, isCopy, brands, defaultBrandId }: ProfileBarFormProps) {
-  const { isReadOnly } = useCatalogReadOnly();
-  // Sửa thanh hệ thống: điền sẵn nguyên mã và lưu bằng API tạo (khác thao tác "Sao chép")
-  const copySource = profileBar && !isCopy && isReadOnly(profileBar) ? profileBar : null;
-  const isEdit = Boolean(profileBar) && !isCopy && !copySource;
+  const { isPlatformAdmin } = useCatalogReadOnly();
+  const isEdit = Boolean(profileBar) && !isCopy;
+  const isSystemEdit = Boolean(profileBar && !isCopy && profileBar.isSystem && !isPlatformAdmin);
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
   // undefined = chưa người dùng chọn (dùng mặt cắt gốc); null = đã gỡ
   const [pickedSection, setPickedSection] = useState<ProfileSection | null | undefined>(undefined);
@@ -112,7 +111,7 @@ export function ProfileBarForm({ isOpen, onPendingChange, onClose, profileBar, i
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['profile-bars'] });
       toast.success(
-        copySource
+        isSystemEdit
           ? COPY_ON_SAVE_TOAST
           : isEdit
             ? 'Cập nhật thanh profile thành công'
@@ -135,8 +134,7 @@ export function ProfileBarForm({ isOpen, onPendingChange, onClose, profileBar, i
       companions,
     );
     payload.sectionImagePath = profileBar?.sectionImagePath ?? null;
-    // Mặt cắt gốc có thể chưa tải xong: không đổi thì giữ đúng ID gốc
-    if (copySource && pickedSection === undefined) payload.sectionLibraryId = copySource.sectionLibraryId ?? null;
+    if (isSystemEdit && profileBar && pickedSection === undefined) payload.sectionLibraryId = profileBar.sectionLibraryId ?? null;
     if (payload.companions?.some((companion) => !companion.companionBarId)) {
       toast.error('Vui lòng chọn thanh kèm theo cho mọi dòng thanh đính kèm');
       return;
@@ -147,7 +145,7 @@ export function ProfileBarForm({ isOpen, onPendingChange, onClose, profileBar, i
   return (
     <>
       <form id={PROFILE_BAR_FORM_ID} onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 text-slate-800">
-        {copySource && <CopyOnSaveNotice />}
+        {isSystemEdit && <CopyOnSaveNotice />}
         <ProfileSectionPicker
           section={selectedSection}
           onOpenLibrary={() => setIsLibraryOpen(true)}
@@ -255,8 +253,8 @@ export function ProfileBarForm({ isOpen, onPendingChange, onClose, profileBar, i
           onChange={setCompanions}
           availableBars={candidateBars}
           parent={{
-            // Loại thanh gốc khỏi danh sách thanh đính kèm (cả khi tạo bản sao từ mục hệ thống)
-            id: isEdit || copySource ? profileBar?.id : undefined,
+            // Loại thanh gốc khỏi danh sách thanh đính kèm
+            id: isEdit ? profileBar?.id : undefined,
             code: watchedCode,
             name: watchedName,
             brandId: selectedBrandId,

@@ -4,6 +4,7 @@ export * from './ui';
 export * from './sidebar';
 export * from './project';
 export * from './position-group';
+export * from './door-position-history';
 export * from './warehouse';
 export * from './quotation-contract';
 export * from './contract-template';

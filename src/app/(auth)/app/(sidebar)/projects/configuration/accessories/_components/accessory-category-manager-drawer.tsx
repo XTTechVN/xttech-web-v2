@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
+import { CatalogOriginTags, RestoreToDefault, isItemCustomized } from '@/components/catalog';
 import { Drawer, DrawerBody, DrawerHeader, SearchField, SectionAdd, Tag } from '@/components-remake';
 import type { AccessoryCategory } from '@/types';
 import { includesSearchText } from '@/utils';
@@ -55,10 +56,19 @@ export function AccessoryCategoryManagerDrawer({ isOpen, onClose, categories, ca
                     </p>
                     <p className="mt-1 flex flex-wrap items-center gap-1.5">
                       <Tag tone="blue">{c.code}</Tag>
+                      <CatalogOriginTags item={c} />
                       {c.isActive === false && <Tag>Khóa</Tag>}
                     </p>
                     {c.description && <p className="mt-1 line-clamp-2 text-xs text-slate-500">{c.description}</p>}
                   </div>
+                  {canUpdate && (
+                    <RestoreToDefault
+                      kind="accessory-category"
+                      id={c.id}
+                      name={c.name}
+                      isCustomized={isItemCustomized(c)}
+                    />
+                  )}
                   {canUpdate && (
                     <button type="button" aria-label={`Sửa danh mục ${c.name}`} className={ROW_BTN} onClick={() => onEdit(c)}>
                       <Pencil size={16} />

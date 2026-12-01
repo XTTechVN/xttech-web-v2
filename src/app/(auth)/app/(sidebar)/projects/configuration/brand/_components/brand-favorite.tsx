@@ -13,21 +13,23 @@ import { refreshBrands } from './format';
 interface Props {
   brand: Brand;
   brands: Brand[];
+  onUpdated?: (brand: Brand) => void;
 }
 
-// Đặt hoặc bỏ hãng mặc định; mỗi nhóm (nhôm, phụ kiện) chỉ có một hãng. Hãng chỉ đọc: nơi gọi ẩn nút
-export function useBrandFavorite(brand: Brand, brands: Brand[]) {
-  const { isReadOnly } = useCatalogReadOnly();
-  const on = isBrandFavorite(brand, isReadOnly);
+// Đặt hoặc bỏ hãng mặc định; mỗi nhóm (nhôm, phụ kiện) chỉ có một hãng.
+export function useBrandFavorite(brand: Brand, brands: Brand[], onUpdated?: (brand: Brand) => void) {
+  const { isPlatformAdmin } = useCatalogReadOnly();
+  const on = isBrandFavorite(brand, isPlatformAdmin);
 
   const toggle = useMutation({
     mutationFn: async () => {
       if (on) return updateBrand(brand.id, { sortOrder: 0 });
-      await Promise.all(otherFavoritesOf(brands, brand, isReadOnly).map((b) => updateBrand(b.id, { sortOrder: 0 })));
+      await Promise.all(otherFavoritesOf(brands, brand, isPlatformAdmin).map((b) => updateBrand(b.id, { sortOrder: 0 })));
       return updateBrand(brand.id, { sortOrder: 1 });
     },
-    onSuccess: () => {
-      refreshBrands();
+    onSuccess: async (saved) => {
+      await refreshBrands();
+      if (saved.id !== brand.id) onUpdated?.(saved);
       toast.success(on ? 'Đã bỏ hãng mặc định' : `Đã đặt "${brand.name}" làm hãng mặc định`);
     },
     onError: (e) => showErrorToast(e, 'Không thể cập nhật hãng mặc định'),
@@ -37,8 +39,8 @@ export function useBrandFavorite(brand: Brand, brands: Brand[]) {
 }
 
 // Nút trong drawer chi tiết
-export function BrandFavorite({ brand, brands }: Props) {
-  const { on, toggle, pending } = useBrandFavorite(brand, brands);
+export function BrandFavorite({ brand, brands, onUpdated }: Props) {
+  const { on, toggle, pending } = useBrandFavorite(brand, brands, onUpdated);
 
   return (
     <Button variant="outline" loading={pending} icon={<Star size={16} className={on ? 'fill-amber-400 text-amber-400' : ''} />} onClick={toggle}>

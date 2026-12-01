@@ -2,11 +2,46 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-01 (Dự án: tab Lịch sử cho từng bộ cửa)
+### Added
+- Door Studio mở từ cửa đã lưu của dự án (kể cả cửa NCC) có tab **Lịch sử**: ai, lúc nào, làm gì, giá trị trước và sau; tải thêm theo trang.
+- Drawer "Quản lý cửa trong nhóm" có nút Lịch sử trên từng cửa.
+- `DoorStudioModal` nhận prop tùy chọn `historyContent`; không truyền thì không hiện tab (màn mẫu cửa không đổi). Bảng dịch mã tại `src/config/door-position-history.ts`.
+- Cần backend bản mới được triển khai trước.
+
+## [Unreleased] - 2026-12-01 (Door Studio: đố hở chân cho ô fix sát sàn)
+### Added
+- Ô fix sát sàn có mục "Hở chân" trong panel thuộc tính: "Thêm đố hở chân" (tách ô, mặc định 200 mm) và "Để trống ô này (hở chân)" cho ô đã chia sẵn. Phần dưới đố không có kính, nẹp, ký hiệu; khung đứng và đố đứng chạy xuống sàn, khung đáy chỉ còn dưới ô kín (2D và 3D).
+- Chiều cao hở chân đo từ sàn tới tim đố, chỉnh bằng cách kéo đố hoặc gõ số (tối thiểu 100 mm); mọi ô hở chân trong bộ cửa cao bằng nhau và giữ nguyên khi đổi kích thước cửa (`utils/foot-gap-utils.ts`, `PaneType` thêm `void`).
+- Ô để trống có nút "Lắp kính lại" và "Bỏ đố hở chân"; xóa ô hoặc xóa đố đó cũng bỏ đố hở chân.
+- Đổi mẫu cửa giữ chiều cao hở chân; mẫu không có ô hở chân thì có thông báo.
+### Changed
+- Khi còn ô hở chân: chặn chia ô, ghép khung, đổi kiểu mở trên ô đó, đổi hình khung khác chữ nhật và đảo chiều giao điểm đố, kèm thông báo.
+- Chưa hỗ trợ khung vòm / tròn. Cần backend bản mới được triển khai trước để tính vật tư đúng.
+
 ## [Unreleased] - 2026-12-01 (Giao việc: ảnh / video chứng thực khi hoàn thành)
 ### Added
 - Màn Hoàn thành công việc (một việc và hàng loạt) có ô "Ảnh / video chứng thực" không bắt buộc: chụp hoặc chọn tối đa 10 tệp, xem trước, xóa từng tệp; nút xác nhận khóa trong lúc tệp đang tải lên. Hoàn thành hàng loạt dùng chung một bộ tệp cho mọi việc.
 - Chi tiết việc đã hoàn thành có mục "Ảnh / video chứng thực" xem lại (ảnh mở tab mới, video phát tại chỗ).
 - `StaffTask.completionMedia`, `uploadStaffTaskEvidence` (`POST /api/v1/tasks/upload-evidence`); payload hoàn thành thêm `completionMedia`.
+
+## [Unreleased] - 2026-12-01 (Door Studio: đổi mẫu cửa giữ kích thước cánh và ô fix)
+### Changed
+- Đổi sang mẫu khác khi đang thiết kế: cánh và ô fix cửa đang vẽ đã có giữ nguyên kích thước, phần chỉ mẫu mới có lấy theo số lưu trong mẫu, tổng W×H bằng các phần cộng lại (trước đây giữ tổng rồi co giãn cả mẫu theo tỉ lệ). Phần mẫu mới không có thì bỏ, tổng giảm tương ứng (`utils/template-transfer-utils.ts`).
+- Giữ thêm cao độ khóa, màu nhôm, màu phụ kiện, kính đã chọn và vị trí đố trong cánh.
+- Khi tổng thay đổi, thông báo ghi rõ kích thước cũ và mới.
+- Cửa chưa vẽ gì, vách kính không cánh hoặc mẫu không có cấu trúc ô: giữ tổng W×H như trước.
+
+## [Unreleased] - 2026-12-01 (Door Studio: tay nắm riêng cho cửa sổ và cửa đi, 2D và 3D)
+### Changed
+- Cánh mở quay, quay lật, 2 cánh và xếp gấp: cửa sổ vẽ tay gạt đế bầu dục ngắn, cửa đi vẽ ốp khóa dài có lỗ khóa. Phân loại theo hệ cánh (`sashConfig.family`), thiếu thì cao dưới 1800 mm là cửa sổ (`utils/door-handle-style.ts`).
+- Vùng kéo cao độ khóa trên bản vẽ 2D phủ hết ốp khóa cửa đi.
+- Cửa lùa, hất, lật và thủy lực giữ hình tay nắm cũ.
+- Số đo trên bản vẽ 2D dễ đọc hơn: chữ lớn hơn (tổng thể 15, từng ô 13, tự thu nhỏ khi đoạn hẹp), nét đậm 600, màu xanh sẫm, viền trắng mảnh, đặt tách khỏi đường thước; chip chiều cao hàng lớn tương ứng.
+### Fixed
+- 3D: ô 2 cánh và cặp cánh mở quay chỉ còn một tay nắm ở cánh chính như bản vẽ 2D (cửa thủy lực giữ 2 tay).
+- 3D: cánh quay lật lắp tay gạt ở đố phải thay cho thanh ngang ở đáy.
+- Cửa vòm quay lật: tay nắm về đố phải, khớp vùng kéo và cánh chữ nhật.
 
 ## [Unreleased] - 2026-11-30 (Kho: lập phiếu nhập / xuất bằng modal rộng, vật tư dạng bảng)
 ### Changed

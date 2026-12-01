@@ -4,9 +4,11 @@ import { CadMetrics, LeafCell } from '../cad-types';
 import {
   LeafGeometry,
   hasDefaultLeafHandle,
+  isSecondaryLeafOfPair,
   resolveHandleHeightMm,
   resolveHandleY,
 } from '../cad-leaf-geometry';
+import { resolveLeverHandleStyle } from '../../utils/door-handle-style';
 import { buildSashSubPanes } from '../cad-leaf-subpanes';
 import { isLeafReversalOpenBottom, resolveLeafReversalBoxRect } from '../cad-reversal-utils';
 import { renderCadGrille } from './cad-grille';
@@ -125,13 +127,8 @@ export const CadSingleLeaf: React.FC<CadSingleLeafProps> = ({
     isOpenBottom: isFixedBeadOpenBottom,
   });
 
-  const isSecondaryOfPair =
-    node.sashType === 'swing_left' &&
-    node.hasLock !== true &&
-    allLeaves.some(
-      (other) => other.node.id !== node.id && other.node.sashType === 'swing_right' && Math.abs(other.y - leaf.y) < 10
-    );
-  const shouldRenderHandle = !isFixed && !isSecondaryOfPair && (node.hasLock ?? hasDefaultLeafHandle(node.sashType));
+  const shouldRenderHandle =
+    !isFixed && !isSecondaryLeafOfPair(node, leaf.y, allLeaves) && (node.hasLock ?? hasDefaultLeafHandle(node.sashType));
   const handleY = resolveHandleY(geometry, resolveHandleHeightMm(node, Boolean(sashConfig?.isHydraulic)), {
     doorHeightMm,
     originY,
@@ -254,6 +251,7 @@ export const CadSingleLeaf: React.FC<CadSingleLeafProps> = ({
           scale={metrics.scale}
           hardwareColor={hardwareColor}
           isHydraulic={isHydraulic}
+          leverStyle={resolveLeverHandleStyle(sashConfig?.family, doorHeightMm)}
         />
       )}
 

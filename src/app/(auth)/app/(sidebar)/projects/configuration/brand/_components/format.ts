@@ -27,5 +27,5 @@ export function logoSrc(b: Pick<Brand, 'logoPath' | 'updatedAt'>) {
 }
 
 export function refreshBrands() {
-  ['brands', 'brands-picker', 'brands-list'].forEach((key) => queryClient.invalidateQueries({ queryKey: [key] }));
+  return Promise.all(['brands', 'brands-picker', 'brands-list'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
 }

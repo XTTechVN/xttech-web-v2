@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getAccessories, getBrassPatterns, createBrassPattern, deleteBrassPattern, getBrassOrnaments } from '@/actions';
+import { getAccessories, getBrassPatterns, createBrassPattern, updateBrassPattern, deleteBrassPattern, getBrassOrnaments } from '@/actions';
 import { SceneCellNode, GlassGrilleConfig, GlassGrilleMotif } from '../../../studio-types';
 import toast from 'react-hot-toast';
 import { MOTIF_DEFS } from '../../grille-motif-svgs';
@@ -125,6 +125,9 @@ export function useGlassGrilleState({
         name: item.name,
         description: item.description || '',
         isDefault: item.isSystem,
+        isSystem: item.isSystem,
+        systemSourceId: item.systemSourceId,
+        isCustomized: item.isCustomized,
         config: item.patternData || {},
       }));
     }
@@ -140,6 +143,16 @@ export function useGlassGrilleState({
       toast.success(`Đã lưu mẫu "${created.name}" vào CSDL`);
     },
     onError: (err) => showErrorToast(err, 'Không thể lưu mẫu nan vào CSDL'),
+  });
+
+  const updatePatternMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: { name?: string; description?: string; patternData?: Partial<GlassGrilleConfig> } }) =>
+      updateBrassPattern(id, data),
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: ['brass-patterns'] });
+      toast.success(`Đã cập nhật mẫu "${updated.name}"`);
+    },
+    onError: (err) => showErrorToast(err, 'Không thể cập nhật mẫu nan'),
   });
 
   const deletePatternMutation = useMutation({
@@ -713,6 +726,34 @@ export function useGlassGrilleState({
     });
   };
 
+  const handleUpdateTemplate = (tpl: SavedTemplateItem) => {
+    const numId = Number(tpl.id);
+    if (isNaN(numId)) return;
+    updatePatternMutation.mutate({
+      id: numId,
+      data: {
+        description: `${cols} cột × ${rows} hàng · Lề ${borderOffset}mm`,
+        patternData: {
+          hasGrid,
+          hasBorder,
+          hasCorner,
+          cols,
+          rows,
+          borderOffset,
+          cornerSize,
+          barWidth,
+          barColor,
+          isSymmetric,
+          colPositions,
+          rowPositions,
+          motifs: [...motifs],
+          unitPricePerM,
+          motifUnitPrice,
+        },
+      },
+    });
+  };
+
   const handleApplyTemplate = (tpl: SavedTemplateItem) => {
     const c = tpl.config;
     if (c.hasGrid !== undefined) setHasGrid(c.hasGrid);
@@ -879,6 +920,7 @@ export function useGlassGrilleState({
     patterns,
     isLoadingPatterns,
     createPatternMutation,
+    updatePatternMutation,
     getMotifDefaultPrice,
     generateUniformCols,
     generateUniformRows,
@@ -900,6 +942,7 @@ export function useGlassGrilleState({
     handleClearAll,
     handleDeleteTemplate,
     handleSaveTemplate,
+    handleUpdateTemplate,
     handleApplyTemplate,
     handleApply,
     totalM,

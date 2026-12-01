@@ -18,7 +18,7 @@ import { SeriesList } from './_components/series-list';
 // Hệ nhôm theo từng hãng; hãng chọn trong bộ lọc
 export default function SeriesTab() {
   const { can } = useCan();
-  const { isReadOnly } = useCatalogReadOnly();
+  const { isPlatformAdmin } = useCatalogReadOnly();
   const [search, setSearch] = useState('');
   const [pickedBrandId, setPickedBrandId] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -37,7 +37,7 @@ export default function SeriesTab() {
   const brands = useMemo(() => brandsQuery.data ?? [], [brandsQuery.data]);
   const all = useMemo(() => seriesQuery.data ?? [], [seriesQuery.data]);
   const sortedBrands = useMemo(() => [...brands].sort((a, b) => a.name.localeCompare(b.name, 'vi', { sensitivity: 'base' })), [brands]);
-  const brandId = pickedBrandId ?? getDefaultBrandId(sortedBrands, isReadOnly);
+  const brandId = pickedBrandId ?? getDefaultBrandId(sortedBrands, isPlatformAdmin);
 
   const kw = search.trim();
   const rows = useMemo(
@@ -117,6 +117,7 @@ export default function SeriesTab() {
         canEdit={can('catalog:update')}
         canDelete={can('catalog:delete')}
         onClose={() => setSelectedId(null)}
+        onSelectId={setSelectedId}
         onDelete={setDeleting}
       />
       <SeriesFormDrawer isOpen={adding} onClose={() => setAdding(false)} brands={brands} defaultBrandId={brandId} />

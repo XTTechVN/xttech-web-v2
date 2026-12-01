@@ -7,7 +7,9 @@ import { calculateDoor, createDoor, updateDoor, getDoorSeriesList, getProfileBar
 import { FrameShape, SashOpenType, SceneCellNode, StudioMainTab, FrameConfig, SashConfig, FrameCornerJoint, SashCornerJoint, BeadCornerJoint, SlidingSashRole, SashOffsetScope, SashOffsetValues, SashVariantProfiles, DoorCustomExtraItem, DoorSystemFamily, DEFAULT_FRAME_CONFIG, DEFAULT_SASH_CONFIG, MullionInfo, MullionCutType, ColorSwatch, ALUMINUM_PALETTE, GlassGrilleConfig, } from '../studio-types';
 import { ResizeSplitParams } from '../cad-engine/door-cad-renderer';
 import { syncClusterReversalUpdate } from '../cad-engine/cad-reversal-utils';
-import { updateNode, findNode, findParentNode, createDefaultRootCell, rescaleTree, ensureRootCellDimensions, createSplitChildren, applySashTypeToCluster, resizeCellInParent, isInsideSash, findEnclosingFrameUnit, resolveFlatSashMullionPositions, pickGlassConfig, } from '../utils/door-tree-utils';
+import { updateNode, findNode, findParentNode, createDefaultRootCell, rescaleTree, ensureRootCellDimensions, createSplitChildren, applySashTypeToCluster, resizeCellInParent, isInsideSash, findEnclosingFrameUnit, resolveFlatSashMullionPositions, pickGlassConfig, isFootGapCell, } from '../utils/door-tree-utils';
+import { normalizeFootGaps } from '../utils/foot-gap-utils';
+import { useFootGap } from './use-foot-gap';
 import { formatReferenceValue } from '../utils/mullion-reference-utils';
 import { applyGlassVisualToTree } from '../utils/glass-visual-utils';
 import {
@@ -21,7 +23,6 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import queryClient from '@/utils/query';
 import { COPY_ON_SAVE_TOAST } from '@/components/catalog';
 import { useCatalogReadOnly } from '@/hooks';
-import { buildSystemDoorCopyPayload } from '../utils/system-door-copy';
 import toast from 'react-hot-toast';
 import { showErrorToast } from '@/utils';
 import { clampComboQty } from '../panels/accessories/types';
@@ -627,6 +628,8 @@ interface UseDoorStudioStateProps {
   defaultBrandId?: number | null;
   initialTab?: StudioMainTab;
   sketchMode?: boolean;
+  /** Cửa đang mở có nội dung lịch sử thì hiện thêm tab Lịch sử */
+  hasHistory?: boolean;
   onSaveSuccess?: (savedDoor: Door) => void;
   onCustomSave?: (data: {
     name: string;
@@ -647,16 +650,19 @@ export function useDoorStudioState({
   defaultBrandId,
   initialTab = 'info',
   sketchMode = false,
+  hasHistory = false,
   onSaveSuccess,
   onCustomSave,
 }: UseDoorStudioStateProps) {
-  const visibleNavTabs = useMemo<StudioMainTab[]>(
-    () => (sketchMode ? ['info', 'draw', 'view3d'] : ['info', 'draw', 'config', 'bom', 'accessories', 'view3d']),
-    [sketchMode],
-  );
-  const { isReadOnly } = useCatalogReadOnly();
-  // Sửa mẫu cửa hệ thống ngoài dự án: lưu thành cửa mới của doanh nghiệp
-  const isSystemCopy = !onCustomSave && !sketchMode && Boolean(door && door.id > 0) && isReadOnly(door);
+  const visibleNavTabs = useMemo<StudioMainTab[]>(() => {
+    const tabs: StudioMainTab[] = sketchMode
+      ? ['info', 'draw', 'view3d']
+      : ['info', 'draw', 'config', 'bom', 'accessories', 'view3d'];
+    return hasHistory ? [...tabs, 'history'] : tabs;
+  }, [sketchMode, hasHistory]);
+  const { isPlatformAdmin } = useCatalogReadOnly();
+  // Mẫu hệ thống ngoài dự án: khi lưu sẽ gọi PUT để Backend tự động Copy-on-Write
+  const isSystemTemplate = !onCustomSave && !sketchMode && Boolean(door && door.id > 0 && door.isSystem && !isPlatformAdmin);
   const resolvedInitialTab: StudioMainTab = visibleNavTabs.includes(initialTab)
     ? initialTab
     : sketchMode
@@ -1293,7 +1299,11 @@ export function useDoorStudioState({
       if (sc.rootCell) {
         const targetW = Number(sc.w) || 1400;
         const targetH = Number(sc.h) || 1600;
-        const syncedRoot = ensureRootCellDimensions(sc.rootCell, targetW, targetH);
+        const syncedRoot = normalizeFootGaps(
+          null,
+          ensureRootCellDimensions(sc.rootCell, targetW, targetH),
+          sc.frameShape || 'rect'
+        );
         setRootCell(syncedRoot);
         setHistory([syncedRoot]);
         setHistoryIdx(0);
@@ -1356,24 +1366,40 @@ export function useDoorStudioState({
     }
   }, [door, isOpen, defaultBrandId, resolvedInitialTab, sketchMode, allAvailableSeries.length]);
 
+  /** Đặt cây ô mà không ghi lịch sử (đang kéo, hoàn tác, làm lại); luôn đồng bộ ô hở chân */
+  const showRoot = (nextRoot: SceneCellNode) => {
+    setRootCell(normalizeFootGaps(rootCell, nextRoot, frameShape));
+  };
+
   const pushState = (newRoot: SceneCellNode) => {
-    const nextHist = [...history.slice(0, historyIdx + 1), newRoot];
+    const syncedRoot = normalizeFootGaps(rootCell, newRoot, frameShape);
+    const nextHist = [...history.slice(0, historyIdx + 1), syncedRoot];
     setHistory(nextHist);
     setHistoryIdx(nextHist.length - 1);
-    setRootCell(newRoot);
+    setRootCell(syncedRoot);
   };
+
+  const footGapBaseRoot = useMemo(() => ensureRootCellDimensions(rootCell, w, h), [rootCell, w, h]);
+  const footGap = useFootGap({
+    baseRoot: footGapBaseRoot,
+    selectedCellId,
+    frameShape,
+    onChangeFrameShape: setFrameShape,
+    onCommit: pushState,
+    onSelectCell: setSelectedCellId,
+  });
 
   const handleUndo = () => {
     if (historyIdx > 0) {
       setHistoryIdx(historyIdx - 1);
-      setRootCell(history[historyIdx - 1]);
+      showRoot(history[historyIdx - 1]);
     }
   };
 
   const handleRedo = () => {
     if (historyIdx < history.length - 1) {
       setHistoryIdx(historyIdx + 1);
-      setRootCell(history[historyIdx + 1]);
+      showRoot(history[historyIdx + 1]);
     }
   };
 
@@ -1400,6 +1426,7 @@ export function useDoorStudioState({
     const countClamped = Math.max(2, Math.min(20, count));
     const targetNode = selectedCellId ? findNode(rootCell, selectedCellId) : null;
     const target = targetNode || rootCell;
+    if (footGap.blockOnCell(target.id)) return;
 
     const children = createSplitChildren(
       target.id,
@@ -1422,6 +1449,7 @@ export function useDoorStudioState({
   const handleCoupleFrame = (direction: 'vertical' | 'horizontal') => {
     const targetNode = selectedCellId ? findNode(rootCell, selectedCellId) : null;
     const target = targetNode || rootCell;
+    if (footGap.blockOnCell(target.id)) return;
 
     const children = createSplitChildren(
       target.id,
@@ -1447,7 +1475,7 @@ export function useDoorStudioState({
       return;
     }
     const targetNode = findNode(rootCell, selectedCellId);
-    if (!targetNode) return;
+    if (!targetNode || footGap.blockOnCell(targetNode.id)) return;
 
     // Chặn nghiêm ngặt: Chỉ chặn khi là ô fix của khung bao ngoài (không nằm trong cánh cửa)
     const inSash = isInsideSash(rootCell, targetNode.id);
@@ -1508,6 +1536,12 @@ export function useDoorStudioState({
     }
     const targetNode = findNode(rootCell, selectedCellId);
     if (!targetNode) return;
+
+    // 0. Ô hở chân: bỏ cả đố hở chân, gộp vào ô phía trên
+    if (isFootGapCell(targetNode)) {
+      footGap.removeCell(targetNode.id);
+      return;
+    }
 
     // 1. Nếu ô đang chọn là ô con bên trong một cụm chia đố cánh (sash_mullion):
     const parentNode = findParentNode(rootCell, selectedCellId);
@@ -1570,6 +1604,8 @@ export function useDoorStudioState({
   };
 
   const handleSelectSashType = (sashType: SashOpenType) => {
+    const targetId = selectedCellId || (rootCell.children?.[0]?.id || rootCell.id);
+    if (footGap.blockOnCell(targetId)) return;
     const isSlimMode = sashConfig.sashStyle === 'slim';
     if (isSlimMode && sashType !== 'fixed') {
       const stStr = String(sashType || '').toLowerCase();
@@ -1592,7 +1628,6 @@ export function useDoorStudioState({
     if (inferredFamily && inferredFamily !== sashConfig.family) {
       setSashConfig((prev) => ({ ...prev, family: inferredFamily }));
     }
-    const targetId = selectedCellId || (rootCell.children?.[0]?.id || rootCell.id);
     const { updatedRoot: initialRoot, nextSelectedId } = applySashTypeToCluster(rootCell, targetId, sashType);
     let updatedRoot = initialRoot;
 
@@ -1685,7 +1720,7 @@ export function useDoorStudioState({
       if (isFinal) {
         pushState(updatedRoot);
       } else {
-        setRootCell(updatedRoot);
+        showRoot(updatedRoot);
       }
     } else if (target === 'cell-h' && cellId) {
       const baseRoot = ensureRootCellDimensions(rootCell, w, h);
@@ -1703,6 +1738,7 @@ export function useDoorStudioState({
   const handleUpdateSelectedCell = (updates: Partial<SceneCellNode>) => {
     if (!selectedCellId) return;
     if (updates.sashType) {
+      if (footGap.blockOnCell(selectedCellId)) return;
       setCurrentSashType(updates.sashType);
       const inferredFamily = inferSashFamilyFromSashType(updates.sashType, sashConfig.family, type);
       if (inferredFamily && inferredFamily !== sashConfig.family) {
@@ -1881,7 +1917,7 @@ export function useDoorStudioState({
       if (isFinal) {
         pushState(updatedRoot);
       } else {
-        setRootCell(updatedRoot);
+        showRoot(updatedRoot);
       }
       return;
     }
@@ -1935,7 +1971,7 @@ export function useDoorStudioState({
     if (isFinal) {
       pushState(updatedRoot);
     } else {
-      setRootCell(updatedRoot);
+      showRoot(updatedRoot);
     }
   };
 
@@ -1952,6 +1988,15 @@ export function useDoorStudioState({
       !hasChildren &&
       parentNode.splitType !== 'sash_mullion' &&
       Boolean(parentNode.sashMullions && parentNode.sashMullions.count > 1);
+
+    // Đố hở chân (đố ngay trên ô để trống): gộp ô trống vào ô phía trên
+    const nextCell = parentNode.children?.[idx + 1];
+    if (parentNode.splitDirection === 'horizontal' && nextCell && isFootGapCell(nextCell)) {
+      footGap.removeCell(nextCell.id);
+      setSelectedMullion(null);
+      setIsMullionModalOpen(false);
+      return;
+    }
 
     if (parentNode.splitType === 'sash_mullion') {
       if (!parentNode.children || parentNode.children.length < 2) return;
@@ -2064,7 +2109,7 @@ export function useDoorStudioState({
       return;
     }
 
-    const transposeTwoLevelSplit = (outerNode: SceneCellNode): SceneCellNode | null => {
+    const transposeTwoLevelSplit = (outerNode: SceneCellNode): SceneCellNode | 'blocked' | null => {
       if (!outerNode.children || outerNode.children.length !== 2 || !outerNode.splitDirection) {
         return null;
       }
@@ -2074,6 +2119,7 @@ export function useDoorStudioState({
       const c0HasInner = c0.children?.length === 2 && c0.splitDirection === innerDir;
       const c1HasInner = c1.children?.length === 2 && c1.splitDirection === innerDir;
       if (!c0HasInner && !c1HasInner) return null;
+      if (footGap.blockTranspose(outerNode)) return 'blocked';
 
       const refInner = c0HasInner ? c0 : c1;
       const innerDim0 = isOuterVert ? refInner.children![0].h : refInner.children![0].w;
@@ -2127,6 +2173,7 @@ export function useDoorStudioState({
     };
 
     const directTransposed = transposeTwoLevelSplit(targetParent);
+    if (directTransposed === 'blocked') return;
     if (directTransposed) {
       pushState(updateNode(rootCell, targetParent.id, directTransposed));
       toast.success('Đã đảo chiều ưu tiên giao điểm đố (Local transpose)');
@@ -2136,6 +2183,7 @@ export function useDoorStudioState({
     const grandParent = findParentNode(rootCell, targetParent.id);
     if (grandParent) {
       const parentTransposed = transposeTwoLevelSplit(grandParent);
+      if (parentTransposed === 'blocked') return;
       if (parentTransposed) {
         pushState(updateNode(rootCell, grandParent.id, parentTransposed));
         toast.success('Đã đảo chiều ưu tiên giao điểm đố (Local transpose)');
@@ -2381,10 +2429,6 @@ export function useDoorStudioState({
         systemConfig: sysConfig,
       };
 
-      if (isSystemCopy && door) {
-        const current = { w, h, frameShape, seriesId, loadedSeriesId: loadedSeriesIdRef.current };
-        return createDoor({ data: buildSystemDoorCopyPayload(payload, door, current) });
-      }
       if (door?.id) {
         return updateDoor(door.id, { data: payload as DoorUpdate });
       }
@@ -2396,7 +2440,7 @@ export function useDoorStudioState({
       queryClient.invalidateQueries({ queryKey: ['doors-stats'] });
       queryClient.invalidateQueries({ queryKey: ['project_positions'] });
       if (!onCustomSave) {
-        toast.success(isSystemCopy ? COPY_ON_SAVE_TOAST : door?.id ? 'Cập nhật thiết kế thành công' : 'Lưu thiết kế thành công');
+        toast.success(isSystemTemplate ? COPY_ON_SAVE_TOAST : door?.id ? 'Cập nhật thiết kế thành công' : 'Lưu thiết kế thành công');
       }
       onSaveSuccess?.(savedDoor);
       onClose();
@@ -2445,7 +2489,8 @@ export function useDoorStudioState({
     hardwareColor,
     setHardwareColor,
     frameShape,
-    setFrameShape,
+    handleSelectFrameShape: footGap.selectFrameShape,
+    footGap: footGap.controller,
     seriesId: effectiveSeriesId,
     setSeriesId,
     selectedComboIds: validSelectedComboIds,
@@ -2518,7 +2563,7 @@ export function useDoorStudioState({
     handleClearAllAccessories,
     saveMutation,
     isSaving,
-    isSystemCopy,
+    isSystemTemplate,
     pushState,
   };
 }

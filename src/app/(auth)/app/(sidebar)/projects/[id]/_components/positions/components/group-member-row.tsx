@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { BadgeDollarSign, Check, Edit, QrCode, Ruler, Trash2, Unlink, X } from 'lucide-react';
+import { BadgeDollarSign, Check, Edit, History, QrCode, Ruler, Trash2, Unlink, X } from 'lucide-react';
 import { Badge, Input } from '@/components';
 import { DOOR_STATUS_MAP, POSITION_CODE_ERROR_LABELS } from '@/config';
 import type { ProjectDoorPosition } from '@/types';
@@ -18,6 +18,7 @@ interface GroupMemberRowProps {
   onMeasure: () => void;
   onQrCode: () => void;
   onSupplierQuote: () => void;
+  onHistory: () => void;
   onDetach: () => void;
   onDelete: () => void;
 }
@@ -36,6 +37,7 @@ export function GroupMemberRow({
   onMeasure,
   onQrCode,
   onSupplierQuote,
+  onHistory,
   onDetach,
   onDelete,
 }: GroupMemberRowProps) {
@@ -127,6 +129,9 @@ export function GroupMemberRow({
             <BadgeDollarSign size={14} />
           </button>
         )}
+        <button type="button" aria-label="Lịch sử cửa này" title="Lịch sử cửa này" onClick={onHistory} className={ICON_BTN}>
+          <History size={14} />
+        </button>
         {canUpdate && (
           <button
             type="button"

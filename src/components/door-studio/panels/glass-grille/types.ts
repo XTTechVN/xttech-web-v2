@@ -1,3 +1,4 @@
+import type { SharedCatalogFields } from '@/types';
 import { GlassGrilleConfig } from '../../studio-types';
 
 export type DragTarget =
@@ -6,7 +7,7 @@ export type DragTarget =
   | { type: 'border-offset' }
   | { type: 'corner-size' };
 
-export interface SavedTemplateItem {
+export interface SavedTemplateItem extends SharedCatalogFields {
   id: string;
   name: string;
   description: string;

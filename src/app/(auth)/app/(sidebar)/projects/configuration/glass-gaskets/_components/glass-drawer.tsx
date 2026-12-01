@@ -1,12 +1,11 @@
 'use client';
 
 import { Pencil, Star, Trash2 } from 'lucide-react';
+import { CatalogOriginTags, RestoreToDefault, isItemCustomized } from '@/components/catalog';
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
-import { useCan, useCatalogReadOnly } from '@/hooks';
 import type { Glass, GlassCategory } from '@/types';
 import { formatCurrency } from '@/utils';
 import { glassTypeOf } from './format';
-import { CopyToOrg, SystemTag } from '../../_components/shared-catalog';
 
 interface Props {
   glass: Glass | null;
@@ -22,11 +21,6 @@ interface Props {
 
 // Xem nhanh một quy cách; Sửa mở drawer form riêng
 export function GlassDrawer({ glass: g, categories, canEdit, canDelete, settingDefault, onClose, onEdit, onDelete, onSetDefault }: Props) {
-  const { isReadOnly } = useCatalogReadOnly();
-  const readOnly = isReadOnly(g);
-  const { can } = useCan();
-  // Quy cách hệ thống: Sửa rồi lưu thành bản sao của doanh nghiệp, nên cần quyền tạo
-  const showEdit = readOnly ? can('catalog:create') : canEdit;
   return (
     <Drawer isOpen={!!g} onClose={onClose} label="Chi tiết quy cách">
       {g && (
@@ -37,18 +31,24 @@ export function GlassDrawer({ glass: g, categories, canEdit, canDelete, settingD
             onClose={onClose}
             actions={
               <>
-                {g.isSystem && <CopyToOrg variant="icon" kind="glass" id={g.id} name={g.code || g.name} onCopied={onClose} />}
-                {canEdit && !g.isDefault && !readOnly && (
+                <RestoreToDefault
+                  kind="glass"
+                  id={g.id}
+                  name={g.name}
+                  isCustomized={isItemCustomized(g)}
+                  onRestored={onClose}
+                />
+                {canEdit && !g.isDefault && (
                   <IconAction label="Đặt làm mặc định" disabled={settingDefault} onClick={() => onSetDefault(g)}>
                     <Star size={16} />
                   </IconAction>
                 )}
-                {showEdit && (
+                {canEdit && (
                   <IconAction label="Sửa" onClick={() => onEdit(g)}>
                     <Pencil size={16} />
                   </IconAction>
                 )}
-                {canDelete && !readOnly && (
+                {canDelete && (
                   <IconAction label="Xóa" danger onClick={() => onDelete(g)}>
                     <Trash2 size={16} />
                   </IconAction>
@@ -61,7 +61,7 @@ export function GlassDrawer({ glass: g, categories, canEdit, canDelete, settingD
               <h3 className="text-base font-semibold text-slate-900 [overflow-wrap:anywhere]">{g.name}</h3>
               <p className="mb-4 mt-2 flex flex-wrap items-center gap-1.5">
                 <Tag tone="blue">{g.code || '–'}</Tag>
-                {g.isSystem && <SystemTag />}
+                <CatalogOriginTags item={g} />
                 <Tag tone={glassTypeOf(g).tone}>{glassTypeOf(g).label}</Tag>
                 {g.isDefault && <Tag tone="amber">Mặc định</Tag>}
                 {g.isActive !== false ? <Tag tone="green">Hoạt động</Tag> : <Tag>Tạm khóa</Tag>}

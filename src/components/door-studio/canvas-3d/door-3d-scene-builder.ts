@@ -8,7 +8,10 @@ import {
   SceneCellNode,
 } from '../studio-types';
 import { ProfileBar } from '@/types/profile';
-import { CAD_CONFIG } from '../cad-engine/cad-config';
+import { CAD_CONFIG, LeverHandleStyle } from '../cad-engine/cad-config';
+import { isSecondaryLeafOfPair } from '../cad-engine/cad-leaf-geometry';
+import { resolveLeverHandleStyle } from '../utils/door-handle-style';
+import { isFootGapCell } from '../utils/door-tree-utils';
 import {
   computeArchMetrics,
   getArchYAtX,
@@ -86,6 +89,8 @@ function addFourPerimeterBars3D(
     isOpenBotRight?: boolean;
     /** Hở đáy từng phần: các đoạn thanh khung đáy còn lại (dưới ô Kín) */
     bottomBarSegments?: BottomBarSegment[];
+    /** Chia gờ hèm đáy theo `bottomBarSegments` (cửa có ô hở chân) */
+    splitBottomRebate?: boolean;
     hasInnerRebate?: boolean;
     gapMm?: number;
     mullions?: Array<{
@@ -509,20 +514,26 @@ function addFourPerimeterBars3D(
       0.4
     );
     if (!isOpenBot && dB > 0) {
-      collector.addExtrudedConvexPolygon(
-        ensureCCW([
-          to3D(x + dL + rebateW, y + h - dB - rebateW),
-          to3D(x + w - dR - rebateW, y + h - dB - rebateW),
-          to3D(x + w - dR, y + h - dB),
-          to3D(x + dL, y + h - dB),
-        ]),
-        zMid1,
-        zMid2,
-        rebateColor,
-        matId,
-        edgeColor,
-        0.4
-      );
+      // Cửa có ô hở chân: gờ đáy chỉ chạy theo các đoạn khung đáy, không bắc ngang vùng để trống
+      const rebateSpans = (options.splitBottomRebate && options.bottomBarSegments) || [
+        { x0: x, x1: x + w, isFrameStart: true, isFrameEnd: true },
+      ];
+      rebateSpans.forEach((span) => {
+        collector.addExtrudedConvexPolygon(
+          ensureCCW([
+            to3D(span.isFrameStart ? x + dL + rebateW : span.x0, y + h - dB - rebateW),
+            to3D(span.isFrameEnd ? x + w - dR - rebateW : span.x1, y + h - dB - rebateW),
+            to3D(span.isFrameEnd ? x + w - dR : span.x1, y + h - dB),
+            to3D(span.isFrameStart ? x + dL : span.x0, y + h - dB),
+          ]),
+          zMid1,
+          zMid2,
+          rebateColor,
+          matId,
+          edgeColor,
+          0.4
+        );
+      });
     }
   }
 }
@@ -632,6 +643,87 @@ function addArchedFrame3D(
   }
 }
 
+/** Hình tay nắm 3D: khóa sập cửa lùa, tay gạt cơ bản (cửa thủy lực), tay gạt cửa sổ / cửa đi */
+type Handle3DKind = 'sliding' | 'basic' | LeverHandleStyle;
+
+const KEYHOLE_3D_COLOR: Vec3 = [0.07, 0.07, 0.07];
+const KEYHOLE_3D_RING_COLOR: Vec3 = [0.75, 0.77, 0.8];
+
+/** Đa giác đế tay gạt bo góc (ngược chiều kim đồng hồ), bán kính = nửa bề rộng cho đế bầu dục */
+function buildRoundedPlatePoints(
+  cx: number,
+  cy: number,
+  width: number,
+  height: number,
+  radius: number
+): [number, number][] {
+  const segments = 6;
+  const insetX = width / 2 - radius;
+  const insetY = height / 2 - radius;
+  const corners: [number, number, number][] = [
+    [cx + insetX, cy + insetY, 0],
+    [cx - insetX, cy + insetY, Math.PI / 2],
+    [cx - insetX, cy - insetY, Math.PI],
+    [cx + insetX, cy - insetY, Math.PI * 1.5],
+  ];
+  return corners.flatMap(([px, py, startAngle]) =>
+    Array.from({ length: segments + 1 }, (_, i): [number, number] => {
+      const angle = startAngle + (i / segments) * (Math.PI / 2);
+      return [px + radius * Math.cos(angle), py + radius * Math.sin(angle)];
+    })
+  );
+}
+
+/** Một mặt của bộ tay gạt: đế (bầu dục ngắn / ốp khóa dài), cổ trục, cần gạt và lỗ khóa nếu có */
+function addLeverHandleFace3D(
+  collector: Door3DMeshCollector,
+  pivot: [number, number],
+  zBase: number,
+  signZ: number,
+  depthScale: number,
+  dir: number,
+  style: LeverHandleStyle,
+  hwColor: Vec3,
+  edgeCol: Vec3
+) {
+  const spec = CAD_CONFIG.HARDWARE.LEVER[style];
+  const [hx, hy] = pivot;
+  const plateW = spec.PLATE_WIDTH_MM * 0.001;
+  const plateH = spec.PLATE_LENGTH_MM * 0.001;
+  const leverL = spec.LEVER_LENGTH_MM * 0.001;
+  const leverT = spec.LEVER_THICKNESS_MM * 0.001;
+  const plateTopY = hy + spec.PIVOT_FROM_TOP_MM * 0.001;
+  const plateFront = zBase + signZ * 0.008 * depthScale;
+
+  collector.addExtrudedConvexPolygon(
+    buildRoundedPlatePoints(hx, plateTopY - plateH / 2, plateW, plateH, plateW * spec.PLATE_CORNER_RATIO),
+    Math.min(zBase, plateFront),
+    Math.max(zBase, plateFront),
+    hwColor,
+    4,
+    edgeCol,
+    0.35
+  );
+  collector.addBox(hx, hy, zBase + signZ * 0.02 * depthScale, leverT, leverT, 0.028 * depthScale, hwColor, 4, edgeCol);
+  collector.addBox(
+    hx + dir * (leverL / 2 - leverT / 4),
+    hy,
+    zBase + signZ * 0.036 * depthScale,
+    leverL + leverT / 2,
+    leverT,
+    0.012,
+    hwColor,
+    4,
+    edgeCol
+  );
+
+  if (spec.KEYHOLE_FROM_TOP_MM === null) return;
+  const keyholeY = plateTopY - spec.KEYHOLE_FROM_TOP_MM * 0.001;
+  const zKeyhole = zBase + signZ * 0.009 * depthScale;
+  collector.addBox(hx, keyholeY, zKeyhole, plateW * 0.55, plateW * 1.0, 0.002, KEYHOLE_3D_RING_COLOR, 4);
+  collector.addBox(hx, keyholeY, zKeyhole, plateW * 0.3, plateW * 0.75, 0.004, KEYHOLE_3D_COLOR, 4);
+}
+
 /**
  * Dựng Tay nắm 3D (Lever Handle cho cửa mở quay hoặc D-Handle / Khóa sập cho cửa lùa)
  */
@@ -642,7 +734,7 @@ function addHandle3D(
   zSurfaceFront: number,
   zSurfaceBack: number,
   isLeftSideOfSash: boolean,
-  isSliding: boolean,
+  kind: Handle3DKind,
   to3D: (xMm: number, yMm: number) => [number, number],
   hwColor: Vec3,
   handleOpts?: {
@@ -660,7 +752,7 @@ function addHandle3D(
   const depthScale = Math.max(0.35, (handleOpts?.depthMm ?? 47) / 47);
   const sides = handleOpts?.bothSides === false ? [1] : [1, -1];
 
-  if (isSliding) {
+  if (kind === 'sliding') {
     for (const signZ of sides) {
       const zBase = signZ > 0 ? zSurfaceFront : zSurfaceBack;
       collector.addBox(hx, hy, zBase + signZ * 0.003 * depthScale, 0.024, 0.18, 0.006, hwColor, 4, edgeCol);
@@ -673,6 +765,10 @@ function addHandle3D(
 
   for (const signZ of sides) {
     const zBase = signZ > 0 ? zSurfaceFront : zSurfaceBack;
+    if (kind !== 'basic') {
+      addLeverHandleFace3D(collector, [hx, hy], zBase, signZ, depthScale, dir, kind, hwColor, edgeCol);
+      continue;
+    }
     collector.addBox(hx, hy, zBase + signZ * 0.004 * depthScale, 0.028, 0.165, 0.008, hwColor, 4, edgeCol);
     collector.addBox(hx, hy + 0.015, zBase + signZ * 0.02 * depthScale, 0.018, 0.02, 0.028 * depthScale, hwColor, 4, edgeCol);
     collector.addBox(
@@ -963,7 +1059,7 @@ export function buildDoor3DGeometry(params: BuildDoor3DParams): Door3DMeshCollec
   const frameMm = frameShape !== 'rect' ? Math.min(rawFrameMm, 56) : rawFrameMm;
 
   const isSlim = sashConfig?.sashStyle === 'slim';
-  const isDoorUnit = safeH >= 1800;
+  const isDoorUnit = safeH >= CAD_CONFIG.SASH.DOOR_MIN_HEIGHT_MM;
   const selectedSashProfile = findStudioProfile(
     availableProfiles,
     sashConfig?.leftProfileId ||
@@ -1221,6 +1317,7 @@ export function buildDoor3DGeometry(params: BuildDoor3DParams): Door3DMeshCollec
           isOpenBotLeft: fBox.isPartialBottomOpen ? fBox.isLeftBottomOpen : undefined,
           isOpenBotRight: fBox.isPartialBottomOpen ? fBox.isRightBottomOpen : undefined,
           bottomBarSegments: fBox.isPartialBottomOpen ? fBox.bottomBarSegments : undefined,
+          splitBottomRebate: layout.leaves.some((leaf) => isFootGapCell(leaf.node)),
           hasInnerRebate: !hasSlidingLeaves,
           gapMm: 0.7,
           mullions: layout.mullions,
@@ -1355,6 +1452,8 @@ export function buildDoor3DGeometry(params: BuildDoor3DParams): Door3DMeshCollec
 
   for (const leaf of layout.leaves) {
     const { node, x: leafX, y: leafY, w: leafW, h: leafH } = leaf;
+    // Ô hở chân để trống: không dựng kính, nẹp hay thanh đảo
+    if (isFootGapCell(node)) continue;
     const st = String(node.sashType || 'fixed');
     const effectiveMode = leaf.effectiveReversalMode ?? globalReversalMode;
     const isLeafHydraulic = Boolean(isGlobalHydraulic || node.isHydraulic);
@@ -1592,6 +1691,19 @@ export function buildDoor3DGeometry(params: BuildDoor3DParams): Door3DMeshCollec
     const isInward = subSt.includes('mo-vao') || isTilt;
     const dirZ = isInward ? -1 : 1;
 
+    // Khóa như bản vẽ 2D: cặp / ô 2 cánh mở quay chỉ lắp 1 tay nắm ở cánh chính (cửa thủy lực giữ 2 tay)
+    const isSubHydraulic = Boolean(isGlobalHydraulic || node.isHydraulic);
+    const isSecondaryDoubleSash =
+      !isSubHydraulic &&
+      ((node.sashType === 'swing_double' && subSt === 'swing_left') ||
+        isSecondaryLeafOfPair(
+          node,
+          sub.box.y,
+          allSashes.map((s) => ({ node: s.node, y: s.box.y }))
+        ));
+    const hasSubHandle = node.hasLock !== false && !isSecondaryDoubleSash;
+    const leverKind: Handle3DKind = isSubHydraulic ? 'basic' : resolveLeverHandleStyle(sashConfig?.family, safeH);
+
     // Xác định mặt phẳng Z của cánh:
     // - Cánh mở ra ngoài (mo-ra, awning): mặt ngoài của cánh phẳng (flush) với mặt ngoài khung bao (frameZFront)
     // - Cánh mở vào trong (mo-vao, tilt): mặt trong của cánh phẳng (flush) với mặt trong khung bao (frameZBack)
@@ -1826,7 +1938,7 @@ export function buildDoor3DGeometry(params: BuildDoor3DParams): Door3DMeshCollec
         const hingeX = isLeftHinge ? sBox.x + 3 : sBox.x + sBox.w - 3;
         addHinges3D(collector, hingeX, sBox.y, sBox.h, hingeZFace, dirZ, to3D, effectiveHwRgb);
 
-        if (node.hasLock !== false) {
+        if (hasSubHandle) {
           const handleHFromBot = node.handleHeight || Math.round(sBox.h * 0.5);
           const clampedHandleH = Math.max(150, Math.min(sBox.h - 150, handleHFromBot));
           const handleY = sBox.y + sBox.h - clampedHandleH;
@@ -1838,7 +1950,7 @@ export function buildDoor3DGeometry(params: BuildDoor3DParams): Door3DMeshCollec
             sZFront,
             sZBack,
             !isLeftHinge,
-            false,
+            leverKind,
             to3D,
             effectiveHwRgb,
             {
@@ -1868,7 +1980,7 @@ export function buildDoor3DGeometry(params: BuildDoor3DParams): Door3DMeshCollec
           sZFront,
           sZBack,
           isHandleOnLeft,
-          true,
+          'sliding',
           to3D,
           effectiveHwRgb,
           {
@@ -1878,6 +1990,29 @@ export function buildDoor3DGeometry(params: BuildDoor3DParams): Door3DMeshCollec
             bothSides: cfg.bothSidesHandle,
           }
         );
+      } else if (subSt === 'tilt_turn') {
+        // Quay lật: tay gạt ở đố đứng bên phải (giống 2D), chuyển động mở lật giữ nguyên
+        if (hasSubHandle) {
+          const handleHFromBot = node.handleHeight || Math.round(sBox.h * 0.5);
+          const clampedHandleH = Math.max(150, Math.min(sBox.h - 150, handleHFromBot));
+          addHandle3D(
+            collector,
+            sBox.x + sBox.w - dSash * 0.5,
+            sBox.y + sBox.h - clampedHandleH,
+            sZFront,
+            sZBack,
+            false,
+            leverKind,
+            to3D,
+            effectiveHwRgb,
+            {
+              depthMm: cfg.handleDepthMm,
+              offsetXMm: cfg.handleOffsetXMm,
+              offsetYMm: cfg.handleOffsetYMm,
+              bothSides: cfg.bothSidesHandle,
+            }
+          );
+        }
       } else if ((isAwning || isTilt) && node.hasLock !== false) {
         const [hx, hy] = to3D(
           sBox.x + sBox.w / 2 + (cfg.handleOffsetXMm || 0),

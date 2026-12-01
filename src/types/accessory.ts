@@ -1,5 +1,6 @@
 import type { AccessoryCategory } from './accessory-category';
 import type { Brand } from './brand';
+import type { SharedCatalogFields } from './catalog';
 
 export type AccessoryUnit = 'set' | 'pcs' | 'pair' | 'unit' | 'roll' | 'box' | 'bag' | 'meter' | 'bottle' | 'sheet' | 'bar' | 'sqm' | 'kg' | 'tube';
 
@@ -115,9 +116,7 @@ export const ACCESSORY_COLOR_MAP: Record<string, string> = {
   brown: 'Nâu cafe',
 };
 
-export interface Accessory {
-  /** Bản ghi dùng chung của nền tảng: org khác chỉ đọc, nhân bản về để chỉnh */
-  isSystem?: boolean;
+export interface Accessory extends SharedCatalogFields {
   id: number;
   code: string | null;
   categoryId?: number | null;

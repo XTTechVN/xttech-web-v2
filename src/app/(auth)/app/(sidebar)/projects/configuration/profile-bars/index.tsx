@@ -20,7 +20,7 @@ import { ProfileBarExcelDrawer } from './_components/modals';
 // Thanh profile theo hãng và hệ nhôm; hãng và hệ nhôm chọn trong bộ lọc
 export default function ProfileBarsTab() {
   const { can } = useCan();
-  const { isReadOnly } = useCatalogReadOnly();
+  const { isPlatformAdmin } = useCatalogReadOnly();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Record<string, string>>({});
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -36,7 +36,7 @@ export default function ProfileBarsTab() {
   });
   const brands = useMemo(() => brandsQuery.data ?? [], [brandsQuery.data]);
   const sortedBrands = useMemo(() => [...brands].sort((a, b) => a.name.localeCompare(b.name, 'vi', { sensitivity: 'base' })), [brands]);
-  const brandId = filter.brand ? Number(filter.brand) : getDefaultBrandId(sortedBrands, isReadOnly);
+  const brandId = filter.brand ? Number(filter.brand) : getDefaultBrandId(sortedBrands, isPlatformAdmin);
   const seriesId = filter.series ? Number(filter.series) : null;
 
   const seriesQuery = useQuery({

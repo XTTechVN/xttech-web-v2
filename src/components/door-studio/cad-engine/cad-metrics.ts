@@ -55,7 +55,9 @@ const toEdgeThickness = (
 
 const getDefaultSashMm = (isSlim: boolean, doorHeightMm: number): number => {
   if (isSlim) return CAD_CONFIG.SASH.SLIM_DEFAULT_MM;
-  return doorHeightMm >= 1800 ? CAD_CONFIG.SASH.DOOR_DEFAULT_MM : CAD_CONFIG.SASH.WINDOW_DEFAULT_MM;
+  return doorHeightMm >= CAD_CONFIG.SASH.DOOR_MIN_HEIGHT_MM
+    ? CAD_CONFIG.SASH.DOOR_DEFAULT_MM
+    : CAD_CONFIG.SASH.WINDOW_DEFAULT_MM;
 };
 
 const resolveSlidingSashMetrics = (

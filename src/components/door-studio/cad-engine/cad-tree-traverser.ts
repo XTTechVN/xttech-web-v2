@@ -27,7 +27,7 @@ import {
   resolveClusterReversalConfig,
   resolveGlobalCadReversalMode,
 } from './cad-reversal-utils';
-import { hasFrameMullionBetween, isSlidingClusterNode } from '../utils/door-tree-utils';
+import { hasFrameMullionBetween, isFootGapCell, isSlidingClusterNode } from '../utils/door-tree-utils';
 
 export interface BottomSill {
   x: number;
@@ -911,9 +911,10 @@ export const buildCadLayout = (
     const touchesFloor =
       (activePlan.isOpenBottom || isOpenLeaf) && Math.abs((innerY + innerH) - unitBottomY) < 2;
     const consumedByCluster = Boolean(clusterFlags?.reversalConsumedByCluster);
-    const cellReversalMode = consumedByCluster
-      ? 'none'
-      : resolveCellReversal(node, activeFrameBounds.unitNode);
+    // Ô hở chân để trống: không đảo vách, không có thanh đáy ô fix
+    const isFootGap = isFootGapCell(node);
+    const cellReversalMode =
+      consumedByCluster || isFootGap ? 'none' : resolveCellReversal(node, activeFrameBounds.unitNode);
     const reversalProfileId =
       node.reversalProfileIdOverride ?? activeFrameBounds.unitNode.reversalProfileIdOverride;
     const leafReversalFields: Pick<
@@ -932,7 +933,9 @@ export const buildCadLayout = (
             reversalD:
               cellReversalMode !== 'none'
                 ? resolveRevPx(reversalProfileId)
-                : undefined,
+                : isFootGap
+                  ? 0
+                  : undefined,
           };
 
     const leafOverrideMetrics = resolveLeafOverrideMetrics(
@@ -951,7 +954,7 @@ export const buildCadLayout = (
 
     const activeEdges = activeFrameBounds.unitEdges;
 
-    if (touchesFloor && isDoorHydraulic && node.sashType === 'fixed') {
+    if (touchesFloor && isDoorHydraulic && node.sashType === 'fixed' && !isFootGap) {
       const sillH = activeEdges.bottom;
       bottomSills.push({
         x: innerX,

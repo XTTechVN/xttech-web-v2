@@ -2,6 +2,8 @@ import React from 'react';
 import { SashConfig } from '../../studio-types';
 import { CadMetrics, LeafCell } from '../cad-types';
 import { resolveLeafGeometry } from '../cad-leaf-geometry';
+import { resolveLeverHandleStyle } from '../../utils/door-handle-style';
+import { isFootGapCell } from '../../utils/door-tree-utils';
 import { CadDoubleLeaf } from './cad-double-leaf';
 import { CadSingleLeaf } from './cad-single-leaf';
 
@@ -56,6 +58,34 @@ export const CadRectangularLeaf: React.FC<CadRectangularLeafProps> = ({
   const hasFloorGap = isTouchingFloor && !geometry.isFixed && Math.abs(cy + ch - (oy + fh)) >= FLOOR_GAP_TOLERANCE_PX;
   const isFloorOverhang = hasFloorGap && cy + ch > oy + fh;
 
+  // Ô hở chân để trống: không kính, nẹp, ký hiệu; chỉ giữ vùng bấm chọn và viền đứt khi đang chọn
+  if (isFootGapCell(node)) {
+    return (
+      <g
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelectCell(node.id);
+        }}
+        className="cursor-pointer"
+      >
+        <rect x={cx} y={cy} width={cw} height={ch} fill="transparent" pointerEvents="all" />
+        {isSelected && (
+          <rect
+            x={cx + 1}
+            y={cy + 1}
+            width={Math.max(2, cw - 2)}
+            height={Math.max(2, ch - 2)}
+            fill="none"
+            stroke="#f59e0b"
+            strokeWidth="1.5"
+            strokeDasharray="5,3"
+            pointerEvents="none"
+          />
+        )}
+      </g>
+    );
+  }
+
   return (
     <g
       onClick={(e) => {
@@ -76,6 +106,7 @@ export const CadRectangularLeaf: React.FC<CadRectangularLeafProps> = ({
           isGlobalHydraulic={isGlobalHydraulic}
           aluminumColor={aluminumColor}
           hardwareColor={hardwareColor}
+          leverStyle={resolveLeverHandleStyle(sashConfig?.family, h)}
         />
       ) : (
         <CadSingleLeaf

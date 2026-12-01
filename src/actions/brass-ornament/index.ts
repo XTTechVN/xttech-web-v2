@@ -1,7 +1,8 @@
 import api from '@/utils/api';
 import type { BaseResponseWithPagination } from '@/components';
+import type { SharedCatalogFields } from '@/types';
 
-export interface BrassOrnamentItem {
+export interface BrassOrnamentItem extends SharedCatalogFields {
   id: number;
   code: string;
   name: string;
@@ -12,7 +13,6 @@ export interface BrassOrnamentItem {
   viewBox: string;
   svgPath?: string;
   accessoryId?: number;
-  isSystem: boolean;
   isActive: boolean;
   createdAt?: string;
   updatedAt?: string;

@@ -153,6 +153,8 @@ export interface StaffTaskQueryParams {
   assigneeId?: string;
   departmentId?: number;
   projectId?: number;
+  createdFrom?: string;
+  createdTo?: string;
   dueFrom?: string;
   dueTo?: string;
 }

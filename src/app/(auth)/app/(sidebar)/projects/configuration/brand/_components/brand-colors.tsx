@@ -3,19 +3,25 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { deleteBrandColor, getBrandColors } from '@/actions';
+import { deleteBrandColor, getBrandColors, updateBrand } from '@/actions';
+import { CatalogOriginTags } from '@/components/catalog';
 import { ConfirmDelete, SearchField, SectionAdd, TabState, Tag } from '@/components-remake';
 import { useCan, useCatalogReadOnly } from '@/hooks';
 import type { Brand, BrandColor } from '@/types';
 import { formatCurrency, showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
 import ColorFormDrawer from './color-form-drawer';
-import { surfaceLabel } from './format';
+import { refreshBrands, surfaceLabel } from './format';
+
+interface Props {
+  brand: Brand;
+  onBrandUpdated?: (brand: Brand) => void;
+}
 
 // Hệ màu và đơn giá sơn theo kg của một hãng nhôm
-export function BrandColors({ brand }: { brand: Brand }) {
+export function BrandColors({ brand, onBrandUpdated }: Props) {
   const { can } = useCan();
-  const { isReadOnly } = useCatalogReadOnly();
+  const { isPlatformAdmin } = useCatalogReadOnly();
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<BrandColor | null>(null);
   const [adding, setAdding] = useState(false);
@@ -32,9 +38,23 @@ export function BrandColors({ brand }: { brand: Brand }) {
   }, [colors, search]);
 
   const remove = useMutation({
-    mutationFn: (id: number) => deleteBrandColor(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['brand-colors'] });
+    mutationFn: async (color: BrandColor) => {
+      if (brand.isSystem && !isPlatformAdmin) {
+        const ownBrand = await updateBrand(brand.id, { name: brand.name });
+        const cloned = (await getBrandColors({ brandId: ownBrand.id, limit: 1000, offset: 0 })).items;
+        const target = cloned.find((c) => c.systemSourceId === color.id || c.code === color.code);
+        if (target) await deleteBrandColor(target.id);
+        return ownBrand;
+      }
+      await deleteBrandColor(color.id);
+      return null;
+    },
+    onSuccess: async (ownBrand) => {
+      await queryClient.invalidateQueries({ queryKey: ['brand-colors'] });
+      if (ownBrand && ownBrand.id !== brand.id) {
+        await refreshBrands();
+        onBrandUpdated?.(ownBrand);
+      }
       toast.success('Đã xóa màu');
       setDeleting(null);
       setEditing(null);
@@ -42,9 +62,8 @@ export function BrandColors({ brand }: { brand: Brand }) {
     onError: (e) => showErrorToast(e, 'Không thể xóa màu'),
   });
 
-  const readOnly = isReadOnly(brand);
-  const canUpdate = can('catalog:update') && !readOnly;
-  const canDelete = can('catalog:delete') && !readOnly;
+  const canUpdate = can('catalog:update');
+  const canDelete = can('catalog:delete');
 
   return (
     <div className="flex flex-col gap-3 pt-2">
@@ -52,7 +71,7 @@ export function BrandColors({ brand }: { brand: Brand }) {
         <div className="min-w-0 flex-1">
           <SearchField label="Tìm màu" placeholder="Tìm mã hoặc tên màu" value={search} onChange={setSearch} />
         </div>
-        {can('catalog:create') && !readOnly && <SectionAdd label="Thêm màu" onClick={() => setAdding(true)} />}
+        {can('catalog:create') && <SectionAdd label="Thêm màu" onClick={() => setAdding(true)} />}
       </div>
 
       <TabState
@@ -75,6 +94,7 @@ export function BrandColors({ brand }: { brand: Brand }) {
                   <span className="block truncate text-sm font-semibold text-slate-900">{c.name}</span>
                   <span className="mt-1 flex flex-wrap items-center gap-1.5">
                     <Tag tone="blue">{c.code}</Tag>
+                    <CatalogOriginTags item={c} />
                     <Tag tone="violet">{surfaceLabel(c.surfaceType)}</Tag>
                     {c.isDefault && <Tag tone="green">Mặc định</Tag>}
                     {c.isActive === false && <Tag>Tạm ngưng</Tag>}
@@ -102,9 +122,10 @@ export function BrandColors({ brand }: { brand: Brand }) {
       </TabState>
 
       <ColorFormDrawer
-        brandId={brand.id}
+        brand={brand}
         isOpen={adding || !!editing}
         color={editing}
+        onBrandUpdated={onBrandUpdated}
         onClose={() => {
           setAdding(false);
           setEditing(null);
@@ -124,7 +145,7 @@ export function BrandColors({ brand }: { brand: Brand }) {
         title="Xóa màu"
         pending={remove.isPending}
         onClose={() => setDeleting(null)}
-        onConfirm={() => deleting && remove.mutate(deleting.id)}
+        onConfirm={() => deleting && remove.mutate(deleting)}
       >
         Bạn muốn xóa màu <strong>{deleting?.name}</strong>?
       </ConfirmDelete>

@@ -1,3 +1,4 @@
+import type { SharedCatalogFields } from './catalog';
 import { DOOR_TYPE_MAP } from './formula';
 import { DoorSeries } from './door-series';
 
@@ -148,9 +149,7 @@ export interface DoorImage {
   createdAt: string;
 }
 
-export interface Door {
-  /** Bản ghi dùng chung của nền tảng: org khác chỉ đọc, nhân bản về để chỉnh */
-  isSystem?: boolean;
+export interface Door extends SharedCatalogFields {
   id: number;
   doorSeriesId?: number | null;
   doorSeries?: DoorSeries | null;

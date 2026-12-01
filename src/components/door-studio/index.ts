@@ -10,4 +10,6 @@ export * from './panels/accessories/modals';
 export { HardwareWarningsBanner } from './panels/results';
 export * from './bom-sidebar';
 export * from './studio-modal';
+export type { StudioDesignSnapshot } from './studio-modal-types';
+export * from './utils/template-transfer-utils';
 export * from './door-thumbnail';

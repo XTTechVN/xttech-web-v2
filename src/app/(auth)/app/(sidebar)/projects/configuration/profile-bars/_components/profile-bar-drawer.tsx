@@ -1,10 +1,9 @@
 'use client';
 
 import { Copy, Pencil, Trash2 } from 'lucide-react';
+import { CatalogOriginTags, RestoreToDefault, isItemCustomized } from '@/components/catalog';
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
-import { useCatalogReadOnly } from '@/hooks';
 import type { ProfileBar, ProfileBarVariant } from '@/types';
-import { CopyToOrg, SystemTag } from '../../_components/shared-catalog';
 import { BAR_TYPE_MAP } from './profile-bar-config';
 import { groupCompanionsByWay } from './profile-companion-utils';
 import { SectionThumb, barTypeLabel, mm, weight } from './profile-bar-list';
@@ -50,10 +49,6 @@ function VariantSpecs({ bar, variant }: { bar: ProfileBar; variant: ProfileBarVa
 export function ProfileBarDrawer({ bar: b, canCreate, canEdit, canDelete, onClose, onEdit, onCopy, onDelete }: Props) {
   const variants = b?.variants ?? [];
   const combos = b && !b.isFullCompanion ? groupCompanionsByWay(b.companions ?? [], b.code, b.name) : [];
-  const { isReadOnly } = useCatalogReadOnly();
-  const readOnly = isReadOnly(b);
-  // Thanh hệ thống: Sửa rồi lưu thành bản sao của doanh nghiệp, nên cần quyền tạo
-  const showEdit = readOnly ? canCreate : canEdit;
 
   return (
     <Drawer isOpen={!!b} onClose={onClose} label="Chi tiết thanh profile">
@@ -65,18 +60,24 @@ export function ProfileBarDrawer({ bar: b, canCreate, canEdit, canDelete, onClos
             onClose={onClose}
             actions={
               <>
-                {b.isSystem && <CopyToOrg variant="icon" kind="profile-bar" id={b.id} name={b.name} onCopied={onClose} />}
-                {canCreate && !readOnly && (
+                <RestoreToDefault
+                  kind="profile-bar"
+                  id={b.id}
+                  name={b.name}
+                  isCustomized={isItemCustomized(b)}
+                  onRestored={onClose}
+                />
+                {canCreate && (
                   <IconAction label="Sao chép" onClick={() => onCopy(b)}>
                     <Copy size={16} />
                   </IconAction>
                 )}
-                {showEdit && (
+                {canEdit && (
                   <IconAction label="Sửa" onClick={() => onEdit(b)}>
                     <Pencil size={16} />
                   </IconAction>
                 )}
-                {canDelete && !readOnly && (
+                {canDelete && (
                   <IconAction label="Xóa" danger onClick={() => onDelete(b)}>
                     <Trash2 size={16} />
                   </IconAction>
@@ -92,7 +93,7 @@ export function ProfileBarDrawer({ bar: b, canCreate, canEdit, canDelete, onClos
                   <h3 className="text-base font-semibold text-slate-900 [overflow-wrap:anywhere]">{b.name}</h3>
                   <p className="mt-2 flex flex-wrap items-center gap-1.5">
                     <Tag tone="blue">{b.code || '–'}</Tag>
-                    {b.isSystem && <SystemTag />}
+                    <CatalogOriginTags item={b} />
                     <Tag tone="violet">{barTypeLabel(b)}</Tag>
                     {b.isFullCompanion && <Tag tone="amber">Combine toàn phần</Tag>}
                     {b.isVirtual && <Tag tone="teal">Ảo</Tag>}

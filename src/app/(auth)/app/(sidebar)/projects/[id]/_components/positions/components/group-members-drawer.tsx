@@ -18,6 +18,7 @@ import { clampPositionQuantity, formatGroupCodes, hasPositionCodeErrors, type Po
 import type { PositionGroupActions } from '../hooks/use-position-group-actions';
 import { DoorCodeListInput } from './door-code-list-input';
 import { GroupMemberRow } from './group-member-row';
+import { PositionHistoryDrawer } from './position-history';
 
 interface GroupMembersDrawerProps {
   /** Card đang quản lý; null = đóng (cũng tự đóng khi nhóm chỉ còn 1 cửa) */
@@ -89,6 +90,7 @@ export function GroupMembersDrawer({
 }: GroupMembersDrawerProps) {
   const { can } = useCan();
   const [memberToDelete, setMemberToDelete] = useState<ProjectDoorPosition | null>(null);
+  const [historyId, setHistoryId] = useState<number | null>(null);
   const canUpdate = can('project_door_position:update');
   const canCreate = can('project_door_position:create');
   const canDelete = can('project_door_position:delete');
@@ -96,13 +98,19 @@ export function GroupMembersDrawer({
   const isOpen = Boolean(group && group.members.length > 1);
   const rep = group?.representative;
   const codeLabel = useMemo(() => formatGroupCodes(group?.members.map((p) => p.code) ?? []), [group]);
+  // Tra theo id trong nhóm hiện tại: cửa bị tách hoặc xóa thì drawer lịch sử tự đóng
+  const historyMember = group?.members.find((member) => member.id === historyId) ?? null;
+  const close = () => {
+    setHistoryId(null);
+    onClose();
+  };
 
   return (
     <>
-      <Drawer isOpen={isOpen} onClose={onClose} label="Quản lý cửa trong nhóm" width={480}>
+      <Drawer isOpen={isOpen} onClose={close} label="Quản lý cửa trong nhóm" width={480}>
         {group && rep && (
           <>
-            <DrawerHeader compact title={`Quản lý ${group.members.length} cửa trong nhóm`} onClose={onClose} />
+            <DrawerHeader compact title={`Quản lý ${group.members.length} cửa trong nhóm`} onClose={close} />
             <DrawerBody>
               <div className="pt-4">
                 <DrawerSection title="Thiết kế dùng chung">
@@ -134,6 +142,7 @@ export function GroupMembersDrawer({
                         onMeasure={() => onMeasure(member)}
                         onQrCode={() => onQrCode(member)}
                         onSupplierQuote={() => onSupplierQuote(member)}
+                        onHistory={() => setHistoryId(member.id)}
                         onDetach={() => actions.detachMutation.mutate(member.id)}
                         onDelete={() => setMemberToDelete(member)}
                       />
@@ -156,6 +165,7 @@ export function GroupMembersDrawer({
                 )}
               </div>
             </DrawerBody>
+            <PositionHistoryDrawer position={historyMember} onClose={() => setHistoryId(null)} />
           </>
         )}
       </Drawer>
