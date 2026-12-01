@@ -159,3 +159,47 @@ export interface StaffTaskQueryParams {
   dueTo?: string;
 }
 
+// --- Thống kê công việc theo nhân viên trong tháng (tính theo hạn hoàn thành) ---
+
+export interface StaffTaskMonthlyReportParams {
+  /** YYYY-MM */
+  month: string;
+  departmentId?: number;
+}
+
+export interface StaffTaskReportMetrics {
+  /** Không gồm việc đã hủy */
+  totalCount: number;
+  completedCount: number;
+  completedOnTimeCount: number;
+  completedLateCount: number;
+  incompleteCount: number;
+  notDueCount: number;
+  overdueCount: number;
+  cancelledCount: number;
+  /** 0..100; null khi totalCount = 0 */
+  onTimeRate: number | null;
+  lateRate: number | null;
+  incompleteRate: number | null;
+}
+
+export interface StaffTaskReportSummary extends StaffTaskReportMetrics {
+  employeeCount: number;
+}
+
+export interface StaffTaskEmployeeReportRow extends StaffTaskReportMetrics {
+  assigneeId: string;
+  assigneeName: string | null;
+  assigneeEmail: string | null;
+  departmentName: string | null;
+  isFormerEmployee: boolean;
+}
+
+export interface StaffTaskMonthlyReport {
+  month: string;
+  departmentId: number | null;
+  generatedAt: string;
+  summary: StaffTaskReportSummary;
+  items: StaffTaskEmployeeReportRow[];
+}
+

@@ -2,6 +2,30 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-01 (Báo giá dự án: bật/tắt giá phụ kiện & giá nhà cung cấp)
+### Added
+- Khối cấu hình "6. Giá phụ kiện & giá nhà cung cấp" ở tab Báo giá của dự án: công tắc bật/tắt (mặc định tắt), dấu `?` giải thích (`PriceRulesHelpTooltip`, hiện đúng số đang nhập) và 4 ô nhập mốc phụ kiện, hệ số dưới mốc, hệ số từ mốc trở lên, hệ số cửa nhà cung cấp (chỉ hiện khi bật, khóa khi báo giá chỉ đọc).
+- Trường `usePriceRules`, `accessoryPriceThreshold`, `accessoryMultiplierBelow`, `accessoryMultiplierAbove`, `supplierMultiplier` tại `src/types/quotation.ts` (request và báo giá đã lưu), giá trị mặc định và map từ báo giá đã lưu trong `quotation-form-utils.ts`.
+
+## [Unreleased] - 2026-12-01 (Danh mục vật tư: Sửa/Xóa trực tiếp bản hệ thống theo Copy-on-Write & Shadowing)
+### Added
+- Kiểu dùng chung `SharedCatalogFields` (`isSystem`, `systemSourceId`, `isCustomized`) tại `src/types/catalog.ts` và đồng bộ lên toàn bộ interface danh mục.
+- Action `restoreCatalogItem` (`POST /api/v1/catalog/{kind}/{id}/restore-default`, `CatalogRestoreResponse`) tại `src/actions/catalog/index.ts` và `updateBrassPattern` tại `src/actions/brass-pattern/index.ts`.
+- Nhãn `CustomizedTag` ("Đã tùy chỉnh"), `CatalogOriginTags` và nút `RestoreToDefault` ("Khôi phục mặc định" có hộp thoại xác nhận) tại `src/components/catalog/catalog-origin.tsx`.
+### Changed
+- Mở khóa Sửa, Xóa và Xóa hàng loạt trên các dòng `isSystem` cho người dùng có quyền (`useCatalogReadOnly`, `useCatalogBulkDelete`) tại toàn bộ 9 tab cấu hình (`brand`, `series`, `profile-bars`, `accessories`, `accessory-combos`, `glass-gaskets`, `door-templates`, `doors`), các drawer danh mục phụ (`BrandColors`, `AccessoryCategoryManagerDrawer`, `GlassCategoryManagerDrawer`, `ProfileSectionLibraryDrawer`) và `DoorStudio` (bao gồm nan đồng `GrilleRightPanel`).
+- Chuyển các form sửa bản hệ thống sang gọi thẳng API `update*` (tự động cập nhật `selectedId` / `doorId` sang bản ghi shadow mới trả về) và gỡ bỏ thao tác sao chép thủ công `CopyToOrg` / `copyCatalogItem` / `system-door-copy.ts` / `load-brand-colors.ts`.
+- Bổ sung kiểm quyền `useCan()` đầy đủ cho `ProfileSectionLibraryDrawer`, `GlassCategoryManagerDrawer`, `GrilleRightPanel`.
+
+## [Unreleased] - 2026-12-01 (Giao việc: thống kê theo nhân viên trong tháng, xuất Excel)
+### Added
+- Trang **Thống kê công việc** (`/app/tasks/reports`, menu nhóm "Công việc"): chọn tháng, lọc phòng ban, số việc được giao / đã xong / đúng hạn / trễ hạn / chưa xong / quá hạn / đã hủy của từng nhân viên, 3 tỷ lệ chung, nút Xuất Excel. Bảng chia cột theo tỷ lệ, số canh giữa. Chỉ hiện với người có `staff_task:read` và `staff_task:update` ở phạm vi phòng ban hoặc doanh nghiệp.
+- `getStaffTaskMonthlyReport`, `exportStaffTaskMonthlyReport`; `parseBlobError` để lỗi của request tải file hiện đúng thông báo.
+- Dùng chung: `MonthStepper` (`components-remake`), `useDepartmentOptions`, `utils/month.ts` (`localDay`, `currentMonth`, `shiftMonth`).
+### Changed
+- Bộ chọn kỳ ở trang Chấm công và ô phòng ban ở trang Công việc dùng các phần chung trên; giao diện giữ nguyên.
+- Cần backend bản mới được triển khai trước.
+
 ## [Unreleased] - 2026-12-01 (Dự án: tab Lịch sử cho từng bộ cửa)
 ### Added
 - Door Studio mở từ cửa đã lưu của dự án (kể cả cửa NCC) có tab **Lịch sử**: ai, lúc nào, làm gì, giá trị trước và sau; tải thêm theo trang.

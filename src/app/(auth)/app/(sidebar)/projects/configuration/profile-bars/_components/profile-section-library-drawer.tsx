@@ -327,7 +327,9 @@ export function ProfileSectionLibraryDrawer({ isOpen, onClose, onSelect, selecte
                 <Trash2 className="w-5 h-5" />
               </div>
               <h4 className="font-bold text-base text-slate-800">Xóa mặt cắt khỏi thư viện?</h4>
-              <p className="text-xs text-slate-500">Thao tác này sẽ xóa vĩnh viễn mẫu vector SVG này khỏi hệ thống.</p>
+              <p className="text-xs text-slate-500">
+                Mẫu của doanh nghiệp sẽ bị xóa khỏi danh sách; mẫu mặc định của hệ thống sẽ được ẩn khỏi doanh nghiệp (có thể khôi phục lại).
+              </p>
               <div className="flex gap-2 justify-center mt-2">
                 <Button variant="outline" size="sm" onClick={() => setDeleteConfirmId(null)} disabled={isDeleting}>
                   Hủy

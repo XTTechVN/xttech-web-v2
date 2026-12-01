@@ -83,8 +83,8 @@ export function QuotationDoorRow({ item, isSeparated, isLocked, drafts }: Quotat
                   {eg.glassName}
                 </span>
                 <span className="tabular-nums text-slate-500">
-                  ({eg.areaM2.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} m² ·{' '}
-                  {formatCurrency(useSuggestedExtra ? eg.suggestedPrice : eg.sellingPrice)})
+                  ({(eg.areaM2 ?? 0).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} m² ·{' '}
+                  {formatCurrency((useSuggestedExtra ? eg.suggestedPrice : eg.sellingPrice) ?? 0)})
                 </span>
               </div>
             ))}
@@ -102,7 +102,7 @@ export function QuotationDoorRow({ item, isSeparated, isLocked, drafts }: Quotat
       </td>
 
       <td className="py-2 px-2 whitespace-nowrap text-right text-slate-600">
-        <span className="tabular-nums">{item.areaM2.toLocaleString('vi-VN')}</span>
+        <span className="tabular-nums">{(item.areaM2 ?? 0).toLocaleString('vi-VN')}</span>
         {isOutsourced && (
           <span className="block text-xs font-medium text-primary">ĐVT: Bộ</span>
         )}

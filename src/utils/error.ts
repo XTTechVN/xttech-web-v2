@@ -65,6 +65,19 @@ export function getErrorMessage(err: unknown, fallback = 'Đã có lỗi xảy r
   return fallback;
 }
 
+/** Request tải file (responseType 'blob') thì lỗi JSON cũng về dạng Blob: đọc lại thành JSON để getErrorMessage hiểu được */
+export async function parseBlobError(err: unknown): Promise<unknown> {
+  const response = (err as { response?: { data?: unknown } } | null)?.response;
+  if (response && response.data instanceof Blob) {
+    try {
+      response.data = JSON.parse(await response.data.text());
+    } catch {
+      // Nội dung không phải JSON (vd trang lỗi của proxy): giữ nguyên lỗi gốc
+    }
+  }
+  return err;
+}
+
 export function showSuccessToast(message: string): void {
   toast.success(message);
 }

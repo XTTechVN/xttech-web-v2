@@ -21,6 +21,7 @@ import {
   ScrollText,
   Trash2,
   Landmark,
+  BarChart3,
 } from 'lucide-react';
 import { SidebarItemProps as SidebarItemType, SidebarSectionProps as SidebarSectionType } from '@/components';
 
@@ -77,6 +78,7 @@ export const acceptedSections = [
   'trash',
   'inbox',
   'tasks',
+  'tasks-reports',
   'catalog',
   'finance',
 ];
@@ -138,6 +140,14 @@ export const rawSidebarSections: SidebarSectionWithAccess[] = [
         icon: React.createElement(ClipboardCheck, { size: 18 }),
         href: '/app/tasks',
         permissions: ['staff_task:read'],
+      },
+      {
+        id: 'tasks-reports',
+        label: 'Thống kê công việc',
+        icon: React.createElement(BarChart3, { size: 18 }),
+        href: '/app/tasks/reports',
+        permissions: ['staff_task:update'],
+        wide: true,
       },
       {
         id: 'suggestions',

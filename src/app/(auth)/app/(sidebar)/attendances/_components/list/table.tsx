@@ -11,7 +11,7 @@ import { RoutePlaybackModal } from '@/components/map-modal';
 import { Button, FilterDrawer, SearchField, Select, StatGrid, type FilterGroup } from '@/components-remake';
 import { useCan, useDebounce } from '@/hooks';
 import type { Attendance, AttendanceStatus, Department } from '@/types';
-import { showErrorToast } from '@/utils';
+import { localDay, showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
 import AddAdjustmentDrawer from '../../adjustments/_components/list/add-drawer';
 import { DeleteAttendanceModal } from './delete-modal';
@@ -19,7 +19,7 @@ import { AttendanceDrawer } from './detail-drawer';
 import AttendanceFormDrawer from './form-modal';
 import { DepartmentSections } from './department-sections';
 import { personName } from './format';
-import { defaultPeriod, isDefaultPeriod, localDay, PeriodBar, periodRange, type Period } from './period-bar';
+import { defaultPeriod, isDefaultPeriod, PeriodBar, periodRange, type Period } from './period-bar';
 import { AttendanceList } from './list';
 
 const PAGE = 30;
