@@ -1,19 +1,9 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import {
-  Building2,
-  CalendarRange,
-  FolderTree,
-  History,
-  Layers,
-  Settings,
-  Tag,
-  Wallet,
-  Zap,
-} from 'lucide-react';
-import { Tabs, type TabItem } from '@/components';
+import { Settings } from 'lucide-react';
+import { Tabs } from '@/components-remake';
 import { useCan } from '@/hooks';
 import { useFinanceSubTab } from '@/hooks/finance';
 import type {
@@ -23,13 +13,14 @@ import type {
   CostItem,
   FinanceSetting,
 } from '@/types';
+import { FixedAssetsSection } from '../fixed-assets';
 import { AuditLogsSection } from './audit-logs-section';
 import { CoaTreeSection } from './coa-tree-section';
 import { CostItemsSection } from './cost-items-section';
 import { FiscalYearConfigSection } from './fiscal-year-config-section';
 import { FundsBanksSection } from './funds-banks-section';
 import { RegimeSettingsSection } from './regime-settings-section';
-import { SETTINGS_SUBTABS, type SettingsSubTabKey } from './settings.constants';
+import { SETTINGS_ASSET_TAB, SETTINGS_SUBTABS } from './settings.constants';
 import { TaxpayerProfileSection } from './taxpayer-profile-section';
 import { TemplatesSection } from './templates-section';
 
@@ -51,17 +42,6 @@ export interface SettingsViewProps {
   onEditAutoPosting: (template: AutoPostingTemplate) => void;
 }
 
-const SETTINGS_ICONS: Record<SettingsSubTabKey, React.ReactNode> = {
-  regime: <Layers size={14} />,
-  taxpayer_profile: <Building2 size={14} />,
-  fiscal_years: <CalendarRange size={14} />,
-  coa: <FolderTree size={14} />,
-  templates: <Zap size={14} />,
-  funds_banks: <Wallet size={14} />,
-  cost_items: <Tag size={14} />,
-  audit_logs: <History size={14} />,
-};
-
 export function SettingsView({
   setting,
   accounts,
@@ -80,30 +60,26 @@ export function SettingsView({
   onEditAutoPosting,
 }: SettingsViewProps) {
   const { can } = useCan();
-  const [subTab, setSubTab] = useFinanceSubTab(
-    SETTINGS_SUBTABS.map((t) => t.value),
-    'regime',
+  // Tab TSCĐ cần `finance_asset:manage`; các tab còn lại cần `finance_setting:manage`
+  const canSetting = can('finance_setting:manage');
+  const canAsset = can('finance_asset:manage');
+  const visibleTabs = SETTINGS_SUBTABS.filter((t) =>
+    t.value === SETTINGS_ASSET_TAB ? canAsset : canSetting,
   );
-
-  const tabItems: TabItem[] = useMemo(
-    () =>
-      SETTINGS_SUBTABS.map((t) => ({
-        value: t.value,
-        label: t.label,
-        icon: SETTINGS_ICONS[t.value],
-      })),
-    [],
+  const [subTab, setSubTab] = useFinanceSubTab(
+    visibleTabs.map((t) => t.value),
+    canSetting ? 'regime' : SETTINGS_ASSET_TAB,
   );
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
+      <div className="space-y-3">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-lg bg-primary/10 text-primary">
+          <div className="flex-none rounded-control bg-primary/5 p-2 text-primary">
             <Settings size={18} />
           </div>
-          <div>
-            <h3 className="text-base font-bold text-slate-900">
+          <div className="min-w-0">
+            <h3 className="font-heading text-base font-semibold text-slate-900">
               Thiết lập Chế độ Kế toán &amp; Danh mục Tài chính Chuẩn
             </h3>
             <p className="text-xs text-slate-500">
@@ -120,15 +96,14 @@ export function SettingsView({
           </div>
         </div>
 
-        <div className="overflow-x-auto pb-0.5">
-          <Tabs
-            tabs={tabItems}
-            activeTab={subTab}
-            onChange={(val) => setSubTab(val as SettingsSubTabKey)}
-            variant="pill"
-            size="sm"
-          />
-        </div>
+        <Tabs
+          label="Mục thiết lập tài chính"
+          tabs={visibleTabs}
+          value={subTab}
+          onChange={setSubTab}
+          autoScroll={false}
+          className="px-0"
+        />
       </div>
 
       {subTab === 'regime' && (
@@ -185,6 +160,8 @@ export function SettingsView({
           onEditCostItem={onEditCostItem}
         />
       )}
+
+      {subTab === 'fixed_assets' && <FixedAssetsSection onOpenOpeningBalance={onOpenOpeningBalance} />}
 
       {subTab === 'audit_logs' && <AuditLogsSection />}
     </div>

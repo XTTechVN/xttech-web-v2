@@ -2,7 +2,8 @@
 
 import React from 'react';
 import { AlertTriangle, Calculator, Info, ShieldAlert } from 'lucide-react';
-import { Badge } from '@/components';
+import { Tag } from '@/components-remake';
+import { FINANCE_BADGE_TONE_MAP } from '@/config/finance';
 import { formatCurrency } from '@/utils';
 
 export interface CitEstimateMetrics {
@@ -37,9 +38,7 @@ export function CitEstimateCard({ metrics, periodLabel }: CitEstimateCardProps) 
           </div>
         </div>
         {periodLabel && (
-          <Badge variant="primary" size="sm">
-            Kỳ: {periodLabel}
-          </Badge>
+          <Tag tone={FINANCE_BADGE_TONE_MAP.primary}>{`Kỳ: ${periodLabel}`}</Tag>
         )}
       </div>
 
@@ -59,9 +58,7 @@ export function CitEstimateCard({ metrics, periodLabel }: CitEstimateCardProps) 
             <span className="text-xs font-medium text-amber-900">
               Chi phí không được trừ (B4)
             </span>
-            <Badge variant="warning" size="sm">
-              + B4
-            </Badge>
+            <Tag tone={FINANCE_BADGE_TONE_MAP.warning}>+ B4</Tag>
           </div>
           <div className="text-lg font-mono font-bold text-amber-800 tabular-nums text-right mt-1.5">
             {formatCurrency(metrics.nonDeductibleExpenseTotal)}
@@ -76,9 +73,7 @@ export function CitEstimateCard({ metrics, periodLabel }: CitEstimateCardProps) 
             <span className="text-xs font-medium text-sky-900">
               Tồn kho / Dở dang chưa có HĐ
             </span>
-            <Badge variant="info" size="sm">
-              Cảnh báo riêng
-            </Badge>
+            <Tag tone={FINANCE_BADGE_TONE_MAP.info}>Cảnh báo riêng</Tag>
           </div>
           <div className="text-lg font-mono font-bold text-sky-900 tabular-nums text-right mt-1.5">
             {formatCurrency(metrics.nonDeductibleInventoryWipTotal)}
@@ -104,9 +99,7 @@ export function CitEstimateCard({ metrics, periodLabel }: CitEstimateCardProps) 
             <span className="text-xs font-bold text-primary">
               Thuế TNDN dự kiến (20%)
             </span>
-            <Badge variant="primary" size="sm">
-              CIT 20%
-            </Badge>
+            <Tag tone={FINANCE_BADGE_TONE_MAP.primary}>CIT 20%</Tag>
           </div>
           <div className="text-lg font-mono font-bold text-primary tabular-nums text-right mt-1.5">
             {formatCurrency(metrics.estimatedCitAmount)}

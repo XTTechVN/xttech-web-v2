@@ -8,82 +8,82 @@ import type {
   BankAccount,
   CostItem,
 } from '@/types';
-import { AccountFormModal } from './account-form-modal';
-import { AutoPostingFormModal } from './auto-posting-form-modal';
-import { BankAccountFormModal } from './bank-account-form-modal';
-import { CostItemFormModal } from './cost-item-form-modal';
+import { AccountFormDrawer } from './account-form-drawer';
+import { AutoPostingFormDrawer } from './auto-posting-form-drawer';
+import { BankAccountFormDrawer } from './bank-account-form-drawer';
+import { CostItemFormDrawer } from './cost-item-form-drawer';
 
-export interface SettingsModalsState {
-  accountModal: {
+export interface SettingsDrawersState {
+  accountDrawer: {
     isOpen: boolean;
     initialData?: Account | null;
     defaultParentId?: number | null;
   };
-  bankAccountModal: { isOpen: boolean; initialData?: BankAccount | null };
-  costItemModal: { isOpen: boolean; initialData?: CostItem | null };
-  autoPostingModal: {
+  bankAccountDrawer: { isOpen: boolean; initialData?: BankAccount | null };
+  costItemDrawer: { isOpen: boolean; initialData?: CostItem | null };
+  autoPostingDrawer: {
     isOpen: boolean;
     initialData?: AutoPostingTemplate | null;
     defaultRegime?: AccountingRegime;
   };
 }
 
-export const INITIAL_SETTINGS_MODALS_STATE: SettingsModalsState = {
-  accountModal: { isOpen: false },
-  bankAccountModal: { isOpen: false },
-  costItemModal: { isOpen: false },
-  autoPostingModal: { isOpen: false },
+export const INITIAL_SETTINGS_DRAWERS_STATE: SettingsDrawersState = {
+  accountDrawer: { isOpen: false },
+  bankAccountDrawer: { isOpen: false },
+  costItemDrawer: { isOpen: false },
+  autoPostingDrawer: { isOpen: false },
 };
 
-interface SettingsModalsHostProps {
-  state: SettingsModalsState;
+interface SettingsDrawersHostProps {
+  state: SettingsDrawersState;
   accounts: Account[];
-  onClose: (modal: keyof SettingsModalsState) => void;
+  onClose: (drawer: keyof SettingsDrawersState) => void;
   onDataMutated: () => Promise<void> | void;
 }
 
-export function SettingsModalsHost({
+export function SettingsDrawersHost({
   state,
   accounts,
   onClose,
   onDataMutated,
-}: SettingsModalsHostProps) {
+}: SettingsDrawersHostProps) {
   return (
     <>
-      <AccountFormModal
-        isOpen={state.accountModal.isOpen}
-        onClose={() => onClose('accountModal')}
-        initialData={state.accountModal.initialData}
-        defaultParentId={state.accountModal.defaultParentId}
+      <AccountFormDrawer
+        isOpen={state.accountDrawer.isOpen}
+        onClose={() => onClose('accountDrawer')}
+        initialData={state.accountDrawer.initialData}
+        defaultParentId={state.accountDrawer.defaultParentId}
         accounts={accounts}
         onSuccess={() => {
           onDataMutated();
         }}
       />
 
-      <BankAccountFormModal
-        isOpen={state.bankAccountModal.isOpen}
-        onClose={() => onClose('bankAccountModal')}
-        initialData={state.bankAccountModal.initialData}
+      <BankAccountFormDrawer
+        isOpen={state.bankAccountDrawer.isOpen}
+        onClose={() => onClose('bankAccountDrawer')}
+        initialData={state.bankAccountDrawer.initialData}
         onSuccess={() => {
           onDataMutated();
         }}
       />
 
-      <CostItemFormModal
-        isOpen={state.costItemModal.isOpen}
-        onClose={() => onClose('costItemModal')}
-        initialData={state.costItemModal.initialData}
+      <CostItemFormDrawer
+        isOpen={state.costItemDrawer.isOpen}
+        onClose={() => onClose('costItemDrawer')}
+        initialData={state.costItemDrawer.initialData}
         onSuccess={() => {
           onDataMutated();
         }}
       />
 
-      <AutoPostingFormModal
-        isOpen={state.autoPostingModal.isOpen}
-        onClose={() => onClose('autoPostingModal')}
-        initialData={state.autoPostingModal.initialData}
-        defaultRegime={state.autoPostingModal.defaultRegime}
+      <AutoPostingFormDrawer
+        isOpen={state.autoPostingDrawer.isOpen}
+        onClose={() => onClose('autoPostingDrawer')}
+        initialData={state.autoPostingDrawer.initialData}
+        defaultRegime={state.autoPostingDrawer.defaultRegime}
         onSuccess={() => {
           onDataMutated();
         }}

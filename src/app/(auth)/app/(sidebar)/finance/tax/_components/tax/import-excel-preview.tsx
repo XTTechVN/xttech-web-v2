@@ -80,7 +80,7 @@ export function ImportExcelPreview({
         </Alert>
       )}
 
-      <LedgerTable caption="Xem trước danh sách hóa đơn đọc từ file Excel" tableClassName="min-w-140">
+      <LedgerTable caption="Xem trước danh sách hóa đơn đọc từ file Excel" cols={['w-[14%]', 'w-[22%]', 'w-[14%]', '', 'w-[18%]']} tableClassName="min-w-[44rem]">
         <thead className={LEDGER_CLASS.head}>
           <tr>
             <th scope="col" className={th}>Xử lý</th>

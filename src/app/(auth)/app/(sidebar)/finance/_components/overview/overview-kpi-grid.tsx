@@ -9,7 +9,7 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react';
-import { Badge, StatsCard } from '@/components';
+import { StatGrid, Tag, type StatItem } from '@/components-remake';
 import { FINANCE_PAGE_META } from '@/config/finance';
 import { usePageTransition } from '@/contexts';
 import { formatCurrency } from '@/utils/currency';
@@ -26,49 +26,57 @@ export function OverviewKpiGrid({ dashboard }: OverviewKpiGridProps) {
     dashboard.nonDeductibleInventoryWipTotal > 0 ||
     dashboard.taxSavingsLostEstimate > 0;
 
+  const kpis: StatItem[] = [
+    {
+      label: 'Quỹ Tiền mặt (TK 1111)',
+      value: dashboard.cashBalance,
+      display: formatCurrency(dashboard.cashBalance),
+      icon: Wallet,
+      onClick: () => navigateTo(FINANCE_PAGE_META.cash.path),
+    },
+    {
+      label: 'Tiền gửi Ngân hàng (112)',
+      value: dashboard.totalBankBalance,
+      display: formatCurrency(dashboard.totalBankBalance),
+      icon: Building2,
+      onClick: () => navigateTo(FINANCE_PAGE_META.bank.path),
+    },
+    {
+      label: 'Doanh thu kỳ',
+      value: dashboard.revenueTotal,
+      display: formatCurrency(dashboard.revenueTotal),
+      icon: TrendingUp,
+      onClick: () => navigateTo(FINANCE_PAGE_META.reports.path),
+    },
+    {
+      label: 'Chi phí kỳ',
+      value: dashboard.expenseTotal,
+      display: formatCurrency(dashboard.expenseTotal),
+      icon: ArrowUpRight,
+      onClick: () => navigateTo(FINANCE_PAGE_META.reports.path),
+    },
+    {
+      label: 'Phải thu KH (TK 131)',
+      value: dashboard.totalReceivable,
+      display: formatCurrency(dashboard.totalReceivable),
+      icon: ArrowDownLeft,
+      onClick: () => navigateTo(`${FINANCE_PAGE_META.debts.path}?view=receivable`),
+    },
+    {
+      label: 'Phải trả NCC (TK 331)',
+      value: dashboard.totalPayable,
+      display: formatCurrency(dashboard.totalPayable),
+      icon: ArrowUpRight,
+      onClick: () => navigateTo(`${FINANCE_PAGE_META.debts.path}?view=payable`),
+    },
+  ];
+
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
-        <StatsCard
-          title="Quỹ Tiền mặt (TK 1111)"
-          value={formatCurrency(dashboard.cashBalance)}
-          icon={<Wallet size={18} />}
-          onClick={() => navigateTo(FINANCE_PAGE_META.cash.path)}
-        />
-        <StatsCard
-          title="Tiền gửi Ngân hàng (112)"
-          value={formatCurrency(dashboard.totalBankBalance)}
-          icon={<Building2 size={18} />}
-          onClick={() => navigateTo(FINANCE_PAGE_META.bank.path)}
-        />
-        <StatsCard
-          title="Doanh thu kỳ"
-          value={formatCurrency(dashboard.revenueTotal)}
-          icon={<TrendingUp size={18} />}
-          onClick={() => navigateTo(FINANCE_PAGE_META.reports.path)}
-        />
-        <StatsCard
-          title="Chi phí kỳ"
-          value={formatCurrency(dashboard.expenseTotal)}
-          icon={<ArrowUpRight size={18} />}
-          onClick={() => navigateTo(FINANCE_PAGE_META.reports.path)}
-        />
-        <StatsCard
-          title="Phải thu KH (TK 131)"
-          value={formatCurrency(dashboard.totalReceivable)}
-          icon={<ArrowDownLeft size={18} />}
-          onClick={() => navigateTo(`${FINANCE_PAGE_META.debts.path}?view=receivable`)}
-        />
-        <StatsCard
-          title="Phải trả NCC (TK 331)"
-          value={formatCurrency(dashboard.totalPayable)}
-          icon={<ArrowUpRight size={18} />}
-          onClick={() => navigateTo(`${FINANCE_PAGE_META.debts.path}?view=payable`)}
-        />
-      </div>
+      <StatGrid items={kpis} columns={3} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <div className="p-3.5 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-2.5">
+        <div className="space-y-2.5 rounded-block border border-slate-200/80 bg-white p-3.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-800 uppercase tracking-wide">
               Quỹ Tiền mặt TK 1111 &amp; Ngân hàng
@@ -96,9 +104,9 @@ export function OverviewKpiGrid({ dashboard }: OverviewKpiGridProps) {
               <div className="flex items-center gap-1.5">
                 <span className="text-xs font-bold text-slate-900">Quỹ Tiền mặt (TK 1111)</span>
                 {dashboard.pendingCashDraftCount > 0 && (
-                  <Badge variant="warning" size="sm">
-                    {dashboard.pendingCashDraftCount} nháp ({formatCurrency(dashboard.pendingCashDraftAmount)})
-                  </Badge>
+                  <Tag tone="amber">
+                    {`${dashboard.pendingCashDraftCount} nháp (${formatCurrency(dashboard.pendingCashDraftAmount)})`}
+                  </Tag>
                 )}
               </div>
               <div className="text-[11px] text-slate-500 mt-0.5">
@@ -125,9 +133,7 @@ export function OverviewKpiGrid({ dashboard }: OverviewKpiGridProps) {
                   key={bank.id}
                   className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs"
                 >
-                  <Badge variant="info" size="sm">
-                    {bank.code}
-                  </Badge>
+                  <Tag tone="blue">{bank.code}</Tag>
                   <span className="font-medium text-slate-700">
                     {bank.bankName} ({bank.accountNumber})
                   </span>
@@ -140,7 +146,7 @@ export function OverviewKpiGrid({ dashboard }: OverviewKpiGridProps) {
           )}
         </div>
 
-        <div className="p-3.5 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-2.5">
+        <div className="space-y-2.5 rounded-block border border-slate-200/80 bg-white p-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-slate-800 uppercase tracking-wide">
               Lãi / Lỗ Kế toán &amp; Dự toán Thuế TNDN
@@ -198,9 +204,9 @@ export function OverviewKpiGrid({ dashboard }: OverviewKpiGridProps) {
                 </div>
               </div>
             </div>
-            <Badge variant={hasTaxImpact ? 'warning' : 'success'} size="sm">
-              Thuế mất khấu trừ ước tính: {formatCurrency(dashboard.taxSavingsLostEstimate)}
-            </Badge>
+            <Tag tone={hasTaxImpact ? 'amber' : 'green'}>
+              {`Thuế mất khấu trừ ước tính: ${formatCurrency(dashboard.taxSavingsLostEstimate)}`}
+            </Tag>
           </div>
         </div>
       </div>

@@ -17,6 +17,8 @@ export interface CashbookLedgerTableProps {
 }
 
 const EMPTY_TEXT = 'Không có phát sinh đã ghi sổ trong khoảng thời gian đã chọn.';
+// Ngày, Số CT, Diễn giải (phần còn lại), TK đối ứng, Thu, Chi, Tồn quỹ, Hóa đơn & thuế
+const COLS = ['w-[8%]', 'w-[11%]', '', 'w-[11%]', 'w-[12%]', 'w-[12%]', 'w-[12%]', 'w-[12%]'];
 
 export function CashbookLedgerTable({
   report,
@@ -36,7 +38,11 @@ export function CashbookLedgerTable({
       emptyText={EMPTY_TEXT}
     >
       {report && (
-        <LedgerTable caption="Sổ quỹ tiền mặt S07-DN, tài khoản 1111" tableClassName="min-w-5xl">
+        <LedgerTable
+          caption="Sổ quỹ tiền mặt S07-DN, tài khoản 1111"
+          cols={COLS}
+          tableClassName="min-w-[72rem]"
+        >
           <thead className={LEDGER_CLASS.head}>
             <tr>
               <th scope="col" className={th}>Ngày CT</th>

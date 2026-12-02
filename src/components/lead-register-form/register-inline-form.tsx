@@ -90,6 +90,8 @@ export function RegisterInlineForm({
     setIsSubmitted(false);
   };
 
+  const isCompact = variant === 'compact';
+
   const handleBack = () => {
     setErrors({});
     onBack();
@@ -129,18 +131,26 @@ export function RegisterInlineForm({
         <RegisterSuccessView formData={formData} onReset={handleReset} onBack={handleBack} />
       ) : (
         <form onSubmit={handleSubmit} className={variant === 'inline' ? 'space-y-3 pt-3' : 'space-y-3'}>
-          <RegisterCountdownBanner />
+          {!isCompact && <RegisterCountdownBanner />}
 
-          <div>
-            <h3 className="text-xl sm:text-[22px] font-black text-slate-900 tracking-tight leading-snug">
+          <div className={isCompact ? 'text-center' : undefined}>
+            <h3
+              className={
+                isCompact
+                  ? 'text-balance text-base sm:text-lg font-black text-slate-900 tracking-tight leading-snug'
+                  : 'text-xl sm:text-[22px] font-black text-slate-900 tracking-tight leading-snug'
+              }
+            >
               Nhận phần mềm <span className="text-primary">XTTECH XMS Fab</span>
             </h3>
-            <p className="mt-0.5 text-xs text-slate-500 font-medium">
-              Số hóa quy trình sản xuất, bóc tách nhôm kính & quản trị xưởng may đo riêng.
-            </p>
+            {!isCompact && (
+              <p className="mt-0.5 text-xs text-slate-500 font-medium">
+                Số hóa quy trình sản xuất, bóc tách nhôm kính & quản trị xưởng may đo riêng.
+              </p>
+            )}
           </div>
 
-          <div className="space-y-2.5 pt-1">
+          <div className={isCompact ? 'space-y-2' : 'space-y-2.5 pt-1'}>
             <Input
               label="Họ và tên *"
               placeholder="VD: Nguyễn Văn An"
@@ -151,7 +161,7 @@ export function RegisterInlineForm({
               className="h-9 text-xs"
             />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className={isCompact ? 'grid grid-cols-2 items-end gap-2' : 'grid grid-cols-1 sm:grid-cols-2 gap-2.5'}>
               <Input
                 label="Số điện thoại *"
                 type="tel"
@@ -174,7 +184,7 @@ export function RegisterInlineForm({
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className={isCompact ? 'grid grid-cols-2 items-end gap-2' : 'grid grid-cols-1 sm:grid-cols-2 gap-2.5'}>
               <Input
                 label="Tên doanh nghiệp / Xưởng"
                 placeholder="VD: Công ty Nhôm Kính Thịnh Phát"
@@ -204,7 +214,7 @@ export function RegisterInlineForm({
             />
           </div>
 
-          <div className="pt-2">
+          <div className={isCompact ? 'pt-1' : 'pt-2'}>
             <button
               type="submit"
               disabled={isSubmitting}

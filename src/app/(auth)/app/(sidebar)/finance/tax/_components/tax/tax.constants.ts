@@ -1,3 +1,4 @@
+import type { FilterGroup } from '@/components-remake';
 import type {
   TaxInvoiceDirection,
   TaxInvoiceStatus,
@@ -48,7 +49,20 @@ export const VAT_RATE_FILTER_OPTIONS: Array<{ value: VatRate; label: string }> =
   { value: 'kknt', label: 'Không kê khai nộp thuế (KKNT)' },
 ];
 
-export const QUARTER_OPTIONS: Array<{ value: string; label: string }> = [
+/** Bộ lọc danh sách hóa đơn (khoảng ngày HĐ đặt riêng qua `extra`) */
+export const TAX_INVOICE_FILTER_GROUPS: FilterGroup[] = [
+  { key: 'direction', label: 'Loại HĐ', options: TAX_DIRECTION_OPTIONS },
+  { key: 'vatRate', label: 'Thuế suất', options: VAT_RATE_FILTER_OPTIONS },
+  { key: 'deductible', label: 'Khấu trừ', options: TAX_DEDUCTIBLE_OPTIONS },
+  { key: 'status', label: 'Trạng thái', options: INVOICE_STATUS_OPTIONS },
+];
+
+export const VAT_LEDGER_VIEW_OPTIONS: Array<{ value: 'month' | 'quarter'; label: string }> = [
+  { value: 'month', label: 'Theo Tháng' },
+  { value: 'quarter', label: 'Theo Quý' },
+];
+
+export const QUARTER_OPTIONS:Array<{ value: string; label: string }> = [
   { value: '1', label: 'Quý I (T1 - T3)' },
   { value: '2', label: 'Quý II (T4 - T6)' },
   { value: '3', label: 'Quý III (T7 - T9)' },

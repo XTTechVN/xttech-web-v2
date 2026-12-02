@@ -2,15 +2,8 @@
 
 import React, { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
-import {
-  Button,
-  ConfirmActionModal,
-  TableFilters,
-  TableSearch,
-  type ITableFilterProps,
-} from '@/components';
+import { Button, ConfirmDelete, FilterDrawer, SearchField } from '@/components-remake';
 import { deleteAccount } from '@/actions';
-import { ACCOUNT_CATEGORY_OPTIONS } from '@/config/finance';
 import { useCan } from '@/hooks';
 import type { Account, AccountCategory } from '@/types';
 import { showErrorToast, showSuccessToast } from '@/utils';
@@ -21,7 +14,7 @@ import {
   flattenVisibleTree,
 } from '../../_utils';
 import { CoaTreeTable } from './coa-tree-table';
-import { COA_ACTIVE_OPTIONS, COA_POSTABLE_OPTIONS } from './settings.constants';
+import { COA_FILTER_GROUPS } from './settings.constants';
 
 interface CoaTreeSectionProps {
   accounts: Account[];
@@ -38,9 +31,10 @@ export function CoaTreeSection({
 }: CoaTreeSectionProps) {
   const canManage = useCan().can('finance_setting:manage');
   const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<string | undefined>();
-  const [postableFilter, setPostableFilter] = useState<string | undefined>();
-  const [activeFilter, setActiveFilter] = useState<string | undefined>();
+  const [filters, setFilters] = useState<Record<string, string>>({});
+  const categoryFilter = filters.category || undefined;
+  const postableFilter = filters.postable || undefined;
+  const activeFilter = filters.active || undefined;
   const [expandedIds, setExpandedIds] = useState<Set<number>>(() => {
     const tree = buildAccountTree(accounts);
     return new Set(tree.map((node) => node.id));
@@ -100,31 +94,27 @@ export function CoaTreeSection({
     }
   };
 
-  const filters: ITableFilterProps[] = useMemo(
-    () => [
-      { label: 'Phân loại', value: categoryFilter, options: ACCOUNT_CATEGORY_OPTIONS, onChange: setCategoryFilter },
-      { label: 'Hạch toán', value: postableFilter, options: COA_POSTABLE_OPTIONS, onChange: setPostableFilter },
-      { label: 'Trạng thái', value: activeFilter, options: COA_ACTIVE_OPTIONS, onChange: setActiveFilter },
-    ],
-    [categoryFilter, postableFilter, activeFilter],
-  );
-
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1">
-          <TableSearch placeholder="Tìm số hiệu TK, tên tài khoản..." value={search} onChange={setSearch} className="w-64" />
-          <TableFilters filters={filters} />
+    <div className="space-y-3">
+      <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex flex-1 items-center gap-2">
+          <SearchField
+            label="Tìm tài khoản kế toán"
+            placeholder="Tìm số hiệu TK, tên tài khoản..."
+            value={search}
+            onChange={setSearch}
+          />
+          <FilterDrawer groups={COA_FILTER_GROUPS} value={filters} onChange={setFilters} />
         </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <Button variant="outline" size="xs" onClick={() => setExpandedIds(new Set(collectExpandableAccountIds(tree)))}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" onClick={() => setExpandedIds(new Set(collectExpandableAccountIds(tree)))}>
             Mở rộng hết
           </Button>
-          <Button variant="outline" size="xs" onClick={() => setExpandedIds(new Set())}>
+          <Button variant="outline" onClick={() => setExpandedIds(new Set())}>
             Thu gọn hết
           </Button>
           {canManage && (
-            <Button variant="primary" size="sm" onClick={() => onCreateAccount()} leftIcon={<Plus size={14} />}>
+            <Button icon={<Plus size={16} />} onClick={() => onCreateAccount()}>
               Thêm tài khoản
             </Button>
           )}
@@ -139,14 +129,19 @@ export function CoaTreeSection({
         onDeleteAccount={setDeletingAccount}
       />
 
-      <ConfirmActionModal
+      <ConfirmDelete
         isOpen={Boolean(deletingAccount)}
         onClose={() => setDeletingAccount(null)}
         title="Xóa tài khoản kế toán"
-        description={`Xác nhận xóa tài khoản ${deletingAccount?.accountCode} - ${deletingAccount?.name}?`}
-        loading={deleting}
+        pending={deleting}
         onConfirm={handleConfirmDelete}
-      />
+      >
+        Xác nhận xóa tài khoản{' '}
+        <strong>
+          {deletingAccount?.accountCode} - {deletingAccount?.name}
+        </strong>
+        ?
+      </ConfirmDelete>
     </div>
   );
 }

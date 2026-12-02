@@ -68,10 +68,10 @@ const formatAxisMillion = (value: number): string => {
 
 export function OverviewCashflowChart({ series }: OverviewCashflowChartProps) {
   return (
-    <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-3">
+    <div className="space-y-3 rounded-block border border-slate-200/80 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-bold text-slate-900">
+          <h3 className="font-heading text-sm font-semibold text-slate-900">
             Biểu đồ Lưu chuyển Dòng tiền (Thu / Chi / Lũy kế)
           </h3>
           <p className="text-xs text-slate-500">
@@ -81,7 +81,7 @@ export function OverviewCashflowChart({ series }: OverviewCashflowChartProps) {
       </div>
 
       {series.length === 0 ? (
-        <div className="h-64 flex items-center justify-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
+        <div className="flex h-64 items-center justify-center rounded-control border border-dashed border-slate-200 px-3 text-center text-sm text-slate-500">
           Chưa có dữ liệu dòng tiền phát sinh trong kỳ đã chọn.
         </div>
       ) : (

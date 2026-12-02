@@ -10,9 +10,10 @@ import { HeroBrandsSection } from './hero-brands-section';
 import { HeroConsultationSection } from './hero-consultation-section';
 import { HeroDashboardMockup } from './hero-dashboard-mockup';
 import { HeroFeaturedArticlesSection } from './hero-featured-articles-section';
+import { HeroMobileBanner } from './hero-mobile-banner';
 import { HeroStoryPillarsSection } from './hero-story-pillars';
 
-const AUTO_REGISTER_DELAY_MS = 8000;
+const AUTO_REGISTER_TARGET_ID = 'brands';
 const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
 
 function subscribeDesktopMedia(onChange: () => void): () => void {
@@ -59,6 +60,8 @@ export const Hero = () => {
         <div className="pointer-events-none absolute right-0 bottom-0 h-96 w-96 rounded-full bg-teal-300/10 blur-3xl" />
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          {!isDesktop && <HeroMobileBanner />}
+          {isDesktop && (
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10 min-h-[460px] sm:min-h-[520px] lg:min-h-[580px]">
             <div className="lg:col-span-6 relative">
               <div
@@ -143,6 +146,7 @@ export const Hero = () => {
               <HeroDashboardMockup />
             </div>
           </div>
+          )}
         </div>
       </section>
 
@@ -160,8 +164,8 @@ export const Hero = () => {
       </div>
       <HeroConsultationSection />
 
-      {/* Mỗi lần vào trang chủ đều tự mở modal đăng ký sau 8s */}
-      <RegisterModal autoOpenDelayMs={AUTO_REGISTER_DELAY_MS} />
+      {/* Tự mở modal đăng ký một lần khi người dùng cuộn tới mục thứ 3 (Hãng nhôm & Phụ kiện) */}
+      <RegisterModal autoOpenOnReachId={AUTO_REGISTER_TARGET_ID} />
     </div>
   );
 };

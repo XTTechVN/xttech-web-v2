@@ -2,6 +2,26 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-02 (Tài chính - Kế toán: sửa bố cục cột các bảng dữ liệu)
+### Fixed
+- Bảng "không cân đối" ở màn rộng (Mẫu định khoản, Quỹ & Ngân hàng, Khoản mục chi phí, Phiếu thu/chi...): bỏ hack `w-full max-w-0` (cột chữ hút hết chỗ trống, cột tiền/thao tác dồn sát mép phải và bị cắt, cột "Khoản mục" gãy từng từ). Các bảng khai độ rộng cột theo % (cột chữ chính nhận phần còn lại), có `min-w` để cuộn ngang thay vì cắt; chữ dài xuống tối đa 2-3 dòng, mã và số không xuống dòng; ô thao tác xuống dòng nếu quá chật.
+### Changed
+- `DataTable` (`components-remake/data-table.tsx`): thêm tùy chọn tương thích ngược `Column.colClassName` (lớp cho thẻ `<col>`) và prop `tableClassName`; khi có ít nhất một cột khai `colClassName` bảng dùng `table-fixed` + `<colgroup>`, khung `overflow-x-auto`, ô tự cắt gọn. Không khai thì markup và hành vi giữ nguyên như cũ.
+- `LedgerTable`: thêm prop `cols` (độ rộng từng cột, `''` = phần còn lại) dùng `table-fixed` + `<colgroup>`; áp cho sổ quỹ, sổ ngân hàng, sổ cái, cân đối phát sinh, dòng tiền, lãi/lỗ công trình, bảng kê GTGT, B4, tuổi nợ, sổ chi tiết công nợ, tạm ứng, kết chuyển, phân bổ chi phí chung, cây TK, sổ TSCĐ, khấu hao TSCĐ và các bảng trong drawer. Bảng đã có độ rộng cố định trên `<th>` được giữ nguyên.
+- Gộp hằng `MONEY_COL` (lặp ở 5 bảng) thành một hằng dùng chung `components/finance/shared/ledger-table.tsx`.
+
+## [Unreleased] - 2026-12-02 (Tài chính - Kế toán: tài sản cố định (TSCĐ) và khấu hao tự tính)
+### Added
+- Kiểu `types/finance-fixed-asset.ts`, nhãn `config/finance-fixed-asset.ts` (nhóm TSCĐ, bộ phận sử dụng, phương pháp, trạng thái, mã chặn/cảnh báo, trần xe 1,6 tỷ, hệ số số dư giảm dần 3 mức chỉ để gợi ý), 19 hàm `actions/finance/fixed-assets.ts`, hook `hooks/finance/use-fixed-assets.ts`, tiện ích `utils/finance/fixed-asset.ts`, xuất Excel `utils/finance/excel/fixed-asset-excel.ts` (Sổ TSCĐ, Bảng tính khấu hao).
+- Thiết lập: tab "Tài sản cố định" (chỉ hiện khi có `finance_asset:manage`): khung đối soát với TK 211/212/213/214, thẻ thống kê, danh sách (bảng từ 1024px, thẻ dưới đó), bộ lọc, drawer chi tiết kèm lịch khấu hao và lịch sử thay đổi, form thêm/sửa 4 phần có khung "Lịch khấu hao dự kiến" (gọi xem trước lịch sau khi ngừng gõ 500ms), điều chỉnh nguyên giá / thời gian, thanh lý (xem trước bút toán rồi mới thanh lý), hủy thanh lý, xóa.
+- Tổng hợp & khóa sổ: mục "Khấu hao TSCĐ (211 / 214)" đặt trước "Phân bổ chi phí chung": xem trước theo từng tài sản, chạy qua xác nhận, lịch sử các kỳ, hủy kỳ có lý do. Panel phân bổ chi phí chung cảnh báo (không chặn) khi kỳ còn tài sản chưa khấu hao.
+- Báo cáo: tab "Tài sản cố định" gồm Sổ TSCĐ, Bảng tính khấu hao theo tháng (tối đa 24 tháng), Đối soát sổ cái; xuất Excel phía trình duyệt.
+- `components/finance/fixed-asset/`: drawer chi tiết, bảng lịch, nhãn trạng thái, khung đối soát dùng chung cho Thiết lập và Báo cáo.
+- Nhãn nhật ký kiểm toán cho đối tượng/hành động TSCĐ trong `config/finance.ts`.
+### Changed
+- Cổng Thiết lập: vào được khi có `finance_setting:manage` hoặc `finance_asset:manage`; các tab Thiết lập cũ chỉ hiện khi có `finance_setting:manage`, người chỉ có `finance_asset:manage` mặc định mở tab TSCĐ. `config/sidebar.ts` thêm điều kiện `anyOf` cho mục menu Thiết lập; trang `finance/page.tsx` (link cũ `?tab=`) và `settings/page.tsx` cập nhật theo.
+- `utils/finance/excel/finance-excel.ts` export `buildSheetFromAoa`, `saveWorkbook`, kiểu `SheetCell` để dùng cho xuất Excel TSCĐ.
+
 ## [Unreleased] - 2026-12-01 (Đặt kính: kính nửa vòm trái/phải của cửa vòm 2 cánh)
 ### Added
 - Kiểu `GlassPaneArchFields` (`paneShape`, `archRadiusMm`, `edgeOuterMm`, `edgeInnerMm`, `archCenterOffsetMm`, `archCenterHeightMm`, đều tùy chọn) trên `GlassOrderItem`, `GlassCellBOM`, `GroupedGlassCellBOM`.
@@ -16,6 +36,39 @@ All notable changes to the frontend project will be documented in this file.
 ### Fixed
 - Vẽ cửa mới ở doanh nghiệp đã có bản hãng riêng (vd hãng FV id 2223, `systemSourceId` 498): danh sách hệ nhôm ra "Không tìm thấy kết quả" vì hệ nhôm vẫn gắn hãng gốc (498) còn bộ lọc so `brandId` trực tiếp.
 - `useDoorStudioState` thêm `isSeriesOfBrand` (tính cả `systemSourceId` của hãng) thay cho 3 bộ lọc `s.brandId === ...`; `studio-modal.tsx` dùng lại khi đổi hãng; `info-tab-view.tsx` bỏ lọc lặp vì `availableSeries` đã lọc sẵn.
+
+## [Unreleased] - 2026-12-02 (Tài chính - Kế toán: giao diện mới cho Thiết lập và Tổng quan, Đợt 5)
+### Added
+- `StatGrid` (components-remake) thêm prop tùy chọn `display` (chuỗi đã định dạng, cỡ chữ nhỏ hơn ở điện thoại), `hint`, `onClick` (cả thẻ bấm được, có phím Enter/Space) trên `StatItem` và `columns` trên `StatGrid`; caller cũ không truyền thì hiển thị y như trước.
+- `components/finance/shared/form-drawer.tsx`: `FormDrawer` + `useFormDirty` dùng chung cho form thêm/sửa, đóng khi dữ liệu đã đổi thì hỏi lại bằng `ConfirmDiscard`.
+### Changed
+- `finance/settings` sang `components-remake`: `Tabs` gạch chân (bỏ icon), `SearchField` + `FilterDrawer`, `Select`, `Button`, `Tag`, `TabState`, `ConfirmDelete`. Mẫu định khoản, khoản mục, tài khoản ngân hàng, nhật ký kiểm toán dùng `DataTable` (thẻ dưới 1024px, nút Sửa/Xóa dưới thẻ, dòng tổng); cây tài khoản và bảng số liệu so sánh năm trước dùng `LedgerTable`. Cây tài khoản trên điện thoại nay có đủ cột và nút xóa (trước đây danh sách thẻ chỉ có thêm/sửa).
+- 5 hộp thoại đổi thành drawer, ra khỏi `modals/` (xóa thư mục): `account-form-drawer`, `auto-posting-form-drawer`, `bank-account-form-drawer`, `cost-item-form-drawer`, `comparative-baselines-drawer`; `settings-modals-host` thành `settings-drawers-host`. 4 form thêm/sửa hỏi lại khi đóng mà dữ liệu đã đổi. Giữ banner và nút "Thiết lập Số dư đầu kỳ". Quyền `finance_setting:manage` vẫn do trang kiểm.
+- Cấu hình năm tài chính: tải lỗi hiện `TabState` kèm "Thử lại" thay vì vẫn hiện form trống.
+- `finance/_components/overview` dùng `StatGrid` (6 thẻ tiền bấm được, 3 cột từ 768px), `DateRangeFields`, `DataTable` cho chứng từ gần đây, `TabState`, `Tag`; bỏ nút "+ Chi Xưởng nhanh", "Lập Phiếu Kế toán" và "Làm mới" riêng (đã có ở đầu trang); `OverviewView` bỏ prop `onCreateVoucher`.
+- Nhãn "tab" cũ trong thông báo (Thuế & HĐĐT, Thiết lập) đổi thành "trang".
+### Removed
+- Hàm `isVatGlCode` không còn nơi dùng.
+
+## [Unreleased] - 2026-12-02 (Tài chính - Kế toán: giao diện mới cho BCTC & Kê khai thuế, Đợt 4C)
+### Changed
+- `finance/statutory` chuyển sang `components-remake`: chọn năm/loại kỳ/kỳ bằng `Select`, `Tabs` gạch chân, `TabState`, `Tag`, `Button`; bỏ khung tiêu đề và nút "Làm mới" riêng trùng với đầu trang. Nhãn "tab" cũ trong thông báo đổi thành "mục".
+- Danh mục hồ sơ trong kỳ và lịch sử bản xuất dùng `DataTable` (thẻ dưới 1024px, nút thao tác nằm dưới thẻ); tờ khai, BCTC (B01..B09, CĐTK), bảng kê TNCN, xem trước Excel TNCN và bảng truy vết chỉ tiêu dùng `LedgerTable` (cuộn ngang trên điện thoại); 4 ô số của bảng kê TNCN dùng `LedgerSummary`.
+- Hộp thoại đổi thành drawer, ra khỏi `modals/`: `xml-preview-modal` thành `xml-preview-drawer`, `supplemental-diff-modal` thành `supplemental-diff-drawer`, `pit-excel-import-modal` thành `pit-excel-import-drawer`. Đánh dấu "Đã nộp & Khóa kỳ" (có ô nhập mã giao dịch) từ khung inline thành `mark-filed-drawer`; xác nhận bật Xuất XML HTKK dùng `ConfirmDelete` (nút chính, không cảnh báo xóa). Drawer truy vết chỉ tiêu mở chi tiết chứng từ chồng lên, Esc chỉ đóng lớp trên.
+- Giữ nguyên: ô chọn nhóm hợp đồng / trạng thái trong lưới bảng kê TNCN vẫn là ô chọn gốc để thao tác nhanh bằng bàn phím.
+### Fixed
+- Sau "Đã nộp" và "Tự gắn mã dòng tiền", gọi `refreshAll()` của khung tài chính (tăng `refreshSignal`) để các trang khác không đọc cache cũ; không có khung thì vô hiệu hóa query như trước.
+- Chuyển mục con sau khi lập tờ khai bổ sung không còn ghi `?view=` lên địa chỉ khi người dùng đã rời trang.
+
+## [Unreleased] - 2026-12-02 (Tài chính - Kế toán: giao diện mới cho Thuế & Hóa đơn ĐT và Báo cáo tài chính, Đợt 4A-4B)
+### Changed
+- `finance/tax` (hóa đơn điện tử, bảng kê GTGT, chi phí loại trừ B4) và `finance/reports` (lãi/lỗ công trình, cân đối phát sinh, sổ cái, dòng tiền) chuyển sang `components-remake`: `Tabs`, `SearchField` + `FilterDrawer`, `DataTable` (danh sách hóa đơn), `LedgerTable` + `LedgerSummary` (bảng kê, báo cáo, cuộn ngang trên điện thoại), `TabState`, `Tag`. Bỏ tiêu đề và nút "Làm mới" riêng trùng với đầu trang.
+- `import-excel-modal` đổi thành `import-excel-drawer`, `tax-invoice-form-modal` đổi thành `tax-invoice-form-drawer` (ra khỏi `modals/`); hộp thoại hóa đơn trong form chứng từ mở chồng lên drawer chứng từ, Esc chỉ đóng lớp trên. Bảng đa thuế suất đọc từ XML và bảng xem trước nhập Excel dùng `LedgerTable`; xem trước Excel không còn khung cuộn dọc riêng và tiêu đề bảng không còn dính.
+- Báo cáo: nút chọn nhanh kỳ vẫn gồm Tháng này / Quý này / Năm nay; chế độ chi phí (tất cả / được trừ / loại trừ B4) là các nút chọn một; drawer truy vết lãi/lỗ công trình giữ nút "Làm mới" riêng.
+- `cit-estimate-card` đổi `Badge` sang `Tag`.
+- Danh sách hóa đơn gộp 12 cột cũ thành 8 cột (Loại + Ký hiệu/Số + Ngày; Thuế suất + Tiền thuế; Khấu trừ + Trạng thái), không bỏ thông tin; nút Sửa/Xóa vẫn theo quyền.
+### Fixed
+- Lưu hóa đơn trong hộp thoại hóa đơn của form chứng từ gọi `refreshAll()` của khung tài chính (có `refreshSignal`), báo cáo không còn đọc cache cũ; không có khung thì vẫn vô hiệu hóa `['finance']` như trước.
 
 ## [Unreleased] - 2026-12-01 (Tài chính - Kế toán: giao diện mới cho Công nợ, Tổng hợp & khóa sổ, số dư đầu kỳ, Đợt 3)
 ### Changed

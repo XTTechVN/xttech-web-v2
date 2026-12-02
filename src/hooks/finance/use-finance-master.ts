@@ -19,34 +19,38 @@ export function useFinanceSetting() {
   return data;
 }
 
-export function useFinanceAccounts() {
+export function useFinanceAccounts(enabled = true) {
   const { data } = useQuery({
     queryKey: ['finance', 'accounts', 'all'],
     queryFn: () => getAccounts({ limit: 500 }),
+    enabled,
   });
   return data?.items || [];
 }
 
-export function useFinanceBankAccounts() {
+export function useFinanceBankAccounts(enabled = true) {
   const { data } = useQuery({
     queryKey: ['finance', 'bank-accounts', 'master'],
     queryFn: () => getBankAccounts({ limit: 100 }),
+    enabled,
   });
   return data?.items || [];
 }
 
-export function useCostItems() {
+export function useCostItems(enabled = true) {
   const { data } = useQuery({
     queryKey: ['finance', 'cost-items', 'master'],
     queryFn: () => getCostItems({ limit: 200 }),
+    enabled,
   });
   return data?.items || [];
 }
 
-export function useAutoPostingTemplates() {
+export function useAutoPostingTemplates(enabled = true) {
   const { data } = useQuery({
     queryKey: ['finance', 'auto-posting-templates', 'master'],
     queryFn: () => getAutoPostingTemplates({ limit: 200 }),
+    enabled,
   });
   return data?.items || [];
 }

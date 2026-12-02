@@ -17,6 +17,8 @@ interface ClosingPreviewPanelProps {
 
 const NUM_TH = cn(LEDGER_CLASS.th, LEDGER_CLASS.num);
 const NUM_TD = cn(LEDGER_CLASS.td, LEDGER_CLASS.num);
+// Mã TK, Tên TK (phần còn lại), Loại TK, Chiều kết chuyển, Hợp lệ thuế, Dư Nợ, Dư Có, Số tiền kết chuyển
+const COLS = ['w-[9%]', '', 'w-[10%]', 'w-[12%]', 'w-[12%]', 'w-[12%]', 'w-[12%]', 'w-[13%]'];
 
 export function ClosingPreviewPanel({
   preview,
@@ -72,7 +74,7 @@ export function ClosingPreviewPanel({
         )}
       </div>
 
-      <LedgerTable caption="Xem trước kết chuyển cuối kỳ" tableClassName="min-w-256">
+      <LedgerTable caption="Xem trước kết chuyển cuối kỳ" cols={COLS} tableClassName="min-w-[72rem]">
         <thead className={LEDGER_CLASS.head}>
           <tr>
             <th className={LEDGER_CLASS.th}>Mã TK</th>

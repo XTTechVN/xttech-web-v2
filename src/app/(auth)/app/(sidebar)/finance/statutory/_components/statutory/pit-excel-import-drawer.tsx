@@ -3,11 +3,13 @@
 import React, { useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { CheckCircle2, FileSpreadsheet, Upload } from 'lucide-react';
-import { Alert, Button, Modal } from '@/components';
+import { Alert } from '@/components';
+import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components-remake';
+import { LEDGER_CLASS, LedgerTable } from '@/components/finance/shared';
 import type { PitContractCategory, PitEntryInput } from '@/types';
-import { formatCurrency, showErrorToast } from '@/utils';
+import { cn, formatCurrency, showErrorToast } from '@/utils';
 
-export interface PitExcelImportModalProps {
+export interface PitExcelImportDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   onConfirmImport: (rows: PitEntryInput[]) => void;
@@ -31,11 +33,12 @@ function toInt(val: unknown): number {
   return Number.isFinite(parsed) ? Math.max(0, Math.round(parsed)) : 0;
 }
 
-export function PitExcelImportModal({
-  isOpen,
+const TITLE = 'Nhập Bảng kê Khấu trừ Thuế TNCN từ Excel';
+
+function PitExcelImportBody({
   onClose,
   onConfirmImport,
-}: PitExcelImportModalProps) {
+}: Omit<PitExcelImportDrawerProps, 'isOpen'>) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState('');
   const [previewRows, setPreviewRows] = useState<PitEntryInput[]>([]);
@@ -101,14 +104,12 @@ export function PitExcelImportModal({
     }
   };
 
+  const { th, td, num } = LEDGER_CLASS;
+
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      size="xl"
-      title="Nhập Bảng kê Khấu trừ Thuế TNCN từ Excel"
-    >
-      <div className="space-y-4 text-xs">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <DrawerBody>
+      <div className="space-y-4 pt-4">
         <div className="flex flex-wrap items-center gap-2">
           <input
             ref={inputRef}
@@ -118,15 +119,13 @@ export function PitExcelImportModal({
             className="hidden"
           />
           <Button
-            type="button"
             variant="outline"
-            size="sm"
             onClick={() => inputRef.current?.click()}
-            leftIcon={<Upload size={14} />}
+            icon={<Upload size={16} />}
           >
             {fileName ? 'Chọn file khác' : 'Chọn file Excel (.xlsx / .csv)'}
           </Button>
-          {fileName && <span className="font-mono text-slate-600">{fileName}</span>}
+          {fileName && <span className="min-w-0 truncate font-mono text-xs text-slate-600">{fileName}</span>}
         </div>
 
         {previewRows.length === 0 ? (
@@ -138,55 +137,60 @@ export function PitExcelImportModal({
             <strong>BHXH bắt buộc</strong>, <strong>Thuế TNCN đã khấu trừ</strong>.
           </Alert>
         ) : (
-          <div className="rounded-xl border border-slate-200 overflow-hidden max-h-[42vh] overflow-y-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100 text-slate-700 font-semibold sticky top-0 border-b border-slate-200">
-                <tr>
-                  <th className="p-2">Họ tên</th>
-                  <th className="p-2">MST / CCCD</th>
-                  <th className="p-2 text-right">TN chịu thuế</th>
-                  <th className="p-2 text-right">Thuế TNCN khấu trừ</th>
+          <LedgerTable caption="Xem trước bảng kê TNCN đọc từ Excel" cols={['', 'w-[20%]', 'w-[22%]', 'w-[24%]']} tableClassName="min-w-[40rem]">
+            <thead className={LEDGER_CLASS.head}>
+              <tr>
+                <th scope="col" className={th}>Họ tên</th>
+                <th scope="col" className={th}>MST / CCCD</th>
+                <th scope="col" className={cn(th, 'text-right')}>TN chịu thuế</th>
+                <th scope="col" className={cn(th, 'text-right')}>Thuế TNCN khấu trừ</th>
+              </tr>
+            </thead>
+            <tbody className={LEDGER_CLASS.body}>
+              {previewRows.map((row, idx) => (
+                <tr key={`${row.fullName}-${idx}`} className={LEDGER_CLASS.row}>
+                  <td className={cn(td, 'font-medium text-slate-900')}>{row.fullName}</td>
+                  <td className={cn(td, 'font-mono text-slate-500')}>
+                    {row.taxCode || row.idNumber || '---'}
+                  </td>
+                  <td className={cn(td, num)}>{formatCurrency(row.grossTaxableIncome)}</td>
+                  <td className={cn(td, num, 'font-semibold text-primary')}>
+                    {formatCurrency(row.withheldPitAmount)}
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {previewRows.map((row, idx) => (
-                  <tr key={`${row.fullName}-${idx}`}>
-                    <td className="p-2 font-medium text-slate-900">{row.fullName}</td>
-                    <td className="p-2 font-mono text-slate-500">
-                      {row.taxCode || row.idNumber || '---'}
-                    </td>
-                    <td className="p-2 font-mono tabular-nums text-right">
-                      {formatCurrency(row.grossTaxableIncome)}
-                    </td>
-                    <td className="p-2 font-mono tabular-nums text-right font-semibold text-primary">
-                      {formatCurrency(row.withheldPitAmount)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </LedgerTable>
         )}
-
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-          <Button type="button" variant="outline" size="sm" onClick={onClose}>
+      </div>
+      </DrawerBody>
+      <DrawerFooter>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose}>
             Hủy
           </Button>
           <Button
-            type="button"
-            variant="primary"
-            size="sm"
             disabled={previewRows.length === 0}
             onClick={() => {
               onConfirmImport(previewRows);
               onClose();
             }}
-            leftIcon={<CheckCircle2 size={14} />}
+            icon={<CheckCircle2 size={16} />}
+            className="flex-1 md:flex-none"
           >
-            Áp dụng ({previewRows.length} nhân sự)
+            {`Áp dụng (${previewRows.length} nhân sự)`}
           </Button>
         </div>
-      </div>
-    </Modal>
+      </DrawerFooter>
+    </div>
+  );
+}
+
+export function PitExcelImportDrawer({ isOpen, ...props }: PitExcelImportDrawerProps) {
+  return (
+    <Drawer isOpen={isOpen} onClose={props.onClose} label={TITLE} width={720}>
+      <DrawerHeader compact title={TITLE} onClose={props.onClose} />
+      {isOpen && <PitExcelImportBody {...props} />}
+    </Drawer>
   );
 }

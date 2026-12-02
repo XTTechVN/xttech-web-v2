@@ -2,7 +2,13 @@
 
 import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, Checkbox, Input, Modal, Select, Switch } from '@/components';
+import { Checkbox, Input, Switch } from '@/components';
+import { Button, DrawerBody, DrawerFooter, Select } from '@/components-remake';
+import {
+  FormDrawer,
+  type FormDrawerBodyProps,
+  useFormDirty,
+} from '@/components/finance/shared';
 import { createCostItem, updateCostItem } from '@/actions/finance';
 import {
   CASHFLOW_CODE_OPTIONS,
@@ -12,9 +18,14 @@ import {
 import { showErrorToast, showSuccessToast } from '@/utils/error';
 import type { CostFlowType, CostGroup, CostItem } from '@/types';
 
-export interface CostItemFormModalProps {
+export interface CostItemFormDrawerProps {
   isOpen: boolean;
   onClose: () => void;
+  initialData?: CostItem | null;
+  onSuccess?: (item: CostItem) => void;
+}
+
+interface CostItemFormBodyProps extends FormDrawerBodyProps {
   initialData?: CostItem | null;
   onSuccess?: (item: CostItem) => void;
 }
@@ -22,8 +33,10 @@ export interface CostItemFormModalProps {
 function CostItemFormBody({
   initialData,
   onClose,
+  onCancel,
+  onDirtyChange,
   onSuccess,
-}: Omit<CostItemFormModalProps, 'isOpen'>) {
+}: CostItemFormBodyProps) {
   const queryClient = useQueryClient();
   const [submitting, setSubmitting] = useState(false);
 
@@ -42,6 +55,11 @@ function CostItemFormBody({
     initialData?.defaultCashflowCode || '',
   );
   const [isActive, setIsActive] = useState(initialData?.isActive ?? true);
+
+  useFormDirty(
+    { code, name, flowType, costGroup, defaultIsTaxDeductible, defaultCashflowCode, isActive },
+    onDirtyChange,
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,101 +95,106 @@ function CostItemFormBody({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3.5">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Input
-          label="Mã khoản mục *"
-          fullWidth
-          value={code}
-          placeholder="VD: KM_NHOM"
-          onChange={(e) => setCode(e.target.value)}
-        />
-        <div className="sm:col-span-2">
-          <Input
-            label="Tên khoản mục *"
-            fullWidth
-            value={name}
-            placeholder="VD: Nhôm thanh định hình"
-            onChange={(e) => setName(e.target.value)}
+    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+      <DrawerBody>
+        <div className="space-y-3.5 pt-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Input
+              label="Mã khoản mục *"
+              fullWidth
+              value={code}
+              placeholder="VD: KM_NHOM"
+              onChange={(e) => setCode(e.target.value)}
+            />
+            <div className="sm:col-span-2">
+              <Input
+                label="Tên khoản mục *"
+                fullWidth
+                value={name}
+                placeholder="VD: Nhôm thanh định hình"
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Select
+              side
+              label="Loại dòng thu/chi *"
+              value={flowType}
+              options={COST_FLOW_TYPE_OPTIONS}
+              onChange={(value) => setFlowType(value as CostFlowType)}
+            />
+            <Select
+              side
+              label="Nhóm chi phí giá thành *"
+              value={costGroup}
+              options={COST_GROUP_OPTIONS}
+              onChange={(value) => setCostGroup(value as CostGroup)}
+            />
+          </div>
+
+          <Select
+            side
+            searchable
+            label="Mã dòng tiền B03-DN mặc định (Tùy chọn)"
+            value={defaultCashflowCode}
+            options={[
+              { value: '', label: '-- Tự động xác định theo TK đối ứng --' },
+              ...CASHFLOW_CODE_OPTIONS,
+            ]}
+            onChange={setDefaultCashflowCode}
           />
+
+          <div className="flex flex-col gap-4 py-1 sm:flex-row sm:items-center">
+            <Checkbox
+              label="Mặc định được tính chi phí hợp lệ TNDN"
+              checked={defaultIsTaxDeductible}
+              onChange={(e) => setDefaultIsTaxDeductible(e.target.checked)}
+            />
+            <Switch
+              label="Đang hoạt động"
+              checked={isActive}
+              onChange={(e) => setIsActive(e.target.checked)}
+            />
+          </div>
         </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Select
-          label="Loại dòng thu/chi *"
-          fullWidth
-          value={flowType}
-          options={COST_FLOW_TYPE_OPTIONS}
-          onChange={(e) => setFlowType(e.target.value as CostFlowType)}
-        />
-        <Select
-          label="Nhóm chi phí giá thành *"
-          fullWidth
-          value={costGroup}
-          options={COST_GROUP_OPTIONS}
-          onChange={(e) => setCostGroup(e.target.value as CostGroup)}
-        />
-      </div>
-
-      <Select
-        label="Mã dòng tiền B03-DN mặc định (Tùy chọn)"
-        fullWidth
-        searchable
-        value={defaultCashflowCode}
-        options={[
-          { value: '', label: '-- Tự động xác định theo TK đối ứng --' },
-          ...CASHFLOW_CODE_OPTIONS,
-        ]}
-        onChange={(e) => setDefaultCashflowCode(e.target.value)}
-      />
-
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4 py-1">
-        <Checkbox
-          label="Mặc định được tính chi phí hợp lệ TNDN"
-          checked={defaultIsTaxDeductible}
-          onChange={(e) => setDefaultIsTaxDeductible(e.target.checked)}
-        />
-        <Switch
-          label="Đang hoạt động"
-          checked={isActive}
-          onChange={(e) => setIsActive(e.target.checked)}
-        />
-      </div>
-
-      <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-        <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={submitting}>
-          Hủy
-        </Button>
-        <Button type="submit" variant="primary" size="sm" loading={submitting}>
-          {initialData ? 'Lưu thay đổi' : 'Thêm khoản mục'}
-        </Button>
-      </div>
+      </DrawerBody>
+      <DrawerFooter>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onCancel} disabled={submitting}>
+            Hủy
+          </Button>
+          <Button type="submit" loading={submitting} className="flex-1 md:flex-none">
+            {initialData ? 'Lưu thay đổi' : 'Thêm khoản mục'}
+          </Button>
+        </div>
+      </DrawerFooter>
     </form>
   );
 }
 
-export function CostItemFormModal({
+export function CostItemFormDrawer({
   isOpen,
   onClose,
   initialData,
   onSuccess,
-}: CostItemFormModalProps) {
+}: CostItemFormDrawerProps) {
   return (
-    <Modal
+    <FormDrawer
       isOpen={isOpen}
       onClose={onClose}
-      size="md"
+      width={560}
       title={initialData ? `Sửa Khoản mục ${initialData.code}` : 'Thêm Khoản Mục Chi Phí'}
     >
-      {isOpen && (
+      {(form) => (
         <CostItemFormBody
           key={initialData?.id ?? 'new'}
           initialData={initialData}
-          onClose={onClose}
           onSuccess={onSuccess}
+          {...form}
         />
       )}
-    </Modal>
+    </FormDrawer>
   );
 }

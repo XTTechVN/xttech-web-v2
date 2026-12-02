@@ -3,19 +3,20 @@
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Eye, FileCode2, History, ShieldCheck } from 'lucide-react';
-import { Alert, Badge, Button, ConfirmActionModal, Switch } from '@/components';
+import { History, ShieldCheck } from 'lucide-react';
+import { Alert, Switch } from '@/components';
+import { ConfirmDelete, TabState } from '@/components-remake';
 import { getStatutoryFormConfigs, updateStatutoryFormConfig } from '@/actions';
-import { STATUTORY_FILING_STATUS_MAP } from '@/config/finance';
 import { useCan } from '@/hooks';
 import type {
   StatutoryFiling,
   StatutoryFormConfig,
 } from '@/types';
 import { showErrorToast, showSuccessToast } from '@/utils';
+import { ExportHistoryTable } from './export-history-table';
 
-const XmlPreviewModal = dynamic(
-  () => import('../modals/xml-preview-modal').then((m) => m.XmlPreviewModal),
+const XmlPreviewDrawer = dynamic(
+  () => import('./xml-preview-drawer').then((m) => m.XmlPreviewDrawer),
   { ssr: false },
 );
 
@@ -65,6 +66,9 @@ export function ExportHistorySection({
     queryFn: getStatutoryFormConfigs,
   });
 
+  const findConfig = (f: StatutoryFiling) =>
+    configs.find((c) => c.formCode === f.formCode && c.circularCode === f.circularCode);
+
   const handleToggleConfig = async (
     cfg: StatutoryFormConfig,
     field: 'excelExportEnabled' | 'xmlExportEnabled',
@@ -85,123 +89,39 @@ export function ExportHistorySection({
     }
   };
 
-  const previewConfig = previewFiling
-    ? configs.find(
-        (c) =>
-          c.formCode === previewFiling.formCode &&
-          c.circularCode === previewFiling.circularCode,
-      )
-    : undefined;
   const previewBlockReason = previewFiling
-    ? getXmlBlockReason(previewFiling, previewConfig, canExportStatutory)
+    ? getXmlBlockReason(previewFiling, findConfig(previewFiling), canExportStatutory)
     : null;
 
   return (
-    <div className="space-y-4 text-xs">
-      <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
-        <div className="flex items-center gap-2 font-bold text-slate-900">
+    <div className="space-y-6">
+      <section className="space-y-3">
+        <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
           <History size={16} className="text-primary" />
           <span>Lịch sử bản xuất, XML HTKK &amp; Mã kiểm toàn vẹn (SHA-256)</span>
-        </div>
-        {filings.length === 0 ? (
-          <div className="p-6 text-center text-slate-400 border border-slate-100 rounded-lg">
-            Chưa có tờ khai hoặc BCTC nào trong kỳ được tính toán.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-700">
-              <thead className="bg-slate-100 font-semibold border-b border-slate-200">
-                <tr>
-                  <th className="p-2.5">Mẫu biểu &amp; Lần khai</th>
-                  <th className="p-2.5">Thông tư / HTKK</th>
-                  <th className="p-2.5">Trạng thái</th>
-                  <th className="p-2.5">Snapshot SHA-256</th>
-                  <th className="p-2.5 text-right">Kết xuất Excel / XML HTKK</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filings.map((f) => {
-                  const statusMeta =
-                    STATUTORY_FILING_STATUS_MAP[f.status] ?? STATUTORY_FILING_STATUS_MAP.draft;
-                  const cfg = configs.find(
-                    (c) => c.formCode === f.formCode && c.circularCode === f.circularCode,
-                  );
-                  const xmlBlockReason = getXmlBlockReason(f, cfg, canExportStatutory);
-                  return (
-                    <tr key={f.id}>
-                      <td className="p-2.5">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-bold text-slate-900">{f.formCode}</span>
-                          <Badge
-                            variant={f.declarationKind === 'supplemental' ? 'warning' : 'default'}
-                            size="sm"
-                          >
-                            {f.declarationKind === 'supplemental'
-                              ? `Bổ sung lần ${f.supplementalSeq}`
-                              : 'Lần đầu'}
-                          </Badge>
-                        </div>
-                      </td>
-                      <td className="p-2.5 font-mono">
-                        {f.circularCode} (HTKK {f.targetHtkkVersion})
-                      </td>
-                      <td className="p-2.5">
-                        <Badge variant={statusMeta.variant} size="sm">
-                          {statusMeta.shortLabel || statusMeta.label}
-                        </Badge>
-                      </td>
-                      <td className="p-2.5 font-mono text-[11px] text-slate-500">
-                        {f.exportSha256 ? `${f.exportSha256.slice(0, 16)}...` : 'Chưa xuất'}
-                      </td>
-                      <td className="p-2.5 text-right">
-                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            disabled={!canExportStatutory}
-                            onClick={() => onDownloadExcel(f)}
-                            leftIcon={<Download size={12} />}
-                          >
-                            Excel
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            onClick={() => setPreviewFiling(f)}
-                            leftIcon={<Eye size={12} />}
-                          >
-                            Xem trước XML
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="primary"
-                            size="xs"
-                            disabled={Boolean(xmlBlockReason)}
-                            title={xmlBlockReason || 'Xuất file XML chuẩn HTKK'}
-                            loading={busyKey === `xml-${f.id}`}
-                            onClick={() => onExportXml(f)}
-                            leftIcon={<FileCode2 size={12} />}
-                          >
-                            Xuất XML HTKK
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+        </h3>
+        <TabState
+          loading={false}
+          empty={filings.length === 0}
+          emptyText="Chưa có tờ khai hoặc BCTC nào trong kỳ được tính toán."
+        >
+          <ExportHistoryTable
+            filings={filings}
+            busyKey={busyKey}
+            canExportStatutory={canExportStatutory}
+            getXmlBlockReason={(f) => getXmlBlockReason(f, findConfig(f), canExportStatutory)}
+            onDownloadExcel={onDownloadExcel}
+            onExportXml={onExportXml}
+            onPreviewXml={setPreviewFiling}
+          />
+        </TabState>
+      </section>
 
-      <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
-        <div className="flex items-center gap-2 font-bold text-slate-900">
+      <section className="space-y-3">
+        <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
           <ShieldCheck size={16} className="text-primary" />
           <span>Mở khóa Kết xuất Excel &amp; XML HTKK (cấu hình dùng chung cho mọi doanh nghiệp)</span>
-        </div>
+        </h3>
 
         {!canEditConfigs && (
           <Alert variant="info" title="Cấu hình kết xuất do quản trị nền tảng quản lý">
@@ -209,15 +129,15 @@ export function ExportHistorySection({
           </Alert>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {configs.map((cfg) => (
             <div
               key={cfg.id}
-              className="rounded-lg border border-slate-200 p-3 flex items-center justify-between gap-3"
+              className="flex flex-col gap-3 rounded-block border border-slate-200/80 bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div>
-                <div className="font-bold text-slate-900">{cfg.formCode} — {cfg.circularCode}</div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-sm font-bold text-slate-900">{cfg.formCode} — {cfg.circularCode}</div>
+                <div className="text-xs text-slate-500">
                   Hiệu lực từ {cfg.effectiveFrom} • HTKK {cfg.targetHtkkVersion}
                 </div>
               </div>
@@ -244,22 +164,24 @@ export function ExportHistorySection({
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      <ConfirmActionModal
+      <ConfirmDelete
         isOpen={Boolean(confirmXmlCfg)}
         onClose={() => setConfirmXmlCfg(null)}
-        variant="primary"
-        confirmText="Xác nhận bật Xuất XML HTKK"
+        tone="primary"
+        warning=""
+        confirmLabel="Xác nhận bật Xuất XML HTKK"
         title={`Mở khóa Xuất XML HTKK cho ${confirmXmlCfg?.formCode || ''}`}
-        description="Lưu ý: thay đổi này áp dụng cho MỌI doanh nghiệp. Hãy đảm bảo đã kiểm thử nạp thử nghiệm file XML mẫu trên phần mềm HTKK (5.8.4) khớp toàn bộ thẻ chỉ tiêu trước khi kích hoạt xuất chính thức."
-        loading={Boolean(updatingCode)}
+        pending={Boolean(updatingCode)}
         onConfirm={() => {
           if (confirmXmlCfg) void handleToggleConfig(confirmXmlCfg, 'xmlExportEnabled');
         }}
-      />
+      >
+        Lưu ý: thay đổi này áp dụng cho MỌI doanh nghiệp. Hãy đảm bảo đã kiểm thử nạp thử nghiệm file XML mẫu trên phần mềm HTKK (5.8.4) khớp toàn bộ thẻ chỉ tiêu trước khi kích hoạt xuất chính thức.
+      </ConfirmDelete>
 
-      <XmlPreviewModal
+      <XmlPreviewDrawer
         isOpen={Boolean(previewFiling)}
         filingId={previewFiling?.id ?? null}
         canDownloadXml={previewBlockReason === null}

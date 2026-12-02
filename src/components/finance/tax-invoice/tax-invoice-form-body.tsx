@@ -31,7 +31,7 @@ import type {
 import {
   createInitialTaxInvoiceState,
   type TaxInvoiceFormState,
-} from '../tax-invoice.constants';
+} from './tax-invoice.constants';
 
 const DIRECTION_OPTIONS = [
   { value: 'input', label: 'Đầu vào (133)' },

@@ -1,11 +1,11 @@
 'use client';
 
 import React from 'react';
-import { Modal } from '@/components';
+import { FormDrawer } from '@/components/finance/shared';
 import type { Account } from '@/types';
 import { AccountFormBody } from './account-form-body';
 
-export interface AccountFormModalProps {
+export interface AccountFormDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   initialData?: Account | null;
@@ -14,35 +14,31 @@ export interface AccountFormModalProps {
   onSuccess?: (account: Account) => void;
 }
 
-export function AccountFormModal({
+export function AccountFormDrawer({
   isOpen,
   onClose,
   initialData,
   defaultParentId,
   accounts,
   onSuccess,
-}: AccountFormModalProps) {
+}: AccountFormDrawerProps) {
   return (
-    <Modal
+    <FormDrawer
       isOpen={isOpen}
       onClose={onClose}
-      size="lg"
-      title={
-        initialData
-          ? `Sửa tài khoản ${initialData.accountCode}`
-          : 'Thêm Tài khoản Kế toán'
-      }
+      width={640}
+      title={initialData ? `Sửa tài khoản ${initialData.accountCode}` : 'Thêm Tài khoản Kế toán'}
     >
-      {isOpen && (
+      {(form) => (
         <AccountFormBody
           key={`${initialData?.id ?? 'new'}-${defaultParentId ?? ''}`}
           initialData={initialData}
           defaultParentId={defaultParentId}
           accounts={accounts}
-          onClose={onClose}
           onSuccess={onSuccess}
+          {...form}
         />
       )}
-    </Modal>
+    </FormDrawer>
   );
 }

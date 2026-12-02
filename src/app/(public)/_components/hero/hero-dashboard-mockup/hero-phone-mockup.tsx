@@ -3,7 +3,7 @@ import { MOBILE_UTILITIES } from './hero-dashboard-mockup.constants';
 
 export function HeroPhoneMockup() {
   return (
-    <div className="mt-5 mx-auto w-[190px] sm:mt-0 sm:mx-0 sm:w-[175px] lg:w-[185px] sm:absolute sm:right-0 sm:bottom-0 z-20">
+    <div className="w-[175px] lg:w-[185px] absolute right-0 bottom-0 z-20">
       <div className="overflow-hidden rounded-[26px] border-[5px] border-[#181d23] bg-[#f4f7f8] shadow-[0_20px_50px_rgba(0,0,0,0.5)] ring-1 ring-white/30">
         {/* iPhone Notch */}
         <div className="bg-white pt-1">

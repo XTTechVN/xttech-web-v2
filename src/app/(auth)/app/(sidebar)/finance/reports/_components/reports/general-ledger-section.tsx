@@ -2,13 +2,18 @@
 
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Download, Eye, RefreshCw } from 'lucide-react';
-import { Alert, Badge, Button, Select, Skeleton, TableSearch } from '@/components';
+import { Download, Eye } from 'lucide-react';
+import { Alert } from '@/components';
+import { Button, SearchField, Select, TabState, Tag } from '@/components-remake';
 import { getGeneralLedgerReport } from '@/actions';
-import { getTaxDeductibleBadge } from '@/config/finance';
+import { LEDGER_CLASS, LedgerSummary, LedgerTable } from '@/components/finance/shared';
+import { FINANCE_BADGE_TONE_MAP, getTaxDeductibleBadge } from '@/config/finance';
 import type { Account, ReportViewMode } from '@/types';
-import { formatCurrency, getErrorMessage, includesSearchText } from '@/utils';
+import { cn, formatCurrency, getErrorMessage, includesSearchText } from '@/utils';
 import { exportGeneralLedgerExcel } from '@/utils/finance/excel';
+
+// Ngày GS, Số CT, TK, TK ĐƯ, Diễn giải (phần còn lại), PS Nợ, PS Có, Số dư, Hợp lệ thuế
+const COLS = ['w-[8%]', 'w-[11%]', 'w-[6%]', 'w-[7%]', '', 'w-[12%]', 'w-[12%]', 'w-[12%]', 'w-[11%]'];
 
 interface GeneralLedgerSectionProps {
   accounts: Account[];
@@ -31,9 +36,10 @@ export function GeneralLedgerSection({
   onSelectAccountId,
   onOpenVoucherDetail,
 }: GeneralLedgerSectionProps) {
+  const { th, td, num } = LEDGER_CLASS;
   const [search, setSearch] = useState('');
 
-  const { data: report, isLoading, isFetching, isError, error, refetch } = useQuery({
+  const { data: report, isLoading, isError, error, refetch } = useQuery({
     queryKey: [
       'finance-general-ledger',
       selectedAccountId,
@@ -52,10 +58,7 @@ export function GeneralLedgerSection({
   });
 
   const accountOptions = useMemo(
-    () => [
-      { value: '', label: 'Tất cả tài khoản' },
-      ...accounts.map((a) => ({ value: String(a.id), label: `${a.accountCode} - ${a.name}` })),
-    ],
+    () => accounts.map((a) => ({ value: String(a.id), label: `${a.accountCode} - ${a.name}` })),
     [accounts],
   );
 
@@ -72,35 +75,30 @@ export function GeneralLedgerSection({
   }, [report, search]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1">
-          <div className="w-72">
-            <Select
-              value={selectedAccountId ? String(selectedAccountId) : ''}
-              onChange={(e) => onSelectAccountId(e.target.value ? Number(e.target.value) : undefined)}
-              options={accountOptions}
-              searchable
-              fullWidth
-            />
-          </div>
-          <TableSearch placeholder="Tìm số CT, TK đối ứng, diễn giải..." value={search} onChange={setSearch} className="w-64" />
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="w-full md:w-80">
+          <Select
+            label="Tài khoản"
+            value={selectedAccountId ? String(selectedAccountId) : ''}
+            onChange={(v) => onSelectAccountId(v ? Number(v) : undefined)}
+            options={accountOptions}
+            clearLabel="Tất cả tài khoản"
+            placeholder="Tất cả tài khoản"
+            searchable
+          />
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {report && (
-            <Button variant="outline" size="sm" onClick={() => exportGeneralLedgerExcel(report)} leftIcon={<Download size={14} />}>
-              Xuất Excel S03b-DN
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            leftIcon={<RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />}
-          >
-            Làm mới
+        <SearchField
+          label="Tìm bút toán sổ cái"
+          placeholder="Tìm số CT, TK đối ứng, diễn giải..."
+          value={search}
+          onChange={setSearch}
+        />
+        {report && (
+          <Button variant="outline" iconOnly="mobile" icon={<Download size={16} />} onClick={() => exportGeneralLedgerExcel(report)}>
+            Xuất Excel S03b-DN
           </Button>
-        </div>
+        )}
       </div>
 
       {isError && (
@@ -109,119 +107,126 @@ export function GeneralLedgerSection({
         </Alert>
       )}
 
-      {isLoading ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="h-24 w-full" />
-        </div>
-      ) : report ? (
-        <>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="bg-white rounded-xl border border-slate-200 p-3">
-              <div className="text-[11px] text-slate-500">Đầu kỳ (Nợ / Có)</div>
-              <div className="text-xs font-mono font-bold text-slate-900 mt-1">
-                {formatCurrency(report.openingDebit)} / {formatCurrency(report.openingCredit)}
-              </div>
-            </div>
-            <div className="bg-white rounded-xl border border-slate-200 p-3">
-              <div className="text-[11px] text-slate-500">Tổng phát sinh Nợ</div>
-              <div className="text-sm font-mono font-bold text-emerald-700 tabular-nums mt-1">{formatCurrency(report.periodDebit)}</div>
-            </div>
-            <div className="bg-white rounded-xl border border-slate-200 p-3">
-              <div className="text-[11px] text-slate-500">Tổng phát sinh Có</div>
-              <div className="text-sm font-mono font-bold text-rose-700 tabular-nums mt-1">{formatCurrency(report.periodCredit)}</div>
-            </div>
-            <div className="bg-white rounded-xl border border-primary/30 bg-primary/5 p-3">
-              <div className="text-[11px] text-primary font-semibold">Cuối kỳ (Nợ / Có)</div>
-              <div className="text-xs font-mono font-bold text-primary mt-1">
-                {formatCurrency(report.closingDebit)} / {formatCurrency(report.closingCredit)}
-              </div>
-            </div>
-          </div>
+      <TabState
+        loading={isLoading}
+        error={isError && !report}
+        onRetry={() => refetch()}
+        empty={!report}
+        emptyText="Chưa có số liệu sổ cái S03b-DN trong kỳ."
+      >
+        {report && (
+          <div className="space-y-3">
+            <LedgerSummary
+              className="md:grid-cols-4"
+              items={[
+                {
+                  label: 'Đầu kỳ (Nợ / Có)',
+                  value: `${formatCurrency(report.openingDebit)} / ${formatCurrency(report.openingCredit)}`,
+                },
+                {
+                  label: 'Tổng phát sinh Nợ',
+                  value: formatCurrency(report.periodDebit),
+                  valueClassName: 'text-emerald-700',
+                },
+                {
+                  label: 'Tổng phát sinh Có',
+                  value: formatCurrency(report.periodCredit),
+                  valueClassName: 'text-rose-700',
+                },
+                {
+                  label: 'Cuối kỳ (Nợ / Có)',
+                  value: `${formatCurrency(report.closingDebit)} / ${formatCurrency(report.closingCredit)}`,
+                  className: 'border-primary/20 bg-primary/5',
+                  labelClassName: 'font-semibold text-primary',
+                  valueClassName: 'text-primary',
+                },
+              ]}
+            />
 
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-600">
-                <thead className="bg-slate-100 text-slate-700 font-semibold uppercase tracking-wider border-b border-slate-200">
+            <LedgerTable caption="Sổ cái tài khoản S03b-DN" cols={COLS} tableClassName="min-w-[80rem]">
+              <thead className={LEDGER_CLASS.head}>
+                <tr>
+                  <th scope="col" className={th}>Ngày GS</th>
+                  <th scope="col" className={th}>Số CT</th>
+                  <th scope="col" className={th}>TK</th>
+                  <th scope="col" className={th}>TK ĐƯ</th>
+                  <th scope="col" className={th}>Diễn giải &amp; Đối tượng</th>
+                  <th scope="col" className={cn(th, 'text-right')}>PS Nợ</th>
+                  <th scope="col" className={cn(th, 'text-right')}>PS Có</th>
+                  <th scope="col" className={cn(th, 'text-right')}>Số dư lũy kế</th>
+                  <th scope="col" className={cn(th, 'text-center')}>Tính hợp lệ thuế (B4)</th>
+                </tr>
+              </thead>
+              <tbody className={LEDGER_CLASS.body}>
+                {items.length === 0 ? (
                   <tr>
-                    <th className="p-3">Ngày GS</th>
-                    <th className="p-3">Số CT</th>
-                    <th className="p-3">TK</th>
-                    <th className="p-3">TK ĐƯ</th>
-                    <th className="p-3">Diễn giải &amp; Đối tượng</th>
-                    <th className="p-3 text-right">PS Nợ</th>
-                    <th className="p-3 text-right">PS Có</th>
-                    <th className="p-3 text-right">Số dư lũy kế</th>
-                    <th className="p-3 text-center">Tính hợp lệ thuế (B4)</th>
+                    <td colSpan={9} className="p-8 text-center text-slate-500">
+                      Không có phát sinh ghi sổ cái S03b-DN trong kỳ.
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {items.length === 0 ? (
-                    <tr>
-                      <td colSpan={9} className="p-8 text-center text-slate-500">
-                        Không có phát sinh ghi sổ cái S03b-DN trong kỳ.
-                      </td>
-                    </tr>
-                  ) : (
-                    items.map((entry) => {
-                      const deductibleMeta = getTaxDeductibleBadge(entry.isTaxDeductible);
-                      return (
-                        <tr key={entry.id} className="hover:bg-slate-50">
-                          <td className="p-3 font-mono whitespace-nowrap">{entry.postingDate.slice(0, 10)}</td>
-                          <td className="p-3 whitespace-nowrap">
-                            <button
-                              type="button"
-                              onClick={() => onOpenVoucherDetail(entry.voucherId)}
-                              className="inline-flex items-center gap-1 font-mono font-bold text-primary hover:underline cursor-pointer"
-                            >
-                              <Eye size={12} />
-                              {entry.voucherNo}
-                            </button>
-                          </td>
-                          <td className="p-3 font-mono font-bold text-slate-900">{entry.accountCode}</td>
-                          <td className="p-3"><Badge variant="default" size="sm">{entry.contraAccountCode}</Badge></td>
-                          <td className="p-3 max-w-xs">
-                            <div className="text-slate-900 font-medium line-clamp-2">{entry.description}</div>
-                            {(entry.partnerName || entry.projectName) && (
-                              <div className="text-[11px] text-slate-500">
-                                {entry.partnerName || ''}
-                                {entry.partnerName && entry.projectCode ? ' • ' : ''}
-                                {entry.projectCode || entry.projectName || ''}
-                              </div>
-                            )}
-                          </td>
-                          <td className="p-3 font-mono tabular-nums text-right">
-                            {entry.debitAmount > 0 ? formatCurrency(entry.debitAmount) : '-'}
-                          </td>
-                          <td className="p-3 font-mono tabular-nums text-right">
-                            {entry.creditAmount > 0 ? formatCurrency(entry.creditAmount) : '-'}
-                          </td>
-                          <td className="p-3 font-mono tabular-nums text-right font-bold text-slate-900">
-                            {formatCurrency(entry.runningBalance)}
-                          </td>
-                          <td className="p-3 text-center">
-                            <Badge variant={deductibleMeta.variant} size="sm">
-                              {deductibleMeta.shortLabel || deductibleMeta.label}
-                            </Badge>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-                <tfoot className="bg-primary/5 text-primary font-bold border-t-2 border-primary/20">
-                  <tr>
-                    <td colSpan={5} className="p-3 text-right uppercase">Cộng phát sinh trong kỳ ({items.length} dòng)</td>
-                    <td className="p-3 font-mono tabular-nums text-right">{formatCurrency(report.periodDebit)}</td>
-                    <td className="p-3 font-mono tabular-nums text-right">{formatCurrency(report.periodCredit)}</td>
-                    <td colSpan={2} />
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
+                ) : (
+                  items.map((entry) => {
+                    const deductibleMeta = getTaxDeductibleBadge(entry.isTaxDeductible);
+                    return (
+                      <tr key={entry.id} className={LEDGER_CLASS.row}>
+                        <td className={cn(td, 'whitespace-nowrap font-mono')}>{entry.postingDate.slice(0, 10)}</td>
+                        <td className={cn(td, 'whitespace-nowrap')}>
+                          <button
+                            type="button"
+                            onClick={() => onOpenVoucherDetail(entry.voucherId)}
+                            className="inline-flex cursor-pointer items-center gap-1 font-mono font-bold text-primary hover:underline"
+                          >
+                            <Eye size={12} />
+                            {entry.voucherNo}
+                          </button>
+                        </td>
+                        <td className={cn(td, 'font-mono font-bold text-slate-900')}>{entry.accountCode}</td>
+                        <td className={td}>
+                          <Tag>{entry.contraAccountCode}</Tag>
+                        </td>
+                        <td className={cn(td, 'max-w-xs')}>
+                          <div className="line-clamp-2 font-medium text-slate-900">{entry.description}</div>
+                          {(entry.partnerName || entry.projectName) && (
+                            <div className="text-xs text-slate-500">
+                              {entry.partnerName || ''}
+                              {entry.partnerName && entry.projectCode ? ' • ' : ''}
+                              {entry.projectCode || entry.projectName || ''}
+                            </div>
+                          )}
+                        </td>
+                        <td className={cn(td, num)}>
+                          {entry.debitAmount > 0 ? formatCurrency(entry.debitAmount) : '-'}
+                        </td>
+                        <td className={cn(td, num)}>
+                          {entry.creditAmount > 0 ? formatCurrency(entry.creditAmount) : '-'}
+                        </td>
+                        <td className={cn(td, num, 'font-bold text-slate-900')}>
+                          {formatCurrency(entry.runningBalance)}
+                        </td>
+                        <td className={cn(td, 'text-center')}>
+                          <Tag tone={FINANCE_BADGE_TONE_MAP[deductibleMeta.variant]}>
+                            {deductibleMeta.shortLabel || deductibleMeta.label}
+                          </Tag>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+              <tfoot className={LEDGER_CLASS.foot}>
+                <tr>
+                  <td colSpan={5} className={cn(th, 'text-right')}>
+                    CỘNG PHÁT SINH TRONG KỲ ({items.length} DÒNG)
+                  </td>
+                  <td className={cn(th, num, 'font-bold')}>{formatCurrency(report.periodDebit)}</td>
+                  <td className={cn(th, num, 'font-bold')}>{formatCurrency(report.periodCredit)}</td>
+                  <td colSpan={2} />
+                </tr>
+              </tfoot>
+            </LedgerTable>
           </div>
-        </>
-      ) : null}
+        )}
+      </TabState>
     </div>
   );
 }

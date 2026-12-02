@@ -12,11 +12,13 @@ import {
 } from '@/actions';
 import { FINANCE_BADGE_TONE_MAP, OVERHEAD_ALLOCATION_BASIS_MAP } from '@/config/finance';
 import { useCan } from '@/hooks';
+import { useDepreciationPreviewQuery } from '@/hooks/finance';
 import type {
   OverheadAllocationPreview,
   OverheadAllocationRun,
 } from '@/types';
 import { formatCurrency, showErrorToast, showSuccessToast } from '@/utils';
+import { formatPeriodKey, toPeriodKey } from '@/utils/finance';
 import { MONTH_LABELS } from './closing.constants';
 import { OverheadAllocationPreviewPanel } from './overhead-allocation-preview-panel';
 
@@ -97,6 +99,15 @@ export function OverheadAllocationPanel({
     !loadingPreview;
   const basisMeta = preview ? OVERHEAD_ALLOCATION_BASIS_MAP[preview.allocationBasis] : undefined;
 
+  // Cảnh báo (không chặn): kỳ còn tài sản cố định chưa khấu hao thì nên chạy khấu hao trước khi phân bổ
+  const depreciationPreview = useDepreciationPreviewQuery(year, month).data;
+  const hasPendingDepreciation =
+    depreciationPreview !== undefined &&
+    !depreciationPreview.alreadyRunId &&
+    (depreciationPreview.totalAmount > 0 ||
+      (depreciationPreview.nextDuePeriod !== null &&
+        depreciationPreview.nextDuePeriod <= toPeriodKey(year, month)));
+
   return (
     <div className="space-y-4">
       <div className="space-y-4 rounded-block border border-slate-200/80 bg-white p-4">
@@ -159,6 +170,13 @@ export function OverheadAllocationPanel({
           </Button>
         </div>
       </div>
+
+      {hasPendingDepreciation && (
+        <Alert variant="warning" title={`Kỳ ${month}/${year} còn tài sản cố định chưa khấu hao`}>
+          Khấu hao khu vực sản xuất (TK 627 / 154) là một phần chi phí chung cần phân bổ. Hãy chạy khấu hao ở mục <strong>Khấu hao TSCĐ (211 / 214)</strong>
+          {depreciationPreview?.nextDuePeriod ? ` (kỳ đến hạn ${formatPeriodKey(depreciationPreview.nextDuePeriod)})` : ''} trước khi phân bổ; sau khi phân bổ xong, kỳ này sẽ không chạy khấu hao được nữa.
+        </Alert>
+      )}
 
       {lastRun?.voucherId && (
         <Alert variant="success" title="Đã tạo chứng từ Phân bổ Chi phí chung">

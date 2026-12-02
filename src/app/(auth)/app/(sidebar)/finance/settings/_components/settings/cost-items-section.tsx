@@ -1,31 +1,52 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Edit2, Plus, Trash2 } from 'lucide-react';
+import { Edit3, Plus, Trash2 } from 'lucide-react';
 import {
-  Badge,
   Button,
-  ConfirmActionModal,
-  TableFilters,
-  TableSearch,
-  type ITableFilterProps,
-} from '@/components';
+  ConfirmDelete,
+  DataTable,
+  FilterDrawer,
+  IconAction,
+  SearchField,
+  TabState,
+  Tag,
+  type Column,
+} from '@/components-remake';
 import { deleteCostItem } from '@/actions';
-import {
-  COST_FLOW_TYPE_MAP,
-  COST_FLOW_TYPE_OPTIONS,
-  COST_GROUP_MAP,
-  COST_GROUP_OPTIONS,
-} from '@/config/finance';
+import { COST_FLOW_TYPE_MAP, COST_GROUP_MAP, FINANCE_BADGE_TONE_MAP } from '@/config/finance';
 import { useCan } from '@/hooks';
 import type { CostItem } from '@/types';
 import { includesSearchText, showErrorToast, showSuccessToast } from '@/utils';
+import { COST_ITEM_FILTER_GROUPS } from './settings.constants';
 
 interface CostItemsSectionProps {
   costItems: CostItem[];
   onRefreshMaster: () => Promise<void> | void;
   onCreateCostItem: () => void;
   onEditCostItem: (item: CostItem) => void;
+}
+
+function FlowTag({ item }: { item: CostItem }) {
+  const meta = COST_FLOW_TYPE_MAP[item.flowType];
+  return <Tag tone={meta ? FINANCE_BADGE_TONE_MAP[meta.variant] : 'slate'}>{meta?.shortLabel || item.flowType}</Tag>;
+}
+
+function GroupTag({ item }: { item: CostItem }) {
+  const meta = COST_GROUP_MAP[item.costGroup];
+  return <Tag tone={meta ? FINANCE_BADGE_TONE_MAP[meta.variant] : 'slate'}>{meta?.shortLabel || item.costGroup}</Tag>;
+}
+
+function DeductibleTag({ item }: { item: CostItem }) {
+  return (
+    <Tag tone={item.defaultIsTaxDeductible ? 'green' : 'amber'}>
+      {item.defaultIsTaxDeductible ? 'Được trừ' : 'Loại B4'}
+    </Tag>
+  );
+}
+
+function StatusTag({ item }: { item: CostItem }) {
+  return <Tag tone={item.isActive ? 'green' : 'slate'}>{item.isActive ? 'Đang dùng' : 'Ngưng'}</Tag>;
 }
 
 export function CostItemsSection({
@@ -36,8 +57,9 @@ export function CostItemsSection({
 }: CostItemsSectionProps) {
   const canManage = useCan().can('finance_setting:manage');
   const [search, setSearch] = useState('');
-  const [flowFilter, setFlowFilter] = useState<string | undefined>();
-  const [groupFilter, setGroupFilter] = useState<string | undefined>();
+  const [filters, setFilters] = useState<Record<string, string>>({});
+  const flowFilter = filters.flow || undefined;
+  const groupFilter = filters.group || undefined;
   const [deletingItem, setDeletingItem] = useState<CostItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -73,132 +95,145 @@ export function CostItemsSection({
     }
   };
 
-  const filters: ITableFilterProps[] = useMemo(
-    () => [
-      {
-        label: 'Loại dòng',
-        value: flowFilter,
-        options: COST_FLOW_TYPE_OPTIONS,
-        onChange: setFlowFilter,
-      },
-      {
-        label: 'Nhóm khoản mục',
-        value: groupFilter,
-        options: COST_GROUP_OPTIONS,
-        onChange: setGroupFilter,
-      },
-    ],
-    [flowFilter, groupFilter],
-  );
+  const columns: Column<CostItem>[] = [
+    {
+      key: 'code',
+      header: 'Mã KM',
+      colClassName: 'w-[14%]',
+      className: 'break-all font-mono font-bold text-primary',
+      render: (item) => item.code,
+    },
+    {
+      key: 'name',
+      header: 'Tên khoản mục',
+      render: (item) => (
+        <span className="block truncate font-semibold text-slate-900" title={item.name}>
+          {item.name}
+        </span>
+      ),
+    },
+    {
+      key: 'flow',
+      header: 'Loại',
+      colClassName: 'w-[10%]',
+      className: 'px-2',
+      render: (item) => <FlowTag item={item} />,
+    },
+    {
+      key: 'group',
+      header: 'Nhóm giá thành',
+      colClassName: 'w-[15%]',
+      className: 'px-2',
+      render: (item) => <GroupTag item={item} />,
+    },
+    {
+      key: 'deductible',
+      header: 'Mặc định TNDN',
+      wide: true,
+      colClassName: 'w-[11%]',
+      className: 'px-2 text-center',
+      render: (item) => <DeductibleTag item={item} />,
+    },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      wide: true,
+      colClassName: 'w-[10%]',
+      className: 'px-2 text-center',
+      render: (item) => <StatusTag item={item} />,
+    },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      colClassName: 'w-[9%]',
+      className: 'px-2 text-right',
+      render: (item) => (
+        <div className="ml-auto flex w-max justify-end" onClick={(e) => e.stopPropagation()}>
+          {canManage && (
+            <>
+              <IconAction label="Sửa khoản mục" onClick={() => onEditCostItem(item)}>
+                <Edit3 size={16} />
+              </IconAction>
+              <IconAction label="Xóa khoản mục" danger onClick={() => setDeletingItem(item)}>
+                <Trash2 size={16} />
+              </IconAction>
+            </>
+          )}
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1">
-          <TableSearch
+    <div className="space-y-3">
+      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-1 items-center gap-2">
+          <SearchField
+            label="Tìm khoản mục chi phí"
             placeholder="Tìm mã hoặc tên khoản mục chi phí..."
             value={search}
             onChange={setSearch}
-            className="w-64"
           />
-          <TableFilters filters={filters} />
+          <FilterDrawer groups={COST_ITEM_FILTER_GROUPS} value={filters} onChange={setFilters} />
         </div>
         {canManage && (
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onCreateCostItem}
-            leftIcon={<Plus size={14} />}
-          >
+          <Button icon={<Plus size={16} />} onClick={onCreateCostItem}>
             Thêm khoản mục
           </Button>
         )}
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-600">
-            <thead className="bg-slate-100 text-slate-700 font-semibold uppercase tracking-wider border-b border-slate-200">
-              <tr>
-                <th className="p-3">Mã KM</th>
-                <th className="p-3">Tên khoản mục</th>
-                <th className="p-3">Loại</th>
-                <th className="p-3">Nhóm giá thành</th>
-                <th className="p-3 text-center">Mặc định TNDN</th>
-                <th className="p-3 text-center">Trạng thái</th>
-                <th className="p-3 text-right">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filtered.map((item) => {
-                const flowMeta = COST_FLOW_TYPE_MAP[item.flowType];
-                const groupMeta = COST_GROUP_MAP[item.costGroup];
-                return (
-                  <tr key={item.id} className="hover:bg-slate-50">
-                    <td className="p-3 font-mono font-bold text-primary">{item.code}</td>
-                    <td className="p-3 font-semibold text-slate-900">{item.name}</td>
-                    <td className="p-3">
-                      <Badge variant={flowMeta?.variant || 'default'} size="sm">
-                        {flowMeta?.shortLabel || item.flowType}
-                      </Badge>
-                    </td>
-                    <td className="p-3">
-                      <Badge variant={groupMeta?.variant || 'default'} size="sm">
-                        {groupMeta?.shortLabel || item.costGroup}
-                      </Badge>
-                    </td>
-                    <td className="p-3 text-center">
-                      <Badge variant={item.defaultIsTaxDeductible ? 'success' : 'warning'} size="sm">
-                        {item.defaultIsTaxDeductible ? 'Được trừ' : 'Loại B4'}
-                      </Badge>
-                    </td>
-                    <td className="p-3 text-center">
-                      <Badge variant={item.isActive ? 'success' : 'default'} size="sm">
-                        {item.isActive ? 'Đang dùng' : 'Ngưng'}
-                      </Badge>
-                    </td>
-                    <td className="p-3 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        {canManage && (
-                          <>
-                            <Button variant="ghost" size="xs" onClick={() => onEditCostItem(item)}>
-                              <Edit2 size={13} />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="xs"
-                              onClick={() => setDeletingItem(item)}
-                              className="text-rose-600"
-                            >
-                              <Trash2 size={13} />
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-            <tfoot className="bg-primary/5 text-primary font-bold border-t-2 border-primary/20">
-              <tr>
-                <td colSpan={7} className="p-3">
-                  Tổng cộng {filtered.length} khoản mục chi phí / thu nhập
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </div>
+      <TabState loading={false} empty={filtered.length === 0} emptyText="Không có khoản mục chi phí nào phù hợp.">
+        <DataTable
+          caption="Danh mục khoản mục chi phí và thu nhập"
+          rows={filtered}
+          rowKey={(item) => item.id}
+          columns={columns}
+          tableClassName="min-w-[56rem] xl:min-w-[68rem]"
+          card={(item) => (
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-start justify-between gap-2">
+                <span className="font-mono text-sm font-bold text-primary">{item.code}</span>
+                <StatusTag item={item} />
+              </div>
+              <div className="text-sm font-medium text-slate-800 [overflow-wrap:anywhere]">{item.name}</div>
+              <div className="flex flex-wrap gap-1">
+                <FlowTag item={item} />
+                <GroupTag item={item} />
+                <DeductibleTag item={item} />
+              </div>
+            </div>
+          )}
+          cardActions={
+            canManage
+              ? (item) => (
+                  <>
+                    <Button variant="outline" icon={<Edit3 size={16} />} onClick={() => onEditCostItem(item)}>
+                      Sửa
+                    </Button>
+                    <Button variant="danger" icon={<Trash2 size={16} />} onClick={() => setDeletingItem(item)}>
+                      Xóa
+                    </Button>
+                  </>
+                )
+              : undefined
+          }
+          footer={{
+            cells: { name: `Tổng cộng ${filtered.length} khoản mục chi phí / thu nhập` },
+            card: `Tổng cộng ${filtered.length} khoản mục chi phí / thu nhập`,
+          }}
+        />
+      </TabState>
 
-      <ConfirmActionModal
+      <ConfirmDelete
         isOpen={Boolean(deletingItem)}
         onClose={() => setDeletingItem(null)}
         title="Xóa khoản mục chi phí"
-        description={`Xác nhận xóa khoản mục "${deletingItem?.name}" (${deletingItem?.code})?`}
-        loading={deleting}
+        pending={deleting}
         onConfirm={handleConfirmDelete}
-      />
+      >
+        Xác nhận xóa khoản mục <strong>{deletingItem?.name}</strong> ({deletingItem?.code})?
+      </ConfirmDelete>
     </div>
   );
 }

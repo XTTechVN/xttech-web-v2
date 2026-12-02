@@ -2,7 +2,9 @@
 
 import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Checkbox, Input, Select, Switch } from '@/components';
+import { Checkbox, Input, Switch } from '@/components';
+import { Button, DrawerBody, DrawerFooter, Select } from '@/components-remake';
+import { type FormDrawerBodyProps, useFormDirty } from '@/components/finance/shared';
 import { createAccount, getAccounts, updateAccount } from '@/actions/finance';
 import {
   ACCOUNT_CATEGORY_OPTIONS,
@@ -17,11 +19,10 @@ import type {
   AccountRegimeScope,
 } from '@/types';
 
-export interface AccountFormBodyProps {
+export interface AccountFormBodyProps extends FormDrawerBodyProps {
   initialData?: Account | null;
   defaultParentId?: number | null;
   accounts?: Account[];
-  onClose: () => void;
   onSuccess?: (account: Account) => void;
 }
 
@@ -30,6 +31,8 @@ export function AccountFormBody({
   defaultParentId = null,
   accounts: passedAccounts,
   onClose,
+  onCancel,
+  onDirtyChange,
   onSuccess,
 }: AccountFormBodyProps) {
   const queryClient = useQueryClient();
@@ -79,6 +82,14 @@ export function AccountFormBody({
   const [trackBankAccount, setTrackBankAccount] = useState(initialData?.trackBankAccount ?? false);
   const [trackItem, setTrackItem] = useState(initialData?.trackItem ?? false);
 
+  useFormDirty(
+    {
+      accountCode, name, englishName, regime, parentId, level, nature, category, isPostable, isActive,
+      trackCustomer, trackSupplier, trackEmployee, trackProject, trackCostItem, trackBankAccount, trackItem,
+    },
+    onDirtyChange,
+  );
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!accountCode.trim() || !name.trim()) {
@@ -121,7 +132,9 @@ export function AccountFormBody({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3.5">
+    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+      <DrawerBody>
+      <div className="space-y-3.5 pt-4">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Input label="Số hiệu TK *" fullWidth disabled={Boolean(initialData?.isSystem)} value={accountCode} placeholder="VD: 11111" onChange={(e) => setAccountCode(e.target.value)} />
         <div className="sm:col-span-2">
@@ -132,16 +145,16 @@ export function AccountFormBody({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Input label="Tên tiếng Anh" fullWidth value={englishName} placeholder="Cash on hand" onChange={(e) => setEnglishName(e.target.value)} />
         <Select
+          side
           label="Tài khoản cha (Cấp trên)"
-          fullWidth
           searchable
-          value={parentId ?? ''}
+          value={parentId === null ? '' : String(parentId)}
           options={[
             { value: '', label: '-- Tài khoản Cấp 1 (Gốc) --' },
-            ...allAccounts.filter((a) => a.id !== initialData?.id).map((a) => ({ value: a.id, label: `${a.accountCode} - ${a.name}` })),
+            ...allAccounts.filter((a) => a.id !== initialData?.id).map((a) => ({ value: String(a.id), label: `${a.accountCode} - ${a.name}` })),
           ]}
-          onChange={(e) => {
-            const pid = e.target.value ? Number(e.target.value) : null;
+          onChange={(value) => {
+            const pid = value ? Number(value) : null;
             const p = allAccounts.find((a) => a.id === pid);
             setParentId(pid);
             setLevel(p ? p.level + 1 : 1);
@@ -150,18 +163,19 @@ export function AccountFormBody({
         />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Select
-          label="Chế độ kế toán" fullWidth value={regime}
+          side
+          label="Chế độ kế toán" value={regime}
           options={[
             { value: 'both', label: ACCOUNTING_REGIME_MAP.both.shortLabel || 'Cả 2' },
             { value: 'tt99', label: ACCOUNTING_REGIME_MAP.tt99.shortLabel || 'TT99' },
             { value: 'tt133', label: ACCOUNTING_REGIME_MAP.tt133.shortLabel || 'TT133' },
           ]}
-          onChange={(e) => setRegime(e.target.value as AccountRegimeScope)}
+          onChange={(value) => setRegime(value as AccountRegimeScope)}
         />
-        <Select label="Tính chất *" fullWidth value={nature} options={ACCOUNT_NATURE_OPTIONS} onChange={(e) => setNature(e.target.value as AccountNature)} />
-        <Select label="Nhóm TK *" fullWidth value={category} options={ACCOUNT_CATEGORY_OPTIONS} onChange={(e) => setCategory(e.target.value as AccountCategory)} />
+        <Select side label="Tính chất *" value={nature} options={ACCOUNT_NATURE_OPTIONS} onChange={(value) => setNature(value as AccountNature)} />
+        <Select side label="Nhóm TK *" value={category} options={ACCOUNT_CATEGORY_OPTIONS} onChange={(value) => setCategory(value as AccountCategory)} />
         <Input label="Bậc / Cấp" type="number" min={1} max={10} fullWidth value={level} onChange={(e) => setLevel(Math.max(1, Number(e.target.value) || 1))} />
       </div>
 
@@ -172,7 +186,7 @@ export function AccountFormBody({
 
       <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
         <div className="text-xs font-semibold text-slate-700">Theo dõi chi tiết theo đối tượng / chiều phân tích:</div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <Checkbox label="Khách hàng" checked={trackCustomer} onChange={(e) => setTrackCustomer(e.target.checked)} />
           <Checkbox label="Nhà cung cấp" checked={trackSupplier} onChange={(e) => setTrackSupplier(e.target.checked)} />
           <Checkbox label="Nhân viên" checked={trackEmployee} onChange={(e) => setTrackEmployee(e.target.checked)} />
@@ -183,10 +197,14 @@ export function AccountFormBody({
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-        <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={submitting}>Hủy</Button>
-        <Button type="submit" variant="primary" size="sm" loading={submitting}>{initialData ? 'Lưu thay đổi' : 'Thêm tài khoản'}</Button>
       </div>
+      </DrawerBody>
+      <DrawerFooter>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onCancel} disabled={submitting}>Hủy</Button>
+          <Button type="submit" loading={submitting} className="flex-1 md:flex-none">{initialData ? 'Lưu thay đổi' : 'Thêm tài khoản'}</Button>
+        </div>
+      </DrawerFooter>
     </form>
   );
 }

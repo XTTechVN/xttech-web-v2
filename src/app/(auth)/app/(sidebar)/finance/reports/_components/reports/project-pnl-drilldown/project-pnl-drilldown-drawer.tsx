@@ -3,10 +3,10 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
-import { Alert, Badge, Button, Skeleton, TableSearch } from '@/components';
-import { Drawer, DrawerBody, DrawerHeader } from '@/components-remake';
+import { Alert } from '@/components';
+import { Button, Drawer, DrawerBody, DrawerHeader, SearchField, TabState, Tag } from '@/components-remake';
 import { getProjectPnlDrilldown } from '@/actions';
-import { PROJECT_PNL_METRIC_MAP, REPORT_VIEW_MODE_MAP } from '@/config/finance';
+import { FINANCE_BADGE_TONE_MAP, PROJECT_PNL_METRIC_MAP, REPORT_VIEW_MODE_MAP } from '@/config/finance';
 import type { ProjectPnlDrilldownMetric, ReportViewMode } from '@/types';
 import { formatCurrency, getErrorMessage, includesSearchText } from '@/utils';
 import { DrilldownGlTable } from './drilldown-gl-table';
@@ -95,56 +95,57 @@ export function ProjectPnlDrilldownDrawer({
       {target && (
         <>
           <DrawerHeader
+            compact
             title={metricMeta?.label || target.metric}
-            description={
-              data
-                ? `${data.projectCode} — ${data.projectName}${data.customerName ? ` • ${data.customerName}` : ''}`
-                : metricMeta?.description
-            }
             onClose={handleClose}
           />
 
-          <div className="flex flex-none flex-col gap-2.5 border-b border-slate-200 px-4 pb-3 sm:flex-row sm:items-center sm:justify-between">
-            <TableSearch
-              placeholder={
-                target.metric === 'collected'
-                  ? 'Tìm mã GD, mã HĐ, tham chiếu NH, ghi chú...'
-                  : 'Tìm số CT, TK, TK ĐƯ, đối tượng, diễn giải...'
-              }
-              value={search}
-              onChange={setSearch}
-              className="w-full sm:w-80"
-            />
-            <div className="flex items-center gap-2.5 shrink-0">
-              {data && (
-                <div className="text-xs text-slate-600">
-                  Tổng cộng:{' '}
-                  <span className="font-mono font-bold text-primary text-sm tabular-nums">
-                    {formatCurrency(data.totalAmount)}
-                  </span>
-                </div>
-              )}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => refetch()}
-                leftIcon={<RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />}
-              >
-                Làm mới
-              </Button>
-            </div>
-          </div>
-
           <DrawerBody>
             <div className="space-y-3 pt-3">
+              <p className="text-sm text-slate-500 [overflow-wrap:anywhere]">
+                {data
+                  ? `${data.projectCode} — ${data.projectName}${data.customerName ? ` • ${data.customerName}` : ''}`
+                  : metricMeta?.description}
+              </p>
+
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant={metricMeta?.variant || 'default'} size="sm">
+                <SearchField
+                  label="Tìm trong chi tiết truy vết"
+                  placeholder={
+                    target.metric === 'collected'
+                      ? 'Tìm mã GD, mã HĐ, tham chiếu NH, ghi chú...'
+                      : 'Tìm số CT, TK, TK ĐƯ, đối tượng, diễn giải...'
+                  }
+                  value={search}
+                  onChange={setSearch}
+                />
+                {data && (
+                  <div className="text-xs text-slate-600">
+                    Tổng cộng:{' '}
+                    <span className="font-mono text-sm font-bold tabular-nums text-primary">
+                      {formatCurrency(data.totalAmount)}
+                    </span>
+                  </div>
+                )}
+                <Button
+                  variant="outline"
+                  iconOnly="mobile"
+                  loading={isFetching}
+                  icon={<RefreshCw size={16} />}
+                  onClick={() => refetch()}
+                >
+                  Làm mới
+                </Button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Tag tone={metricMeta ? FINANCE_BADGE_TONE_MAP[metricMeta.variant] : 'slate'}>
                   {metricMeta?.shortLabel || target.metric}
-                </Badge>
+                </Tag>
                 {target.metric !== 'collected' && (
-                  <Badge variant={viewModeMeta?.variant || 'default'} size="sm">
+                  <Tag tone={viewModeMeta ? FINANCE_BADGE_TONE_MAP[viewModeMeta.variant] : 'slate'}>
                     {viewModeMeta?.shortLabel || reportViewMode}
-                  </Badge>
+                  </Tag>
                 )}
               </div>
 
@@ -155,7 +156,7 @@ export function ProjectPnlDrilldownDrawer({
                   {toDate || 'Hiện tại'}), khớp trực tiếp với cột Đã thu trên bảng Lãi/Lỗ Công trình.
                 </Alert>
               ) : (
-                <div className="text-[11px] text-slate-500">
+                <div className="text-xs text-slate-500">
                   Kỳ đang xem:{' '}
                   <span className="font-mono font-semibold text-slate-700">
                     {fromDate || 'Từ đầu'}
@@ -174,30 +175,31 @@ export function ProjectPnlDrilldownDrawer({
                 </Alert>
               )}
 
-              {isLoading ? (
-                <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-                  <Skeleton className="h-10 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                </div>
-              ) : data ? (
-                data.metric === 'collected' ? (
-                  <DrilldownPaymentTable
-                    items={filteredItems}
-                    filteredTotal={filteredTotal}
-                    overallTotal={data.totalAmount}
-                    hasSearch={hasSearch}
-                  />
-                ) : (
-                  <DrilldownGlTable
-                    items={filteredItems}
-                    filteredTotal={filteredTotal}
-                    overallTotal={data.totalAmount}
-                    hasSearch={hasSearch}
-                    onOpenVoucherDetail={onOpenVoucherDetail}
-                  />
-                )
-              ) : null}
+              <TabState
+                loading={isLoading}
+                error={isError && !data}
+                onRetry={() => refetch()}
+                empty={!data}
+                emptyText="Chưa có chi tiết truy vết."
+              >
+                {data &&
+                  (data.metric === 'collected' ? (
+                    <DrilldownPaymentTable
+                      items={filteredItems}
+                      filteredTotal={filteredTotal}
+                      overallTotal={data.totalAmount}
+                      hasSearch={hasSearch}
+                    />
+                  ) : (
+                    <DrilldownGlTable
+                      items={filteredItems}
+                      filteredTotal={filteredTotal}
+                      overallTotal={data.totalAmount}
+                      hasSearch={hasSearch}
+                      onOpenVoucherDetail={onOpenVoucherDetail}
+                    />
+                  ))}
+              </TabState>
             </div>
           </DrawerBody>
         </>

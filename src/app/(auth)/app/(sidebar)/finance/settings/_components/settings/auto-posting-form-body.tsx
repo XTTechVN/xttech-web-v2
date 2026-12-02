@@ -2,7 +2,9 @@
 
 import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Checkbox, Input, Select, Switch } from '@/components';
+import { Checkbox, Input, Switch } from '@/components';
+import { Button, DrawerBody, DrawerFooter, Select } from '@/components-remake';
+import { type FormDrawerBodyProps, useFormDirty } from '@/components/finance/shared';
 import {
   createAutoPostingTemplate,
   getAccounts,
@@ -21,10 +23,9 @@ import type {
   VoucherType,
 } from '@/types';
 
-export interface AutoPostingFormBodyProps {
+export interface AutoPostingFormBodyProps extends FormDrawerBodyProps {
   initialData?: AutoPostingTemplate | null;
   defaultRegime?: AccountingRegime;
-  onClose: () => void;
   onSuccess?: (template: AutoPostingTemplate) => void;
 }
 
@@ -32,6 +33,8 @@ export function AutoPostingFormBody({
   initialData,
   defaultRegime = 'tt99',
   onClose,
+  onCancel,
+  onDirtyChange,
   onSuccess,
 }: AutoPostingFormBodyProps) {
   const queryClient = useQueryClient();
@@ -52,7 +55,7 @@ export function AutoPostingFormBody({
     () =>
       (accountsRes?.items || [])
         .filter((a) => a.isPostable && a.isActive)
-        .map((a) => ({ value: a.id, label: `${a.accountCode} - ${a.name}` })),
+        .map((a) => ({ value: String(a.id), label: `${a.accountCode} - ${a.name}` })),
     [accountsRes],
   );
 
@@ -83,6 +86,14 @@ export function AutoPostingFormBody({
   const [workshopVisible, setWorkshopVisible] = useState(initialData?.workshopVisible ?? true);
   const [sortOrder, setSortOrder] = useState<number>(initialData?.sortOrder ?? 10);
   const [isActive, setIsActive] = useState(initialData?.isActive ?? true);
+
+  useFormDirty(
+    {
+      code, name, voucherType, regime, debitAccountId, creditAccountId, defaultCostItemId,
+      defaultHasValidInvoice, defaultCashflowCode, requiresProject, workshopVisible, sortOrder, isActive,
+    },
+    onDirtyChange,
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,7 +135,9 @@ export function AutoPostingFormBody({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3.5">
+    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+      <DrawerBody>
+      <div className="space-y-3.5 pt-4">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Input label="Mã mẫu *" fullWidth value={code} placeholder="VD: CHI_COM_THO" onChange={(e) => setCode(e.target.value)} />
         <div className="sm:col-span-2">
@@ -134,39 +147,40 @@ export function AutoPostingFormBody({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Select
-          label="Loại chứng từ *" fullWidth value={voucherType}
+          side
+          label="Loại chứng từ *" value={voucherType}
           options={VOUCHER_TYPE_OPTIONS.filter((v) => v.value !== 'closing_entry' && v.value !== 'opening_balance')}
-          onChange={(e) => setVoucherType(e.target.value as VoucherType)}
+          onChange={(value) => setVoucherType(value as VoucherType)}
         />
-        <Select label="Thông tư *" fullWidth value={regime} options={ACCOUNTING_REGIME_OPTIONS} onChange={(e) => setRegime(e.target.value as AccountingRegime)} />
+        <Select side label="Thông tư *" value={regime} options={ACCOUNTING_REGIME_OPTIONS} onChange={(value) => setRegime(value as AccountingRegime)} />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Select label="TK Nợ mặc định *" fullWidth searchable placeholder="Chọn TK Nợ..." value={debitAccountId || ''} options={accountOptions} onChange={(e) => setDebitAccountId(Number(e.target.value))} />
-        <Select label="TK Có mặc định *" fullWidth searchable placeholder="Chọn TK Có..." value={creditAccountId || ''} options={accountOptions} onChange={(e) => setCreditAccountId(Number(e.target.value))} />
+        <Select side searchable label="TK Nợ mặc định *" placeholder="Chọn TK Nợ..." value={debitAccountId ? String(debitAccountId) : ''} options={accountOptions} onChange={(value) => setDebitAccountId(Number(value))} />
+        <Select side searchable label="TK Có mặc định *" placeholder="Chọn TK Có..." value={creditAccountId ? String(creditAccountId) : ''} options={accountOptions} onChange={(value) => setCreditAccountId(Number(value))} />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="sm:col-span-2">
           <Select
-            label="Khoản mục chi phí mặc định" fullWidth searchable value={defaultCostItemId ?? ''}
-            options={[{ value: '', label: '-- Không gắn --' }, ...(costItemsRes?.items || []).filter((c) => c.isActive).map((c) => ({ value: c.id, label: `${c.code} - ${c.name}` }))]}
-            onChange={(e) => setDefaultCostItemId(e.target.value ? Number(e.target.value) : null)}
+            side searchable label="Khoản mục chi phí mặc định" value={defaultCostItemId === null ? '' : String(defaultCostItemId)}
+            options={[{ value: '', label: '-- Không gắn --' }, ...(costItemsRes?.items || []).filter((c) => c.isActive).map((c) => ({ value: String(c.id), label: `${c.code} - ${c.name}` }))]}
+            onChange={(value) => setDefaultCostItemId(value ? Number(value) : null)}
           />
         </div>
         <Input label="Thứ tự sắp xếp" type="number" fullWidth value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value) || 0)} />
       </div>
 
       <Select
-        label="Mã dòng tiền B03-DN mặc định (Tùy chọn)"
-        fullWidth
+        side
         searchable
+        label="Mã dòng tiền B03-DN mặc định (Tùy chọn)"
         value={defaultCashflowCode}
         options={[
           { value: '', label: '-- Tự động xác định theo TK đối ứng --' },
           ...CASHFLOW_CODE_OPTIONS,
         ]}
-        onChange={(e) => setDefaultCashflowCode(e.target.value)}
+        onChange={setDefaultCashflowCode}
       />
 
       <div className="flex flex-wrap gap-5 p-3 rounded-xl bg-slate-50 border border-slate-200">
@@ -176,10 +190,14 @@ export function AutoPostingFormBody({
         <Switch label="Đang hoạt động" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
       </div>
 
-      <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-        <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={submitting}>Hủy</Button>
-        <Button type="submit" variant="primary" size="sm" loading={submitting}>{initialData ? 'Lưu thay đổi' : 'Thêm mẫu định khoản'}</Button>
       </div>
+      </DrawerBody>
+      <DrawerFooter>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onCancel} disabled={submitting}>Hủy</Button>
+          <Button type="submit" loading={submitting} className="flex-1 md:flex-none">{initialData ? 'Lưu thay đổi' : 'Thêm mẫu định khoản'}</Button>
+        </div>
+      </DrawerFooter>
     </form>
   );
 }

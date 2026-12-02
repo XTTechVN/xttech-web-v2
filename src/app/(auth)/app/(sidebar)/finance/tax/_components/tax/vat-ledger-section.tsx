@@ -3,12 +3,14 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { Download, RefreshCw } from 'lucide-react';
-import { Alert, Button, Select, Skeleton } from '@/components';
+import { Download } from 'lucide-react';
+import { Alert } from '@/components';
+import { Button, Select, TabState } from '@/components-remake';
 import { getVatLedgerReport } from '@/actions';
+import { LedgerSummary } from '@/components/finance/shared';
 import { formatCurrency, getErrorMessage } from '@/utils';
 import { exportVatLedgerExcel } from '@/utils/finance/excel';
-import { QUARTER_OPTIONS, TAX_MONTH_OPTIONS } from './tax.constants';
+import { QUARTER_OPTIONS, TAX_MONTH_OPTIONS, VAT_LEDGER_VIEW_OPTIONS } from './tax.constants';
 import { VatLedgerTable } from './vat-ledger-table';
 
 interface VatLedgerSectionProps {
@@ -27,7 +29,7 @@ export function VatLedgerSection({
   const [quarter, setQuarter] = useState<number>(Math.floor(now.month() / 3) + 1);
   const [ledgerView, setLedgerView] = useState<'input' | 'output'>('input');
 
-  const { data: report, isLoading, isFetching, isError, error, refetch } = useQuery({
+  const { data: report, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['finance-vat-ledger', year, periodKind, month, quarter, refreshSignal],
     queryFn: () =>
       getVatLedgerReport({
@@ -43,49 +45,33 @@ export function VatLedgerSection({
   }));
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="w-32">
-            <Select value={String(year)} onChange={(e) => setYear(Number(e.target.value))} options={yearOptions} fullWidth />
-          </div>
-          <div className="w-36">
-            <Select
-              value={periodKind}
-              onChange={(e) => setPeriodKind(e.target.value as 'month' | 'quarter')}
-              options={[
-                { value: 'month', label: 'Theo Tháng' },
-                { value: 'quarter', label: 'Theo Quý' },
-              ]}
-              fullWidth
-            />
-          </div>
-          {periodKind === 'month' ? (
-            <div className="w-36">
-              <Select value={String(month)} onChange={(e) => setMonth(Number(e.target.value))} options={TAX_MONTH_OPTIONS} fullWidth />
-            </div>
-          ) : (
-            <div className="w-44">
-              <Select value={String(quarter)} onChange={(e) => setQuarter(Number(e.target.value))} options={QUARTER_OPTIONS} fullWidth />
-            </div>
-          )}
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="w-36">
+          <Select label="Năm" value={String(year)} onChange={(v) => setYear(Number(v))} options={yearOptions} />
         </div>
-
-        <div className="flex items-center gap-2">
-          {report && (
-            <Button variant="outline" size="sm" onClick={() => exportVatLedgerExcel(report)} leftIcon={<Download size={14} />}>
-              Xuất Excel Bảng kê (3 Sheets)
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            leftIcon={<RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />}
-          >
-            Làm mới
+        <div className="w-36">
+          <Select
+            label="Kỳ kê khai"
+            value={periodKind}
+            onChange={(v) => setPeriodKind(v as 'month' | 'quarter')}
+            options={VAT_LEDGER_VIEW_OPTIONS}
+          />
+        </div>
+        {periodKind === 'month' ? (
+          <div className="w-40">
+            <Select label="Tháng" value={String(month)} onChange={(v) => setMonth(Number(v))} options={TAX_MONTH_OPTIONS} />
+          </div>
+        ) : (
+          <div className="w-48">
+            <Select label="Quý" value={String(quarter)} onChange={(v) => setQuarter(Number(v))} options={QUARTER_OPTIONS} />
+          </div>
+        )}
+        {report && (
+          <Button variant="outline" iconOnly="mobile" icon={<Download size={16} />} onClick={() => exportVatLedgerExcel(report)}>
+            Xuất Excel Bảng kê (3 Sheets)
           </Button>
-        </div>
+        )}
       </div>
 
       {isError && (
@@ -94,44 +80,52 @@ export function VatLedgerSection({
         </Alert>
       )}
 
-      {isLoading ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-24 w-full" />
-        </div>
-      ) : report ? (
-        <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-            <div className="bg-white rounded-xl border border-slate-200 p-3.5">
-              <div className="text-xs text-slate-500">GTGT Đầu vào được khấu trừ</div>
-              <div className="text-lg font-mono font-bold text-sky-700 tabular-nums mt-1">{formatCurrency(report.deductibleInputVat)}</div>
-            </div>
-            <div className="bg-white rounded-xl border border-slate-200 p-3.5">
-              <div className="text-xs text-slate-500">GTGT Đầu vào không ĐK khấu trừ</div>
-              <div className="text-lg font-mono font-bold text-amber-700 tabular-nums mt-1">{formatCurrency(report.nonDeductibleInputVat)}</div>
-            </div>
-            <div className="bg-white rounded-xl border border-slate-200 p-3.5">
-              <div className="text-xs text-slate-500">GTGT Đầu ra phải kê khai</div>
-              <div className="text-lg font-mono font-bold text-emerald-700 tabular-nums mt-1">{formatCurrency(report.totalOutputVat)}</div>
-            </div>
-            <div className="bg-white rounded-xl border border-primary/30 bg-primary/5 p-3.5">
-              <div className="text-xs text-primary font-semibold">
-                {report.netVatPayable > 0 ? 'Thuế GTGT phải nộp trong kỳ' : 'Còn được khấu trừ chuyển kỳ sau'}
-              </div>
-              <div className="text-lg font-mono font-bold text-primary tabular-nums mt-1">
-                {formatCurrency(report.netVatPayable > 0 ? report.netVatPayable : report.vatCarriedForward)}
-              </div>
-            </div>
-          </div>
+      <TabState
+        loading={isLoading}
+        error={isError && !report}
+        onRetry={() => refetch()}
+        empty={!report}
+        emptyText="Chưa có số liệu bảng kê GTGT trong kỳ này."
+      >
+        {report && (
+          <div className="space-y-3">
+            <LedgerSummary
+              className="md:grid-cols-2 xl:grid-cols-4"
+              items={[
+                {
+                  label: 'GTGT Đầu vào được khấu trừ',
+                  value: formatCurrency(report.deductibleInputVat),
+                  valueClassName: 'text-sky-700',
+                },
+                {
+                  label: 'GTGT Đầu vào không ĐK khấu trừ',
+                  value: formatCurrency(report.nonDeductibleInputVat),
+                  valueClassName: 'text-amber-700',
+                },
+                {
+                  label: 'GTGT Đầu ra phải kê khai',
+                  value: formatCurrency(report.totalOutputVat),
+                  valueClassName: 'text-emerald-700',
+                },
+                {
+                  label: report.netVatPayable > 0 ? 'Thuế GTGT phải nộp trong kỳ' : 'Còn được khấu trừ chuyển kỳ sau',
+                  value: formatCurrency(report.netVatPayable > 0 ? report.netVatPayable : report.vatCarriedForward),
+                  className: 'border-primary/20 bg-primary/5',
+                  labelClassName: 'font-semibold text-primary',
+                  valueClassName: 'text-primary',
+                },
+              ]}
+            />
 
-          <VatLedgerTable
-            ledgerView={ledgerView}
-            report={report}
-            onChangeView={setLedgerView}
-            onOpenVoucherDetail={onOpenVoucherDetail}
-          />
-        </>
-      ) : null}
+            <VatLedgerTable
+              ledgerView={ledgerView}
+              report={report}
+              onChangeView={setLedgerView}
+              onOpenVoucherDetail={onOpenVoucherDetail}
+            />
+          </div>
+        )}
+      </TabState>
     </div>
   );
 }

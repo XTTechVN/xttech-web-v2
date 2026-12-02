@@ -26,6 +26,8 @@ interface EmployeeBalanceRow {
 
 const NUM_TH = cn(LEDGER_CLASS.th, LEDGER_CLASS.num);
 const NUM_TD = cn(LEDGER_CLASS.td, LEDGER_CLASS.num);
+// Nhân viên / Đội thợ (phần còn lại), Đã tạm ứng, Đã hoàn ứng, Còn phải thu hồi
+const COLS = ['', 'w-[20%]', 'w-[20%]', 'w-[22%]'];
 
 export function EmployeeAdvanceSection({
   refreshSignal = 0,
@@ -134,7 +136,7 @@ export function EmployeeAdvanceSection({
                 Chưa có bút toán ghi sổ TK 141 trong năm hiện tại.
               </p>
             ) : (
-              <LedgerTable caption="Tổng hợp tạm ứng, hoàn ứng theo nhân viên" tableClassName="min-w-128">
+              <LedgerTable caption="Tổng hợp tạm ứng, hoàn ứng theo nhân viên" cols={COLS} tableClassName="min-w-[44rem]">
                 <thead className={LEDGER_CLASS.head}>
                   <tr>
                     <th className={LEDGER_CLASS.th}>Nhân viên / Đội thợ</th>
