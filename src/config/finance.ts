@@ -767,9 +767,22 @@ export const FINANCE_AUDIT_ACTION_MAP: Record<string, FinanceDictItem> = {
     variant: 'warning',
     badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
   },
+  bulk_delete: {
+    label: 'Xóa hàng loạt',
+    shortLabel: 'Xóa hàng loạt',
+    variant: 'danger',
+    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+  },
+  excel_import: {
+    label: 'Nhập Excel',
+    shortLabel: 'Nhập Excel',
+    variant: 'primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary/20',
+  },
 };
 
 export const FINANCE_AUDIT_ENTITY_MAP: Record<string, string> = {
+  tax_invoice: 'Hóa đơn GTGT',
   voucher: 'Chứng từ',
   period_lock: 'Kỳ kế toán',
   finance_setting: 'Phân quyền & Thiết lập',
@@ -792,10 +805,13 @@ export const FINANCE_AUDIT_ACTION_OPTIONS: Array<{ value: string; label: string 
   { value: 'fixed_asset_dispose_reverse', label: 'Hủy thanh lý tài sản cố định' },
   { value: 'depreciation_execute', label: 'Chạy khấu hao TSCĐ kỳ' },
   { value: 'depreciation_void', label: 'Hủy kỳ khấu hao TSCĐ' },
+  { value: 'bulk_delete', label: 'Xóa hàng loạt' },
+  { value: 'excel_import', label: 'Nhập Excel' },
 ];
 
 export const FINANCE_AUDIT_ENTITY_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'voucher', label: 'Chứng từ' },
+  { value: 'tax_invoice', label: 'Hóa đơn GTGT' },
   { value: 'period_lock', label: 'Kỳ kế toán' },
   { value: 'fiscal_year_config', label: 'Cấu hình năm tài chính' },
   { value: 'finance_setting', label: 'Phân quyền & Thiết lập' },

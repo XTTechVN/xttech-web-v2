@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { Edit3, Eye, Trash2 } from 'lucide-react';
-import { Button, DataTable, IconAction, Tag, type Column } from '@/components-remake';
+import { Button, DataTable, IconAction, Tag, type Column, type RowSelection } from '@/components-remake';
 import {
   FINANCE_BADGE_TONE_MAP,
   TAX_INVOICE_DIRECTION_MAP,
@@ -19,6 +19,7 @@ interface TaxInvoicesTableProps {
   onEdit: (invoice: TaxInvoice) => void;
   onDelete: (invoice: TaxInvoice) => void;
   onOpenVoucherDetail: (voucherId: number) => void;
+  selection?: RowSelection<TaxInvoice>;
 }
 
 function DirectionTag({ invoice }: { invoice: TaxInvoice }) {
@@ -73,6 +74,7 @@ export function TaxInvoicesTable({
   onEdit,
   onDelete,
   onOpenVoucherDetail,
+  selection,
 }: TaxInvoicesTableProps) {
   const { can } = useCan();
   const canUpdate = can('finance_voucher:update');
@@ -191,6 +193,7 @@ export function TaxInvoicesTable({
       caption="Danh sách hóa đơn thuế GTGT đầu vào và đầu ra"
       rows={invoices}
       rowKey={(inv) => inv.id}
+      selection={selection}
       columns={columns}
       tableClassName="min-w-[84rem]"
       card={(inv) => (

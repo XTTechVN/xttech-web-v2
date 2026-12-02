@@ -166,7 +166,7 @@ export function buildAdjustPreviewDraft(
 }
 
 /** Mã lỗi nghiệp vụ trong `{ details: { code } }` của backend */
-export function getApiErrorCode(err: unknown): string | null {
+function getApiErrorCode(err: unknown): string | null {
   const code = (err as { response?: { data?: { details?: { code?: unknown } } } } | null)?.response?.data?.details?.code;
   return typeof code === 'string' ? code : null;
 }

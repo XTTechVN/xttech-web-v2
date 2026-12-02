@@ -99,6 +99,7 @@ export * from './me';
 export * from './access';
 export * from './platform';
 export * from './supplier-door';
+export * from './supplier-price';
 
 // News
 export * from './news';
@@ -115,3 +116,4 @@ export * from './finance-fixed-asset';
 
 
 
+export * from './finance-excel-io';

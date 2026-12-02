@@ -3,14 +3,16 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { AlertTriangle, ArrowRight, FileCode2, FileSpreadsheet, Plus } from 'lucide-react';
+import { AlertTriangle, ArrowRight, FileCode2, Plus } from 'lucide-react';
 import { Alert } from '@/components';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, TabState } from '@/components-remake';
-import { deleteTaxInvoice, getTaxInvoices, getTaxInvoiceWarnings } from '@/actions';
+import { bulkDeleteTaxInvoices, deleteTaxInvoice, getTaxInvoices, getTaxInvoiceWarnings } from '@/actions';
+import { FinanceIoActions } from '@/components/finance/excel-io';
 import { DateRangeFields } from '@/components/finance/shared';
 import { FINANCE_PAGE_META } from '@/config/finance';
 import { usePageTransition } from '@/contexts';
 import { useCan } from '@/hooks';
+import { useFinanceBulkDelete } from '@/hooks/finance/use-finance-bulk-delete';
 import type {
   Account,
   TaxInvoice,
@@ -18,7 +20,6 @@ import type {
   VatRate,
 } from '@/types';
 import { getErrorMessage, showErrorToast, showSuccessToast } from '@/utils';
-import { ImportExcelDrawer } from './import-excel-drawer';
 import { TaxInvoiceDrawer } from './tax-invoice-drawer';
 import { TaxInvoicesTable } from './tax-invoices-table';
 import { TAX_INVOICE_FILTER_GROUPS } from './tax.constants';
@@ -54,7 +55,6 @@ export function TaxInvoicesSection({
   const toDate = dateRange.toDate || undefined;
 
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [importExcelOpen, setImportExcelOpen] = useState(false);
   const [initialXmlMode, setInitialXmlMode] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState<TaxInvoice | null>(null);
   const [deletingInvoice, setDeletingInvoice] = useState<TaxInvoice | null>(null);
@@ -93,6 +93,14 @@ export function TaxInvoicesSection({
   });
 
   const invoices = data?.items || [];
+
+  const bulk = useFinanceBulkDelete({
+    rows: invoices,
+    canDelete: can('finance_voucher:delete'),
+    remove: bulkDeleteTaxInvoices,
+    onDeleted: () => void refetch(),
+    noun: 'hóa đơn',
+  });
 
   const handleConfirmDelete = async () => {
     if (!deletingInvoice) return;
@@ -143,16 +151,9 @@ export function TaxInvoicesSection({
             onReset: () => setDateRange(EMPTY_RANGE),
           }}
         />
-        {canCreate && (
+        <FinanceIoActions target={{ kind: 'tax_invoice' }} bulk={bulk} onImported={() => void refetch()} />
+        {canCreate && !bulk.isBulkMode && (
           <>
-            <Button
-              variant="outline"
-              iconOnly="mobile"
-              icon={<FileSpreadsheet size={16} />}
-              onClick={() => setImportExcelOpen(true)}
-            >
-              Nhập Excel GDT
-            </Button>
             <Button
               variant="outline"
               iconOnly="mobile"
@@ -205,6 +206,7 @@ export function TaxInvoicesSection({
       >
         <TaxInvoicesTable
           invoices={invoices}
+          selection={bulk.rowSelection}
           onEdit={(inv) => {
             setEditingInvoice(inv);
             setInitialXmlMode(false);
@@ -242,15 +244,6 @@ export function TaxInvoicesSection({
         </strong>
         ?
       </ConfirmDelete>
-
-      <ImportExcelDrawer
-        isOpen={importExcelOpen}
-        onClose={() => setImportExcelOpen(false)}
-        onImported={async () => {
-          await refetch();
-        }}
-        onOpenVoucherDetail={onOpenVoucherDetail}
-      />
     </div>
   );
 }

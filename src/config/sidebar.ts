@@ -60,6 +60,7 @@ export const acceptedSections = [
   'doors',
   'door-templates',
   'supplier-doors',
+  'supplier-price-lists',
   'accessories',
   'accessory-combos',
   'materials',

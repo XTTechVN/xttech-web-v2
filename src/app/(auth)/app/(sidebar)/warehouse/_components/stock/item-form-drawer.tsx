@@ -14,7 +14,7 @@ export default function ItemFormDrawer({ isOpen, onClose }: Props) {
   const [pending, setPending] = useState(false);
 
   return (
-    <Drawer isOpen={isOpen} onClose={onClose} label="Thêm mặt hàng" width={520}>
+    <Drawer isOpen={isOpen} onClose={onClose} label="Thêm mặt hàng" width={560}>
       <DrawerHeader compact title="Thêm mặt hàng" onClose={onClose} />
       <DrawerBody>
         <div className="pt-4">{isOpen && <ItemForm onDone={onClose} onPendingChange={setPending} />}</div>

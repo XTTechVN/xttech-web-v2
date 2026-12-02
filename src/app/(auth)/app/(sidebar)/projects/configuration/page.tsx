@@ -21,6 +21,7 @@ const GlassGasketsTab = dynamic(() => import('./glass-gaskets'), { loading: Conf
 const DoorsTab = dynamic(() => import('./doors'), { loading: ConfigTabFallback });
 const DoorTemplatesTab = dynamic(() => import('./door-templates'), { loading: ConfigTabFallback });
 const SupplierDoorsTab = dynamic(() => import('./supplier-doors'), { loading: ConfigTabFallback });
+const SupplierPriceListsTab = dynamic(() => import('./supplier-price-lists'), { loading: ConfigTabFallback });
 const AccessoriesTab = dynamic(() => import('./accessories'), { loading: ConfigTabFallback });
 const AccessoryCombosTab = dynamic(() => import('./accessory-combos'), { loading: ConfigTabFallback });
 
@@ -29,6 +30,8 @@ interface ConfigTab {
   title: string;
   description: string;
   component: React.ComponentType;
+  /** Thêm quyền riêng ngoài `catalog:read` (thiếu thì ẩn tab và không vào được bằng ?tab=) */
+  permission?: string;
 }
 
 // Mục được chọn từ menu bên trái qua ?tab=; cổng quyền ở trang, mọi mục cùng nhóm quyền `catalog`
@@ -38,6 +41,7 @@ const TABS: ConfigTab[] = [
   { id: 'profile-bars', title: 'Thanh profile', description: 'Thanh nhôm theo hệ và hãng.', component: ProfileBarsTab },
   { id: 'door-templates', title: 'Mẫu cửa', description: 'Mẫu cửa dựng sẵn.', component: DoorTemplatesTab },
   { id: 'supplier-doors', title: 'Cửa nhập', description: 'Cửa mua nguyên bộ từ nhà cung cấp.', component: SupplierDoorsTab },
+  { id: 'supplier-price-lists', title: 'Bảng giá NCC', description: 'Bảng giá đại lý của nhà cung cấp cửa nguyên bộ.', component: SupplierPriceListsTab, permission: 'supplier_price:read' },
   { id: 'accessories', title: 'Phụ kiện', description: 'Phụ kiện cửa, roan và keo.', component: AccessoriesTab },
   { id: 'accessory-combos', title: 'Combo phụ kiện', description: 'Bộ phụ kiện đi cùng nhau.', component: AccessoryCombosTab },
   { id: 'glass-gaskets', title: 'Kính', description: 'Quy cách kính, tấm và lưới.', component: GlassGasketsTab },
@@ -52,7 +56,8 @@ function ProjectConfigurationContent() {
   const router = useRouter();
   const pathname = usePathname();
   const urlTab = useSearchParams().get('tab');
-  const tab = TABS.find((t) => t.id === (urlTab === 'aluminum' ? 'brand' : urlTab)) ?? TABS[0];
+  const allowed = (t: ConfigTab) => !t.permission || can(t.permission);
+  const tab = TABS.find((t) => t.id === (urlTab === 'aluminum' ? 'brand' : urlTab) && allowed(t)) ?? TABS[0];
   const Active = tab.component;
 
   if (!isReady) return <ConfigTabFallback />;
@@ -64,7 +69,7 @@ function ProjectConfigurationContent() {
         <PageHeading title="Danh mục vật tư" description={tab.description} />
       </div>
       <Tabs
-        tabs={MENU_TABS.map((t) => ({ value: t.id, label: t.title }))}
+        tabs={MENU_TABS.filter(allowed).map((t) => ({ value: t.id, label: t.title }))}
         value={tab.id}
         onChange={(id) => router.replace(`${pathname}?tab=${id}`, { scroll: false })}
         label="Nhóm danh mục vật tư"

@@ -8,7 +8,8 @@ import { getWarehouseSuppliers } from '@/actions';
 import { Input, Switch } from '@/components';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, Select } from '@/components-remake';
 import { SupplierFormModal } from '@/components/warehouse/modals/supplier-form-modal';
-import type { SupplierDoor, SupplierDoorImage, WarehouseSupplier } from '@/types';
+import { SUPPLIER_PRODUCT_TYPE_OPTIONS } from '@/config';
+import type { SupplierDoor, SupplierDoorImage, SupplierProductType, WarehouseSupplier } from '@/types';
 import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
 import { SUPPLIER_DOOR_TYPE_OPTIONS } from '../_constants/supplier-doors.constants';
@@ -35,6 +36,7 @@ function SupplierDoorFormDrawerInner({ isOpen, onClose, initialData }: SupplierD
   const [code, setCode] = useState(initialData?.code ?? '');
   const [name, setName] = useState(initialData?.name ?? '');
   const [doorType, setDoorType] = useState(initialData?.doorType ?? 'composite_wood');
+  const [productType, setProductType] = useState<string>(initialData?.productType ?? '');
   const [referenceCostPerSqm, setReferenceCostPerSqm] = useState(initialData?.referenceCostPerSqm ? String(initialData.referenceCostPerSqm) : '');
   const [specification, setSpecification] = useState(initialData?.specification ?? '');
   const [isActive, setIsActive] = useState(initialData ? initialData.isActive : true);
@@ -61,6 +63,7 @@ function SupplierDoorFormDrawerInner({ isOpen, onClose, initialData }: SupplierD
         code,
         name,
         doorType,
+        productType: (productType || null) as SupplierProductType | null,
         specification,
         referenceCostPerSqm,
         isActive,
@@ -148,6 +151,17 @@ function SupplierDoorFormDrawerInner({ isOpen, onClose, initialData }: SupplierD
             <Select side label="Phân loại cửa" value={doorType} onChange={setDoorType} options={SUPPLIER_DOOR_TYPE_OPTIONS} />
 
             <div className="md:col-span-2">
+              <Select
+                side
+                label="Loại sản phẩm (bảng giá đại lý)"
+                value={productType}
+                onChange={setProductType}
+                options={SUPPLIER_PRODUCT_TYPE_OPTIONS}
+                clearLabel="Chưa phân loại"
+              />
+            </div>
+
+            <div className="md:col-span-2">
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                 Tên mẫu cửa <span className="text-red-500">*</span>
               </label>
@@ -155,7 +169,7 @@ function SupplierDoorFormDrawerInner({ isOpen, onClose, initialData }: SupplierD
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Đơn giá tham khảo (VNĐ/m²)</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Đơn giá dự phòng (VNĐ/m²)</label>
               <Input
                 type="number"
                 min={0}

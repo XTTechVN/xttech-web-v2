@@ -33,7 +33,7 @@ export function FixedAssetInfoSections({ asset }: { asset: FixedAsset }) {
           <InfoRow label="Nhóm tài sản">
             {group?.label ?? asset.assetGroup}
             <span className="ml-1.5 text-xs text-slate-500">
-              TK {asset.assetAccountCode} / hao mòn {asset.accumulatedAccountCode}
+              TK {orDash(asset.assetAccountCode)} / hao mòn {orDash(asset.accumulatedAccountCode)}
             </span>
           </InfoRow>
           <InfoRow label="Bộ phận SD">{usage?.label ?? asset.usageGroup}</InfoRow>

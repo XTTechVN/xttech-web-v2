@@ -2,6 +2,28 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-02 (Bảng giá đại lý NCC: màn chọn cửa, tính lại giá, lịch sử, đợt 4 frontend)
+### Added
+- `components/supplier-price/`: `SupplierPriceChecklist` (nhóm theo loại, lọc theo `appliesTo`, tick sẵn mục bắt buộc kèm, số lượng, biến thể, kích thước đường), `useSupplierPriceQuote` (gọi `/calculate`, debounce 300 ms), `useActivePriceCatalog` / `useCanViewSupplierPrice` (bảng giá đang hiệu lực, quyền xem chi tiết).
+- Thêm cửa NCC: khối `SupplierPricePanel` (chọn sản phẩm cơ bản, hạng mục phát sinh, bảng giá + cảnh báo, nhập tay giá vốn đánh dấu "nhập tay"); gửi `supplierPricing` khi tạo 1 cửa và hàng loạt.
+- `PositionSupplierPriceDrawer`: xem giá vốn theo bảng giá của một cửa, nhãn "Bảng giá cũ", nút "Tính lại theo bảng giá mới" (xem trước chênh lệch rồi xác nhận), ẩn khi thiếu quyền sửa vị trí hoặc cửa đã vào hợp đồng; thông báo tiếng Việt cho mã lỗi tính lại.
+- Thẻ vị trí cửa hiện bảng giá đã dùng (phiên bản, nhãn nhập tay, nhãn bảng giá cũ).
+- Lịch sử vị trí: nhãn sự kiện "Tính lại giá theo bảng giá nhà cung cấp" và hai trường mới.
+- Mẫu cửa NCC: chọn và hiển thị `productType`.
+### Changed
+- `supplier-door-picker-modal`: bỏ tự nhân m² (`computedCost`/`manualCostInput`); giá vốn do Backend tính, giá tay chỉ gửi khi người dùng nhập; mặc định "đã gồm lắp đặt" lấy theo bảng giá.
+- Calc-tester dùng lại `SupplierPriceChecklist`; "Đơn giá tham khảo" đổi thành "Đơn giá dự phòng"; hộp cập nhật báo giá NCC hiện breakdown và ghi chú nhập tay.
+
+## [Unreleased] - 2026-12-02 (Bảng giá đại lý NCC: màn quản lý, đợt 3 frontend)
+### Added
+- Kiểu `types/supplier-price.ts` (khớp schema Backend: bảng giá, mục giá, ô giá, kết quả tính, ảnh chụp giá, import), 16 hàm `actions/supplier-price/index.ts`, nhãn `config/supplier-price.ts` (trạng thái, loại sản phẩm, nhóm, trục, `PRICE_UNIT_MAP` một nguồn đơn vị, mã cảnh báo kể cả `RECALC_FAILED`, mã lỗi), tiện ích `utils/supplier-price.ts` (đọc mã lỗi API).
+- `components/supplier-price/`: `PriceBreakdown` (bảng dòng giá, dòng Tổng dùng token primary, xử lý `lines` bị che theo quyền), `PriceWarningList`, `PriceFlags` (nhãn gồm VAT / vận chuyển / lắp đặt kèm cảnh báo VAT hai lần), hàm định dạng tiền và ngày. Dùng chung cho màn chọn cửa ở đợt sau.
+- Danh mục vật tư: tab "Bảng giá NCC" (chỉ hiện khi có `supplier_price:read`): thẻ thống kê, tìm kiếm, lọc theo NCC và trạng thái, danh sách nhóm theo NCC; drawer chi tiết (nút theo `_can`), drawer tạo/sửa đầu bảng giá, drawer kích hoạt có kiểm tra `/validation`, lưu trữ, nhân bản, xóa nháp, xuất Excel.
+- Trình soạn nội dung bảng giá nháp (3 tab Sản phẩm / Phát sinh / Thử tính): form mục chia 4 phần, lưới giá theo trục X/Y và biến thể, theo dõi thay đổi chưa lưu (hỏi trước khi đóng), khóa lạc quan theo `revision` kèm nút tải lại khi bị `409 PRICE_LIST_REVISION_CONFLICT`.
+- Nhập bảng giá từ Excel: tải tệp mẫu, chọn tệp, xem trước lỗi/cảnh báo theo sheet và dòng, lưu thành bản nháp (ghi đè bản nháp cùng mã hoặc tạo mới), hỏi xác nhận khi `409 IMPORT_DUPLICATE`.
+### Changed
+- `configuration/page.tsx`: tab có thể khai quyền riêng (`permission`); `config/sidebar.ts` khai `supplier-price-lists` trong `acceptedSections`.
+
 ## [Unreleased] - 2026-12-02 (Tài chính - Kế toán: sửa bố cục cột các bảng dữ liệu)
 ### Fixed
 - Bảng "không cân đối" ở màn rộng (Mẫu định khoản, Quỹ & Ngân hàng, Khoản mục chi phí, Phiếu thu/chi...): bỏ hack `w-full max-w-0` (cột chữ hút hết chỗ trống, cột tiền/thao tác dồn sát mép phải và bị cắt, cột "Khoản mục" gãy từng từ). Các bảng khai độ rộng cột theo % (cột chữ chính nhận phần còn lại), có `min-w` để cuộn ngang thay vì cắt; chữ dài xuống tối đa 2-3 dòng, mã và số không xuống dòng; ô thao tác xuống dòng nếu quá chật.
@@ -3058,3 +3080,12 @@ All notable changes to the frontend project will be documented in this file.
   - Bỏ cấu hình `syncToUrl={false}` trong `TableData` để đồng bộ URL Query Parameters (`offset`, `limit`) chuẩn hóa với toàn hệ thống.
   - Sử dụng hook `useQueryParam('search')` cho ô tìm kiếm để tự động đồng bộ từ khóa và reset `offset=0`.
 - Tối ưu hóa [`TableDataDesktop`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/table/table-data-desktop.tsx): Tự động cập nhật URL đưa `offset` về `0` khi `queryKey` (từ khóa tìm kiếm, bộ lọc) thay đổi và người dùng đang ở trang $> 1$.
+
+### 2026-12-02 - Tài chính: xuất/nhập Excel và xóa hàng loạt
+
+- Thêm `components/finance/excel-io/` (xuất, nhập có bảng xem trước sửa trực tiếp, kết quả nhập, kết quả xóa) và chọn nhiều dòng để xóa hàng loạt ở Tiền mặt, Ngân hàng, Tổng hợp, Thuế/Hóa đơn.
+- Thay drawer "Nhập Excel GDT" cũ; xóa action/kiểu `TaxInvoiceExcel*` không còn dùng.
+
+### 2026-12-02 - Tài chính: nhập phiếu Excel linh hoạt
+
+- Bảng xem trước: TK Nợ/TK Có là ô chọn có tìm kiếm (`AccountSelectCell`), Loại phiếu đủ 5 loại, báo phân bổ theo loại sau khi duyệt; xuất Excel thêm "Tất cả loại phiếu".
