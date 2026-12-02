@@ -56,7 +56,7 @@ export function OpeningBalanceTable({
     // Khung trong tự cuộn cả hai chiều để dòng tiêu đề và dòng tổng dính được
     <LedgerTable
       caption="Số dư đầu kỳ theo tài khoản"
-      className="[&>div]:max-h-[48vh] [&>div]:overflow-auto"
+      className="[&>div]:max-h-[max(16rem,calc(100dvh-21rem))] [&>div]:overflow-auto"
       tableClassName="min-w-176 text-xs"
     >
         <thead className={cn(LEDGER_CLASS.head, 'sticky top-0 z-10')}>
