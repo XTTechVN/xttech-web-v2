@@ -102,7 +102,7 @@ export function SettingsView({
           value={subTab}
           onChange={setSubTab}
           autoScroll={false}
-          className="px-0"
+          className="flex-wrap gap-x-5 gap-y-0 overflow-x-visible px-0"
         />
       </div>
 
