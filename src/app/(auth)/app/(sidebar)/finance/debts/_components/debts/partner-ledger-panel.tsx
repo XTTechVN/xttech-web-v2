@@ -21,6 +21,8 @@ interface PartnerLedgerPanelProps {
 
 const NUM_TH = cn(LEDGER_CLASS.th, LEDGER_CLASS.num);
 const NUM_TD = cn(LEDGER_CLASS.td, LEDGER_CLASS.num);
+// Ngày ghi sổ, Số chứng từ, TK đối ứng, Diễn giải (phần còn lại), Phát sinh Nợ, Phát sinh Có, Lũy kế
+const COLS = ['w-[10%]', 'w-[13%]', 'w-[10%]', '', 'w-[14%]', 'w-[14%]', 'w-[14%]'];
 
 export function PartnerLedgerPanel({
   partner,
@@ -94,7 +96,7 @@ export function PartnerLedgerPanel({
         emptyText="Chưa có phát sinh ghi sổ chi tiết trong kỳ cho đối tượng này."
       >
         {report && (
-          <LedgerTable caption={`Sổ chi tiết tài khoản ${accountCode}`} tableClassName="min-w-192">
+          <LedgerTable caption={`Sổ chi tiết tài khoản ${accountCode}`} cols={COLS} tableClassName="min-w-[64rem]">
             <thead className={LEDGER_CLASS.head}>
               <tr>
                 <th className={LEDGER_CLASS.th}>Ngày ghi sổ</th>

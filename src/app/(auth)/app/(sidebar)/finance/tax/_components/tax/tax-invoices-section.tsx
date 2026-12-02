@@ -1,19 +1,13 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { AlertTriangle, ArrowRight, FileCode2, FileSpreadsheet, Plus, RefreshCw } from 'lucide-react';
-import {
-  Alert,
-  Button,
-  ConfirmActionModal,
-  Skeleton,
-  TableFilters,
-  TableSearch,
-  type ITableFilterProps,
-} from '@/components';
+import { AlertTriangle, ArrowRight, FileCode2, FileSpreadsheet, Plus } from 'lucide-react';
+import { Alert } from '@/components';
+import { Button, ConfirmDelete, FilterDrawer, SearchField, TabState } from '@/components-remake';
 import { deleteTaxInvoice, getTaxInvoices, getTaxInvoiceWarnings } from '@/actions';
+import { DateRangeFields } from '@/components/finance/shared';
 import { FINANCE_PAGE_META } from '@/config/finance';
 import { usePageTransition } from '@/contexts';
 import { useCan } from '@/hooks';
@@ -24,15 +18,10 @@ import type {
   VatRate,
 } from '@/types';
 import { getErrorMessage, showErrorToast, showSuccessToast } from '@/utils';
-import { ImportExcelModal } from '../modals/import-excel-modal';
+import { ImportExcelDrawer } from './import-excel-drawer';
 import { TaxInvoiceDrawer } from './tax-invoice-drawer';
 import { TaxInvoicesTable } from './tax-invoices-table';
-import {
-  INVOICE_STATUS_OPTIONS,
-  TAX_DEDUCTIBLE_OPTIONS,
-  TAX_DIRECTION_OPTIONS,
-  VAT_RATE_FILTER_OPTIONS,
-} from './tax.constants';
+import { TAX_INVOICE_FILTER_GROUPS } from './tax.constants';
 
 interface TaxInvoicesSectionProps {
   accounts: Account[];
@@ -40,6 +29,8 @@ interface TaxInvoicesSectionProps {
   refreshSignal?: number;
   onOpenVoucherDetail: (voucherId: number) => void;
 }
+
+const EMPTY_RANGE = { fromDate: '', toDate: '' };
 
 export function TaxInvoicesSection({
   accounts,
@@ -53,12 +44,14 @@ export function TaxInvoicesSection({
   const now = dayjs();
   const currentQuarter = Math.ceil((now.month() + 1) / 3);
   const [search, setSearch] = useState('');
-  const [direction, setDirection] = useState<string | undefined>();
-  const [vatRate, setVatRate] = useState<string | undefined>();
-  const [deductibleFilter, setDeductibleFilter] = useState<string | undefined>();
-  const [statusFilter, setStatusFilter] = useState<string | undefined>();
-  const [fromDate, setFromDate] = useState<string | undefined>();
-  const [toDate, setToDate] = useState<string | undefined>();
+  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [dateRange, setDateRange] = useState(EMPTY_RANGE);
+  const direction = filters.direction || undefined;
+  const vatRate = filters.vatRate || undefined;
+  const deductibleFilter = filters.deductible || undefined;
+  const statusFilter = filters.status || undefined;
+  const fromDate = dateRange.fromDate || undefined;
+  const toDate = dateRange.toDate || undefined;
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [importExcelOpen, setImportExcelOpen] = useState(false);
@@ -67,7 +60,7 @@ export function TaxInvoicesSection({
   const [deletingInvoice, setDeletingInvoice] = useState<TaxInvoice | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: [
       'finance-tax-invoices',
       search,
@@ -116,62 +109,63 @@ export function TaxInvoicesSection({
     }
   };
 
-  const filters: ITableFilterProps[] = useMemo(
-    () => [
-      { label: 'Loại HĐ', value: direction, options: TAX_DIRECTION_OPTIONS, onChange: setDirection },
-      { label: 'Thuế suất', value: vatRate, options: VAT_RATE_FILTER_OPTIONS, onChange: setVatRate },
-      { label: 'Khấu trừ', value: deductibleFilter, options: TAX_DEDUCTIBLE_OPTIONS, onChange: setDeductibleFilter },
-      { label: 'Trạng thái', value: statusFilter, options: INVOICE_STATUS_OPTIONS, onChange: setStatusFilter },
-      { type: 'date-range', label: 'Ngày HĐ', startDate: fromDate, endDate: toDate, onDateRangeChange: (s, e) => { setFromDate(s); setToDate(e); } },
-    ],
-    [direction, vatRate, deductibleFilter, statusFilter, fromDate, toDate],
-  );
+  const openCreate = (xmlMode: boolean) => {
+    setEditingInvoice(null);
+    setInitialXmlMode(xmlMode);
+    setDrawerOpen(true);
+  };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1">
-          <TableSearch placeholder="Tìm số hóa đơn, MST, tên đối tác..." value={search} onChange={setSearch} className="w-64" />
-          <TableFilters filters={filters} />
-        </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {canCreate && (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setImportExcelOpen(true)}
-                leftIcon={<FileSpreadsheet size={14} />}
-              >
-                Nhập Excel GDT
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => { setEditingInvoice(null); setInitialXmlMode(true); setDrawerOpen(true); }}
-                leftIcon={<FileCode2 size={14} />}
-              >
-                Tải XML HĐĐT
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => { setEditingInvoice(null); setInitialXmlMode(false); setDrawerOpen(true); }}
-                leftIcon={<Plus size={14} />}
-              >
-                Thêm hóa đơn
-              </Button>
-            </>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            leftIcon={<RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />}
-          >
-            Làm mới
-          </Button>
-        </div>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchField
+          label="Tìm hóa đơn thuế"
+          placeholder="Tìm số hóa đơn, MST, tên đối tác..."
+          value={search}
+          onChange={setSearch}
+        />
+        <FilterDrawer
+          groups={TAX_INVOICE_FILTER_GROUPS}
+          value={filters}
+          onChange={setFilters}
+          extra={{
+            node: (
+              <DateRangeFields
+                fromDate={dateRange.fromDate}
+                toDate={dateRange.toDate}
+                onChange={setDateRange}
+                fromLabel="Ngày HĐ từ"
+                toLabel="Ngày HĐ đến"
+                showPresets
+              />
+            ),
+            count: fromDate || toDate ? 1 : 0,
+            onReset: () => setDateRange(EMPTY_RANGE),
+          }}
+        />
+        {canCreate && (
+          <>
+            <Button
+              variant="outline"
+              iconOnly="mobile"
+              icon={<FileSpreadsheet size={16} />}
+              onClick={() => setImportExcelOpen(true)}
+            >
+              Nhập Excel GDT
+            </Button>
+            <Button
+              variant="outline"
+              iconOnly="mobile"
+              icon={<FileCode2 size={16} />}
+              onClick={() => openCreate(true)}
+            >
+              Tải XML HĐĐT
+            </Button>
+            <Button iconOnly="mobile" icon={<Plus size={16} />} onClick={() => openCreate(false)}>
+              Thêm hóa đơn
+            </Button>
+          </>
+        )}
       </div>
 
       {canViewStatutoryTax && invoiceWarnings && invoiceWarnings.totalAffected > 0 && (
@@ -186,11 +180,9 @@ export function TaxInvoicesSection({
                 `Thiếu chỉ tiêu tờ khai: ${invoiceWarnings.missingIndicatorCount} • Chưa liên kết chứng từ: ${invoiceWarnings.unlinkedCount}`}
             </span>
             <Button
-              type="button"
               variant="outline"
-              size="xs"
+              icon={<ArrowRight size={16} />}
               onClick={() => navigateTo(`${FINANCE_PAGE_META.statutory.path}?view=declarations`)}
-              rightIcon={<ArrowRight size={12} />}
             >
               Kiểm tra tại BCTC &amp; Thuế
             </Button>
@@ -204,46 +196,59 @@ export function TaxInvoicesSection({
         </Alert>
       )}
 
-      {isLoading ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-12 w-full" />
-        </div>
-      ) : invoices.length === 0 ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-xs text-slate-500">
-          Chưa có hóa đơn thuế GTGT nào. Bấm &quot;Tải XML HĐĐT&quot; để bóc tách tự động từ file XML Tổng cục Thuế.
-        </div>
-      ) : (
+      <TabState
+        loading={isLoading}
+        error={isError && invoices.length === 0}
+        onRetry={() => refetch()}
+        empty={invoices.length === 0}
+        emptyText='Chưa có hóa đơn thuế GTGT nào. Bấm "Tải XML HĐĐT" để bóc tách tự động từ file XML Tổng cục Thuế.'
+      >
         <TaxInvoicesTable
           invoices={invoices}
-          onEdit={(inv) => { setEditingInvoice(inv); setInitialXmlMode(false); setDrawerOpen(true); }}
+          onEdit={(inv) => {
+            setEditingInvoice(inv);
+            setInitialXmlMode(false);
+            setDrawerOpen(true);
+          }}
           onDelete={setDeletingInvoice}
           onOpenVoucherDetail={onOpenVoucherDetail}
         />
-      )}
+      </TabState>
 
       <TaxInvoiceDrawer
         isOpen={drawerOpen}
         invoice={editingInvoice}
         accounts={accounts}
         initialShowXml={initialXmlMode}
-        onClose={() => { setDrawerOpen(false); setEditingInvoice(null); }}
-        onSaved={async () => { await refetch(); }}
+        onClose={() => {
+          setDrawerOpen(false);
+          setEditingInvoice(null);
+        }}
+        onSaved={async () => {
+          await refetch();
+        }}
       />
 
-      <ConfirmActionModal
+      <ConfirmDelete
         isOpen={Boolean(deletingInvoice)}
         onClose={() => setDeletingInvoice(null)}
         title="Xóa hóa đơn thuế GTGT"
-        description={`Xác nhận xóa hóa đơn ${deletingInvoice?.invoiceSeries}-${deletingInvoice?.invoiceNumber}?`}
-        loading={deleting}
+        pending={deleting}
         onConfirm={handleConfirmDelete}
-      />
+      >
+        Xác nhận xóa hóa đơn{' '}
+        <strong>
+          {deletingInvoice?.invoiceSeries}-{deletingInvoice?.invoiceNumber}
+        </strong>
+        ?
+      </ConfirmDelete>
 
-      <ImportExcelModal
+      <ImportExcelDrawer
         isOpen={importExcelOpen}
         onClose={() => setImportExcelOpen(false)}
-        onImported={async () => { await refetch(); }}
+        onImported={async () => {
+          await refetch();
+        }}
         onOpenVoucherDetail={onOpenVoucherDetail}
       />
     </div>

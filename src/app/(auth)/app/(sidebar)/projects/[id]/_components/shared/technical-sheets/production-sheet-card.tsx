@@ -158,6 +158,19 @@ export function ProductionSheetCard({
               {qtyText}
             </span>
           </div>
+          {sheet.qrImage && (
+            <div className="production-sheet-qr flex shrink-0 flex-col items-center gap-0.5 border border-dashed border-slate-400 bg-white p-1">
+              <img
+                src={sheet.qrImage}
+                alt={`QR ${sheet.positionCode}`}
+                loading="eager"
+                className="h-[26mm] w-[26mm] object-contain"
+              />
+              <span className="text-[9px] font-bold leading-none tabular-nums text-slate-800">
+                {sheet.positionCode}
+              </span>
+            </div>
+          )}
         </div>
       </div>
 

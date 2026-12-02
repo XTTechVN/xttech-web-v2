@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import { Building2, Save } from 'lucide-react';
-import { Button, Input, Select } from '@/components';
+import { Input } from '@/components';
+import { Button, Select } from '@/components-remake';
 import { updateFinanceSetting } from '@/actions';
 import { FILING_FREQUENCY_OPTIONS } from '@/config/finance';
 import { useCan } from '@/hooks';
@@ -65,11 +66,11 @@ export function TaxpayerProfileSection({
   return (
     <form
       onSubmit={handleSave}
-      className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4 text-xs"
+      className="space-y-4 rounded-block border border-slate-200/80 bg-white p-4 text-xs md:p-5"
     >
       <fieldset disabled={!canManage} className="min-w-0 space-y-4 border-0 p-0 m-0">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-lg bg-primary/10 text-primary">
+          <div className="rounded-control bg-primary/5 p-2 text-primary">
             <Building2 size={16} />
           </div>
           <div>
@@ -187,24 +188,22 @@ export function TaxpayerProfileSection({
           <Select
             label="Kỳ kê khai Thuế GTGT (01/GTGT)"
             value={vatFreq}
-            onChange={(e) => setVatFreq(e.target.value as FilingFrequency)}
+            onChange={(value) => setVatFreq(value as FilingFrequency)}
             options={FILING_FREQUENCY_OPTIONS}
             disabled={saving}
-            fullWidth
           />
           <Select
             label="Kỳ kê khai Thuế TNCN (05/KK-TNCN)"
             value={pitFreq}
-            onChange={(e) => setPitFreq(e.target.value as FilingFrequency)}
+            onChange={(value) => setPitFreq(value as FilingFrequency)}
             options={FILING_FREQUENCY_OPTIONS}
             disabled={saving}
-            fullWidth
           />
         </div>
 
         {canManage && (
-          <div className="flex items-center justify-end pt-3 border-t border-slate-100">
-            <Button type="submit" variant="primary" size="sm" loading={saving} leftIcon={<Save size={14} />}>
+          <div className="flex justify-end border-t border-slate-100 pt-3">
+            <Button type="submit" loading={saving} icon={<Save size={16} />} className="flex-1 sm:flex-none">
               Lưu Hồ sơ Người nộp thuế
             </Button>
           </div>

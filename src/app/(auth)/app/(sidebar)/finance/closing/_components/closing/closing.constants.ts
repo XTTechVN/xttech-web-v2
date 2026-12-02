@@ -2,7 +2,12 @@ import type { FilterGroup } from '@/components-remake';
 import { VOUCHER_STATUS_OPTIONS } from '@/config/finance';
 import type { ClosingPreviewLine, VoucherType } from '@/types';
 
-export type GlSubTabKey = 'journal' | 'overhead_allocation' | 'closing' | 'period_locks';
+export type GlSubTabKey =
+  | 'journal'
+  | 'fixed_asset_depreciation'
+  | 'overhead_allocation'
+  | 'closing'
+  | 'period_locks';
 
 export interface GlSubTabMeta {
   value: GlSubTabKey;
@@ -11,6 +16,7 @@ export interface GlSubTabMeta {
 
 export const GL_SUBTABS: GlSubTabMeta[] = [
   { value: 'journal', label: 'Chứng từ Tổng hợp (PKT) & Giá thành' },
+  { value: 'fixed_asset_depreciation', label: 'Khấu hao TSCĐ (211 / 214)' },
   { value: 'overhead_allocation', label: 'Phân bổ chi phí chung (627 / 154)' },
   { value: 'closing', label: 'Kết chuyển Cuối kỳ (911 → 4212)' },
   { value: 'period_locks', label: 'Khóa kỳ Kế toán' },

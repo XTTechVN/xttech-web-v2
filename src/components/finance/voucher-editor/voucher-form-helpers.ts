@@ -283,7 +283,7 @@ export function buildVoucherSubmitPayload(params: {
     if (!built) {
       return {
         error:
-          'Chưa có Hệ thống Tài khoản (1111/642). Vui lòng bấm Khởi tạo dữ liệu mẫu ở tab Thiết lập.',
+          'Chưa có Hệ thống Tài khoản (1111/642). Vui lòng bấm Khởi tạo dữ liệu mẫu ở trang Thiết lập.',
       };
     }
     const descriptionText =

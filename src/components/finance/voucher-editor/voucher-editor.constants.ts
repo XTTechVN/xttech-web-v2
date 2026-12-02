@@ -118,9 +118,6 @@ export const isBankGlCode = (code?: string | null): boolean =>
 export const isVatInputGlCode = (code?: string | null): boolean =>
   Boolean(code && code.trim().startsWith('133'));
 
-export const isVatGlCode = (code?: string | null): boolean =>
-  Boolean(code && (code.trim().startsWith('133') || code.trim().startsWith('3331')));
-
 const PROJECT_OR_OPERATING_COST_PREFIXES = ['621', '622', '623', '627', '154', '641', '642'];
 const ARCH_FIX6_CREDIT_PREFIXES = ['214', '242', '333', '334', '335', '338'];
 const SETTLEMENT_DEBIT_PREFIXES = ['111', '112', '141', '331', '333', '334', '338'];

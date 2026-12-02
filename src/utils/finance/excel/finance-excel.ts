@@ -20,9 +20,9 @@ import { downloadOrShareBlob } from '@/utils/file';
 const XLSX_MIME =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-type SheetCell = string | number | boolean | null | undefined;
+export type SheetCell = string | number | boolean | null | undefined;
 
-function buildSheetFromAoa(
+export function buildSheetFromAoa(
   rows: SheetCell[][],
   colWidths: number[],
   numericColIndices: number[] = [],
@@ -50,7 +50,7 @@ function buildSheetFromAoa(
   return worksheet;
 }
 
-async function saveWorkbook(workbook: XLSX.WorkBook, filename: string): Promise<void> {
+export async function saveWorkbook(workbook: XLSX.WorkBook, filename: string): Promise<void> {
   const rawBytes = XLSX.write(workbook, {
     bookType: 'xlsx',
     type: 'array',

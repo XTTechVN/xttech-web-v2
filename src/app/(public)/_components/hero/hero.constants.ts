@@ -184,6 +184,9 @@ export const HERO_HIGHLIGHTS: HeroHighlightItem[] = [
   },
 ];
 
+// 4 ý chính rút gọn (1 dòng) cho banner mobile
+export const HERO_MOBILE_HIGHLIGHTS: string[] = ['Xưởng & Nhà thầu', 'Bóc tách 2D/3D', 'App thực địa', 'Quản lý A–Z'];
+
 // Tùy chọn khu vực & chức vụ của form đăng ký tư vấn
 export const CITY_OPTIONS: string[] = [
   'Hà Nội',

@@ -3,6 +3,7 @@
 import React from 'react';
 import { CheckCircle2, FilePlus2, Loader2, XCircle } from 'lucide-react';
 import { Button, DataTable, IconAction, Tag, type Column } from '@/components-remake';
+import { MONEY_COL } from '@/components/finance/shared';
 import { CASH_COUNT_STATUS_MAP, FINANCE_BADGE_TONE_MAP } from '@/config/finance';
 import type { CashCountMinute } from '@/types';
 import { formatCurrency } from '@/utils';
@@ -18,8 +19,6 @@ export interface CashCountTableProps {
   onVoid: (minute: CashCountMinute) => void;
   onOpenVoucherDetail: (voucherId: number) => void;
 }
-
-const MONEY_COL = 'whitespace-nowrap px-2 text-right tabular-nums [&:is(td)]:font-mono';
 
 const differenceTone = (amount: number) =>
   amount > 0 ? 'text-emerald-700' : amount < 0 ? 'text-rose-700' : 'text-slate-500';
@@ -89,7 +88,6 @@ export function CashCountTable({
     {
       key: 'minute',
       header: 'Số BB / Ngày kiểm',
-      className: 'w-full px-3',
       render: (m) => (
         <div className="flex flex-col items-start gap-1">
           <span className="whitespace-nowrap font-mono font-bold text-slate-900">{m.minuteNo}</span>
@@ -104,18 +102,21 @@ export function CashCountTable({
     {
       key: 'book',
       header: 'Số dư sổ quỹ',
+      colClassName: 'w-[15%]',
       className: MONEY_COL,
       render: (m) => formatCurrency(m.bookBalance),
     },
     {
       key: 'actual',
       header: 'Thực kiểm',
+      colClassName: 'w-[15%]',
       className: MONEY_COL,
       render: (m) => <span className="font-semibold text-slate-900">{formatCurrency(m.actualBalance)}</span>,
     },
     {
       key: 'difference',
       header: 'Chênh lệch',
+      colClassName: 'w-[15%]',
       className: MONEY_COL,
       render: (m) => (
         <span className={cn('font-bold', differenceTone(m.differenceAmount))}>
@@ -127,13 +128,22 @@ export function CashCountTable({
       key: 'status',
       header: 'Trạng thái',
       wide: true,
+      colClassName: 'w-[9%]',
       className: 'whitespace-nowrap px-2',
       render: (m) => <StatusTag minute={m} />,
     },
-    { key: 'voucher', header: 'Phiếu xử lý', wide: true, className: 'px-2', render: voucherLink },
+    {
+      key: 'voucher',
+      header: 'Phiếu xử lý',
+      wide: true,
+      colClassName: 'w-[12%]',
+      className: 'px-2',
+      render: voucherLink,
+    },
     {
       key: 'actions',
       header: 'Thao tác',
+      colClassName: 'w-[11%]',
       className: 'px-2 text-right',
       render: (m) => (
         <div className="flex justify-end">
@@ -159,6 +169,7 @@ export function CashCountTable({
       rows={rows}
       rowKey={(m) => m.id}
       columns={columns}
+      tableClassName="min-w-[64rem] xl:min-w-[76rem]"
       card={(m) => (
         <div className="flex flex-col gap-1.5 text-sm">
           <div className="flex items-start justify-between gap-2">

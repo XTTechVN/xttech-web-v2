@@ -719,6 +719,54 @@ export const FINANCE_AUDIT_ACTION_MAP: Record<string, FinanceDictItem> = {
     variant: 'primary',
     badgeClass: 'bg-primary/10 text-primary border-primary/20',
   },
+  fixed_asset_create: {
+    label: 'Khai báo tài sản cố định',
+    shortLabel: 'Khai báo TSCĐ',
+    variant: 'primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary/20',
+  },
+  fixed_asset_update: {
+    label: 'Sửa tài sản cố định',
+    shortLabel: 'Sửa TSCĐ',
+    variant: 'info',
+    badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+  },
+  fixed_asset_delete: {
+    label: 'Xóa tài sản cố định',
+    shortLabel: 'Xóa TSCĐ',
+    variant: 'danger',
+    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+  },
+  fixed_asset_adjust: {
+    label: 'Điều chỉnh nguyên giá / thời gian khấu hao',
+    shortLabel: 'Điều chỉnh TSCĐ',
+    variant: 'warning',
+    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+  },
+  fixed_asset_dispose: {
+    label: 'Thanh lý tài sản cố định',
+    shortLabel: 'Thanh lý TSCĐ',
+    variant: 'warning',
+    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+  },
+  fixed_asset_dispose_reverse: {
+    label: 'Hủy thanh lý tài sản cố định',
+    shortLabel: 'Hủy thanh lý TSCĐ',
+    variant: 'warning',
+    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+  },
+  depreciation_execute: {
+    label: 'Chạy khấu hao TSCĐ kỳ',
+    shortLabel: 'Chạy khấu hao',
+    variant: 'primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary/20',
+  },
+  depreciation_void: {
+    label: 'Hủy kỳ khấu hao TSCĐ',
+    shortLabel: 'Hủy kỳ khấu hao',
+    variant: 'warning',
+    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+  },
 };
 
 export const FINANCE_AUDIT_ENTITY_MAP: Record<string, string> = {
@@ -726,6 +774,8 @@ export const FINANCE_AUDIT_ENTITY_MAP: Record<string, string> = {
   period_lock: 'Kỳ kế toán',
   finance_setting: 'Phân quyền & Thiết lập',
   fiscal_year_config: 'Cấu hình năm tài chính',
+  fixed_asset: 'Tài sản cố định',
+  fixed_asset_run: 'Kỳ khấu hao TSCĐ',
 };
 
 export const FINANCE_AUDIT_ACTION_OPTIONS: Array<{ value: string; label: string }> = [
@@ -734,6 +784,14 @@ export const FINANCE_AUDIT_ACTION_OPTIONS: Array<{ value: string; label: string 
   { value: 'tax_filed_lock', label: 'Khóa cứng nộp tờ khai thuế' },
   { value: 'permission_change', label: 'Phân quyền tài chính' },
   { value: 'allocation_basis_change', label: 'Đổi tiêu thức phân bổ 627' },
+  { value: 'fixed_asset_create', label: 'Khai báo tài sản cố định' },
+  { value: 'fixed_asset_update', label: 'Sửa tài sản cố định' },
+  { value: 'fixed_asset_delete', label: 'Xóa tài sản cố định' },
+  { value: 'fixed_asset_adjust', label: 'Điều chỉnh nguyên giá / thời gian khấu hao' },
+  { value: 'fixed_asset_dispose', label: 'Thanh lý tài sản cố định' },
+  { value: 'fixed_asset_dispose_reverse', label: 'Hủy thanh lý tài sản cố định' },
+  { value: 'depreciation_execute', label: 'Chạy khấu hao TSCĐ kỳ' },
+  { value: 'depreciation_void', label: 'Hủy kỳ khấu hao TSCĐ' },
 ];
 
 export const FINANCE_AUDIT_ENTITY_OPTIONS: Array<{ value: string; label: string }> = [
@@ -741,6 +799,8 @@ export const FINANCE_AUDIT_ENTITY_OPTIONS: Array<{ value: string; label: string 
   { value: 'period_lock', label: 'Kỳ kế toán' },
   { value: 'fiscal_year_config', label: 'Cấu hình năm tài chính' },
   { value: 'finance_setting', label: 'Phân quyền & Thiết lập' },
+  { value: 'fixed_asset', label: 'Tài sản cố định' },
+  { value: 'fixed_asset_run', label: 'Kỳ khấu hao TSCĐ' },
 ];
 
 export const PROJECT_PNL_METRIC_MAP: Record<ProjectPnlDrilldownMetric, FinanceDictItem> = {

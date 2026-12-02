@@ -1049,3 +1049,5 @@ export const backfillStatutoryCashflowCodes = async (payload?: {
   );
   return response.data;
 };
+
+export * from './fixed-assets';

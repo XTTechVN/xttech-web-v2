@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { CircleHelp } from 'lucide-react';
-import { Badge } from '@/components';
+import { Tag } from '@/components-remake';
 
 export function RegimeHelpTooltip() {
   const [hovered, setHovered] = useState(false);
@@ -55,9 +55,7 @@ export function RegimeHelpTooltip() {
                   <span className="text-xs font-bold text-slate-900">
                     Thông tư 99/2025/TT-BTC
                   </span>
-                  <Badge variant="primary" size="sm">
-                    Đầy đủ / Sản xuất
-                  </Badge>
+                  <Tag tone="teal">Đầy đủ / Sản xuất</Tag>
                 </div>
                 <p className="text-[11px] text-slate-600 leading-relaxed">
                   <strong>Phù hợp:</strong> Doanh nghiệp vừa &amp; lớn, hoặc xưởng nhôm kính / thi công công trình cần bóc tách giá thành sâu.
@@ -79,9 +77,7 @@ export function RegimeHelpTooltip() {
                   <span className="text-xs font-bold text-slate-900">
                     Thông tư 133/2016/TT-BTC
                   </span>
-                  <Badge variant="info" size="sm">
-                    Tinh gọn SME
-                  </Badge>
+                  <Tag tone="blue">Tinh gọn SME</Tag>
                 </div>
                 <p className="text-[11px] text-slate-600 leading-relaxed">
                   <strong>Phù hợp:</strong> Doanh nghiệp nhỏ &amp; siêu nhỏ (SME), thương mại/dịch vụ ít công đoạn sản xuất.

@@ -1,2 +1,2 @@
 export * from './tax-invoice.constants';
-export * from './modals/tax-invoice-form-modal';
+export * from './tax-invoice-form-drawer';

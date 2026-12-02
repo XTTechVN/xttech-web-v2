@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import { CheckCircle2, Eye, Printer, RotateCcw, Trash2 } from 'lucide-react';
 import { Button, DataTable, IconAction, Tag, type Column } from '@/components-remake';
+import { MONEY_COL } from '@/components/finance/shared';
 import {
   FINANCE_BADGE_TONE_MAP,
   getTaxDeductibleBadge,
@@ -91,7 +92,7 @@ export function JournalVouchersTable({
     {
       key: 'voucher',
       header: 'Số chứng từ',
-      className: 'px-3',
+      colClassName: 'w-[13%]',
       render: (v) => (
         <div className="flex flex-col items-start gap-1">
           {voucherLink(v)}
@@ -103,12 +104,19 @@ export function JournalVouchersTable({
         </div>
       ),
     },
-    { key: 'date', header: 'Ngày CT', wide: true, className: 'whitespace-nowrap px-2 font-mono', render: (v) => v.voucherDate.slice(0, 10) },
-    { key: 'type', header: 'Loại CT', wide: true, className: 'px-2', render: (v) => <TypeTag voucher={v} /> },
+    {
+      key: 'date',
+      header: 'Ngày CT',
+      wide: true,
+      colClassName: 'w-[9%]',
+      className: 'whitespace-nowrap px-2 font-mono',
+      render: (v) => v.voucherDate.slice(0, 10),
+    },
+    { key: 'type', header: 'Loại CT', wide: true, colClassName: 'w-[8%]', className: 'px-2', render: (v) => <TypeTag voucher={v} /> },
     {
       key: 'description',
       header: 'Diễn giải & Công trình',
-      className: 'w-full px-2',
+      className: 'px-2',
       render: (v) => (
         <div className="flex flex-col gap-0.5">
           <span className="line-clamp-2 font-medium text-slate-900">{v.description}</span>
@@ -121,20 +129,35 @@ export function JournalVouchersTable({
         </div>
       ),
     },
-    { key: 'deductible', header: 'Tính hợp lệ thuế (B4)', wide: true, className: 'px-2', render: (v) => <DeductibleTags voucher={v} /> },
+    {
+      key: 'deductible',
+      header: 'Tính hợp lệ thuế (B4)',
+      wide: true,
+      colClassName: 'w-[12%]',
+      className: 'px-2',
+      render: (v) => <DeductibleTags voucher={v} />,
+    },
     {
       key: 'amount',
       header: 'Tổng tiền',
-      className: 'whitespace-nowrap px-2 text-right tabular-nums [&:is(td)]:font-mono',
+      colClassName: 'w-[13%]',
+      className: MONEY_COL,
       render: (v) => <span className="font-bold text-slate-900">{formatCurrency(v.totalAmount)}</span>,
     },
-    { key: 'status', header: 'Trạng thái', className: 'whitespace-nowrap px-2', render: (v) => <StatusTag voucher={v} /> },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      colClassName: 'w-[9%]',
+      className: 'whitespace-nowrap px-2',
+      render: (v) => <StatusTag voucher={v} />,
+    },
     {
       key: 'actions',
       header: 'Thao tác',
+      colClassName: 'w-[12%]',
       className: 'px-2 text-right',
       render: (v) => (
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-end">
           {actionsOf(v).map(({ label, Icon, disabled, className, run }) => (
             <IconAction
               key={label}
@@ -157,6 +180,7 @@ export function JournalVouchersTable({
       rows={vouchers}
       rowKey={(v) => v.id}
       columns={columns}
+      tableClassName="min-w-[60rem] xl:min-w-[76rem]"
       card={(v) => (
         <div className="flex flex-col gap-1.5 text-sm">
           <div className="flex items-start justify-between gap-2">

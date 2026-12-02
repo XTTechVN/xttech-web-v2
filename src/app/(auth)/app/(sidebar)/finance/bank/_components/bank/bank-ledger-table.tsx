@@ -17,6 +17,8 @@ export interface BankLedgerTableProps {
 }
 
 const EMPTY_TEXT = 'Chưa có bút toán ngân hàng đã ghi sổ trong kỳ.';
+// Ngày, Số CT, Diễn giải (phần còn lại), TK ĐƯ, Thu, Chi, Số dư, Thuế
+const COLS = ['w-[9%]', 'w-[11%]', '', 'w-[9%]', 'w-[13%]', 'w-[13%]', 'w-[13%]', 'w-[10%]'];
 
 export function BankLedgerTable({
   report,
@@ -36,7 +38,7 @@ export function BankLedgerTable({
       emptyText={EMPTY_TEXT}
     >
       {report && (
-        <LedgerTable caption="Sổ tiền gửi ngân hàng" tableClassName="min-w-5xl">
+        <LedgerTable caption="Sổ tiền gửi ngân hàng" cols={COLS} tableClassName="min-w-[72rem]">
           <thead className={LEDGER_CLASS.head}>
             <tr>
               <th scope="col" className={th}>Ngày ghi sổ</th>

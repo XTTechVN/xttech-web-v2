@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { DataTable, Tag, type Column } from '@/components-remake';
+import { MONEY_COL } from '@/components/finance/shared';
 import { VoucherRowActions, type VoucherRowHandlers } from '@/components/finance/voucher';
 import { FINANCE_BADGE_TONE_MAP, getTaxDeductibleBadge, VOUCHER_STATUS_MAP } from '@/config/finance';
 import { formatCurrency } from '@/utils/currency';
@@ -16,7 +17,6 @@ export interface BankVouchersTableProps extends VoucherRowHandlers {
 }
 
 const PRINT_LABEL = 'In UNC / Báo Có';
-const MONEY_COL = 'whitespace-nowrap px-2 text-right tabular-nums [&:is(td)]:font-mono';
 
 function StatusTag({ voucher }: { voucher: VoucherSummary }) {
   const meta = VOUCHER_STATUS_MAP[voucher.status];
@@ -56,6 +56,7 @@ export function BankVouchersTable({
     {
       key: 'voucher',
       header: 'Số CT / Ngày CT',
+      colClassName: 'w-[14%]',
       render: (v) => (
         <div className="flex flex-col items-start gap-1">
           {/* Nút để mở chi tiết bằng bàn phím; click nổi lên dòng */}
@@ -76,6 +77,7 @@ export function BankVouchersTable({
       key: 'bank',
       header: 'TK Ngân hàng',
       wide: true,
+      colClassName: 'w-[16%]',
       className: 'px-2',
       render: (v) => (
         <div className="flex flex-col items-start gap-1">
@@ -87,7 +89,6 @@ export function BankVouchersTable({
     {
       key: 'content',
       header: 'Đối tượng / Nội dung / Hóa đơn & Thuế (B4)',
-      className: 'w-full max-w-0',
       render: (v) => (
         <div className="flex flex-col gap-1">
           <span className="truncate font-semibold text-slate-800" title={v.description}>
@@ -109,6 +110,7 @@ export function BankVouchersTable({
     {
       key: 'receipt',
       header: 'Báo Có (+ Thu)',
+      colClassName: 'w-[14%]',
       className: MONEY_COL,
       render: (v) => (
         <span className="font-semibold text-emerald-700">
@@ -119,6 +121,7 @@ export function BankVouchersTable({
     {
       key: 'payment',
       header: 'UNC (- Chi)',
+      colClassName: 'w-[14%]',
       className: MONEY_COL,
       render: (v) => (
         <span className="font-semibold text-rose-600">
@@ -130,12 +133,14 @@ export function BankVouchersTable({
       key: 'status',
       header: 'Trạng thái',
       wide: true,
+      colClassName: 'w-[8%]',
       className: 'whitespace-nowrap px-2',
       render: (v) => <StatusTag voucher={v} />,
     },
     {
       key: 'actions',
       header: 'Thao tác',
+      colClassName: 'w-[10%]',
       className: 'px-2 text-right',
       render: (v) => (
         <div
@@ -160,6 +165,7 @@ export function BankVouchersTable({
       rows={vouchers}
       rowKey={(v) => v.id}
       columns={columns}
+      tableClassName="min-w-[64rem] xl:min-w-[76rem]"
       onOpen={(v) => onOpenVoucherDetail(v.id)}
       card={(v) => {
         const isReceipt = v.voucherType === 'bank_receipt';

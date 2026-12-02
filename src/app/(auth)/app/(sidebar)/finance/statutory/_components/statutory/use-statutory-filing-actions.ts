@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   approveStatutoryFiling,
@@ -13,6 +13,7 @@ import {
   markStatutoryFilingFiled,
   reconcileStatutoryFiling,
 } from '@/actions';
+import { FinanceShellContext } from '@/components/finance/shell/finance-shell-context';
 import type {
   DeclarationKind,
   FinanceSetting,
@@ -36,10 +37,17 @@ export function useStatutoryFilingActions({
   setting: FinanceSetting | null;
 }) {
   const queryClient = useQueryClient();
+  const shell = useContext(FinanceShellContext);
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   const invalidateStatutory = async () => {
     await queryClient.invalidateQueries({ queryKey: ['finance', 'statutory'] });
+  };
+
+  // Có khung tài chính thì làm mới cả refreshSignal để các màn khác đọc lại; không thì vô hiệu hóa như trước
+  const refreshFinance = async (fallbackKey: readonly string[]) => {
+    if (shell) await shell.refreshAll();
+    else await queryClient.invalidateQueries({ queryKey: fallbackKey });
   };
 
   const handleCompute = async (
@@ -133,7 +141,7 @@ export function useStatutoryFilingActions({
     setBusyKey(`mark-${filingId}`);
     try {
       await markStatutoryFilingFiled(filingId, { taxFilingRef: taxFilingRef || null });
-      await queryClient.invalidateQueries({ queryKey: ['finance'] });
+      await refreshFinance(['finance']);
       showSuccessToast('Đã đánh dấu Đã nộp CQT và khóa kỳ thuế');
     } catch (err) {
       showErrorToast(err, 'Không thể đánh dấu đã nộp');
@@ -176,7 +184,7 @@ export function useStatutoryFilingActions({
         declarationKind: 'initial',
         supplementalSeq: 0,
       });
-      await invalidateStatutory();
+      await refreshFinance(['finance', 'statutory']);
       showSuccessToast(res.message);
     } catch (err) {
       showErrorToast(err, 'Không thể tự gắn mã dòng tiền cho bút toán cũ');

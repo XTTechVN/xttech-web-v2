@@ -14,6 +14,8 @@ export interface OverheadAllocationPreviewPanelProps {
 
 const NUM_TH = cn(LEDGER_CLASS.th, LEDGER_CLASS.num);
 const NUM_TD = cn(LEDGER_CLASS.td, LEDGER_CLASS.num);
+// Mã công trình, Tên công trình (phần còn lại), Cơ sở trực tiếp, Tỷ trọng, Được trừ, Loại trừ (B4), Tổng phân bổ
+const COLS = ['w-[12%]', '', 'w-[14%]', 'w-[9%]', 'w-[14%]', 'w-[14%]', 'w-[14%]'];
 
 export function OverheadAllocationPreviewPanel({
   preview,
@@ -71,7 +73,7 @@ export function OverheadAllocationPreviewPanel({
         ]}
       />
 
-      <LedgerTable caption="Phân bổ chi phí chung theo công trình" tableClassName="min-w-192">
+      <LedgerTable caption="Phân bổ chi phí chung theo công trình" cols={COLS} tableClassName="min-w-[72rem]">
         <thead className={LEDGER_CLASS.head}>
           <tr>
             <th className={LEDGER_CLASS.th}>Mã công trình</th>

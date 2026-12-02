@@ -3,8 +3,16 @@
 import React, { useMemo, useState } from 'react';
 import dayjs from 'dayjs';
 import { Save } from 'lucide-react';
-import { Button, Checkbox, CurrencyInput, Input, Select } from '@/components';
-import { Drawer, DrawerBody, DrawerHeader } from '@/components-remake';
+import { Checkbox, CurrencyInput, Input } from '@/components';
+import {
+  Button,
+  DateTimeField,
+  Drawer,
+  DrawerBody,
+  DrawerFooter,
+  DrawerHeader,
+  Select,
+} from '@/components-remake';
 import { createTaxInvoice, updateTaxInvoice } from '@/actions';
 import {
   VAT_RATE_MAP,
@@ -150,52 +158,57 @@ function TaxInvoiceDrawerForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <TaxInvoiceXmlPanel direction={direction} parsedXml={parsedXml} onParsed={handleXmlParsed} />
+    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+      <DrawerBody>
+        <div className="space-y-4 pt-4">
+          <TaxInvoiceXmlPanel direction={direction} parsedXml={parsedXml} onParsed={handleXmlParsed} />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Select label="Loại hóa đơn" value={direction} onChange={(e) => setDirection(e.target.value as TaxInvoiceDirection)} options={TAX_DIRECTION_OPTIONS} fullWidth />
-        <Input label="Ngày hóa đơn" type="date" value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} fullWidth />
-        <Input label="Mẫu số" value={templateCode} onChange={(e) => setTemplateCode(e.target.value)} fullWidth />
-        <div className="grid grid-cols-2 gap-2">
-          <Input label="Ký hiệu" placeholder="C26TAA" value={series} onChange={(e) => setSeries(e.target.value)} fullWidth />
-          <Input label="Số hóa đơn" placeholder="0000123" value={number} onChange={(e) => setNumber(e.target.value)} fullWidth />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Select label="Loại hóa đơn" side value={direction} onChange={(v) => setDirection(v as TaxInvoiceDirection)} options={TAX_DIRECTION_OPTIONS} />
+            <DateTimeField label="Ngày hóa đơn" value={invoiceDate} onChange={setInvoiceDate} />
+            <Input label="Mẫu số" value={templateCode} onChange={(e) => setTemplateCode(e.target.value)} fullWidth />
+            <div className="grid grid-cols-2 gap-2">
+              <Input label="Ký hiệu" placeholder="C26TAA" value={series} onChange={(e) => setSeries(e.target.value)} fullWidth />
+              <Input label="Số hóa đơn" placeholder="0000123" value={number} onChange={(e) => setNumber(e.target.value)} fullWidth />
+            </div>
+            <Input label="Mã số thuế đối tác" placeholder="010xxxxxxx" value={partnerTaxCode} onChange={(e) => setPartnerTaxCode(e.target.value)} fullWidth />
+            <Input label="Tên công ty / đối tác" value={partnerName} onChange={(e) => setPartnerName(e.target.value)} fullWidth />
+          </div>
+
+          <Input label="Địa chỉ trên hóa đơn" value={partnerAddress} onChange={(e) => setPartnerAddress(e.target.value)} fullWidth />
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <CurrencyInput label="Tiền chưa thuế" value={taxableAmount} onChange={(val) => recalcAmounts(val, vatRate)} fullWidth />
+            <Select label="Thuế suất" side value={vatRate} onChange={(v) => recalcAmounts(taxableAmount, v as VatRate)} options={VAT_RATE_OPTIONS} />
+            <CurrencyInput label="Tiền thuế GTGT" value={vatAmount} onChange={(val) => { setVatAmount(val); setTotalAmount(taxableAmount + val); }} fullWidth />
+            <CurrencyInput label="Tổng thanh toán" value={totalAmount} onChange={setTotalAmount} fullWidth />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Select label="Tài khoản thuế GTGT" side value={vatAccountId} onChange={setVatAccountId} options={vatAccountOptions} />
+            <Select
+              label="Chỉ tiêu tờ khai GTGT (TT89/2026)"
+              side
+              value={vatReturnIndicator}
+              onChange={setVatReturnIndicator}
+              options={VAT_RETURN_INDICATOR_OPTIONS}
+            />
+            {invoice && (
+              <Select label="Trạng thái hóa đơn" side value={status} onChange={setStatus} options={INVOICE_STATUS_OPTIONS} />
+            )}
+          </div>
+
+          <Checkbox label="Hóa đơn hợp lệ & đủ điều kiện khấu trừ thuế GTGT / tính chi phí TNDN" checked={isTaxDeductible} onChange={(e) => setIsTaxDeductible(e.target.checked)} />
         </div>
-        <Input label="Mã số thuế đối tác" placeholder="010xxxxxxx" value={partnerTaxCode} onChange={(e) => setPartnerTaxCode(e.target.value)} fullWidth />
-        <Input label="Tên công ty / đối tác" value={partnerName} onChange={(e) => setPartnerName(e.target.value)} fullWidth />
-      </div>
-
-      <Input label="Địa chỉ trên hóa đơn" value={partnerAddress} onChange={(e) => setPartnerAddress(e.target.value)} fullWidth />
-
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-        <CurrencyInput label="Tiền chưa thuế" value={taxableAmount} onChange={(val) => recalcAmounts(val, vatRate)} fullWidth />
-        <Select label="Thuế suất" value={vatRate} onChange={(e) => recalcAmounts(taxableAmount, e.target.value as VatRate)} options={VAT_RATE_OPTIONS} fullWidth />
-        <CurrencyInput label="Tiền thuế GTGT" value={vatAmount} onChange={(val) => { setVatAmount(val); setTotalAmount(taxableAmount + val); }} fullWidth />
-        <CurrencyInput label="Tổng thanh toán" value={totalAmount} onChange={setTotalAmount} fullWidth />
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Select label="Tài khoản thuế GTGT" value={vatAccountId} onChange={(e) => setVatAccountId(e.target.value)} options={vatAccountOptions} fullWidth />
-        <Select
-          label="Chỉ tiêu tờ khai GTGT (TT89/2026)"
-          value={vatReturnIndicator}
-          onChange={(e) => setVatReturnIndicator(e.target.value)}
-          options={VAT_RETURN_INDICATOR_OPTIONS}
-          fullWidth
-        />
-        {invoice && (
-          <Select label="Trạng thái hóa đơn" value={status} onChange={(e) => setStatus(e.target.value)} options={INVOICE_STATUS_OPTIONS} fullWidth />
-        )}
-      </div>
-
-      <Checkbox label="Hóa đơn hợp lệ & đủ điều kiện khấu trừ thuế GTGT / tính chi phí TNDN" checked={isTaxDeductible} onChange={(e) => setIsTaxDeductible(e.target.checked)} />
-
-      <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
-        <Button variant="outline" size="sm" onClick={onClose} disabled={saving}>Hủy</Button>
-        <Button type="submit" variant="primary" size="sm" loading={saving} leftIcon={<Save size={14} />}>
-          {invoice ? 'Lưu cập nhật' : 'Lưu Hóa đơn'}
-        </Button>
-      </div>
+      </DrawerBody>
+      <DrawerFooter>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose} disabled={saving}>Hủy</Button>
+          <Button type="submit" loading={saving} icon={<Save size={16} />} className="flex-1 md:flex-none">
+            {invoice ? 'Lưu cập nhật' : 'Lưu Hóa đơn'}
+          </Button>
+        </div>
+      </DrawerFooter>
     </form>
   );
 }
@@ -216,18 +229,16 @@ export function TaxInvoiceDrawer({
 
   return (
     <Drawer isOpen={isOpen} onClose={onClose} label={title} width={672}>
-      <DrawerHeader title={title} onClose={onClose} />
-      <DrawerBody>
-        {isOpen && (
-          <TaxInvoiceDrawerForm
-            key={invoice ? `edit-${invoice.id}` : `new-${initialShowXml}`}
-            invoice={invoice}
-            accounts={accounts}
-            onClose={onClose}
-            onSaved={onSaved}
-          />
-        )}
-      </DrawerBody>
+      <DrawerHeader compact title={title} onClose={onClose} />
+      {isOpen && (
+        <TaxInvoiceDrawerForm
+          key={invoice ? `edit-${invoice.id}` : `new-${initialShowXml}`}
+          invoice={invoice}
+          accounts={accounts}
+          onClose={onClose}
+          onSaved={onSaved}
+        />
+      )}
     </Drawer>
   );
 }

@@ -1,16 +1,9 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import {
-  CheckSquare,
-  Download,
-  FileSpreadsheet,
-  GitCompare,
-  Landmark,
-  Users,
-} from 'lucide-react';
-import { Alert, Skeleton, type TabItem } from '@/components';
+import { Alert } from '@/components';
+import { TabState } from '@/components-remake';
 import type {
   FinanceSetting,
   StatutoryFormCode,
@@ -30,7 +23,6 @@ import { StatutoryTaxHeader } from './statutory-tax-header';
 import {
   STATUTORY_SUBTABS,
   toFilingFrequency,
-  type StatutorySubTabKey,
 } from './statutory-tax.constants';
 import { TaxDeclarationEditor } from './tax-declaration-editor';
 import { useStatutoryFilingActions } from './use-statutory-filing-actions';
@@ -41,15 +33,6 @@ export interface StatutoryTaxViewProps {
   refreshSignal?: number;
   onOpenVoucherDetail: (voucherId: number) => void;
 }
-
-const SUBTAB_ICONS: Record<StatutorySubTabKey, React.ReactNode> = {
-  overview: <CheckSquare size={14} />,
-  declarations: <FileSpreadsheet size={14} />,
-  pit_ledger: <Users size={14} />,
-  bctc: <Landmark size={14} />,
-  reconciliation: <GitCompare size={14} />,
-  exports: <Download size={14} />,
-};
 
 export function StatutoryTaxView({
   setting,
@@ -67,6 +50,14 @@ export function StatutoryTaxView({
   const [periodIndex, setPeriodIndex] = useState<number>(Math.ceil((now.month() + 1) / 3));
   const [activeTaxForm, setActiveTaxForm] = useState<StatutoryFormCode>('01_GTGT');
   const [activeBctcForm, setActiveBctcForm] = useState<StatutoryFormCode>('B01_DN');
+  // setSubTab ghi ?view= lên URL; sau await mà đã rời trang thì không được ghi đè địa chỉ trang mới
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const {
     busyKey,
@@ -87,22 +78,12 @@ export function StatutoryTaxView({
     refreshSignal,
   });
 
-  const { data: overview, isLoading, isFetching, isError, error, refetch } = overviewQuery;
+  const { data: overview, isLoading, isError, error, refetch } = overviewQuery;
   const activeTaxFiling = filingByCode[activeTaxForm] ?? null;
   const activeBctcFiling = filingByCode[activeBctcForm] ?? null;
 
   const findConfig = (code: StatutoryFormCode) =>
     (overview?.configs || []).find((c) => c.formCode === code) || null;
-
-  const tabItems: TabItem[] = useMemo(
-    () =>
-      STATUTORY_SUBTABS.map((t) => ({
-        value: t.value,
-        label: t.label,
-        icon: SUBTAB_ICONS[t.value],
-      })),
-    [],
-  );
 
   const handleOpenChecklistForm = (code: StatutoryFormCode) => {
     if (code === '01_GTGT' || code === '05_KK_TNCN' || code === '03_TNDN') {
@@ -135,14 +116,11 @@ export function StatutoryTaxView({
         currentYear={now.year()}
         periodType={periodType}
         periodIndex={periodIndex}
-        isFetching={isFetching}
         subTab={subTab}
-        tabItems={tabItems}
         onChangeYear={setTaxYear}
         onChangePeriodType={setPeriodType}
         onChangePeriodIndex={setPeriodIndex}
         onChangeSubTab={setSubTab}
-        onRefresh={() => refetch()}
       />
 
       {isError && (
@@ -151,12 +129,13 @@ export function StatutoryTaxView({
         </Alert>
       )}
 
-      {isLoading ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-32 w-full" />
-        </div>
-      ) : (
+      <TabState
+        loading={isLoading}
+        error={isError && !overview}
+        onRetry={() => refetch()}
+        empty={false}
+        emptyText=""
+      >
         <>
           {subTab === 'overview' && (
             <PeriodChecklistSection
@@ -170,7 +149,7 @@ export function StatutoryTaxView({
               onMarkFiled={handleMarkFiled}
               onCreateSupplemental={async (code) => {
                 const created = await handleCreateSupplemental(code);
-                if (created) handleOpenChecklistForm(code);
+                if (created && mountedRef.current) handleOpenChecklistForm(code);
               }}
             />
           )}
@@ -243,7 +222,7 @@ export function StatutoryTaxView({
             />
           )}
         </>
-      )}
+      </TabState>
     </div>
   );
 }

@@ -12,6 +12,9 @@ export const LEDGER_CLASS = {
   foot: 'border-t border-primary/20 bg-primary/5 font-semibold text-primary',
 } as const;
 
+/** Cột tiền của `DataTable` (đặt vào `className` của cột): số căn phải, không xuống dòng */
+export const MONEY_COL = 'whitespace-nowrap px-2 text-right tabular-nums [&:is(td)]:font-mono';
+
 interface LedgerTableProps {
   /** Tên bảng cho trình đọc màn hình */
   caption: string;
@@ -21,15 +24,25 @@ interface LedgerTableProps {
   className?: string;
   /** Lớp thêm cho `table`, ví dụ `min-w-160` để cuộn ngang ở điện thoại */
   tableClassName?: string;
+  /** Độ rộng từng cột theo thứ tự (class cho `<col>`, vd `w-[12%]`; `''` = nhận phần còn lại).
+   *  Có khai thì bảng dùng bố cục cố định, ô tự cắt gọn; kèm `min-w-[...]` ở `tableClassName` để cuộn ngang khi hẹp */
+  cols?: string[];
 }
 
 /** Bảng sổ sách thật: khung bo, cuộn ngang khi hẹp. Dữ liệu dạng danh sách thì dùng `DataTable` */
-export function LedgerTable({ caption, children, className, tableClassName }: LedgerTableProps) {
+export function LedgerTable({ caption, children, className, tableClassName, cols }: LedgerTableProps) {
   return (
     <div className={cn('overflow-hidden rounded-block border border-slate-200/80 bg-white', className)}>
       <div className="overflow-x-auto">
-        <table className={cn('w-full text-left text-sm', tableClassName)}>
+        <table className={cn('w-full text-left text-sm', cols && 'table-fixed', tableClassName)}>
           <caption className="sr-only">{caption}</caption>
+          {cols && (
+            <colgroup>
+              {cols.map((c, i) => (
+                <col key={i} className={c} />
+              ))}
+            </colgroup>
+          )}
           {children}
         </table>
       </div>
