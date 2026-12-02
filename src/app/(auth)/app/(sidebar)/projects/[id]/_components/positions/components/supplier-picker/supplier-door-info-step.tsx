@@ -1,12 +1,14 @@
 'use client';
 
 import React from 'react';
-import { ArrowLeft, PenTool, RotateCcw, Store } from 'lucide-react';
+import { ArrowLeft, PenTool, Store } from 'lucide-react';
 import { Button, Input, Select, Switch } from '@/components';
 import { POSITION_COST_STATUS_MAP, POSITION_QUANTITY_MAX, POSITION_QUANTITY_MIN } from '@/config';
 import type { PositionCostStatus, ProjectFloor, SupplierDoor, WarehouseSupplier } from '@/types';
 import { clampPositionQuantity, getFileUrl } from '@/utils';
 import { DoorCodeListInput } from '../door-code-list-input';
+import { SupplierPricePanel } from './supplier-price-panel';
+import type { SupplierPricingState } from './use-supplier-pricing';
 
 interface SupplierDoorInfoStepProps {
   selectedDoor: SupplierDoor | null;
@@ -30,10 +32,7 @@ interface SupplierDoorInfoStepProps {
   onChangeQuantity: (value: number) => void;
   description: string;
   onChangeDescription: (value: string) => void;
-  supplierCostValue: string;
-  isCostOverridden: boolean;
-  onChangeSupplierCost: (value: string) => void;
-  onResetAutoCost: () => void;
+  pricing: SupplierPricingState;
   costStatus: PositionCostStatus;
   onChangeCostStatus: (value: PositionCostStatus) => void;
   isInstallationIncluded: boolean;
@@ -64,10 +63,7 @@ export function SupplierDoorInfoStep({
   onChangeQuantity,
   description,
   onChangeDescription,
-  supplierCostValue,
-  isCostOverridden,
-  onChangeSupplierCost,
-  onResetAutoCost,
+  pricing,
   costStatus,
   onChangeCostStatus,
   isInstallationIncluded,
@@ -112,7 +108,7 @@ export function SupplierDoorInfoStep({
               {selectedDoor.code} — {selectedDoor.name}
             </p>
             <p className="text-[11px] text-slate-600 truncate">
-              {selectedDoor.supplier?.name || 'NCC'} • Tham khảo:{' '}
+              {selectedDoor.supplier?.name || 'NCC'} • Dự phòng:{' '}
               <span className="tabular-nums font-semibold">
                 {new Intl.NumberFormat('vi-VN').format(selectedDoor.referenceCostPerSqm || 0)} VNĐ/m²
               </span>
@@ -160,27 +156,8 @@ export function SupplierDoorInfoStep({
           className="tabular-nums text-right"
         />
 
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="text-xs font-semibold text-slate-700">Giá vốn NCC (VNĐ/bộ)</label>
-            {selectedDoor && isCostOverridden && (
-              <button
-                type="button"
-                onClick={onResetAutoCost}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline cursor-pointer"
-              >
-                <RotateCcw className="w-3 h-3" />
-                <span>Tính lại theo m²</span>
-              </button>
-            )}
-          </div>
-          <Input
-            type="number"
-            min={0}
-            value={supplierCostValue}
-            onChange={(e) => onChangeSupplierCost(e.target.value)}
-            className="tabular-nums text-right"
-          />
+        <div className="sm:col-span-2">
+          <SupplierPricePanel supplierId={supplierId ? Number(supplierId) : null} door={selectedDoor} pricing={pricing} />
         </div>
 
         <Input

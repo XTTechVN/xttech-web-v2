@@ -24,6 +24,12 @@ interface Props {
 
 const STALE = 5 * 60 * 1000;
 
+const defaultCreateDueAt = () => {
+  const now = Date.now();
+  const valid = DUE_PRESETS.map((p) => presetValue(p.key)).find((v) => new Date(v).getTime() > now);
+  return valid ?? presetValue('tomorrow_1730');
+};
+
 // Giao việc hoặc sửa việc. Giao mới chọn được nhiều người (mỗi người một việc); sửa chỉ một người.
 export function TaskForm({ initial, onDone, onPendingChange }: Props) {
   const { can } = useCan();
@@ -31,7 +37,7 @@ export function TaskForm({ initial, onDone, onPendingChange }: Props) {
   const [description, setDescription] = useState(initial?.description ?? '');
   const [category, setCategory] = useState<string>(initial?.category ?? 'general');
   const [priority, setPriority] = useState<string>(initial?.priority ?? 'medium');
-  const [dueAt, setDueAt] = useState(() => (initial?.dueAt ? toInputValue(new Date(initial.dueAt)) : presetValue('today_1730')));
+  const [dueAt, setDueAt] = useState(() => (initial?.dueAt ? toInputValue(new Date(initial.dueAt)) : defaultCreateDueAt()));
   const [projectId, setProjectId] = useState(initial?.projectId ? String(initial.projectId) : '');
   const [managerNote, setManagerNote] = useState(initial?.managerNote ?? '');
   const [assigneeIds, setAssigneeIds] = useState<string[]>(initial?.assigneeId ? [initial.assigneeId] : []);
@@ -103,7 +109,13 @@ export function TaskForm({ initial, onDone, onPendingChange }: Props) {
     e.preventDefault();
     const next: Record<string, string> = {};
     if (title.trim().length < 3) next.title = 'Vui lòng nhập tiêu đề (ít nhất 3 ký tự)';
-    if (!dueAt) next.dueAt = 'Vui lòng chọn hạn hoàn thành';
+    if (!dueAt) {
+      next.dueAt = 'Vui lòng chọn hạn hoàn thành';
+    } else {
+      const dueMs = new Date(dueAt).getTime();
+      if (Number.isNaN(dueMs)) next.dueAt = 'Hạn hoàn thành không hợp lệ';
+      else if (!initial && dueMs <= Date.now()) next.dueAt = 'Hạn hoàn thành phải lớn hơn thời điểm hiện tại';
+    }
     if (!assigneeIds.length) next.assignee = 'Vui lòng chọn nhân sự nhận việc';
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -151,25 +163,33 @@ export function TaskForm({ initial, onDone, onPendingChange }: Props) {
           label="Hạn hoàn thành *"
           mode="datetime"
           value={dueAt}
+          min={!initial ? toInputValue(new Date()).slice(0, 10) : undefined}
           error={errors.dueAt}
           onChange={(v) => {
             setDueAt(v);
             touch('dueAt');
           }}
         />
-        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2">
-          {DUE_PRESETS.map((p) => (
-            <Chip
-              key={p.key}
-              selected={dueAt === presetValue(p.key)}
-              onClick={() => {
-                setDueAt(presetValue(p.key));
-                touch('dueAt');
-              }}
-            >
-              {p.label}
-            </Chip>
-          ))}
+        <div className="grid grid-cols-2 gap-2">
+          {DUE_PRESETS.map((p) => {
+            const val = presetValue(p.key);
+            // eslint-disable-next-line react-hooks/purity
+            const past = !initial && new Date(val).getTime() <= Date.now();
+            return (
+              <Chip
+                key={p.key}
+                selected={dueAt === val}
+                disabled={past}
+                className={past ? 'cursor-not-allowed opacity-40' : undefined}
+                onClick={() => {
+                  setDueAt(val);
+                  touch('dueAt');
+                }}
+              >
+                {p.label}
+              </Chip>
+            );
+          })}
         </div>
       </div>
 

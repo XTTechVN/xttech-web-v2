@@ -11,6 +11,8 @@ import {
   POSITION_COST_STATUS_MAP,
   POSITION_GROUP_LABELS,
 } from '@/config';
+import { Tag } from '@/components-remake';
+import { useActivePriceCatalog } from '@/components/supplier-price';
 import type { ProjectDoorPosition } from '@/types';
 import { formatGroupCodes, resolvePositionVisual, summarizePositionGroup, type PositionGroup } from '@/utils';
 
@@ -20,6 +22,7 @@ interface PositionCardProps {
   isDuplicating: boolean;
   onOpenStudio: (pos: ProjectDoorPosition) => void;
   onOpenSupplierQuote: (pos: ProjectDoorPosition) => void;
+  onOpenSupplierPrice: (pos: ProjectDoorPosition) => void;
   onManageGroup: (group: PositionGroup) => void;
   onEdit: (group: PositionGroup) => void;
   onMeasure: (group: PositionGroup) => void;
@@ -33,6 +36,7 @@ export function PositionCard({
   isDuplicating,
   onOpenStudio,
   onOpenSupplierQuote,
+  onOpenSupplierPrice,
   onManageGroup,
   onEdit,
   onMeasure,
@@ -47,6 +51,9 @@ export function PositionCard({
   const codeLabel = formatGroupCodes(summary.codes);
   const sc = (pos.systemConfig || {}) as Record<string, unknown>;
   const isOutsourced = pos.fulfillmentType === 'outsourced';
+  const priceSnapshot = isOutsourced && !isGroup ? (pos.supplierPriceSnapshot ?? null) : null;
+  const activePriceList = useActivePriceCatalog(pos.supplierId, !!priceSnapshot).data?.priceList ?? null;
+  const isOldPriceList = !!priceSnapshot && !!activePriceList && activePriceList.id !== priceSnapshot.priceListId;
   const resolvedVisual = resolvePositionVisual({
     visualMode: pos.visualMode,
     customImagePath: pos.customImagePath,
@@ -165,6 +172,19 @@ export function PositionCard({
                 : `${new Intl.NumberFormat('vi-VN').format(pos.supplierCostPrice || 0)} đ/bộ`}
             </span>
           </div>
+        )}
+
+        {priceSnapshot && (
+          <button
+            type="button"
+            onClick={() => onOpenSupplierPrice(pos)}
+            className="w-full flex flex-wrap items-center gap-1 rounded-control border border-slate-200 px-2 py-1 text-left text-xs text-slate-600 hover:border-primary/40 hover:bg-primary/5 cursor-pointer"
+            title="Xem chi tiết giá vốn theo bảng giá NCC"
+          >
+            <span className="min-w-0 truncate">{priceSnapshot.priceListName} · v{priceSnapshot.priceListVersion}</span>
+            {priceSnapshot.manualOverride && <Tag tone="amber">Nhập tay</Tag>}
+            {isOldPriceList && <Tag tone="amber">Bảng giá cũ</Tag>}
+          </button>
         )}
 
         {pos.measureNote && (

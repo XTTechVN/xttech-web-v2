@@ -21,6 +21,7 @@ import queryClient from '@/utils/query';
 import {
   SupplierDoorCatalogGrid,
   SupplierDoorInfoStep,
+  useSupplierPricing,
 } from '../components/supplier-picker';
 import { generateNextPositionCode } from './position-draw-init-modal';
 
@@ -64,9 +65,9 @@ function SupplierDoorPickerInner({
   const [height, setHeight] = useState<number>(2200);
   const [quantity, setQuantity] = useState<number>(1);
   const [description, setDescription] = useState<string>('');
-  const [manualCostInput, setManualCostInput] = useState<string | null>(null);
   const [costStatus, setCostStatus] = useState<PositionCostStatus>('estimated');
-  const [isInstallationIncluded, setIsInstallationIncluded] = useState<boolean>(false);
+  // null = lấy mặc định theo cờ "đã gồm lắp đặt" của bảng giá NCC; người dùng bật/tắt thì ghi đè
+  const [installationOverride, setInstallationOverride] = useState<boolean | null>(null);
 
   const { data: suppliersData } = useQuery({
     queryKey: ['warehouse-suppliers', 'door_set'],
@@ -74,17 +75,21 @@ function SupplierDoorPickerInner({
     enabled: isOpen,
   });
 
-  const areaM2 = (Math.max(0, width) * Math.max(0, height)) / 1_000_000;
-  const computedCost = selectedDoor
-    ? String(Math.round((selectedDoor.referenceCostPerSqm || 0) * areaM2))
-    : '0';
-  const supplierCostValue = manualCostInput !== null ? manualCostInput : computedCost;
+  const pricing = useSupplierPricing({
+    supplierId: supplierId ? Number(supplierId) : (selectedDoor?.supplierId ?? null),
+    door: selectedDoor,
+    widthMm: width,
+    heightMm: height,
+  });
+  const isInstallationIncluded = installationOverride ?? pricing.catalog?.priceList.includesInstallation ?? false;
 
   const { mutate: createOutsourcedMutate, isPending } = useMutation({
     mutationFn: async (openSketchAfter: boolean) => {
       const parsedSupplierId = supplierId ? Number(supplierId) : selectedDoor?.supplierId;
       if (!parsedSupplierId) throw new Error('Vui lòng chọn nhà cung cấp');
-      const parsedCost = Number(supplierCostValue.replace(/[^\d.]/g, '')) || 0;
+      // Chỉ gửi giá tay khi người dùng nhập; giá theo bảng giá do Backend tính từ supplierPricing
+      const manualCost = pricing.manualCostValue;
+      const supplierPricing = pricing.supplierPricing;
       const validQty = clampPositionQuantity(quantity);
       const trimmedCodes = codes.slice(0, validQty).map((c) => c.trim());
       const visualMode = selectedDoor?.imagePath ? ('catalog_image' as const) : ('cad' as const);
@@ -103,7 +108,8 @@ function SupplierDoorPickerInner({
           supplierId: parsedSupplierId,
           supplierDoorId: selectedDoor?.id ?? null,
           costStatus,
-          supplierCostPrice: parsedCost,
+          supplierCostPrice: manualCost ?? undefined,
+          supplierPricing,
           isInstallationIncluded,
           visualMode,
         });
@@ -124,7 +130,8 @@ function SupplierDoorPickerInner({
         supplierId: parsedSupplierId,
         supplierDoorId: selectedDoor?.id ?? null,
         costStatus,
-        supplierCostPrice: parsedCost,
+        supplierCostPrice: manualCost ?? undefined,
+        supplierPricing,
         isInstallationIncluded,
         visualMode,
       });
@@ -150,7 +157,7 @@ function SupplierDoorPickerInner({
     setSelectedDoor(door);
     setSupplierId(String(door.supplierId));
     setDescription(door.name);
-    setManualCostInput(null);
+    setInstallationOverride(null);
     setStep('info');
   };
 
@@ -158,7 +165,7 @@ function SupplierDoorPickerInner({
     setSelectedDoor(null);
     setSupplierId('');
     setDescription('');
-    setManualCostInput('0');
+    setInstallationOverride(null);
     setStep('info');
   };
 
@@ -168,6 +175,9 @@ function SupplierDoorPickerInner({
     }
     if (width <= 0 || height <= 0) return toast.error('Kích thước phải lớn hơn 0');
     if (!supplierId && !selectedDoor?.supplierId) return toast.error('Vui lòng chọn nhà cung cấp');
+    if (pricing.supplierPricing && pricing.manualCostValue === null && !pricing.quote?.complete) {
+      return toast.error('Giá theo bảng giá chưa đầy đủ: chọn lại hạng mục hoặc nhập tay giá vốn');
+    }
     createOutsourcedMutate(openSketchAfter);
   };
 
@@ -210,14 +220,11 @@ function SupplierDoorPickerInner({
           onChangeQuantity={setQuantity}
           description={description}
           onChangeDescription={setDescription}
-          supplierCostValue={supplierCostValue}
-          isCostOverridden={manualCostInput !== null}
-          onChangeSupplierCost={setManualCostInput}
-          onResetAutoCost={() => setManualCostInput(null)}
+          pricing={pricing}
           costStatus={costStatus}
           onChangeCostStatus={setCostStatus}
           isInstallationIncluded={isInstallationIncluded}
-          onChangeInstallationIncluded={setIsInstallationIncluded}
+          onChangeInstallationIncluded={setInstallationOverride}
           isSubmitting={isPending}
           onBack={() => setStep('select')}
           onSubmit={handleSubmit}

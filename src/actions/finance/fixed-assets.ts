@@ -18,6 +18,7 @@ import type {
   FixedAssetReconciliationQueryParams,
   FixedAssetRegisterQueryParams,
   FixedAssetRegisterReport,
+  FixedAssetReverseDisposalPayload,
   FixedAssetRunVoidPayload,
   FixedAssetSchedule,
   FixedAssetScheduleDraft,
@@ -124,8 +125,11 @@ export const disposeFixedAsset = async (
   return response.data;
 };
 
-export const reverseFixedAssetDisposal = async (assetId: number): Promise<FixedAsset> => {
-  const response = await api.post<FixedAsset>(`${FIXED_ASSET_BASE}/${assetId}/reverse-disposal`, {});
+export const reverseFixedAssetDisposal = async (
+  assetId: number,
+  payload: FixedAssetReverseDisposalPayload,
+): Promise<FixedAsset> => {
+  const response = await api.post<FixedAsset>(`${FIXED_ASSET_BASE}/${assetId}/reverse-disposal`, payload);
   return response.data;
 };
 

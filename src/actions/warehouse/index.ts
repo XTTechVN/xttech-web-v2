@@ -82,6 +82,13 @@ export async function createWarehouseItem(
   return response.data;
 }
 
+export async function batchCreateWarehouseItems(
+  payload: import('@/types').WarehouseItemBatchCreatePayload
+): Promise<import('@/types').WarehouseItemBatchResponse> {
+  const response = await api.post('/api/v1/warehouse/items/batch', payload);
+  return response.data;
+}
+
 export async function updateWarehouseItem(
   itemId: number,
   payload: Partial<WarehouseItemCreatePayload>

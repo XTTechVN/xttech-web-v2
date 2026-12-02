@@ -1,4 +1,5 @@
 import { SupplierType } from './warehouse';
+import type { SupplierProductType } from './supplier-price';
 
 export type DoorFulfillmentType = 'in_house' | 'outsourced';
 export type PositionCostStatus = 'estimated' | 'confirmed';
@@ -21,6 +22,7 @@ export interface SupplierDoorBrief {
   specification: string | null;
   imagePath: string | null;
   referenceCostPerSqm: number;
+  productType: SupplierProductType | null;
 }
 
 export interface SupplierDoorImage {
@@ -42,6 +44,7 @@ export interface SupplierDoor {
   imagePath: string | null;
   images: SupplierDoorImage[];
   referenceCostPerSqm: number;
+  productType: SupplierProductType | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -65,6 +68,7 @@ export interface SupplierDoorCreatePayload {
   doorType?: string;
   specification?: string | null;
   referenceCostPerSqm?: number;
+  productType?: SupplierProductType | null;
   isActive?: boolean;
 }
 

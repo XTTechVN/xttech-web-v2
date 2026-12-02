@@ -44,7 +44,7 @@ const COLUMNS: Column<SupplierDoor>[] = [
     ),
   },
   { key: 'supplier', header: 'Nhà cung cấp', className: 'max-w-0 truncate', render: (d) => d.supplier?.name || '–' },
-  { key: 'price', header: 'Đơn giá tham khảo', className: 'w-44 whitespace-nowrap text-right tabular-nums', render: (d) => costPerSqm(d.referenceCostPerSqm) },
+  { key: 'price', header: 'Đơn giá dự phòng', className: 'w-44 whitespace-nowrap text-right tabular-nums', render: (d) => costPerSqm(d.referenceCostPerSqm) },
   { key: 'spec', header: 'Quy cách', className: 'max-w-0 truncate', wide: true, render: (d) => d.specification || '–' },
   { key: 'status', header: 'Trạng thái', className: 'w-36', render: status },
 ];

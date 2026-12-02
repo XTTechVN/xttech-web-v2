@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { CheckCircle2, Eye, Printer, RotateCcw, Trash2 } from 'lucide-react';
-import { Button, DataTable, IconAction, Tag, type Column } from '@/components-remake';
+import { Button, DataTable, IconAction, Tag, type Column, type RowSelection } from '@/components-remake';
 import { MONEY_COL } from '@/components/finance/shared';
 import {
   FINANCE_BADGE_TONE_MAP,
@@ -22,6 +22,7 @@ interface JournalVouchersTableProps {
   onPost: (voucherId: number) => void;
   onUnpost: (voucherId: number) => void;
   onDelete: (voucher: VoucherSummary) => void;
+  selection?: RowSelection<VoucherSummary>;
 }
 
 function TypeTag({ voucher }: { voucher: VoucherSummary }) {
@@ -60,6 +61,7 @@ export function JournalVouchersTable({
   onPost,
   onUnpost,
   onDelete,
+  selection,
 }: JournalVouchersTableProps) {
   const totalAmount = useMemo(
     () => vouchers.reduce((sum, v) => sum + v.totalAmount, 0),
@@ -179,6 +181,7 @@ export function JournalVouchersTable({
       caption="Chứng từ tổng hợp"
       rows={vouchers}
       rowKey={(v) => v.id}
+      selection={selection}
       columns={columns}
       tableClassName="min-w-[60rem] xl:min-w-[76rem]"
       card={(v) => (

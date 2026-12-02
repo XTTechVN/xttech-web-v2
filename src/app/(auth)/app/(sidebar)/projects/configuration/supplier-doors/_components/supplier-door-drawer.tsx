@@ -2,6 +2,7 @@
 
 import { Pencil, Trash2 } from 'lucide-react';
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
+import { SUPPLIER_PRODUCT_TYPE_MAP } from '@/config';
 import type { SupplierDoor } from '@/types';
 import { getFileUrl } from '@/utils';
 import { getSupplierDoorTypeLabel } from '../_constants/supplier-doors.constants';
@@ -52,7 +53,8 @@ export function SupplierDoorDrawer({ door: d, canEdit, canDelete, onClose, onEdi
               <DrawerSection title="Thông tin">
                 <InfoRow label="Nhà cung cấp">{d.supplier?.name || '–'}</InfoRow>
                 <InfoRow label="Điện thoại">{d.supplier?.phone || '–'}</InfoRow>
-                <InfoRow label="Đơn giá">{costPerSqm(d.referenceCostPerSqm)}</InfoRow>
+                <InfoRow label="Loại sản phẩm">{d.productType ? SUPPLIER_PRODUCT_TYPE_MAP[d.productType] : 'Chưa phân loại'}</InfoRow>
+                <InfoRow label="Đơn giá dự phòng">{costPerSqm(d.referenceCostPerSqm)}</InfoRow>
                 <InfoRow label="Quy cách">{d.specification || '–'}</InfoRow>
               </DrawerSection>
               {d.images?.length > 0 && (
