@@ -11,6 +11,7 @@ import {
 } from '@/actions/finance';
 import { VOUCHER_TYPE_MAP } from '@/config/finance';
 import { VOUCHER_GROUP_MAP, VOUCHER_IMPORT_TYPES } from '@/config/finance-excel-io';
+import { todayIso } from '@/components-remake/date-time-utils';
 import { useCan } from '@/hooks';
 import { useFinanceAccounts } from '@/hooks/finance/use-finance-master';
 import { useImportSession } from '@/hooks/finance/use-import-session';
@@ -30,14 +31,15 @@ interface Props {
   onImported: () => void;
 }
 
-/** Các dòng cùng số phiếu gộp thành một phiếu; dòng chưa có số gom chung một nhóm để gõ số một lần */
-const groupKeyOf = (row: VoucherImportRow) => row.voucherNo.trim() || '__empty';
+/** Các dòng cùng số phiếu gộp thành một phiếu; dòng chưa có số gom theo groupKey (mỗi phiếu thêm tay một khối riêng) */
+const groupKeyOf = (row: VoucherImportRow) => row.voucherNo.trim() || row.groupKey || row.rowKey;
 
 function blankRow(rowKey: string, voucherType: VoucherImportRow['voucherType']): VoucherImportRow {
   return {
     rowKey,
     sourceRow: null,
     voucherNo: '',
+    groupKey: `g-${rowKey}`,
     voucherType,
     voucherDate: null,
     postingDate: null,
@@ -71,6 +73,7 @@ const INTRO = (
       thành một phiếu (dòng có chữ [VÍ DỤ] ở cột Ghi chú sẽ bị bỏ qua).
     </p>
     <p>2. Chọn file để xem trước, sửa trực tiếp các ô lỗi và xử lý phiếu trùng số (Xóa khỏi lô hoặc Ghi đè phiếu nháp).</p>
+    <p>Để trống <strong>Số phiếu</strong>: hệ thống tự cấp số khi duyệt.</p>
     <p>3. Bấm Duyệt nhập: phiếu được tạo ở trạng thái Nháp, chưa ghi sổ.</p>
   </>
 );
@@ -124,6 +127,12 @@ export function VoucherImportDrawer({ isOpen, onClose, voucherGroup, onImported 
     return `new-${counter.current}`;
   };
 
+  /** Phiếu mới: ngày mặc định hôm nay, loại theo tab, Số phiếu để trống cho server cấp khi duyệt */
+  const handleAddVoucher = () => {
+    const today = todayIso();
+    session.addRow({ ...blankRow(nextKey(), defaultType), voucherDate: today, postingDate: today }, { pristine: true });
+  };
+
   return (
     <>
       <ImportExcelDrawer
@@ -135,7 +144,7 @@ export function VoucherImportDrawer({ isOpen, onClose, voucherGroup, onImported 
         fileName={file?.name ?? null}
         onPickFile={(f) => void handleFile(f)}
         onDownloadTemplate={() => downloadVoucherTemplate(IMPORT_GROUP)}
-        onAddRow={() => session.addRow(blankRow(nextKey(), defaultType))}
+        onAddRow={handleAddVoucher}
         onClear={session.clearAll}
         hasRows={session.rows.length > 0}
         counts={session.counts}

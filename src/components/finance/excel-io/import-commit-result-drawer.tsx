@@ -58,7 +58,7 @@ export function ImportCommitResultDrawer({ response, noun, onClose }: Props) {
                   const outcome = FINANCE_IMPORT_OUTCOME_MAP[r.outcome];
                   return (
                     <tr key={`${r.label}-${i}`} className="border-t border-slate-100 align-top">
-                      <td className="px-2 py-1.5 font-mono">{r.label}</td>
+                      <td className="px-2 py-1.5 font-mono">{r.voucherNo ?? r.label}</td>
                       <td className="px-2 py-1.5">
                         <Tag tone={outcome.tone}>{outcome.label}</Tag>
                       </td>

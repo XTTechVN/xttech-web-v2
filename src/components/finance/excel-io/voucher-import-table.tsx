@@ -115,7 +115,14 @@ export function VoucherImportTable(props: Props) {
 
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-6">
               <Field label="Số phiếu">
-                <CellText mono label="Số phiếu" value={head.voucherNo} onChange={(v) => setHead({ voucherNo: v })} invalid={bad('voucherNo')} />
+                <CellText
+                  mono
+                  label="Số phiếu"
+                  value={head.voucherNo}
+                  placeholder="Để trống: hệ thống tự cấp khi duyệt"
+                  onChange={(v) => setHead({ voucherNo: v })}
+                  invalid={bad('voucherNo')}
+                />
               </Field>
               <Field label="Loại phiếu">
                 <CellSelect label="Loại phiếu" value={head.voucherType} options={typeOptions} onChange={(v) => setHead({ voucherType: v })} invalid={bad('voucherType')} />

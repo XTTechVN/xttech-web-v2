@@ -18,6 +18,7 @@ interface Props {
 export function ImportSummaryBar({ counts, filter, onFilterChange, validating, noun }: Props) {
   const tabs: Array<{ value: ImportFilter; label: string }> = [
     { value: 'all', label: `Tất cả (${counts.all})` },
+    ...(counts.new > 0 ? [{ value: 'new' as const, label: `${FINANCE_IMPORT_ROW_STATE_MAP.new.label} (${counts.new})` }] : []),
     { value: 'ok', label: `${FINANCE_IMPORT_ROW_STATE_MAP.ok.label} (${counts.ok})` },
     { value: 'warning', label: `${FINANCE_IMPORT_ROW_STATE_MAP.warning.label} (${counts.warning})` },
     { value: 'error', label: `${FINANCE_IMPORT_ROW_STATE_MAP.error.label} (${counts.error})` },

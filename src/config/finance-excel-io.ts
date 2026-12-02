@@ -8,9 +8,11 @@ import type {
 } from '@/types';
 
 /** Trạng thái hiển thị của một dòng (hoặc một phiếu) trong bảng nhập */
-export type ImportRowState = 'ok' | 'warning' | 'error' | 'duplicate';
+/** `new`: phiếu thêm tay, người dùng chưa chạm vào nên chưa hiện lỗi */
+export type ImportRowState = 'new' | 'ok' | 'warning' | 'error' | 'duplicate';
 
-export const FINANCE_IMPORT_ROW_STATE_MAP: Record<ImportRowState, { label: string; tone: 'green' | 'amber' | 'red' | 'blue' }> = {
+export const FINANCE_IMPORT_ROW_STATE_MAP: Record<ImportRowState, { label: string; tone: 'slate' | 'green' | 'amber' | 'red' | 'blue' }> = {
+  new: { label: 'Mới', tone: 'slate' },
   ok: { label: 'Hợp lệ', tone: 'green' },
   warning: { label: 'Có cảnh báo', tone: 'amber' },
   error: { label: 'Lỗi', tone: 'red' },
