@@ -4,31 +4,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FINANCE_IMPORT_LIMITS, type ImportRowState } from '@/config/finance-excel-io';
 import { showErrorToast } from '@/utils/error';
 import type { FinanceImportCommitResponse, ImportResolution, ImportRowBase } from '@/types';
+import { groupRows, isCanceled, type ImportGroup } from './import-session-utils';
+
+export type { ImportGroup };
 
 export type ImportFilter = 'all' | ImportRowState;
-
-export interface ImportGroup<Row> {
-  /** Khóa nhóm: hóa đơn = rowKey, phiếu = số phiếu (các dòng định khoản gộp lại) */
-  key: string;
-  rows: Row[];
-  state: ImportRowState;
-}
 
 interface Options<Row extends ImportRowBase> {
   groupKeyOf: (row: Row) => string;
   /** Server validate lại toàn bộ; trả các dòng đã gắn issues / duplicate */
   validate: (rows: Row[], signal: AbortSignal) => Promise<Row[]>;
   commit: (rows: Row[]) => Promise<FinanceImportCommitResponse>;
-}
-
-const isCanceled = (err: unknown, signal: AbortSignal) =>
-  signal.aborted || (err as { code?: string } | null)?.code === 'ERR_CANCELED';
-
-function stateOfGroup<Row extends ImportRowBase>(rows: Row[]): ImportRowState {
-  if (rows.some((r) => r.issues.some((i) => i.severity === 'error'))) return 'error';
-  if (rows.some((r) => r.duplicate && r.resolution === null)) return 'duplicate';
-  if (rows.some((r) => r.issues.length > 0)) return 'warning';
-  return 'ok';
 }
 
 /**
@@ -42,6 +28,8 @@ export function useImportSession<Row extends ImportRowBase>({ groupKeyOf, valida
   const [validating, setValidating] = useState(false);
   const [committing, setCommitting] = useState(false);
   const [failedByKey, setFailedByKey] = useState<Record<string, string>>({});
+  /** rowKey các dòng thêm tay chưa bị chạm: chưa hiện lỗi (chỉ cục bộ, không vào payload) */
+  const [pristine, setPristine] = useState<ReadonlySet<string>>(new Set());
 
   const rowsRef = useRef<Row[]>([]);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -116,6 +104,7 @@ export function useImportSession<Row extends ImportRowBase>({ groupKeyOf, valida
       cancelPending();
       setValidating(false);
       setFailedByKey({});
+      setPristine(new Set());
       setFilterState('all');
       setPage(0);
       replaceRows(next);
@@ -132,13 +121,29 @@ export function useImportSession<Row extends ImportRowBase>({ groupKeyOf, valida
     });
   }, []);
 
+  /** Người dùng đã chạm vào phiếu: từ giờ hiện lỗi cho cả phiếu */
+  const touch = useCallback((keys: string[]) => {
+    setPristine((prev) => {
+      if (!keys.some((k) => prev.has(k))) return prev;
+      const next = new Set(prev);
+      keys.forEach((k) => next.delete(k));
+      return next;
+    });
+  }, []);
+
   const updateRow = useCallback(
     (rowKey: string, patch: Partial<Row>) => {
+      const keyOf = optionsRef.current.groupKeyOf;
+      const target = rowsRef.current.find((r) => r.rowKey === rowKey);
+      if (target) {
+        const gk = keyOf(target);
+        touch(rowsRef.current.filter((r) => keyOf(r) === gk).map((r) => r.rowKey));
+      }
       replaceRows(rowsRef.current.map((r) => (r.rowKey === rowKey ? { ...r, ...patch } : r)));
       clearFailed([rowKey]);
       scheduleValidate();
     },
-    [replaceRows, clearFailed, scheduleValidate],
+    [replaceRows, clearFailed, scheduleValidate, touch],
   );
 
   /** Sửa phần đầu phiếu: áp cho mọi dòng của nhóm (các dòng cùng số phiếu) */
@@ -153,10 +158,11 @@ export function useImportSession<Row extends ImportRowBase>({ groupKeyOf, valida
           return { ...r, ...patch };
         }),
       );
+      touch(keys);
       clearFailed(keys);
       scheduleValidate();
     },
-    [replaceRows, clearFailed, scheduleValidate],
+    [replaceRows, clearFailed, scheduleValidate, touch],
   );
 
   const setGroupResolution = useCallback(
@@ -186,35 +192,24 @@ export function useImportSession<Row extends ImportRowBase>({ groupKeyOf, valida
   );
 
   const addRow = useCallback(
-    (row: Row) => {
+    (row: Row, options?: { pristine?: boolean }) => {
+      // Dòng thêm vào phiếu đang "Mới" thì cũng "Mới"
+      const keyOf = optionsRef.current.groupKeyOf;
+      const gk = keyOf(row);
+      const joinsPristine = rowsRef.current.some((r) => keyOf(r) === gk && pristine.has(r.rowKey));
+      if (options?.pristine ?? joinsPristine) setPristine((prev) => new Set(prev).add(row.rowKey));
       replaceRows([...rowsRef.current, row]);
       scheduleValidate();
     },
-    [replaceRows, scheduleValidate],
+    [replaceRows, scheduleValidate, pristine],
   );
 
   const clearAll = useCallback(() => load([]), [load]);
 
-  const groups = useMemo<ImportGroup<Row>[]>(() => {
-    const order: string[] = [];
-    const map = new Map<string, Row[]>();
-    for (const r of rows) {
-      const key = groupKeyOf(r);
-      const list = map.get(key);
-      if (list) list.push(r);
-      else {
-        map.set(key, [r]);
-        order.push(key);
-      }
-    }
-    return order.map((key) => {
-      const list = map.get(key) ?? [];
-      return { key, rows: list, state: stateOfGroup(list) };
-    });
-  }, [rows, groupKeyOf]);
+  const groups = useMemo(() => groupRows(rows, groupKeyOf, pristine), [rows, groupKeyOf, pristine]);
 
   const counts = useMemo(() => {
-    const c: Record<ImportFilter, number> = { all: groups.length, ok: 0, warning: 0, error: 0, duplicate: 0 };
+    const c: Record<ImportFilter, number> = { all: groups.length, new: 0, ok: 0, warning: 0, error: 0, duplicate: 0 };
     for (const g of groups) c[g.state] += 1;
     return c;
   }, [groups]);
@@ -243,6 +238,7 @@ export function useImportSession<Row extends ImportRowBase>({ groupKeyOf, valida
   const commitValid = useCallback(async (): Promise<FinanceImportCommitResponse> => {
     cancelPending();
     setValidating(false);
+    setPristine(new Set()); // Duyệt: từ giờ hiện đủ lỗi của mọi phiếu
     const send = groups.filter((g) => g.state === 'ok' || g.state === 'warning').flatMap((g) => g.rows);
     setCommitting(true);
     try {

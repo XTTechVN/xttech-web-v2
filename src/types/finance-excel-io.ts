@@ -42,6 +42,8 @@ export interface FinanceImportResult {
   id: number | null;
   code: string | null;
   message: string | null;
+  /** Phiếu: số đã cấp khi duyệt */
+  voucherNo?: string | null;
 }
 
 /** Phần chung của mọi dòng nhập (response) */
@@ -128,7 +130,10 @@ export interface TaxInvoiceImportCommitResponse {
 export interface VoucherImportInputRow {
   rowKey: string;
   sourceRow: number | null;
+  /** Để trống: server tự cấp số khi duyệt */
   voucherNo: string;
+  /** Khóa gom các dòng cùng một phiếu khi chưa có số (FE sinh cho phiếu thêm tay, server trả cho dòng từ Excel) */
+  groupKey: string | null;
   voucherType: VoucherType;
   voucherDate: string | null;
   postingDate: string | null;
