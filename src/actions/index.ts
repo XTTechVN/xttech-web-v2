@@ -102,6 +102,7 @@ export * from './access';
 // Quản trị nền tảng (xem chéo doanh nghiệp)
 export * from './platform';
 export * from './supplier-door';
+export * from './supplier-price';
 
 // News
 export * from './news';

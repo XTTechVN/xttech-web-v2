@@ -3,7 +3,7 @@ import {
   setPrimarySupplierDoorImage,
   updateSupplierDoor,
 } from '@/actions';
-import type { SupplierDoor, SupplierDoorImage } from '@/types';
+import type { SupplierDoor, SupplierDoorImage, SupplierProductType } from '@/types';
 
 export interface SubmitSupplierDoorParams {
   initialData?: SupplierDoor | null;
@@ -11,6 +11,7 @@ export interface SubmitSupplierDoorParams {
   code: string;
   name: string;
   doorType: string;
+  productType: SupplierProductType | null;
   specification: string;
   referenceCostPerSqm: string;
   isActive: boolean;
@@ -40,6 +41,7 @@ export async function submitSupplierDoorForm(params: SubmitSupplierDoorParams) {
     code: params.code.trim(),
     name: params.name.trim(),
     doorType: params.doorType,
+    productType: params.productType,
     specification: params.specification.trim() || null,
     referenceCostPerSqm: parsedCost,
     isActive: params.isActive,

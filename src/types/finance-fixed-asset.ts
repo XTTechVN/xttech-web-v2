@@ -51,8 +51,8 @@ export interface FixedAsset {
   name: string;
   description: string | null;
   assetGroup: FixedAssetGroup;
-  assetAccountCode: string;
-  accumulatedAccountCode: string;
+  assetAccountCode: string | null;
+  accumulatedAccountCode: string | null;
   usageGroup: FixedAssetUsageGroup;
   status: FixedAssetStatus;
   depreciationState: FixedAssetDepreciationState;
@@ -205,6 +205,10 @@ export interface FixedAssetDepreciationPeriodRequest {
 export interface FixedAssetDepreciationExecutePayload extends FixedAssetDepreciationPeriodRequest {
   postingDate?: string | null;
   description?: string | null;
+}
+
+export interface FixedAssetReverseDisposalPayload {
+  reason: string;
 }
 
 export interface FixedAssetRunVoidPayload {
@@ -360,17 +364,14 @@ export interface FixedAssetRegisterRow
         FixedAsset,
         | 'usageGroup'
         | 'status'
-        | 'assetAccountCode'
-        | 'accumulatedAccountCode'
         | 'inServiceDate'
-        | 'depreciationStartDate'
         | 'usefulLifeMonths'
-        | 'depreciationMethod'
         | 'residualValue'
         | 'departmentName'
         | 'disposedAt'
       >
     > {
+  depreciationMethod?: FixedAssetDepreciationMethod | null;
   accumulatedAsOf: number;
   bookValueAsOf: number;
 }

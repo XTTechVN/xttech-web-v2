@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { DataTable, Tag, type Column } from '@/components-remake';
+import { DataTable, Tag, type Column, type RowSelection } from '@/components-remake';
 import { MONEY_COL } from '@/components/finance/shared';
 import { VoucherRowActions, type VoucherRowHandlers } from '@/components/finance/voucher';
 import { FINANCE_BADGE_TONE_MAP, getTaxDeductibleBadge, VOUCHER_STATUS_MAP } from '@/config/finance';
@@ -16,6 +16,7 @@ export interface CashVouchersTableProps extends VoucherRowHandlers {
   totalOut: number;
   net: number;
   onOpenVoucherDetail: (voucherId: number) => void;
+  selection?: RowSelection<VoucherSummary>;
 }
 
 const PRINT_LABEL = 'In 01-TT / 02-TT';
@@ -60,6 +61,7 @@ export function CashVouchersTable({
   totalOut,
   net,
   onOpenVoucherDetail,
+  selection,
   ...handlers
 }: CashVouchersTableProps) {
   const columns: Column<VoucherSummary>[] = [
@@ -152,6 +154,7 @@ export function CashVouchersTable({
       caption="Phiếu thu, phiếu chi tiền mặt. Bấm vào một dòng để xem chi tiết."
       rows={vouchers}
       rowKey={(v) => v.id}
+      selection={selection}
       columns={columns}
       tableClassName="min-w-[64rem] xl:min-w-[74rem]"
       onOpen={(v) => onOpenVoucherDetail(v.id)}

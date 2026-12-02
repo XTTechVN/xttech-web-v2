@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { DataTable, Tag, type Column } from '@/components-remake';
+import { DataTable, Tag, type Column, type RowSelection } from '@/components-remake';
 import { MONEY_COL } from '@/components/finance/shared';
 import { VoucherRowActions, type VoucherRowHandlers } from '@/components/finance/voucher';
 import { FINANCE_BADGE_TONE_MAP, getTaxDeductibleBadge, VOUCHER_STATUS_MAP } from '@/config/finance';
@@ -14,6 +14,7 @@ export interface BankVouchersTableProps extends VoucherRowHandlers {
   totalIn: number;
   totalOut: number;
   onOpenVoucherDetail: (voucherId: number) => void;
+  selection?: RowSelection<VoucherSummary>;
 }
 
 const PRINT_LABEL = 'In UNC / Báo Có';
@@ -50,6 +51,7 @@ export function BankVouchersTable({
   totalIn,
   totalOut,
   onOpenVoucherDetail,
+  selection,
   ...handlers
 }: BankVouchersTableProps) {
   const columns: Column<VoucherSummary>[] = [
@@ -164,6 +166,7 @@ export function BankVouchersTable({
       caption="Báo Có và Ủy nhiệm chi ngân hàng. Bấm vào một dòng để xem chi tiết."
       rows={vouchers}
       rowKey={(v) => v.id}
+      selection={selection}
       columns={columns}
       tableClassName="min-w-[64rem] xl:min-w-[76rem]"
       onOpen={(v) => onOpenVoucherDetail(v.id)}

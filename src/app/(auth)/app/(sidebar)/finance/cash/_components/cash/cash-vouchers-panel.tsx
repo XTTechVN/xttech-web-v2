@@ -4,16 +4,19 @@ import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ConfirmDelete, FilterDrawer, SearchField, TabState } from '@/components-remake';
 import {
+  bulkDeleteVouchers,
   getFinanceSetting,
   getVoucher,
   getVouchers,
   postVoucher,
   unpostVoucher,
 } from '@/actions/finance';
+import { FinanceIoActions } from '@/components/finance/excel-io';
 import { DateRangeFields } from '@/components/finance/shared';
 import { useFinanceShell } from '@/components/finance/shell';
 import { UnpostVoucherDrawer } from '@/components/finance/voucher';
-import { useDebounce } from '@/hooks';
+import { useCan, useDebounce } from '@/hooks';
+import { isVoucherSelectable, useFinanceBulkDelete } from '@/hooks/finance/use-finance-bulk-delete';
 import { formatCurrency } from '@/utils/currency';
 import { showErrorToast, showSuccessToast } from '@/utils/error';
 import type { VoucherStatus, VoucherSummary } from '@/types';
@@ -35,6 +38,7 @@ export function CashVouchersPanel({
   onVoidVoucher,
 }: CashVouchersPanelProps) {
   const { refreshAll } = useFinanceShell();
+  const { can } = useCan();
   const [searchText, setSearchText] = useState('');
   const search = useDebounce(searchText.trim(), 500);
   const [filters, setFilters] = useState<Record<string, string>>({});
@@ -94,6 +98,15 @@ export function CashVouchersPanel({
     },
   });
 
+  const bulk = useFinanceBulkDelete({
+    rows: vouchers,
+    canDelete: can('finance_voucher:delete'),
+    isSelectable: isVoucherSelectable,
+    remove: bulkDeleteVouchers,
+    onDeleted: () => void refreshAll(),
+    noun: 'phiếu',
+  });
+
   const totals = useMemo(() => {
     let totalIn = 0;
     let totalOut = 0;
@@ -149,7 +162,7 @@ export function CashVouchersPanel({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <SearchField
           label="Tìm phiếu thu, phiếu chi"
           placeholder="Tìm số phiếu, người nộp/nhận, diễn giải..."
@@ -175,6 +188,7 @@ export function CashVouchersPanel({
             onReset: () => setDateRange(EMPTY_RANGE),
           }}
         />
+        <FinanceIoActions target={{ kind: 'voucher', group: 'cash' }} bulk={bulk} onImported={() => void refreshAll()} />
       </div>
 
       <TabState
@@ -186,6 +200,7 @@ export function CashVouchersPanel({
       >
         <CashVouchersTable
           vouchers={vouchers}
+          selection={bulk.rowSelection}
           busyId={busyId}
           totalIn={totals.totalIn}
           totalOut={totals.totalOut}

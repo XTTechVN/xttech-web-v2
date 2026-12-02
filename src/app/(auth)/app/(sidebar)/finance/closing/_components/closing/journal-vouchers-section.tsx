@@ -6,6 +6,7 @@ import { Scale } from 'lucide-react';
 import { Alert } from '@/components';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, TabState } from '@/components-remake';
 import {
+  bulkDeleteVouchers,
   deleteVoucher,
   getProjectPnlReport,
   getVoucher,
@@ -13,9 +14,11 @@ import {
   postVoucher,
   unpostVoucher,
 } from '@/actions';
+import { FinanceIoActions } from '@/components/finance/excel-io';
 import { DateRangeFields, LedgerSummary } from '@/components/finance/shared';
 import { UnpostVoucherDrawer } from '@/components/finance/voucher';
 import { useCan } from '@/hooks';
+import { isVoucherSelectable, useFinanceBulkDelete } from '@/hooks/finance/use-finance-bulk-delete';
 import type {
   AccountingRegime,
   VoucherStatus,
@@ -88,6 +91,18 @@ export function JournalVouchersSection({
 
   const vouchers = data?.vouchers || [];
   const projectPnl = data?.projectPnl || null;
+
+  const bulk = useFinanceBulkDelete({
+    rows: vouchers,
+    canDelete: can('finance_voucher:delete'),
+    isSelectable: isVoucherSelectable,
+    remove: bulkDeleteVouchers,
+    onDeleted: () => {
+      void refetch();
+      onVoucherChanged?.();
+    },
+    noun: 'phiếu',
+  });
 
   const handlePost = async (id: number) => {
     setBusyId(id);
@@ -162,7 +177,7 @@ export function JournalVouchersSection({
         />
       )}
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <SearchField
           label="Tìm chứng từ tổng hợp"
           placeholder="Tìm số chứng từ PKT, diễn giải, công trình..."
@@ -188,6 +203,14 @@ export function JournalVouchersSection({
             onReset: () => setDateRange(EMPTY_RANGE),
           }}
         />
+        <FinanceIoActions
+          target={{ kind: 'voucher', group: 'journal' }}
+          bulk={bulk}
+          onImported={() => {
+            void refetch();
+            onVoucherChanged?.();
+          }}
+        />
         {(can('finance_setting:manage') || can('finance_voucher:post')) && (
           <Button variant="outline" iconOnly="mobile" icon={<Scale size={16} />} onClick={onOpenOpeningBalance}>
             Số dư đầu kỳ
@@ -210,6 +233,7 @@ export function JournalVouchersSection({
       >
         <JournalVouchersTable
           vouchers={vouchers}
+          selection={bulk.rowSelection}
           busyId={busyId}
           onOpenVoucherDetail={onOpenVoucherDetail}
           onPrint={handlePrint}

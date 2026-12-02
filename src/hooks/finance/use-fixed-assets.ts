@@ -37,7 +37,7 @@ import type {
 // Mọi khóa nằm dưới `['finance']` nên `invalidateQueries({ queryKey: ['finance'] })` của shell tự làm tươi
 const ROOT = ['finance', 'fixed-assets'] as const;
 
-export const FIXED_ASSET_KEYS = {
+const FIXED_ASSET_KEYS = {
   all: ROOT,
   list: (params: FixedAssetQueryParams) => [...ROOT, 'list', params] as const,
   detail: (id: number) => [...ROOT, 'detail', id] as const,

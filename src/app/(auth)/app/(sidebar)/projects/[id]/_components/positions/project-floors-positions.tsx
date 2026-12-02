@@ -7,6 +7,7 @@ import type { ProjectDoorPosition, ProjectFloor } from '@/types';
 import { SupplierQuoteUpdateModal } from '../shared';
 import { FloorSidebar } from './components/floor-sidebar';
 import { PositionCard } from './components/position-card';
+import { PositionSupplierPriceDrawer } from './components/position-supplier-price-drawer';
 import { PositionGroupDialogs } from './components/position-group-dialogs';
 import { PositionHistoryTimeline } from './components/position-history';
 import { PositionsEmptyState } from './components/positions-empty-state';
@@ -74,6 +75,7 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
   const [isSupplierPickerOpen, setIsSupplierPickerOpen] = useState(false);
   const [isRfqModalOpen, setIsRfqModalOpen] = useState(false);
   const [quoteModalPos, setQuoteModalPos] = useState<ProjectDoorPosition | null>(null);
+  const [priceDrawerId, setPriceDrawerId] = useState<number | null>(null);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [measuringIds, setMeasuringIds] = useState<number[] | null>(null);
   const [qrIds, setQrIds] = useState<number[] | null>(null);
@@ -140,6 +142,7 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
                 isDuplicating={duplicatePositionMutation.isPending}
                 onOpenStudio={handleOpenStudioForPosition}
                 onOpenSupplierQuote={setQuoteModalPos}
+                onOpenSupplierPrice={(pos) => setPriceDrawerId(pos.id)}
                 onManageGroup={(g) => groupActions.setMembersGroupId(g.groupId)}
                 onEdit={(g) => setEditingKey(g.key)}
                 onMeasure={(g) => setMeasuringIds(g.members.map((p) => p.id))}
@@ -196,6 +199,12 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
         onClose={() => setQuoteModalPos(null)}
         projectId={projectId}
         position={quoteModalPos}
+      />
+
+      <PositionSupplierPriceDrawer
+        projectId={projectId}
+        position={allPositions.find((p) => p.id === priceDrawerId) ?? null}
+        onClose={() => setPriceDrawerId(null)}
       />
 
       <PositionEditModal

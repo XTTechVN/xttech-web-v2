@@ -6,6 +6,7 @@ import { BadgeDollarSign, Image as ImageIcon, Trash2, Upload } from 'lucide-reac
 import toast from 'react-hot-toast';
 import { getWarehouseSuppliers, updateSupplierPositionQuote } from '@/actions';
 import { Button, Input, Modal, Select, Switch } from '@/components';
+import { PriceBreakdown } from '@/components/supplier-price';
 import { POSITION_COST_STATUS_MAP, POSITION_VISUAL_MODE_MAP } from '@/config';
 import type { PositionCostStatus, PositionVisualMode, ProjectDoorPosition } from '@/types';
 import { getFileUrl, showErrorToast } from '@/utils';
@@ -167,6 +168,13 @@ function SupplierQuoteUpdateInner({
               required
             />
           </div>
+
+          {position?.supplierPriceSnapshot && (
+            <div className="md:col-span-2 space-y-2 rounded-control border border-slate-200 bg-slate-50/60 p-3">
+              <PriceBreakdown breakdown={position.supplierPriceSnapshot} compact />
+              <p className="text-xs text-amber-800">Sửa giá tay sẽ đánh dấu vị trí này là &ldquo;nhập tay&rdquo; (không còn theo bảng giá).</p>
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">

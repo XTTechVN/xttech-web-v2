@@ -1,4 +1,5 @@
 import type { ProgressStepCode } from './cutting-plan';
+import type { SupplierPriceSnapshot, SupplierPricingInput } from './supplier-price';
 import type { ESignature } from './handover';
 import type { Customer } from './customer';
 import type { User } from './user';
@@ -161,6 +162,7 @@ export type DoorHistoryEvent =
   | 'design_saved'
   | 'measured'
   | 'supplier_quoted'
+  | 'supplier_price_recalculated'
   | 'progress_forward'
   | 'progress_backward'
   | 'group_synced'
@@ -187,6 +189,8 @@ export type DoorHistoryField =
   | 'supplier_door'
   | 'cost_status'
   | 'supplier_cost_price'
+  | 'supplier_price_list'
+  | 'supplier_price_items'
   | 'installation_included'
   | 'visual_mode'
   | 'custom_image'
@@ -322,6 +326,10 @@ export interface ProjectDoorPosition {
   supplierDoorId: number | null;
   costStatus: PositionCostStatus;
   supplierCostPrice: number;
+  /** Bảng giá NCC đã dùng tính giá vốn (null = nhập tay / dự phòng theo m²) */
+  supplierPriceListId?: number | null;
+  /** Ảnh chụp giá lúc tính; `lines`/`selections` null khi thiếu quyền xem chi tiết */
+  supplierPriceSnapshot?: SupplierPriceSnapshot | null;
   isInstallationIncluded: boolean;
   customImagePath: string | null;
   visualMode: PositionVisualMode;
@@ -358,6 +366,8 @@ export interface ProjectDoorPositionCreate {
   supplierDoorId?: number | null;
   costStatus?: PositionCostStatus;
   supplierCostPrice?: number | null;
+  /** Tính giá vốn theo bảng giá đại lý NCC; Backend tự tính, FE chỉ gửi lựa chọn */
+  supplierPricing?: SupplierPricingInput | null;
   isInstallationIncluded?: boolean;
   visualMode?: PositionVisualMode;
 }
@@ -389,6 +399,8 @@ export interface ProjectDoorPositionBulkCreate {
   supplierDoorId?: number | null;
   costStatus?: PositionCostStatus;
   supplierCostPrice?: number | null;
+  /** Tính giá vốn theo bảng giá đại lý NCC; Backend tự tính, FE chỉ gửi lựa chọn */
+  supplierPricing?: SupplierPricingInput | null;
   isInstallationIncluded?: boolean;
   visualMode?: PositionVisualMode;
 }

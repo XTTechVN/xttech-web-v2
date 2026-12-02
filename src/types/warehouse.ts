@@ -130,6 +130,26 @@ export interface WarehouseItemCreatePayload {
   location?: string | null;
 }
 
+export type WarehouseItemBatchSkipReason = 'already_exists' | 'duplicate_in_payload';
+
+export interface WarehouseItemBatchCreatePayload {
+  items: WarehouseItemCreatePayload[];
+}
+
+export interface WarehouseItemBatchSkipped {
+  itemCode: string;
+  itemName: string;
+  reason: WarehouseItemBatchSkipReason;
+  existingItemId: number | null;
+}
+
+export interface WarehouseItemBatchResponse {
+  created: WarehouseItem[];
+  skipped: WarehouseItemBatchSkipped[];
+  createdCount: number;
+  skippedCount: number;
+}
+
 // Warehouse Offcut
 export interface WarehouseOffcut {
   id: number;

@@ -5,27 +5,29 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, TabState } from '@/components-remake';
 import {
+  bulkDeleteVouchers,
   getFinanceSetting,
   getVoucher,
-  getVouchers,
   postVoucher,
   unpostVoucher,
 } from '@/actions/finance';
+import { FinanceIoActions } from '@/components/finance/excel-io';
 import { DateRangeFields } from '@/components/finance/shared';
 import { useFinanceShell } from '@/components/finance/shell';
 import { UnpostVoucherDrawer } from '@/components/finance/voucher';
 import { useCan, useDebounce } from '@/hooks';
+import { isVoucherSelectable, useFinanceBulkDelete } from '@/hooks/finance/use-finance-bulk-delete';
 import { formatCurrency } from '@/utils/currency';
 import { showErrorToast, showSuccessToast } from '@/utils/error';
 import type {
   BankAccount,
-  VoucherStatus,
   VoucherSummary,
   VoucherType,
 } from '@/types';
 import { printAccountingVoucher } from '@/utils/finance';
 import { BANK_TYPE_FILTER_GROUP, BANK_VOUCHER_TRAILING_FILTER_GROUPS } from './bank.constants';
 import { BankVouchersTable } from './bank-vouchers-table';
+import { useBankVouchers } from './use-bank-vouchers';
 
 export interface BankVouchersPanelProps {
   banks: BankAccount[];
@@ -48,7 +50,8 @@ export function BankVouchersPanel({
   onOpenVoucherDetail,
   onVoidVoucher,
 }: BankVouchersPanelProps) {
-  const canCreate = useCan().can('finance_voucher:create');
+  const { can } = useCan();
+  const canCreate = can('finance_voucher:create');
   const { refreshAll } = useFinanceShell();
   const [searchText, setSearchText] = useState('');
   const search = useDebounce(searchText.trim(), 500);
@@ -70,45 +73,20 @@ export function BankVouchersPanel({
     staleTime: 60_000,
   });
 
-  const { data: vouchers = [], isLoading, isError, refetch } = useQuery({
-    queryKey: [
-      'finance',
-      'vouchers',
-      'bank-tab',
-      search,
-      typeFilter,
-      statusFilter,
-      invoiceFilter,
-      deductibleFilter,
-      selectedBankId,
-      fromDate,
-      toDate,
-    ],
-    queryFn: async () => {
-      const common = {
-        search: search || undefined,
-        status: statusFilter as VoucherStatus | undefined,
-        hasValidInvoice:
-          invoiceFilter === 'true' ? true : invoiceFilter === 'false' ? false : undefined,
-        isTaxDeductible:
-          deductibleFilter === 'true' ? true : deductibleFilter === 'false' ? false : undefined,
-        bankAccountId: selectedBankId || undefined,
-        fromDate,
-        toDate,
-        limit: 100,
-      };
-      if (typeFilter === 'bank_receipt' || typeFilter === 'bank_payment') {
-        const res = await getVouchers({ ...common, voucherType: typeFilter });
-        return res.items;
-      }
-      const [rec, pay] = await Promise.all([
-        getVouchers({ ...common, voucherType: 'bank_receipt' }),
-        getVouchers({ ...common, voucherType: 'bank_payment' }),
-      ]);
-      return [...rec.items, ...pay.items].sort(
-        (a, b) => b.voucherDate.localeCompare(a.voucherDate) || b.id - a.id,
-      );
-    },
+  const {
+    data: vouchers = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useBankVouchers({ search, typeFilter, statusFilter, invoiceFilter, deductibleFilter, selectedBankId, fromDate, toDate });
+
+  const bulk = useFinanceBulkDelete({
+    rows: vouchers,
+    canDelete: can('finance_voucher:delete'),
+    isSelectable: isVoucherSelectable,
+    remove: bulkDeleteVouchers,
+    onDeleted: () => void refreshAll(),
+    noun: 'phiếu',
   });
 
   const totals = useMemo(() => {
@@ -186,7 +164,7 @@ export function BankVouchersPanel({
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-1 items-center gap-2">
+        <div className="flex flex-1 flex-wrap items-center gap-2">
           <SearchField
             label="Tìm chứng từ ngân hàng"
             placeholder="Tìm số chứng từ, đối tác, nội dung chuyển khoản..."
@@ -212,6 +190,7 @@ export function BankVouchersPanel({
               onReset: () => setDateRange(EMPTY_RANGE),
             }}
           />
+          <FinanceIoActions target={{ kind: 'voucher', group: 'bank' }} bulk={bulk} onImported={() => void refreshAll()} />
         </div>
         {canCreate && (
           <div className="flex gap-2">
@@ -243,6 +222,7 @@ export function BankVouchersPanel({
       >
         <BankVouchersTable
           vouchers={vouchers}
+          selection={bulk.rowSelection}
           busyId={busyId}
           totalIn={totals.totalIn}
           totalOut={totals.totalOut}

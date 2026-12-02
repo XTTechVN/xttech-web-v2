@@ -1,24 +1,36 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { createWarehouseItem, getAccessories, getBrandColors, getBrands, getProfileBars, updateWarehouseItem } from '@/actions';
+import {
+  batchCreateWarehouseItems,
+  createWarehouseItem,
+  getAccessories,
+  getBrandColors,
+  getBrands,
+  getProfileBars,
+  getWarehouseItems,
+  updateWarehouseItem,
+} from '@/actions';
 import { Input } from '@/components';
 import { Chip, Select } from '@/components-remake';
+import { STANDARD_UNIT_OPTIONS, toBackendUnit, toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 import type { WarehouseItem, WarehouseItemType } from '@/types';
 import { showErrorToast } from '@/utils';
-import { STANDARD_UNIT_OPTIONS, toBackendUnit, toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
-import { num, refreshWarehouse } from '../format';
+import { refreshWarehouse } from '../format';
+import {
+  WAREHOUSE_FORM_TYPES,
+  accessoryToCandidate,
+  buildBatchPayloads,
+  normalizeWarehouseCode,
+  pickLibItem,
+  profileToCandidate,
+} from './library-batch-utils';
+import { LibraryItemPicker } from './library-item-picker';
 
 export const ITEM_FORM_ID = 'item-form';
-
 const STALE = 5 * 60 * 1000;
-const TYPES: { value: WarehouseItemType; label: string; unit: string }[] = [
-  { value: 'profile', label: 'Nhôm thanh', unit: 'Cây' },
-  { value: 'accessory', label: 'Phụ kiện', unit: 'Bộ' },
-  { value: 'consumable', label: 'Vật tư phụ', unit: 'Cái' },
-];
 
 interface Props {
   /** Có = sửa thông tin cơ bản; không có = thêm mặt hàng mới */
@@ -27,11 +39,7 @@ interface Props {
   onPendingChange: (pending: boolean) => void;
 }
 
-// Chọn id đang có trong danh sách, nếu không thì lấy dòng đầu
-const pick = <T extends { id: number }>(list: T[] | undefined, sel: string, prefer?: (x: T) => boolean) =>
-  list?.find((x) => String(x.id) === sel) ?? (prefer && list?.find(prefer)) ?? list?.[0];
-
-// Thêm mặt hàng: chọn từ thư viện (mã, tên, đơn vị, giá tự điền) hoặc nhập tay. Sửa: chỉ đổi thông tin cơ bản.
+// Thêm mặt hàng: chọn nhiều từ thư viện (nhôm thanh / phụ kiện) hoặc nhập tay. Sửa: chỉ đổi thông tin cơ bản.
 export function ItemForm({ initial, onDone, onPendingChange }: Props) {
   const edit = !!initial;
   const [type, setType] = useState<WarehouseItemType>(initial?.itemType ?? 'profile');
@@ -42,27 +50,33 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
   const [length, setLength] = useState(String(initial?.standardLengthMm || 6000));
   const [cost, setCost] = useState(String(initial?.costPrice ?? 0));
   const [minStock, setMinStock] = useState(String(initial?.minStockLevel ?? 5));
-  // Chế độ thư viện: giá vốn tự tính nhưng cho ghi đè; đổi lựa chọn thì tính lại
   const [costOverride, setCostOverride] = useState<string | null>(null);
   const [stock, setStock] = useState('0');
   const [location, setLocation] = useState(initial?.location ?? (edit ? '' : 'Giá A1'));
-  const [sel, setSel] = useState({ brand: '', profile: '', color: '', accessory: '' });
+  const [sel, setSel] = useState({ brand: '', color: '' });
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const touch = (k: string) => setErrors((e) => (e[k] ? { ...e, [k]: '' } : e));
   const lib = !edit && fromLibrary && type !== 'consumable';
 
-  const brands = useQuery({ queryKey: ['warehouse', 'lib', 'brands'], queryFn: () => getBrands({ limit: 100 }), enabled: lib, staleTime: STALE });
+  const existingItems = useQuery({
+    queryKey: ['warehouse', 'items', 'codes-check'],
+    queryFn: () => getWarehouseItems({ limit: 500 }),
+    enabled: lib,
+    staleTime: STALE,
+  });
+  const brands = useQuery({ queryKey: ['warehouse', 'lib', 'brands'], queryFn: () => getBrands({ limit: 100 }), enabled: lib && type === 'profile', staleTime: STALE });
   const accessories = useQuery({
     queryKey: ['warehouse', 'lib', 'accessories'],
-    queryFn: () => getAccessories({ limit: 200 }),
+    queryFn: () => getAccessories({ limit: 300 }),
     enabled: lib && type === 'accessory',
     staleTime: STALE,
   });
-  const brand = pick(brands.data?.items, sel.brand);
+  const brand = pickLibItem(brands.data?.items, sel.brand);
   const profiles = useQuery({
     queryKey: ['warehouse', 'lib', 'profiles', brand?.id],
-    queryFn: () => getProfileBars({ brandId: brand?.id, limit: 150 }),
+    queryFn: () => getProfileBars({ brandId: brand?.id, limit: 300 }),
     enabled: lib && type === 'profile' && !!brand,
     staleTime: STALE,
   });
@@ -72,49 +86,43 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
     enabled: lib && type === 'profile' && !!brand,
     staleTime: STALE,
   });
-  const profile = pick(profiles.data?.items, sel.profile);
-  const color = pick(colors.data?.items, sel.color, (c) => c.isDefault);
-  const accessory = pick(accessories.data?.items, sel.accessory);
+  const color = pickLibItem(colors.data?.items, sel.color, (c) => c.isDefault);
 
-  // Ở chế độ thư viện, các giá trị này được tính ra từ lựa chọn chứ không nhập
-  let auto: { code: string; name: string; unit: string; length: string; cost: string } | null = null;
-  if (lib && type === 'profile' && profile) {
-    const price = color?.pricePerKg && color.pricePerKg > 0 ? color.pricePerKg : 150000;
-    auto = {
-      code: `${profile.code}${color ? `_${color.code || color.name.trim()}` : ''}`,
-      name: `${profile.name}${brand ? ` [${brand.name}]` : ''}${color ? ` (${color.name})` : ''}`,
-      unit: 'Cây',
-      length: String(profile.barLengthMm || 6000),
-      cost: String(Math.round((profile.weightPerM || 1.25) * 6 * price)),
-    };
-  } else if (lib && type === 'accessory' && accessory) {
-    auto = {
-      code: accessory.code || `ACC-${accessory.id}`,
-      name: accessory.name,
-      unit: toDisplayUnit(accessory.unit || 'pcs'),
-      length: '6000',
-      cost: String(accessory.costPrice || 0),
-    };
-  }
-  const v = auto ? { ...auto, cost: costOverride ?? auto.cost } : { code, name, unit, length, cost };
-  const locked = lib; // thư viện: mã, tên, đơn vị, chiều dài tự điền bị khóa (giá vốn vẫn sửa được)
-  const pickLib = (next: Partial<typeof sel>) => {
-    setSel({ ...sel, ...next });
-    setCostOverride(null);
-  };
-  // Chuyển sang nhập tay: giữ lại giá trị đang hiện từ thư viện
+  const existingCodes = useMemo(
+    () => new Set((existingItems.data?.items ?? []).map((it) => normalizeWarehouseCode(it.itemCode))),
+    [existingItems.data],
+  );
+
+  const candidates = useMemo(() => {
+    if (!lib) return [];
+    if (type === 'profile') return (profiles.data?.items ?? []).map((p) => profileToCandidate(p, brand, color));
+    return (accessories.data?.items ?? []).map(accessoryToCandidate);
+  }, [lib, type, profiles.data, accessories.data, brand, color]);
+
+  const selectedItems = useMemo(() => {
+    const idSet = new Set(selectedIds);
+    return candidates.filter((c) => idSet.has(c.id));
+  }, [candidates, selectedIds]);
+
+  const singleLib = lib && selectedItems.length === 1 ? selectedItems[0] : null;
+  const multiLib = lib && selectedItems.length > 1;
+  const v = singleLib
+    ? { code: singleLib.code, name: singleLib.name, unit: singleLib.unit, length: String(singleLib.lengthMm || 6000), cost: costOverride ?? String(singleLib.costPrice) }
+    : { code, name, unit, length, cost };
+
   const switchToManual = () => {
-    if (auto) {
-      setCode(auto.code);
-      setName(auto.name);
-      setUnit(auto.unit);
-      setLength(auto.length);
+    if (singleLib) {
+      setCode(singleLib.code);
+      setName(singleLib.name);
+      setUnit(singleLib.unit);
+      setLength(String(singleLib.lengthMm || 6000));
+      setCost(costOverride ?? String(singleLib.costPrice));
     }
-    setCost(v.cost);
     setFromLibrary(false);
+    setErrors({});
   };
 
-  const save = useMutation({
+  const saveSingle = useMutation({
     mutationFn: async () => {
       const base = {
         itemName: v.name.trim(),
@@ -125,14 +133,7 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
         location: location.trim() || undefined,
       };
       if (initial) return updateWarehouseItem(initial.id, base);
-      return createWarehouseItem({
-        ...base,
-        itemCode: v.code.trim().toUpperCase(),
-        itemType: type,
-        profileBarId: lib && type === 'profile' ? profile?.id : undefined,
-        colorId: lib && type === 'profile' ? color?.id : undefined,
-        currentStock: Number(stock) || 0,
-      });
+      return createWarehouseItem({ ...base, itemCode: v.code.trim().toUpperCase(), itemType: type, currentStock: Number(stock) || 0 });
     },
     onSuccess: () => {
       refreshWarehouse();
@@ -142,17 +143,46 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
     onError: (e) => showErrorToast(e, 'Không thể lưu mặt hàng'),
   });
 
+  const saveBatch = useMutation({
+    mutationFn: () =>
+      batchCreateWarehouseItems({
+        items: buildBatchPayloads(
+          selectedItems,
+          type as 'profile' | 'accessory',
+          { minStockLevel: Number(minStock) || 0, currentStock: Number(stock) || 0, location: location.trim() || undefined },
+          costOverride,
+        ),
+      }),
+    onSuccess: (res) => {
+      refreshWarehouse();
+      if (res.createdCount === 0) {
+        toast.error(`Tất cả ${res.skippedCount} mặt hàng đã tồn tại trong kho`);
+        return;
+      }
+      const skipNote = res.skippedCount > 0 ? ` (bỏ qua ${res.skippedCount} mã đã tồn tại)` : '';
+      toast.success(`Đã thêm ${res.createdCount} mặt hàng vào kho${skipNote}`);
+      onDone();
+    },
+    onError: (e) => showErrorToast(e, 'Không thể thêm mặt hàng hàng loạt'),
+  });
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     e.stopPropagation();
     const next: Record<string, string> = {};
-    if (!v.code.trim()) next.code = lib ? 'Vui lòng chọn mặt hàng từ thư viện' : 'Vui lòng nhập mã vật tư';
-    if (!v.name.trim()) next.name = 'Vui lòng nhập tên mặt hàng';
+    if (lib) {
+      if (!selectedItems.length) next.library = type === 'profile' ? 'Vui lòng chọn ít nhất 1 thanh profile' : 'Vui lòng chọn ít nhất 1 phụ kiện';
+      else if (selectedItems.length > 200) next.library = 'Chỉ có thể thêm tối đa 200 mặt hàng mỗi lần';
+    } else {
+      if (!v.code.trim()) next.code = 'Vui lòng nhập mã vật tư';
+      if (!v.name.trim()) next.name = 'Vui lòng nhập tên mặt hàng';
+    }
     if (Number(v.cost) < 0 || Number(minStock) < 0 || Number(stock) < 0) next.cost = 'Số không được âm';
     setErrors(next);
     if (Object.keys(next).length) return;
     onPendingChange(true);
-    save.mutate(undefined, { onSettled: () => onPendingChange(false) });
+    const runner = lib ? saveBatch : saveSingle;
+    runner.mutate(undefined, { onSettled: () => onPendingChange(false) });
   };
 
   const numField = (label: string, value: string, set: (s: string) => void, key?: string, disabled?: boolean) => (
@@ -179,16 +209,12 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-slate-500">Loại mặt hàng</span>
             <div className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2">
-              {TYPES.map((t) => (
+              {WAREHOUSE_FORM_TYPES.map((t) => (
                 <Chip
                   key={t.value}
                   selected={type === t.value}
                   className="px-1"
-                  onClick={() => {
-                    setType(t.value);
-                    setUnit(t.unit);
-                    setCostOverride(null);
-                  }}
+                  onClick={() => { setType(t.value); setUnit(t.unit); setSelectedIds([]); setCostOverride(null); setErrors({}); }}
                 >
                   {t.label}
                 </Chip>
@@ -197,7 +223,7 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
           </div>
           {type !== 'consumable' && (
             <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2">
-              <Chip selected={fromLibrary} onClick={() => setFromLibrary(true)}>
+              <Chip selected={fromLibrary} onClick={() => { setFromLibrary(true); setErrors({}); }}>
                 Chọn từ thư viện
               </Chip>
               <Chip selected={!fromLibrary} onClick={switchToManual}>
@@ -210,78 +236,68 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
 
       {lib && type === 'profile' && (
         <>
-          <Select
-            side
-            label="Hãng nhôm"
-            value={String(brand?.id ?? '')}
-            options={(brands.data?.items ?? []).map((b) => ({ value: String(b.id), label: b.name }))}
-            onChange={(id) => pickLib({ brand: id, profile: '', color: '' })}
-            loading={brands.isLoading}
-          />
-          <Select
-            side
-            label="Thanh profile"
-            value={String(profile?.id ?? '')}
-            options={(profiles.data?.items ?? []).map((p) => ({ value: String(p.id), label: p.name, hint: `${p.code} · ${p.weightPerM || 0} kg/m` }))}
-            onChange={(id) => pickLib({ profile: id })}
+          <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
+            <Select
+              side
+              label="Hãng nhôm"
+              value={String(brand?.id ?? '')}
+              options={(brands.data?.items ?? []).map((b) => ({ value: String(b.id), label: b.name }))}
+              onChange={(id) => { setSel({ brand: id, color: '' }); setSelectedIds([]); setCostOverride(null); touch('library'); }}
+              loading={brands.isLoading}
+            />
+            <Select
+              side
+              label="Màu sắc"
+              value={String(color?.id ?? '')}
+              options={(colors.data?.items ?? []).map((c) => ({ value: String(c.id), label: c.isDefault ? `${c.name} (mặc định)` : c.name }))}
+              onChange={(id) => { setSel((s) => ({ ...s, color: id })); setCostOverride(null); }}
+              loading={colors.isLoading}
+            />
+          </div>
+          <LibraryItemPicker
+            label="Thanh profile *"
+            candidates={candidates}
+            selectedIds={selectedIds}
+            onChange={(ids) => { setSelectedIds(ids); setCostOverride(null); touch('library'); }}
+            existingCodes={existingCodes}
             loading={profiles.isLoading}
-          />
-          <Select
-            side
-            label="Màu sắc"
-            value={String(color?.id ?? '')}
-            options={(colors.data?.items ?? []).map((c) => ({ value: String(c.id), label: c.isDefault ? `${c.name} (mặc định)` : c.name }))}
-            onChange={(id) => pickLib({ color: id })}
-            loading={colors.isLoading}
+            emptyText="Hãng nhôm này chưa có thanh profile nào"
+            error={errors.library}
           />
         </>
       )}
+
       {lib && type === 'accessory' && (
-        <Select
-          side
-          label="Phụ kiện"
-          value={String(accessory?.id ?? '')}
-          options={(accessories.data?.items ?? []).map((a) => ({
-            value: String(a.id),
-            label: a.name,
-            hint: `${a.code || 'ACC'} · ${num(a.costPrice)} đ`,
-          }))}
-          onChange={(id) => pickLib({ accessory: id })}
+        <LibraryItemPicker
+          label="Phụ kiện *"
+          candidates={candidates}
+          selectedIds={selectedIds}
+          onChange={(ids) => { setSelectedIds(ids); setCostOverride(null); touch('library'); }}
+          existingCodes={existingCodes}
           loading={accessories.isLoading}
+          emptyText="Chưa có phụ kiện nào trong thư viện"
+          error={errors.library}
         />
       )}
 
-      <Input
-        label="Mã vật tư *"
-        placeholder="Ví dụ: C3209_TRANG"
-        fullWidth
-        value={v.code}
-        disabled={locked || edit}
-        error={errors.code}
-        onChange={(e) => {
-          setCode(e.target.value);
-          touch('code');
-        }}
-      />
-      <Input
-        label="Tên mặt hàng *"
-        placeholder="Ví dụ: Khung bao cửa đi Xingfa 55 (Trắng sứ)"
-        fullWidth
-        value={v.name}
-        disabled={locked}
-        error={errors.name}
-        onChange={(e) => {
-          setName(e.target.value);
-          touch('name');
-        }}
-      />
-      <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
-        <Select side label="Đơn vị tính" value={v.unit} options={STANDARD_UNIT_OPTIONS} onChange={setUnit} disabled={locked} />
-        {type === 'profile'
-          ? numField('Chiều dài (mm)', v.length, setLength, undefined, locked)
-          : numField('Giá vốn (đ)', v.cost, lib ? setCostOverride : setCost, 'cost')}
-      </div>
-      {type === 'profile' && numField('Giá vốn (đ)', v.cost, lib ? setCostOverride : setCost, 'cost')}
+      {multiLib && (
+        <div className="rounded-block border border-primary/20 bg-primary/5 px-3 py-2.5 text-xs text-slate-700">
+          Đã chọn <strong className="text-primary">{selectedItems.length}</strong> mặt hàng. Mã, tên, đơn vị và giá vốn sẽ tự điền theo từng mặt hàng trong thư viện.
+        </div>
+      )}
+
+      {(!lib || singleLib) && (
+        <>
+          <Input label="Mã vật tư *" placeholder="Ví dụ: C3209_TRANG" fullWidth value={v.code} disabled={lib || edit} error={errors.code} onChange={(e) => { setCode(e.target.value); touch('code'); }} />
+          <Input label="Tên mặt hàng *" placeholder="Ví dụ: Khung bao cửa đi Xingfa 55 (Trắng sứ)" fullWidth value={v.name} disabled={lib} error={errors.name} onChange={(e) => { setName(e.target.value); touch('name'); }} />
+          <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
+            <Select side label="Đơn vị tính" value={v.unit} options={STANDARD_UNIT_OPTIONS} onChange={setUnit} disabled={lib} />
+            {type === 'profile' ? numField('Chiều dài (mm)', v.length, setLength, undefined, lib) : numField('Giá vốn (đ)', v.cost, lib ? setCostOverride : setCost, 'cost')}
+          </div>
+          {type === 'profile' && numField('Giá vốn (đ)', v.cost, lib ? setCostOverride : setCost, 'cost')}
+        </>
+      )}
+
       <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
         {numField('Định mức tối thiểu', minStock, setMinStock)}
         {!edit && numField('Tồn ban đầu', stock, setStock)}
