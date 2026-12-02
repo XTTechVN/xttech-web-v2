@@ -63,6 +63,7 @@ export const registerOrganization = async (data: {
   name: string;
   code: string;
   adminFullName: string;
+  adminPhoneNumber: string;
   adminEmail: string;
   adminUsername: string;
   adminPassword: string;

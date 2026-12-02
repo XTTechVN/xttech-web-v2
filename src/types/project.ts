@@ -759,6 +759,8 @@ export interface ProductionSheet {
   accessories: ProductionSheetAccessoryItem[];
   reinforcements: ProductionSheetReinforcementItem[];
   systemConfig?: Record<string, unknown> | null;
+  qrUrl?: string | null;
+  qrImage?: string | null;
 }
 
 export interface ProjectTechnicalSheetsParams {
