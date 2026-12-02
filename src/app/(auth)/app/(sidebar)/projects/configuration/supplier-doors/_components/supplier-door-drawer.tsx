@@ -7,6 +7,7 @@ import type { SupplierDoor } from '@/types';
 import { getFileUrl } from '@/utils';
 import { getSupplierDoorTypeLabel } from '../_constants/supplier-doors.constants';
 import { costPerSqm } from './supplier-door-list';
+import { SupplierDoorPriceProducts } from './supplier-door-price-products';
 
 interface Props {
   door: SupplierDoor | null;
@@ -54,6 +55,7 @@ export function SupplierDoorDrawer({ door: d, canEdit, canDelete, onClose, onEdi
                 <InfoRow label="Nhà cung cấp">{d.supplier?.name || '–'}</InfoRow>
                 <InfoRow label="Điện thoại">{d.supplier?.phone || '–'}</InfoRow>
                 <InfoRow label="Loại sản phẩm">{d.productType ? SUPPLIER_PRODUCT_TYPE_MAP[d.productType] : 'Chưa phân loại'}</InfoRow>
+                <SupplierDoorPriceProducts door={d} />
                 <InfoRow label="Đơn giá dự phòng">{costPerSqm(d.referenceCostPerSqm)}</InfoRow>
                 <InfoRow label="Quy cách">{d.specification || '–'}</InfoRow>
               </DrawerSection>

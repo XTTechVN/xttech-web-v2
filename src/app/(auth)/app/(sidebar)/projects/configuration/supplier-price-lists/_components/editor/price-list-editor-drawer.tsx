@@ -59,6 +59,7 @@ function EditorInner({ isOpen, detail, onClose, onSaved }: Props) {
             <ItemForm
               item={editingItem}
               surcharges={surcharges}
+              supplierId={detail.supplierId}
               readOnly={readOnly}
               onChange={(patch) => ed.patchItem(editing, patch)}
               onBack={() => setEditing(null)}

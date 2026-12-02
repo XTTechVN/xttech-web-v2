@@ -49,8 +49,8 @@ export function ItemFormLimits({ item, onChange, surcharges }: Props) {
           ) : (
             <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
               {others.map((s) => (
-                <Chip key={s.code} selected={item.requiredAddonCodes.includes(s.code)} onClick={() => toggleAddon(s.code)} title={s.name}>
-                  {s.code}
+                <Chip key={s.code} selected={item.requiredAddonCodes.includes(s.code)} onClick={() => toggleAddon(s.code)} title={s.code}>
+                  {s.name}
                 </Chip>
               ))}
             </div>
