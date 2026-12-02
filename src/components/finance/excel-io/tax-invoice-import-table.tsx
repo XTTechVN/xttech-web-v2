@@ -63,7 +63,7 @@ export function TaxInvoiceImportTable({ groups, failedByKey, canUpdate, onUpdate
                   {row.sourceRow !== null && <div className="mt-0.5 text-[11px] text-slate-400">{`Dòng ${row.sourceRow}`}</div>}
                 </td>
                 <td className="px-1 py-1.5">
-                  <CellSelect label="Hướng hóa đơn" value={row.direction} options={TAX_INVOICE_IMPORT_DIRECTION_OPTIONS} onChange={(v) => set({ direction: v })} invalid={bad('direction')} />
+                  <CellSelect label="Hướng hóa đơn" value={row.direction} options={TAX_INVOICE_IMPORT_DIRECTION_OPTIONS} onChange={(v) => set({ direction: v })} invalid={bad('direction')} className="min-w-28" />
                 </td>
                 <td className="px-1 py-1.5">
                   <CellText mono label="Ký hiệu hóa đơn" value={row.invoiceSeries} onChange={(v) => set({ invoiceSeries: v })} invalid={bad('invoiceSeries')} className="w-24" />
@@ -84,7 +84,7 @@ export function TaxInvoiceImportTable({ groups, failedByKey, canUpdate, onUpdate
                   <CellNumber label="Tiền trước thuế" value={row.taxableAmount} onChange={(v) => set({ taxableAmount: v })} invalid={bad('taxableAmount')} className="w-28" />
                 </td>
                 <td className="px-1 py-1.5">
-                  <CellSelect label="Thuế suất" value={row.vatRate} options={VAT_OPTIONS} onChange={(v) => set({ vatRate: v })} invalid={bad('vatRate')} />
+                  <CellSelect label="Thuế suất" value={row.vatRate} options={VAT_OPTIONS} onChange={(v) => set({ vatRate: v })} invalid={bad('vatRate')} className="min-w-24" />
                 </td>
                 <td className="px-1 py-1.5">
                   <CellNumber label="Tiền thuế" value={row.vatAmount} onChange={(v) => set({ vatAmount: v })} invalid={bad('vatAmount')} className="w-24" />
@@ -93,7 +93,7 @@ export function TaxInvoiceImportTable({ groups, failedByKey, canUpdate, onUpdate
                   <CellNumber label="Tổng thanh toán" value={row.totalAmount} onChange={(v) => set({ totalAmount: v })} invalid={bad('totalAmount')} className="w-28" />
                 </td>
                 <td className="px-1 py-1.5">
-                  <CellSelect label="Trạng thái hóa đơn" value={row.status} options={TAX_INVOICE_IMPORT_STATUS_OPTIONS} onChange={(v) => set({ status: v })} invalid={bad('status')} />
+                  <CellSelect label="Trạng thái hóa đơn" value={row.status} options={TAX_INVOICE_IMPORT_STATUS_OPTIONS} onChange={(v) => set({ status: v })} invalid={bad('status')} className="min-w-32" />
                 </td>
                 <td className="px-2 py-2 text-center">
                   <CellCheck label="Đủ điều kiện khấu trừ" checked={row.isTaxDeductible} onChange={(v) => set({ isTaxDeductible: v })} />

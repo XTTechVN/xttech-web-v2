@@ -139,7 +139,7 @@ export function TaxInvoiceImportDrawer({ isOpen, onClose, onImported }: Props) {
         }
         onAddRow={() => {
           counter.current += 1;
-          session.addRow(blankRow(`new-${counter.current}`, direction));
+          session.addRow(blankRow(`new-${counter.current}`, direction), { pristine: true });
         }}
         onClear={session.clearAll}
         hasRows={session.rows.length > 0}
