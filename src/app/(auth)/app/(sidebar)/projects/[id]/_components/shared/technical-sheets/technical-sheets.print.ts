@@ -50,6 +50,10 @@ const SHEET_PRINT_CSS = `
   .production-sheet-footer {
     display: flex !important;
   }
+  .production-sheet-qr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
   .production-sheet-web-only {
     display: none !important;
   }

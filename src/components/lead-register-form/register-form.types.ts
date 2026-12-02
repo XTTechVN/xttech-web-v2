@@ -19,7 +19,7 @@ export interface CountdownSnapshot {
 
 export interface RegisterInlineFormProps {
   onBack: () => void;
-  variant?: 'inline' | 'modal';
+  variant?: 'inline' | 'modal' | 'compact';
   isOpen?: boolean;
   onSuccess?: () => void;
 }

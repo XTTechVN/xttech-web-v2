@@ -4,7 +4,9 @@ import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileSpreadsheet, Plus, RefreshCw, Save } from 'lucide-react';
-import { Alert, Badge, Button, Skeleton } from '@/components';
+import { Alert } from '@/components';
+import { Button, TabState, Tag } from '@/components-remake';
+import { LedgerSummary } from '@/components/finance/shared';
 import {
   bulkUpsertPitEntries,
   getPitEntries,
@@ -18,8 +20,8 @@ import type {
 import { formatCurrency, getErrorMessage, showErrorToast, showSuccessToast } from '@/utils';
 import { PitEntriesTable } from './pit-entries-table';
 
-const PitExcelImportModal = dynamic(
-  () => import('../modals/pit-excel-import-modal').then((m) => m.PitExcelImportModal),
+const PitExcelImportDrawer = dynamic(
+  () => import('./pit-excel-import-drawer').then((m) => m.PitExcelImportDrawer),
   { ssr: false },
 );
 
@@ -118,64 +120,50 @@ function PitTableEditor({
   };
 
   return (
-    <div className="space-y-4 text-xs">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-        <div className="bg-white rounded-xl border border-slate-200 p-3.5">
-          <div className="text-slate-500">Tổng TN chịu thuế (Bảng kê)</div>
-          <div className="font-mono tabular-nums font-bold text-primary text-base mt-1">
-            {formatCurrency(totalGross)}
-          </div>
-        </div>
-        <div className="bg-white rounded-xl border border-slate-200 p-3.5">
-          <div className="text-slate-500">Tổng Sổ cái TK 334* (GL)</div>
-          <div className="font-mono tabular-nums font-bold text-slate-900 text-base mt-1">
-            {formatCurrency(summary.gl334Total)}
-          </div>
-        </div>
-        <div className="bg-white rounded-xl border border-slate-200 p-3.5">
-          <div className="text-slate-500">Thuế TNCN khấu trừ (Bảng kê)</div>
-          <div className="font-mono tabular-nums font-bold text-primary text-base mt-1">
-            {formatCurrency(totalPit)}
-          </div>
-        </div>
-        <div className="bg-white rounded-xl border border-slate-200 p-3.5 flex items-center justify-between">
-          <div>
-            <div className="text-slate-500">TK 3335* (GL) &amp; RC-06</div>
-            <div className="font-mono tabular-nums font-bold text-slate-900 text-base mt-1">
-              {formatCurrency(summary.gl3335Total)}
-            </div>
-          </div>
-          <Badge variant={summary.isMatchedWithGl ? 'success' : 'danger'} size="md">
-            {summary.isMatchedWithGl ? 'Khớp RC-06' : 'Lệch GL'}
-          </Badge>
-        </div>
+    <div className="space-y-4">
+      <LedgerSummary
+        className="md:grid-cols-4"
+        items={[
+          {
+            label: 'Tổng TN chịu thuế (Bảng kê)',
+            value: formatCurrency(totalGross),
+            valueClassName: 'text-primary',
+          },
+          { label: 'Tổng Sổ cái TK 334* (GL)', value: formatCurrency(summary.gl334Total) },
+          {
+            label: 'Thuế TNCN khấu trừ (Bảng kê)',
+            value: formatCurrency(totalPit),
+            valueClassName: 'text-primary',
+          },
+          { label: 'TK 3335* (GL) & RC-06', value: formatCurrency(summary.gl3335Total) },
+        ]}
+      />
+      <div className="flex items-center gap-2 text-xs text-slate-500">
+        Đối chiếu RC-06:
+        <Tag tone={summary.isMatchedWithGl ? 'green' : 'red'}>
+          {summary.isMatchedWithGl ? 'Khớp RC-06' : 'Lệch GL'}
+        </Tag>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-col gap-2 rounded-block border border-slate-200/80 bg-white p-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            type="button"
             variant="outline"
-            size="sm"
             loading={syncing}
             onClick={handleSyncGl}
-            leftIcon={<RefreshCw size={14} />}
+            icon={<RefreshCw size={16} />}
           >
             Đồng bộ từ Sổ cái TK 334 / 3335
           </Button>
           <Button
-            type="button"
             variant="outline"
-            size="sm"
             onClick={() => setImportOpen(true)}
-            leftIcon={<FileSpreadsheet size={14} />}
+            icon={<FileSpreadsheet size={16} />}
           >
             Nhập Excel Bảng lương
           </Button>
           <Button
-            type="button"
             variant="outline"
-            size="sm"
             onClick={() =>
               setRows((prev) => [
                 ...prev,
@@ -195,19 +183,12 @@ function PitTableEditor({
                 },
               ])
             }
-            leftIcon={<Plus size={14} />}
+            icon={<Plus size={16} />}
           >
             Thêm dòng
           </Button>
         </div>
-        <Button
-          type="button"
-          variant="primary"
-          size="sm"
-          loading={saving}
-          onClick={handleSave}
-          leftIcon={<Save size={14} />}
-        >
+        <Button loading={saving} onClick={handleSave} icon={<Save size={16} />}>
           Lưu Bảng kê TNCN
         </Button>
       </div>
@@ -218,7 +199,7 @@ function PitTableEditor({
         onRemoveRow={(idx) => setRows((prev) => prev.filter((_, i) => i !== idx))}
       />
 
-      <PitExcelImportModal
+      <PitExcelImportDrawer
         isOpen={importOpen}
         onClose={() => setImportOpen(false)}
         onConfirmImport={(imported) => setRows(imported)}
@@ -232,35 +213,35 @@ export function PitEntriesSection({
   periodType,
   periodIndex,
 }: PitEntriesSectionProps) {
-  const { data, isLoading, isError, error, dataUpdatedAt } = useQuery({
+  const { data, isLoading, isError, error, dataUpdatedAt, refetch } = useQuery({
     queryKey: ['finance', 'statutory', 'pit-entries', taxYear, periodType, periodIndex],
     queryFn: () => getPitEntries({ taxYear, periodType, periodIndex }),
   });
 
-  if (isError) {
-    return (
-      <Alert variant="danger" title="Không thể tải bảng kê khấu trừ thuế TNCN">
-        {getErrorMessage(error)}
-      </Alert>
-    );
-  }
-
-  if (isLoading || !data) {
-    return (
-      <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-32 w-full" />
-      </div>
-    );
-  }
-
   return (
-    <PitTableEditor
-      key={`${taxYear}-${periodType}-${periodIndex}-${dataUpdatedAt}`}
-      summary={data}
-      taxYear={taxYear}
-      periodType={periodType}
-      periodIndex={periodIndex}
-    />
+    <div className="space-y-4">
+      {isError && (
+        <Alert variant="danger" title="Không thể tải bảng kê khấu trừ thuế TNCN">
+          {getErrorMessage(error)}
+        </Alert>
+      )}
+      <TabState
+        loading={isLoading || (!data && !isError)}
+        error={isError && !data}
+        onRetry={() => refetch()}
+        empty={false}
+        emptyText=""
+      >
+        {data && (
+          <PitTableEditor
+            key={`${taxYear}-${periodType}-${periodIndex}-${dataUpdatedAt}`}
+            summary={data}
+            taxYear={taxYear}
+            periodType={periodType}
+            periodIndex={periodIndex}
+          />
+        )}
+      </TabState>
+    </div>
   );
 }

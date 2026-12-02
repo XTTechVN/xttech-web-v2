@@ -12,12 +12,17 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Download, RefreshCw } from 'lucide-react';
-import { Alert, Button, Select, Skeleton } from '@/components';
+import { Download } from 'lucide-react';
+import { Alert } from '@/components';
+import { Button, Select, TabState } from '@/components-remake';
 import { getCashflowReport } from '@/actions';
-import { formatCurrency, getErrorMessage } from '@/utils';
+import { LEDGER_CLASS, LedgerSummary, LedgerTable } from '@/components/finance/shared';
+import { cn, formatCurrency, getErrorMessage } from '@/utils';
 import { exportCashflowExcel } from './reports-export';
 import { CASHFLOW_GRANULARITY_OPTIONS } from './reports.constants';
+
+// Kỳ, Thu TM, Thu NH, Tổng Thu, Chi TM, Chi NH, Tổng Chi, Thuần, Lũy kế
+const COLS = ['w-[8%]', ...Array<string>(8).fill('w-[11.5%]')];
 
 interface CashflowSectionProps {
   fromDate: string;
@@ -30,9 +35,10 @@ export function CashflowSection({
   toDate,
   refreshSignal = 0,
 }: CashflowSectionProps) {
+  const { th, td, num } = LEDGER_CLASS;
   const [granularity, setGranularity] = useState<'month' | 'day'>('month');
 
-  const { data: report, isLoading, isFetching, isError, error, refetch } = useQuery({
+  const { data: report, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['finance-cashflow', fromDate, toDate, granularity, refreshSignal],
     queryFn: () =>
       getCashflowReport({
@@ -43,31 +49,21 @@ export function CashflowSection({
   });
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-2">
         <div className="w-44">
           <Select
+            label="Cách xem"
             value={granularity}
-            onChange={(e) => setGranularity(e.target.value as 'month' | 'day')}
+            onChange={(v) => setGranularity(v as 'month' | 'day')}
             options={CASHFLOW_GRANULARITY_OPTIONS}
-            fullWidth
           />
         </div>
-        <div className="flex items-center gap-2">
-          {report && (
-            <Button variant="outline" size="sm" onClick={() => exportCashflowExcel(report)} leftIcon={<Download size={14} />}>
-              Xuất Excel Dòng tiền
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            leftIcon={<RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />}
-          >
-            Làm mới
+        {report && (
+          <Button variant="outline" iconOnly="mobile" icon={<Download size={16} />} onClick={() => exportCashflowExcel(report)}>
+            Xuất Excel Dòng tiền
           </Button>
-        </div>
+        )}
       </div>
 
       {isError && (
@@ -76,104 +72,111 @@ export function CashflowSection({
         </Alert>
       )}
 
-      {isLoading ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-          <Skeleton className="h-56 w-full" />
-          <Skeleton className="h-24 w-full" />
-        </div>
-      ) : report ? (
-        <>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="bg-white rounded-xl border border-slate-200 p-3.5">
-              <div className="text-xs text-slate-500">Tổng Dòng tiền Thu vào</div>
-              <div className="text-lg font-mono font-bold text-emerald-700 tabular-nums mt-1">{formatCurrency(report.totalIn)}</div>
-            </div>
-            <div className="bg-white rounded-xl border border-slate-200 p-3.5">
-              <div className="text-xs text-slate-500">Tổng Dòng tiền Chi ra</div>
-              <div className="text-lg font-mono font-bold text-rose-700 tabular-nums mt-1">{formatCurrency(report.totalOut)}</div>
-            </div>
-            <div className="bg-white rounded-xl border border-primary/30 bg-primary/5 p-3.5">
-              <div className="text-xs text-primary font-semibold">Lưu chuyển Tiền thuần</div>
-              <div className="text-lg font-mono font-bold text-primary tabular-nums mt-1">{formatCurrency(report.netCashflow)}</div>
-            </div>
-          </div>
+      <TabState
+        loading={isLoading}
+        error={isError && !report}
+        onRetry={() => refetch()}
+        empty={!report}
+        emptyText="Chưa có số liệu dòng tiền trong khoảng thời gian này."
+      >
+        {report && (
+          <div className="space-y-3">
+            <LedgerSummary
+              className="md:grid-cols-3"
+              items={[
+                {
+                  label: 'Tổng Dòng tiền Thu vào',
+                  value: formatCurrency(report.totalIn),
+                  valueClassName: 'text-emerald-700',
+                },
+                {
+                  label: 'Tổng Dòng tiền Chi ra',
+                  value: formatCurrency(report.totalOut),
+                  valueClassName: 'text-rose-700',
+                },
+                {
+                  label: 'Lưu chuyển Tiền thuần',
+                  value: formatCurrency(report.netCashflow),
+                  className: 'col-span-2 border-primary/20 bg-primary/5 md:col-span-1',
+                  labelClassName: 'font-semibold text-primary',
+                  valueClassName: 'text-primary',
+                },
+              ]}
+            />
 
-          {report.series.length > 0 && (
-            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
-              <div className="text-xs font-bold text-slate-700 mb-3">Biểu đồ Lưu chuyển Tiền Thu / Chi theo kỳ</div>
-              <div className="h-64 w-full min-w-0">
-                <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
-                  <BarChart data={report.series}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                    <XAxis dataKey="periodLabel" tick={{ fontSize: 11, fill: '#64748b' }} />
-                    <YAxis
-                      tick={{ fontSize: 11, fill: '#64748b' }}
-                      tickFormatter={(val: number) => (val >= 1_000_000 ? `${(val / 1_000_000).toFixed(0)}tr` : String(val))}
-                    />
-                    <Tooltip formatter={(value) => formatCurrency(Number(value ?? 0))} />
-                    <Legend />
-                    <Bar dataKey="totalIn" name="Tổng Thu" fill="#045863" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="totalOut" name="Tổng Chi" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+            {report.series.length > 0 && (
+              <div className="rounded-block border border-slate-200/80 bg-white p-4">
+                <div className="mb-3 text-sm font-semibold text-slate-700">Biểu đồ Lưu chuyển Tiền Thu / Chi theo kỳ</div>
+                <div className="h-64 w-full min-w-0">
+                  <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+                    <BarChart data={report.series}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                      <XAxis dataKey="periodLabel" tick={{ fontSize: 11, fill: '#64748b' }} />
+                      <YAxis
+                        tick={{ fontSize: 11, fill: '#64748b' }}
+                        tickFormatter={(val: number) => (val >= 1_000_000 ? `${(val / 1_000_000).toFixed(0)}tr` : String(val))}
+                      />
+                      <Tooltip formatter={(value) => formatCurrency(Number(value ?? 0))} />
+                      <Legend />
+                      <Bar dataKey="totalIn" name="Tổng Thu" fill="#045863" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="totalOut" name="Tổng Chi" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-600">
-                <thead className="bg-slate-100 text-slate-700 font-semibold uppercase tracking-wider border-b border-slate-200">
+            <LedgerTable caption="Lưu chuyển dòng tiền theo kỳ" cols={COLS} tableClassName="min-w-[74rem]">
+              <thead className={LEDGER_CLASS.head}>
+                <tr>
+                  <th scope="col" className={th}>Kỳ</th>
+                  <th scope="col" className={cn(th, 'text-right')}>Thu TM</th>
+                  <th scope="col" className={cn(th, 'text-right')}>Thu NH</th>
+                  <th scope="col" className={cn(th, 'text-right')}>Tổng Thu</th>
+                  <th scope="col" className={cn(th, 'text-right')}>Chi TM</th>
+                  <th scope="col" className={cn(th, 'text-right')}>Chi NH</th>
+                  <th scope="col" className={cn(th, 'text-right')}>Tổng Chi</th>
+                  <th scope="col" className={cn(th, 'text-right')}>Thuần</th>
+                  <th scope="col" className={cn(th, 'text-right')}>Lũy kế</th>
+                </tr>
+              </thead>
+              <tbody className={LEDGER_CLASS.body}>
+                {report.series.length === 0 ? (
                   <tr>
-                    <th className="p-3">Kỳ</th>
-                    <th className="p-3 text-right">Thu TM</th>
-                    <th className="p-3 text-right">Thu NH</th>
-                    <th className="p-3 text-right">Tổng Thu</th>
-                    <th className="p-3 text-right">Chi TM</th>
-                    <th className="p-3 text-right">Chi NH</th>
-                    <th className="p-3 text-right">Tổng Chi</th>
-                    <th className="p-3 text-right">Thuần</th>
-                    <th className="p-3 text-right">Lũy kế</th>
+                    <td colSpan={9} className="p-8 text-center text-slate-500">
+                      Chưa có dữ liệu dòng tiền trong khoảng thời gian này.
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {report.series.length === 0 ? (
-                    <tr>
-                      <td colSpan={9} className="p-8 text-center text-slate-500">
-                        Chưa có dữ liệu dòng tiền trong khoảng thời gian này.
-                      </td>
+                ) : (
+                  report.series.map((item) => (
+                    <tr key={item.periodKey} className={LEDGER_CLASS.row}>
+                      <td className={cn(td, 'whitespace-nowrap font-semibold text-slate-900')}>{item.periodLabel}</td>
+                      <td className={cn(td, num)}>{formatCurrency(item.cashIn)}</td>
+                      <td className={cn(td, num)}>{formatCurrency(item.bankIn)}</td>
+                      <td className={cn(td, num, 'font-semibold text-emerald-700')}>{formatCurrency(item.totalIn)}</td>
+                      <td className={cn(td, num)}>{formatCurrency(item.cashOut)}</td>
+                      <td className={cn(td, num)}>{formatCurrency(item.bankOut)}</td>
+                      <td className={cn(td, num, 'font-semibold text-rose-700')}>{formatCurrency(item.totalOut)}</td>
+                      <td className={cn(td, num, 'font-bold')}>{formatCurrency(item.netCashflow)}</td>
+                      <td className={cn(td, num, 'font-bold text-primary')}>{formatCurrency(item.cumulativeBalance)}</td>
                     </tr>
-                  ) : (
-                    report.series.map((item) => (
-                      <tr key={item.periodKey} className="hover:bg-slate-50">
-                        <td className="p-3 font-semibold text-slate-900">{item.periodLabel}</td>
-                        <td className="p-3 font-mono tabular-nums text-right">{formatCurrency(item.cashIn)}</td>
-                        <td className="p-3 font-mono tabular-nums text-right">{formatCurrency(item.bankIn)}</td>
-                        <td className="p-3 font-mono tabular-nums text-right font-semibold text-emerald-700">{formatCurrency(item.totalIn)}</td>
-                        <td className="p-3 font-mono tabular-nums text-right">{formatCurrency(item.cashOut)}</td>
-                        <td className="p-3 font-mono tabular-nums text-right">{formatCurrency(item.bankOut)}</td>
-                        <td className="p-3 font-mono tabular-nums text-right font-semibold text-rose-700">{formatCurrency(item.totalOut)}</td>
-                        <td className="p-3 font-mono tabular-nums text-right font-bold">{formatCurrency(item.netCashflow)}</td>
-                        <td className="p-3 font-mono tabular-nums text-right font-bold text-primary">{formatCurrency(item.cumulativeBalance)}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-                <tfoot className="bg-primary/5 text-primary font-bold border-t-2 border-primary/20">
-                  <tr>
-                    <td colSpan={3} className="p-3 text-right uppercase">Tổng cộng</td>
-                    <td className="p-3 font-mono tabular-nums text-right">{formatCurrency(report.totalIn)}</td>
-                    <td colSpan={2} />
-                    <td className="p-3 font-mono tabular-nums text-right">{formatCurrency(report.totalOut)}</td>
-                    <td className="p-3 font-mono tabular-nums text-right text-sm">{formatCurrency(report.netCashflow)}</td>
-                    <td />
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
+                  ))
+                )}
+              </tbody>
+              <tfoot className={LEDGER_CLASS.foot}>
+                <tr>
+                  <td colSpan={3} className={cn(th, 'text-right')}>TỔNG CỘNG</td>
+                  <td className={cn(th, num, 'font-bold')}>{formatCurrency(report.totalIn)}</td>
+                  <td colSpan={2} />
+                  <td className={cn(th, num, 'font-bold')}>{formatCurrency(report.totalOut)}</td>
+                  <td className={cn(th, num, 'font-bold')}>{formatCurrency(report.netCashflow)}</td>
+                  <td />
+                </tr>
+              </tfoot>
+            </LedgerTable>
           </div>
-        </>
-      ) : null}
+        )}
+      </TabState>
     </div>
   );
 }

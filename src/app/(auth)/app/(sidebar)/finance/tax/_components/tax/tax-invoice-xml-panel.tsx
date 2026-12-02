@@ -2,11 +2,13 @@
 
 import React, { useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileCode2, Upload } from 'lucide-react';
-import { Alert, Badge, Button } from '@/components';
+import { Alert } from '@/components';
+import { Button, Tag } from '@/components-remake';
 import { parseTaxInvoiceXml } from '@/actions';
+import { LEDGER_CLASS, LedgerTable } from '@/components/finance/shared';
 import { VAT_RATE_MAP } from '@/config/finance';
 import type { ParsedEinvoiceXml, TaxInvoiceDirection } from '@/types';
-import { formatCurrency, showErrorToast, showSuccessToast } from '@/utils';
+import { cn, formatCurrency, showErrorToast, showSuccessToast } from '@/utils';
 
 interface TaxInvoiceXmlPanelProps {
   direction: TaxInvoiceDirection;
@@ -21,6 +23,7 @@ export function TaxInvoiceXmlPanel({
 }: TaxInvoiceXmlPanelProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [parsing, setParsing] = useState(false);
+  const { th, td, num } = LEDGER_CLASS;
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
@@ -41,15 +44,15 @@ export function TaxInvoiceXmlPanel({
   };
 
   return (
-    <div className="rounded-xl border border-dashed border-primary/40 bg-primary/5 p-3.5 space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <div className="space-y-3 rounded-block border border-dashed border-primary/40 bg-primary/5 p-3.5">
+      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
         <div className="flex items-center gap-2">
-          <FileCode2 size={18} className="text-primary shrink-0" />
+          <FileCode2 size={18} className="shrink-0 text-primary" />
           <div>
-            <div className="text-xs font-bold text-slate-900">
+            <div className="text-sm font-semibold text-slate-900">
               Đọc XML Hóa đơn Điện tử Chuẩn Tổng cục Thuế (GDT)
             </div>
-            <div className="text-[11px] text-slate-500">
+            <div className="text-xs text-slate-500">
               Tự động bóc tách Ký hiệu, Số HĐ, MST đối tác, Tiền hàng &amp; Đa thuế suất GTGT
             </div>
           </div>
@@ -66,48 +69,29 @@ export function TaxInvoiceXmlPanel({
               handleFile(file);
             }}
           />
-          <Button
-            type="button"
-            variant="primary"
-            size="xs"
-            loading={parsing}
-            onClick={() => inputRef.current?.click()}
-            leftIcon={<Upload size={13} />}
-          >
+          <Button loading={parsing} icon={<Upload size={16} />} onClick={() => inputRef.current?.click()}>
             Chọn file XML HĐĐT
           </Button>
         </div>
       </div>
 
       {parsedXml && (
-        <div className="bg-white rounded-lg border border-slate-200 p-3 space-y-2 text-xs">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="space-y-2 rounded-block border border-slate-200 bg-white p-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
               <CheckCircle2 size={14} />
               Đã nạp dữ liệu XML: {parsedXml.invoiceSeries || ''}-{parsedXml.invoiceNumber || ''}
             </span>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {parsedXml.isDuplicate && (
-                <Badge variant="danger" size="sm">
-                  Trùng hóa đơn đã tồn tại
-                </Badge>
-              )}
-              {parsedXml.suggestedCustomerId && (
-                <Badge variant="success" size="sm">
-                  Khớp KH #{parsedXml.suggestedCustomerId}
-                </Badge>
-              )}
-              {parsedXml.suggestedSupplierId && (
-                <Badge variant="info" size="sm">
-                  Khớp NCC #{parsedXml.suggestedSupplierId}
-                </Badge>
-              )}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {parsedXml.isDuplicate && <Tag tone="red">Trùng hóa đơn đã tồn tại</Tag>}
+              {parsedXml.suggestedCustomerId && <Tag tone="green">{`Khớp KH #${parsedXml.suggestedCustomerId}`}</Tag>}
+              {parsedXml.suggestedSupplierId && <Tag tone="blue">{`Khớp NCC #${parsedXml.suggestedSupplierId}`}</Tag>}
             </div>
           </div>
 
           {parsedXml.warnings.length > 0 && (
             <Alert variant="warning" icon={<AlertTriangle size={14} />}>
-              <ul className="list-disc pl-4 space-y-0.5">
+              <ul className="list-disc space-y-0.5 pl-4">
                 {parsedXml.warnings.map((w, idx) => (
                   <li key={idx}>{w}</li>
                 ))}
@@ -116,36 +100,26 @@ export function TaxInvoiceXmlPanel({
           )}
 
           {parsedXml.vatBreakdown.length > 0 && (
-            <div className="overflow-x-auto border border-slate-100 rounded-md">
-              <table className="w-full text-left text-[11px]">
-                <thead className="bg-slate-50 text-slate-600">
-                  <tr>
-                    <th className="p-1.5">Nhóm thuế suất</th>
-                    <th className="p-1.5 text-right">Tiền chưa thuế</th>
-                    <th className="p-1.5 text-right">Thuế GTGT</th>
-                    <th className="p-1.5 text-right">Thành tiền</th>
+            <LedgerTable caption="Đa thuế suất đọc từ XML hóa đơn" cols={['w-[28%]', 'w-[24%]', 'w-[24%]', 'w-[24%]']} tableClassName="min-w-[36rem]">
+              <thead className={LEDGER_CLASS.head}>
+                <tr>
+                  <th scope="col" className={th}>Nhóm thuế suất</th>
+                  <th scope="col" className={cn(th, 'text-right')}>Tiền chưa thuế</th>
+                  <th scope="col" className={cn(th, 'text-right')}>Thuế GTGT</th>
+                  <th scope="col" className={cn(th, 'text-right')}>Thành tiền</th>
+                </tr>
+              </thead>
+              <tbody className={LEDGER_CLASS.body}>
+                {parsedXml.vatBreakdown.map((b, idx) => (
+                  <tr key={idx} className={LEDGER_CLASS.row}>
+                    <td className={td}>{b.itemName || VAT_RATE_MAP[b.vatRate]?.shortLabel || b.vatRate}</td>
+                    <td className={cn(td, num)}>{formatCurrency(b.taxableAmount)}</td>
+                    <td className={cn(td, num)}>{formatCurrency(b.vatAmount)}</td>
+                    <td className={cn(td, num, 'font-semibold')}>{formatCurrency(b.totalAmount)}</td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {parsedXml.vatBreakdown.map((b, idx) => (
-                    <tr key={idx}>
-                      <td className="p-1.5">
-                        {b.itemName || VAT_RATE_MAP[b.vatRate]?.shortLabel || b.vatRate}
-                      </td>
-                      <td className="p-1.5 font-mono tabular-nums text-right">
-                        {formatCurrency(b.taxableAmount)}
-                      </td>
-                      <td className="p-1.5 font-mono tabular-nums text-right">
-                        {formatCurrency(b.vatAmount)}
-                      </td>
-                      <td className="p-1.5 font-mono tabular-nums text-right font-semibold">
-                        {formatCurrency(b.totalAmount)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </LedgerTable>
           )}
         </div>
       )}

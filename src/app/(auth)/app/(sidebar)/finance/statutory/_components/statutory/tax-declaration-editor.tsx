@@ -10,8 +10,9 @@ import {
   FilePlus2,
   GitCompare,
 } from 'lucide-react';
-import { Alert, Badge, Button, Select } from '@/components';
-import { STATUTORY_FILING_STATUS_MAP } from '@/config/finance';
+import { Alert } from '@/components';
+import { Button, Select, TabState, Tag } from '@/components-remake';
+import { FINANCE_BADGE_TONE_MAP, STATUTORY_FILING_STATUS_MAP } from '@/config/finance';
 import { useCan } from '@/hooks';
 import type {
   StatutoryFiling,
@@ -27,8 +28,8 @@ const IndicatorDrilldownDrawer = dynamic(
   { ssr: false },
 );
 
-const SupplementalDiffModal = dynamic(
-  () => import('../modals/supplemental-diff-modal').then((m) => m.SupplementalDiffModal),
+const SupplementalDiffDrawer = dynamic(
+  () => import('./supplemental-diff-drawer').then((m) => m.SupplementalDiffDrawer),
   { ssr: false },
 );
 
@@ -68,7 +69,7 @@ export function TaxDeclarationEditor({
   const [diffOpen, setDiffOpen] = useState(false);
 
   const statusMeta = filing
-    ? STATUTORY_FILING_STATUS_MAP[filing.status] ?? STATUTORY_FILING_STATUS_MAP.draft
+    ? STATUTORY_FILING_STATUS_MAP[filing.status] || STATUTORY_FILING_STATUS_MAP.draft
     : STATUTORY_FILING_STATUS_MAP.not_started;
 
   const isLockedFiled = filing?.status === 'filed';
@@ -87,97 +88,81 @@ export function TaxDeclarationEditor({
     (filing?.status === 'approved' || filing?.status === 'exported');
 
   return (
-    <div className="space-y-4 text-xs">
-      <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex flex-col lg:flex-row lg:items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="w-80">
+    <div className="space-y-4">
+      <div className="flex flex-col justify-between gap-3 rounded-block border border-slate-200/80 bg-white p-3 lg:flex-row lg:items-end">
+        <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
+          <div className="md:w-96">
             <Select
               label="Chọn mẫu tờ khai thuế"
               value={formCode}
               options={DECLARATION_FORM_OPTIONS}
-              onChange={(e) => onChangeFormCode(e.target.value as StatutoryFormCode)}
-              fullWidth
+              onChange={(v) => onChangeFormCode(v as StatutoryFormCode)}
             />
           </div>
           {filing && (
-            <div className="flex flex-wrap items-center gap-1.5 pb-1">
-              <Badge variant={statusMeta.variant} size="md">{statusMeta.label}</Badge>
+            <div className="flex flex-wrap items-center gap-1.5 md:pb-2">
+              <Tag tone={FINANCE_BADGE_TONE_MAP[statusMeta.variant]}>{statusMeta.label}</Tag>
               {filing.declarationKind === 'supplemental' && (
-                <Badge variant="warning" size="sm">Bổ sung lần {filing.supplementalSeq}</Badge>
+                <Tag tone="amber">{`Bổ sung lần ${filing.supplementalSeq}`}</Tag>
               )}
-              <Badge variant="primary" size="sm">{filing.circularCode}</Badge>
-              <Badge variant="default" size="sm">HTKK {filing.targetHtkkVersion}</Badge>
+              <Tag tone="teal">{filing.circularCode}</Tag>
+              <Tag>{`HTKK ${filing.targetHtkkVersion}`}</Tag>
             </div>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            type="button"
-            variant="primary"
-            size="sm"
             disabled={isLockedFiled || !canPrepare}
             loading={busyKey === `compute-${formCode}`}
             onClick={() => onCompute(manualOverrides)}
-            leftIcon={<Calculator size={14} />}
+            icon={<Calculator size={16} />}
           >
             Tính toán &amp; Lưu nháp
           </Button>
           {canPrepare && filing && !isLockedFiled && (
             <Button
-              type="button"
               variant="outline"
-              size="sm"
               loading={busyKey === `reconcile-${filing.id}`}
               onClick={() => onReconcile(filing.id)}
-              leftIcon={<GitCompare size={14} />}
+              icon={<GitCompare size={16} />}
             >
               Đối chiếu chéo
             </Button>
           )}
           {canApprove && filing && (
             <Button
-              type="button"
-              variant="primary"
-              size="sm"
               loading={busyKey === `approve-${filing.id}`}
               onClick={() => onApprove(filing.id)}
-              leftIcon={<CheckCircle2 size={14} />}
+              icon={<CheckCircle2 size={16} />}
             >
               Duyệt tờ khai
             </Button>
           )}
           {canExport && filing && (
             <Button
-              type="button"
               variant="outline"
-              size="sm"
               loading={busyKey === `export-${filing.id}`}
               onClick={() => onExport(filing)}
-              leftIcon={<Download size={14} />}
+              icon={<Download size={16} />}
             >
               Xuất Excel
             </Button>
           )}
           {filing?.declarationKind === 'supplemental' && (
             <Button
-              type="button"
               variant="outline"
-              size="sm"
               onClick={() => setDiffOpen(true)}
-              leftIcon={<GitCompare size={14} />}
+              icon={<GitCompare size={16} />}
             >
               Xem bảng chênh lệch 01/KHBS
             </Button>
           )}
           {canPrepare && isLockedFiled && (
             <Button
-              type="button"
-              variant="primary"
-              size="sm"
               loading={busyKey === `supp-${formCode}`}
               onClick={() => onCreateSupplemental(formCode)}
-              leftIcon={<FilePlus2 size={14} />}
+              icon={<FilePlus2 size={16} />}
             >
               Lập tờ khai bổ sung (01/KHBS)
             </Button>
@@ -193,25 +178,27 @@ export function TaxDeclarationEditor({
 
       {filing?.hasDraftPitWarning && (
         <Alert variant="warning" title="Nháp — Cần đối chiếu bảng lương" icon={<AlertTriangle size={15} />}>
-          Bảng kê khấu trừ thuế TNCN vẫn còn dòng trạng thái nháp. Hãy xác nhận tại tab Bảng kê TNCN trước khi duyệt 05/KK-TNCN.
+          Bảng kê khấu trừ thuế TNCN vẫn còn dòng trạng thái nháp. Hãy xác nhận ở mục Bảng kê TNCN trước khi duyệt 05/KK-TNCN.
         </Alert>
       )}
 
-      {!filing ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-500">
-          Chưa có tờ khai {formCode} cho kỳ này. Bấm <strong>&quot;Tính toán &amp; Lưu nháp&quot;</strong> để tổng hợp tự động.
-        </div>
-      ) : (
-        <TaxDeclarationTable
-          indicators={filing.indicators}
-          manualOverrides={manualOverrides}
-          isLockedFiled={isLockedFiled}
-          onChangeOverride={(code, val) =>
-            setManualOverrides((prev) => ({ ...prev, [code]: val }))
-          }
-          onDrilldown={setDrilldown}
-        />
-      )}
+      <TabState
+        loading={false}
+        empty={!filing}
+        emptyText={`Chưa có tờ khai ${formCode} cho kỳ này. Bấm "Tính toán & Lưu nháp" để tổng hợp tự động.`}
+      >
+        {filing && (
+          <TaxDeclarationTable
+            indicators={filing.indicators}
+            manualOverrides={manualOverrides}
+            isLockedFiled={isLockedFiled}
+            onChangeOverride={(code, val) =>
+              setManualOverrides((prev) => ({ ...prev, [code]: val }))
+            }
+            onDrilldown={setDrilldown}
+          />
+        )}
+      </TabState>
 
       <IndicatorDrilldownDrawer
         isOpen={Boolean(drilldown)}
@@ -222,7 +209,7 @@ export function TaxDeclarationEditor({
         onOpenVoucherDetail={onOpenVoucherDetail}
       />
 
-      <SupplementalDiffModal
+      <SupplementalDiffDrawer
         isOpen={diffOpen}
         filingId={filing?.id ?? null}
         onClose={() => setDiffOpen(false)}

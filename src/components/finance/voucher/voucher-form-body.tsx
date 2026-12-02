@@ -9,7 +9,7 @@ import {
   VoucherModeSwitcher,
   WorkshopVoucherForm,
 } from '@/components/finance/voucher-editor';
-import { TaxInvoiceFormModal } from '@/components/finance/tax-invoice';
+import { TaxInvoiceFormDrawer } from '@/components/finance/tax-invoice';
 import type { ParsedEinvoiceXml } from '@/types';
 import { useVoucherForm, type UseVoucherFormParams } from './use-voucher-form';
 
@@ -114,7 +114,7 @@ export function VoucherFormBody({ onCancel, onDirtyChange, ...params }: VoucherF
         </div>
       </DrawerFooter>
 
-      <TaxInvoiceFormModal
+      <TaxInvoiceFormDrawer
         isOpen={invoiceModalState.open}
         onClose={() => setInvoiceModalState({ open: false, prefill: null })}
         prefillXml={invoiceModalState.prefill}

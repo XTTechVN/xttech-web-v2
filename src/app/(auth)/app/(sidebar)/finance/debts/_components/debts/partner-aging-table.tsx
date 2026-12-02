@@ -16,6 +16,8 @@ interface PartnerAgingTableProps {
 const NUM_TH = cn(LEDGER_CLASS.th, LEDGER_CLASS.num);
 const NUM_TD = cn(LEDGER_CLASS.td, LEDGER_CLASS.num);
 const FOOT_NUM = cn(LEDGER_CLASS.th, LEDGER_CLASS.num);
+// Đối tượng (phần còn lại), Tổng Nợ, Tổng Có, Số dư, Trong hạn, 1-30, 31-60, 61-90, > 90, Sổ CT
+const COLS = ['', 'w-[10%]', 'w-[10%]', 'w-[10%]', 'w-[9%]', 'w-[9%]', 'w-[9%]', 'w-[9%]', 'w-[9%]', 'w-[6%]'];
 
 export function PartnerAgingTable({
   items,
@@ -40,7 +42,7 @@ export function PartnerAgingTable({
   );
 
   return (
-    <LedgerTable caption="Báo cáo tuổi nợ theo đối tượng" tableClassName="min-w-256">
+    <LedgerTable caption="Báo cáo tuổi nợ theo đối tượng" cols={COLS} tableClassName="min-w-[84rem]">
       <thead className={LEDGER_CLASS.head}>
         <tr>
           <th className={LEDGER_CLASS.th}>Đối tượng</th>

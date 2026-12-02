@@ -10,10 +10,12 @@ export interface RegisterModalProps {
   onClose?: () => void;
   /** Tự mở modal sau N ms kể từ khi component mount (mỗi lần vào trang). */
   autoOpenDelayMs?: number;
+  /** Tự mở modal một lần khi người dùng cuộn tới (hoặc qua) phần tử có id này. */
+  autoOpenOnReachId?: string;
 }
 
 /** Modal "Đăng ký sử dụng XT Tech XMS Fab" dùng chung cho các trang public. */
-export function RegisterModal({ isOpen, onClose, autoOpenDelayMs }: RegisterModalProps) {
+export function RegisterModal({ isOpen, onClose, autoOpenDelayMs, autoOpenOnReachId }: RegisterModalProps) {
   const [isAutoOpen, setIsAutoOpen] = useState(false);
 
   useEffect(() => {
@@ -21,6 +23,21 @@ export function RegisterModal({ isOpen, onClose, autoOpenDelayMs }: RegisterModa
     const timer = window.setTimeout(() => setIsAutoOpen(true), autoOpenDelayMs);
     return () => window.clearTimeout(timer);
   }, [autoOpenDelayMs]);
+
+  useEffect(() => {
+    if (!autoOpenOnReachId) return;
+    const target = document.getElementById(autoOpenOnReachId);
+    if (!target) return;
+    const observer = new IntersectionObserver((entries) => {
+      // Chạm tới mục, hoặc đã cuộn vượt qua mục (nhảy nhanh bằng thanh dot) → mở đúng 1 lần
+      if (entries.some((entry) => entry.isIntersecting || entry.boundingClientRect.top < 0)) {
+        setIsAutoOpen(true);
+        observer.disconnect();
+      }
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [autoOpenOnReachId]);
 
   const open = Boolean(isOpen) || isAutoOpen;
   const handleClose = () => {

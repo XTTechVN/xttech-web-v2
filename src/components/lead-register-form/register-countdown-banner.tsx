@@ -63,7 +63,7 @@ export function RegisterCountdownBanner() {
           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-500/15 text-red-600">
             <Flame className="h-3.5 w-3.5 fill-red-500 animate-pulse" />
           </span>
-          <span className="text-xs font-bold text-slate-800">Ưu đãi kết thúc sau:</span>
+          <span className="text-xs font-bold text-slate-800">Ưu đãi gói Platinum – Bạch kim kết thúc sau:</span>
         </div>
 
         <div className="flex items-center gap-1 font-mono text-[11px] font-bold text-primary">
@@ -87,7 +87,7 @@ export function RegisterCountdownBanner() {
 
       <div className="mt-2 space-y-1">
         <div className="flex items-center justify-between text-[10px] text-slate-600">
-          <span>Thời gian ưu đãi còn lại</span>
+          <span>Combo 28.9tr năm đầu • Tặng gói đào tạo sử dựng phần mềm</span>
           <span className="font-mono font-bold text-primary">{Math.round(timeLeft.progress)}%</span>
         </div>
         <div className="relative h-2 w-full overflow-hidden rounded-full bg-slate-200/80">

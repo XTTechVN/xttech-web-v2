@@ -2,14 +2,19 @@
 
 import React from 'react';
 import { Eye } from 'lucide-react';
-import { Badge } from '@/components';
+import { Tag } from '@/components-remake';
+import { LEDGER_CLASS, LedgerTable } from '@/components/finance/shared';
 import {
+  FINANCE_BADGE_TONE_MAP,
   getTaxDeductibleBadge,
   PROJECT_PNL_COST_BUCKET_LABELS,
   VOUCHER_TYPE_MAP,
 } from '@/config/finance';
 import type { ProjectPnlDrilldownItem } from '@/types';
 import { cn, formatCurrency } from '@/utils';
+
+// Ngày GS, Số CT, TK / TK ĐƯ, Nhóm CP / Khoản mục, Diễn giải (phần còn lại), Thuế, Số tiền
+const COLS = ['w-[11%]', 'w-[14%]', 'w-[12%]', 'w-[16%]', '', 'w-[9%]', 'w-[15%]'];
 
 interface DrilldownGlTableProps {
   items: ProjectPnlDrilldownItem[];
@@ -26,140 +31,102 @@ export function DrilldownGlTable({
   hasSearch,
   onOpenVoucherDetail,
 }: DrilldownGlTableProps) {
+  const { th, td, num } = LEDGER_CLASS;
+
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs text-slate-600">
-          <thead className="bg-slate-100 text-slate-700 font-semibold uppercase tracking-wider border-b border-slate-200">
-            <tr>
-              <th className="p-3 whitespace-nowrap">Ngày GS</th>
-              <th className="p-3 whitespace-nowrap">Số CT</th>
-              <th className="p-3 whitespace-nowrap">TK / TK ĐƯ</th>
-              <th className="p-3">Nhóm CP / Khoản mục</th>
-              <th className="p-3">Diễn giải &amp; Đối tượng</th>
-              <th className="p-3 text-center whitespace-nowrap">Thuế (B4)</th>
-              <th className="p-3 text-right whitespace-nowrap">Số tiền (VNĐ)</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {items.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="p-8 text-center text-slate-500">
-                  Không có bút toán chứng từ phù hợp.
+    <LedgerTable caption="Bút toán chứng từ tạo nên chỉ tiêu lãi lỗ công trình" cols={COLS} tableClassName="min-w-[60rem]">
+      <thead className={LEDGER_CLASS.head}>
+        <tr>
+          <th scope="col" className={cn(th, 'whitespace-nowrap')}>Ngày GS</th>
+          <th scope="col" className={cn(th, 'whitespace-nowrap')}>Số CT</th>
+          <th scope="col" className={cn(th, 'whitespace-nowrap')}>TK / TK ĐƯ</th>
+          <th scope="col" className={th}>Nhóm CP / Khoản mục</th>
+          <th scope="col" className={th}>Diễn giải &amp; Đối tượng</th>
+          <th scope="col" className={cn(th, 'whitespace-nowrap text-center')}>Thuế (B4)</th>
+          <th scope="col" className={cn(th, 'whitespace-nowrap text-right')}>Số tiền (VNĐ)</th>
+        </tr>
+      </thead>
+      <tbody className={LEDGER_CLASS.body}>
+        {items.length === 0 ? (
+          <tr>
+            <td colSpan={7} className="p-8 text-center text-slate-500">
+              Không có bút toán chứng từ phù hợp.
+            </td>
+          </tr>
+        ) : (
+          items.map((item) => {
+            const voucherMeta = item.voucherType ? VOUCHER_TYPE_MAP[item.voucherType] : undefined;
+            const deductibleMeta = getTaxDeductibleBadge(Boolean(item.isTaxDeductible));
+            const bucketLabel = item.costBucket
+              ? PROJECT_PNL_COST_BUCKET_LABELS[item.costBucket] || item.costBucket
+              : null;
+            return (
+              <tr key={item.id} className={LEDGER_CLASS.row}>
+                <td className={cn(td, 'whitespace-nowrap font-mono')}>{item.entryDate.slice(0, 10)}</td>
+                <td className={cn(td, 'whitespace-nowrap')}>
+                  {item.voucherId ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenVoucherDetail(item.voucherId!)}
+                      className="inline-flex cursor-pointer items-center gap-1 font-mono font-bold text-primary hover:underline"
+                      title="Mở chi tiết chứng từ"
+                    >
+                      <Eye size={12} />
+                      {item.documentNo}
+                    </button>
+                  ) : (
+                    <span className="font-mono font-bold text-slate-900">{item.documentNo}</span>
+                  )}
+                  {voucherMeta && (
+                    <div className="mt-0.5 text-xs text-slate-400">
+                      {voucherMeta.shortLabel || voucherMeta.label}
+                    </div>
+                  )}
+                </td>
+                <td className={cn(td, 'whitespace-nowrap')}>
+                  <div className="flex items-center gap-1 font-mono">
+                    <span className="font-bold text-slate-900">{item.accountCode || '--'}</span>
+                    <span className="text-slate-400">/</span>
+                    <Tag>{item.contraAccountCode || '--'}</Tag>
+                  </div>
+                  {item.accountName && (
+                    <div className="mt-0.5 max-w-40 truncate text-xs text-slate-400" title={item.accountName}>
+                      {item.accountName}
+                    </div>
+                  )}
+                </td>
+                <td className={td}>
+                  {bucketLabel && <div className="font-medium text-slate-800">{bucketLabel}</div>}
+                  {item.costItemName && <div className="text-xs text-slate-500">{item.costItemName}</div>}
+                  {!bucketLabel && !item.costItemName && <span className="text-slate-400">—</span>}
+                </td>
+                <td className={cn(td, 'max-w-xs')}>
+                  <div className="line-clamp-2 font-medium text-slate-900">{item.description}</div>
+                  {item.partnerName && <div className="mt-0.5 text-xs text-slate-500">{item.partnerName}</div>}
+                </td>
+                <td className={cn(td, 'whitespace-nowrap text-center')}>
+                  <Tag tone={FINANCE_BADGE_TONE_MAP[deductibleMeta.variant]}>
+                    {deductibleMeta.shortLabel || deductibleMeta.label}
+                  </Tag>
+                </td>
+                <td className={cn(td, num, 'font-bold', item.amount < 0 ? 'text-rose-700' : 'text-slate-900')}>
+                  {formatCurrency(item.amount)}
                 </td>
               </tr>
-            ) : (
-              items.map((item) => {
-                const voucherMeta = item.voucherType
-                  ? VOUCHER_TYPE_MAP[item.voucherType]
-                  : undefined;
-                const deductibleMeta = getTaxDeductibleBadge(
-                  Boolean(item.isTaxDeductible),
-                );
-                const bucketLabel = item.costBucket
-                  ? PROJECT_PNL_COST_BUCKET_LABELS[item.costBucket] || item.costBucket
-                  : null;
-                return (
-                  <tr key={item.id} className="hover:bg-slate-50">
-                    <td className="p-3 font-mono whitespace-nowrap">
-                      {item.entryDate.slice(0, 10)}
-                    </td>
-                    <td className="p-3 whitespace-nowrap">
-                      {item.voucherId ? (
-                        <button
-                          type="button"
-                          onClick={() => onOpenVoucherDetail(item.voucherId!)}
-                          className="inline-flex items-center gap-1 font-mono font-bold text-primary hover:underline cursor-pointer"
-                          title="Mở chi tiết chứng từ"
-                        >
-                          <Eye size={12} />
-                          {item.documentNo}
-                        </button>
-                      ) : (
-                        <span className="font-mono font-bold text-slate-900">
-                          {item.documentNo}
-                        </span>
-                      )}
-                      {voucherMeta && (
-                        <div className="text-[10px] text-slate-400 mt-0.5">
-                          {voucherMeta.shortLabel || voucherMeta.label}
-                        </div>
-                      )}
-                    </td>
-                    <td className="p-3 whitespace-nowrap">
-                      <div className="flex items-center gap-1 font-mono">
-                        <span className="font-bold text-slate-900">
-                          {item.accountCode || '--'}
-                        </span>
-                        <span className="text-slate-400">/</span>
-                        <Badge variant="default" size="sm">
-                          {item.contraAccountCode || '--'}
-                        </Badge>
-                      </div>
-                      {item.accountName && (
-                        <div
-                          className="text-[10px] text-slate-400 max-w-[160px] truncate mt-0.5"
-                          title={item.accountName}
-                        >
-                          {item.accountName}
-                        </div>
-                      )}
-                    </td>
-                    <td className="p-3">
-                      {bucketLabel && (
-                        <div className="font-medium text-slate-800">{bucketLabel}</div>
-                      )}
-                      {item.costItemName && (
-                        <div className="text-[11px] text-slate-500">
-                          {item.costItemName}
-                        </div>
-                      )}
-                      {!bucketLabel && !item.costItemName && (
-                        <span className="text-slate-400">—</span>
-                      )}
-                    </td>
-                    <td className="p-3 max-w-xs">
-                      <div className="text-slate-900 font-medium line-clamp-2">
-                        {item.description}
-                      </div>
-                      {item.partnerName && (
-                        <div className="text-[11px] text-slate-500 mt-0.5">
-                          {item.partnerName}
-                        </div>
-                      )}
-                    </td>
-                    <td className="p-3 text-center whitespace-nowrap">
-                      <Badge variant={deductibleMeta.variant} size="sm">
-                        {deductibleMeta.shortLabel || deductibleMeta.label}
-                      </Badge>
-                    </td>
-                    <td
-                      className={cn(
-                        'p-3 font-mono tabular-nums text-right font-bold whitespace-nowrap',
-                        item.amount < 0 ? 'text-rose-700' : 'text-slate-900',
-                      )}
-                    >
-                      {formatCurrency(item.amount)}
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-          <tfoot className="bg-primary/5 text-primary font-bold border-t-2 border-primary/20">
-            <tr>
-              <td colSpan={6} className="p-3 text-right uppercase">
-                {hasSearch
-                  ? `Tổng theo bộ lọc (${items.length} dòng — Tổng gốc ${formatCurrency(overallTotal)})`
-                  : `Tổng cộng (${items.length} bút toán)`}
-              </td>
-              <td className="p-3 font-mono tabular-nums text-right text-sm whitespace-nowrap">
-                {formatCurrency(filteredTotal)}
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    </div>
+            );
+          })
+        )}
+      </tbody>
+      <tfoot className={LEDGER_CLASS.foot}>
+        <tr>
+          <td colSpan={6} className={cn(th, 'text-right')}>
+            {hasSearch
+              ? `TỔNG THEO BỘ LỌC (${items.length} dòng — Tổng gốc ${formatCurrency(overallTotal)})`
+              : `TỔNG CỘNG (${items.length} bút toán)`}
+          </td>
+          <td className={cn(th, num, 'font-bold')}>{formatCurrency(filteredTotal)}</td>
+        </tr>
+      </tfoot>
+    </LedgerTable>
   );
 }

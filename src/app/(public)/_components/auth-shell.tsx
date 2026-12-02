@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import { XTLogo } from '@/components';
 
 interface AuthShellProps {
@@ -26,10 +28,10 @@ const AuthShell = ({ title, subtitle, children, footer }: AuthShellProps) => {
         </svg>
         <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-transparent to-black/40" />
 
-        <div className="relative flex items-center gap-2.5">
+        <Link href="/" className="relative flex w-fit items-center gap-2.5">
           <XTLogo variant="solid" className="h-9 w-9" />
           <span className="font-lexend text-xl font-semibold tracking-tight">XTTECH</span>
-        </div>
+        </Link>
 
         <div className="relative flex max-w-md flex-col gap-3">
           <h2 className="font-lexend text-3xl font-semibold leading-tight tracking-tight">Nền tảng quản lý nội bộ dành cho doanh nghiệp</h2>
@@ -42,10 +44,10 @@ const AuthShell = ({ title, subtitle, children, footer }: AuthShellProps) => {
       </aside>
 
       <section className="flex min-w-0 flex-col px-4 py-8 sm:px-8">
-        <div className="flex items-center justify-center gap-2.5 text-primary lg:hidden">
+        <Link href="/" className="flex w-fit items-center justify-center gap-2.5 self-center text-primary lg:hidden">
           <XTLogo variant="solid" className="h-9 w-9" />
           <span className="font-lexend text-xl font-semibold tracking-tight">XTTECH</span>
-        </div>
+        </Link>
 
         <div className="m-auto flex w-full max-w-sm flex-col gap-6 py-8">
           <header className="flex flex-col gap-1.5 text-center">

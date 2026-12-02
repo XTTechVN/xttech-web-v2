@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Scale } from 'lucide-react';
-import { Button } from '@/components';
+import { Button } from '@/components-remake';
 import { useCan } from '@/hooks';
 
 interface OpeningBalanceBannerProps {
@@ -14,9 +14,9 @@ export function OpeningBalanceBanner({
 }: OpeningBalanceBannerProps) {
   const { can } = useCan();
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="flex flex-col justify-between gap-4 rounded-block border border-slate-200/80 bg-white p-4 md:flex-row md:items-center md:p-5">
       <div className="flex items-start gap-3">
-        <div className="p-2.5 rounded-xl bg-primary/10 text-primary shrink-0">
+        <div className="shrink-0 rounded-control bg-primary/5 p-2.5 text-primary">
           <Scale size={20} />
         </div>
         <div>
@@ -29,8 +29,8 @@ export function OpeningBalanceBanner({
         </div>
       </div>
       {(can('finance_setting:manage') || can('finance_voucher:post')) && (
-        <div className="flex items-center shrink-0">
-          <Button variant="primary" size="sm" onClick={onOpenOpeningBalance} leftIcon={<Scale size={14} />}>
+        <div className="flex shrink-0 items-center">
+          <Button onClick={onOpenOpeningBalance} icon={<Scale size={16} />} className="flex-1 md:flex-none">
             Thiết lập Số dư đầu kỳ
           </Button>
         </div>

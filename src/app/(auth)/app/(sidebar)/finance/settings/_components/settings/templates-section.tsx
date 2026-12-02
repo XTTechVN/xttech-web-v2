@@ -1,35 +1,62 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Edit2, Plus, Trash2 } from 'lucide-react';
+import { Edit3, Plus, Trash2 } from 'lucide-react';
 import {
-  Badge,
   Button,
-  ConfirmActionModal,
-  TableFilters,
-  TableSearch,
-  type ITableFilterProps,
-} from '@/components';
+  ConfirmDelete,
+  DataTable,
+  FilterDrawer,
+  IconAction,
+  SearchField,
+  TabState,
+  Tag,
+  type Column,
+} from '@/components-remake';
 import { deleteAutoPostingTemplate } from '@/actions';
-import {
-  ACCOUNTING_REGIME_MAP,
-  ACCOUNTING_REGIME_OPTIONS,
-  VOUCHER_TYPE_MAP,
-  VOUCHER_TYPE_OPTIONS,
-} from '@/config/finance';
+import { ACCOUNTING_REGIME_MAP, FINANCE_BADGE_TONE_MAP, VOUCHER_TYPE_MAP } from '@/config/finance';
 import { useCan } from '@/hooks';
 import type { AutoPostingTemplate } from '@/types';
 import { includesSearchText, showErrorToast, showSuccessToast } from '@/utils';
-import {
-  TEMPLATE_INVOICE_DEFAULT_MAP,
-  WORKSHOP_VISIBLE_OPTIONS,
-} from './settings.constants';
+import { TEMPLATE_FILTER_GROUPS, TEMPLATE_INVOICE_DEFAULT_MAP } from './settings.constants';
 
 interface TemplatesSectionProps {
   templates: AutoPostingTemplate[];
   onRefreshMaster: () => Promise<void> | void;
   onCreateAutoPosting: () => void;
   onEditAutoPosting: (template: AutoPostingTemplate) => void;
+}
+
+const entryText = (t: AutoPostingTemplate) =>
+  `Nợ ${t.debitAccountCode || t.debitAccountId} / Có ${t.creditAccountCode || t.creditAccountId}`;
+
+function TypeTag({ template }: { template: AutoPostingTemplate }) {
+  const meta = VOUCHER_TYPE_MAP[template.voucherType];
+  return (
+    <Tag tone={meta ? FINANCE_BADGE_TONE_MAP[meta.variant] : 'slate'}>
+      {meta?.shortLabel || template.voucherType}
+    </Tag>
+  );
+}
+
+function RegimeTag({ template }: { template: AutoPostingTemplate }) {
+  const meta = ACCOUNTING_REGIME_MAP[template.regime];
+  return (
+    <Tag tone={meta ? FINANCE_BADGE_TONE_MAP[meta.variant] : 'slate'}>
+      {meta?.shortLabel || template.regime}
+    </Tag>
+  );
+}
+
+function InvoiceTag({ template }: { template: AutoPostingTemplate }) {
+  const meta = TEMPLATE_INVOICE_DEFAULT_MAP[template.defaultHasValidInvoice ? 'true' : 'false'];
+  return <Tag tone={FINANCE_BADGE_TONE_MAP[meta.variant]}>{meta.label}</Tag>;
+}
+
+function WorkshopTag({ template }: { template: AutoPostingTemplate }) {
+  return (
+    <Tag tone={template.workshopVisible ? 'green' : 'slate'}>{template.workshopVisible ? 'Hiện' : 'Ẩn'}</Tag>
+  );
 }
 
 export function TemplatesSection({
@@ -40,9 +67,10 @@ export function TemplatesSection({
 }: TemplatesSectionProps) {
   const canManage = useCan().can('finance_setting:manage');
   const [search, setSearch] = useState('');
-  const [voucherTypeFilter, setVoucherTypeFilter] = useState<string | undefined>();
-  const [regimeFilter, setRegimeFilter] = useState<string | undefined>();
-  const [workshopFilter, setWorkshopFilter] = useState<string | undefined>();
+  const [filters, setFilters] = useState<Record<string, string>>({});
+  const voucherTypeFilter = filters.voucherType || undefined;
+  const regimeFilter = filters.regime || undefined;
+  const workshopFilter = filters.workshop || undefined;
   const [deletingItem, setDeletingItem] = useState<AutoPostingTemplate | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -83,162 +111,158 @@ export function TemplatesSection({
     }
   };
 
-  const filters: ITableFilterProps[] = useMemo(
-    () => [
-      {
-        label: 'Loại CT',
-        value: voucherTypeFilter,
-        options: VOUCHER_TYPE_OPTIONS,
-        onChange: setVoucherTypeFilter,
-      },
-      {
-        label: 'Chế độ',
-        value: regimeFilter,
-        options: ACCOUNTING_REGIME_OPTIONS,
-        onChange: setRegimeFilter,
-      },
-      {
-        label: 'Chế độ Xưởng',
-        value: workshopFilter,
-        options: WORKSHOP_VISIBLE_OPTIONS,
-        onChange: setWorkshopFilter,
-      },
-    ],
-    [voucherTypeFilter, regimeFilter, workshopFilter],
-  );
+  const columns: Column<AutoPostingTemplate>[] = [
+    {
+      key: 'name',
+      header: 'Mã / Tên nghiệp vụ',
+      render: (t) => (
+        <div className="flex flex-col">
+          <span className="truncate font-mono font-bold text-primary">{t.code}</span>
+          <span className="truncate font-semibold text-slate-900" title={t.name}>
+            {t.name}
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: 'type',
+      header: 'Loại CT / Chế độ',
+      colClassName: 'w-[12%]',
+      className: 'px-2',
+      render: (t) => (
+        <div className="flex flex-col items-start gap-1">
+          <TypeTag template={t} />
+          <RegimeTag template={t} />
+        </div>
+      ),
+    },
+    {
+      key: 'entry',
+      header: 'Định khoản (Nợ / Có)',
+      colClassName: 'w-[16%]',
+      className: 'px-2 font-mono font-semibold text-slate-800',
+      render: entryText,
+    },
+    {
+      key: 'costItem',
+      header: 'Khoản mục',
+      wide: true,
+      colClassName: 'w-[13%]',
+      className: 'px-2',
+      render: (t) => <span className="line-clamp-2">{t.defaultCostItemName || '---'}</span>,
+    },
+    {
+      key: 'invoice',
+      header: 'Hóa đơn mặc định',
+      wide: true,
+      colClassName: 'w-[14%]',
+      className: 'px-2',
+      render: (t) => <InvoiceTag template={t} />,
+    },
+    {
+      key: 'workshop',
+      header: 'Hiện ở Xưởng',
+      wide: true,
+      colClassName: 'w-[8%]',
+      className: 'px-2 text-center',
+      render: (t) => <WorkshopTag template={t} />,
+    },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      colClassName: 'w-[9%]',
+      className: 'px-2 text-right',
+      render: (t) => (
+        <div className="ml-auto flex w-max justify-end" onClick={(e) => e.stopPropagation()}>
+          {canManage && (
+            <>
+              <IconAction label="Sửa mẫu" onClick={() => onEditAutoPosting(t)}>
+                <Edit3 size={16} />
+              </IconAction>
+              <IconAction label="Xóa mẫu" danger onClick={() => setDeletingItem(t)}>
+                <Trash2 size={16} />
+              </IconAction>
+            </>
+          )}
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1">
-          <TableSearch
+    <div className="space-y-3">
+      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-1 items-center gap-2">
+          <SearchField
+            label="Tìm mẫu định khoản"
             placeholder="Tìm mã mẫu, tên nghiệp vụ, TK Nợ/Có..."
             value={search}
             onChange={setSearch}
-            className="w-64"
           />
-          <TableFilters filters={filters} />
+          <FilterDrawer groups={TEMPLATE_FILTER_GROUPS} value={filters} onChange={setFilters} />
         </div>
         {canManage && (
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onCreateAutoPosting}
-            leftIcon={<Plus size={14} />}
-          >
+          <Button icon={<Plus size={16} />} onClick={onCreateAutoPosting}>
             Thêm mẫu định khoản
           </Button>
         )}
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-600">
-            <thead className="bg-slate-100 text-slate-700 font-semibold uppercase tracking-wider border-b border-slate-200">
-              <tr>
-                <th className="p-3">Mã / Tên nghiệp vụ</th>
-                <th className="p-3">Loại CT</th>
-                <th className="p-3">Chế độ</th>
-                <th className="p-3">Định khoản (Nợ / Có)</th>
-                <th className="p-3">Khoản mục</th>
-                <th className="p-3">Hóa đơn mặc định</th>
-                <th className="p-3 text-center">Hiện ở Xưởng</th>
-                <th className="p-3 text-right">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="p-8 text-center text-slate-500">
-                    Không có mẫu định khoản nào phù hợp.
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((t) => {
-                  const typeMeta = VOUCHER_TYPE_MAP[t.voucherType];
-                  const regMeta = ACCOUNTING_REGIME_MAP[t.regime];
-                  const invoiceMeta =
-                    TEMPLATE_INVOICE_DEFAULT_MAP[t.defaultHasValidInvoice ? 'true' : 'false'];
-                  return (
-                    <tr key={t.id} className="hover:bg-slate-50">
-                      <td className="p-3">
-                        <div className="font-mono font-bold text-primary">{t.code}</div>
-                        <div className="font-semibold text-slate-900">{t.name}</div>
-                      </td>
-                      <td className="p-3">
-                        <Badge variant={typeMeta?.variant || 'default'} size="sm">
-                          {typeMeta?.shortLabel || t.voucherType}
-                        </Badge>
-                      </td>
-                      <td className="p-3">
-                        <Badge variant={regMeta?.variant || 'default'} size="sm">
-                          {regMeta?.shortLabel || t.regime}
-                        </Badge>
-                      </td>
-                      <td className="p-3 font-mono font-semibold text-slate-800 whitespace-nowrap">
-                        Nợ {t.debitAccountCode || t.debitAccountId} / Có{' '}
-                        {t.creditAccountCode || t.creditAccountId}
-                      </td>
-                      <td className="p-3">{t.defaultCostItemName || '---'}</td>
-                      <td className="p-3">
-                        <Badge variant={invoiceMeta.variant} size="sm">
-                          {invoiceMeta.label}
-                        </Badge>
-                      </td>
-                      <td className="p-3 text-center">
-                        <Badge variant={t.workshopVisible ? 'success' : 'default'} size="sm">
-                          {t.workshopVisible ? 'Hiện' : 'Ẩn'}
-                        </Badge>
-                      </td>
-                      <td className="p-3 text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          {canManage && (
-                            <>
-                              <Button
-                                variant="ghost"
-                                size="xs"
-                                onClick={() => onEditAutoPosting(t)}
-                                title="Sửa mẫu"
-                              >
-                                <Edit2 size={13} />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="xs"
-                                onClick={() => setDeletingItem(t)}
-                                title="Xóa mẫu"
-                                className="text-rose-600"
-                              >
-                                <Trash2 size={13} />
-                              </Button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-            <tfoot className="bg-primary/5 text-primary font-bold border-t-2 border-primary/20">
-              <tr>
-                <td colSpan={8} className="p-3">
-                  Tổng cộng {filtered.length} mẫu định khoản nhanh
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </div>
+      <TabState loading={false} empty={filtered.length === 0} emptyText="Không có mẫu định khoản nào phù hợp.">
+        <DataTable
+          caption="Mẫu định khoản nhanh"
+          rows={filtered}
+          rowKey={(t) => t.id}
+          columns={columns}
+          tableClassName="min-w-[60rem] xl:min-w-[72rem]"
+          card={(t) => (
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-start justify-between gap-2">
+                <span className="font-mono text-sm font-bold text-primary">{t.code}</span>
+                <WorkshopTag template={t} />
+              </div>
+              <div className="text-sm font-medium text-slate-800 [overflow-wrap:anywhere]">{t.name}</div>
+              <div className="flex flex-wrap gap-1">
+                <TypeTag template={t} />
+                <RegimeTag template={t} />
+                <InvoiceTag template={t} />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-1.5 text-xs text-slate-500">
+                <span className="font-mono font-semibold text-slate-800">{entryText(t)}</span>
+                <span>{t.defaultCostItemName || '---'}</span>
+              </div>
+            </div>
+          )}
+          cardActions={
+            canManage
+              ? (t) => (
+                  <>
+                    <Button variant="outline" icon={<Edit3 size={16} />} onClick={() => onEditAutoPosting(t)}>
+                      Sửa
+                    </Button>
+                    <Button variant="danger" icon={<Trash2 size={16} />} onClick={() => setDeletingItem(t)}>
+                      Xóa
+                    </Button>
+                  </>
+                )
+              : undefined
+          }
+          footer={{
+            cells: { name: `Tổng cộng ${filtered.length} mẫu định khoản nhanh` },
+            card: `Tổng cộng ${filtered.length} mẫu định khoản nhanh`,
+          }}
+        />
+      </TabState>
 
-      <ConfirmActionModal
+      <ConfirmDelete
         isOpen={Boolean(deletingItem)}
         onClose={() => setDeletingItem(null)}
         title="Xóa mẫu định khoản nhanh"
-        description={`Xác nhận xóa mẫu "${deletingItem?.name}" (${deletingItem?.code})?`}
-        loading={deleting}
+        pending={deleting}
         onConfirm={handleConfirmDelete}
-      />
+      >
+        Xác nhận xóa mẫu <strong>{deletingItem?.name}</strong> ({deletingItem?.code})?
+      </ConfirmDelete>
     </div>
   );
 }

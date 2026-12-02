@@ -4,24 +4,18 @@ import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { AlertTriangle, FileSpreadsheet, RefreshCw, Save } from 'lucide-react';
-import {
-  Alert,
-  Badge,
-  Button,
-  CurrencyInput,
-  Input,
-  Select,
-  Skeleton,
-} from '@/components';
+import { Alert, CurrencyInput, Input } from '@/components';
+import { Button, Select, TabState, Tag } from '@/components-remake';
 import { getFiscalYearConfigs, upsertFiscalYearConfig } from '@/actions';
 import {
+  FINANCE_BADGE_TONE_MAP,
   OVERHEAD_ALLOCATION_BASIS_MAP,
   OVERHEAD_ALLOCATION_BASIS_OPTIONS,
 } from '@/config/finance';
 import { useCan } from '@/hooks';
 import type { FiscalYearConfig, OverheadAllocationBasis } from '@/types';
-import { formatCurrency, getErrorMessage, showErrorToast, showSuccessToast } from '@/utils';
-import { ComparativeBaselinesModal } from '../modals/comparative-baselines-modal';
+import { formatCurrency, showErrorToast, showSuccessToast } from '@/utils';
+import { ComparativeBaselinesDrawer } from './comparative-baselines-drawer';
 
 function FiscalYearEditorForm({
   config,
@@ -79,7 +73,7 @@ function FiscalYearEditorForm({
   };
 
   return (
-    <form onSubmit={handleSave} className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4 text-xs">
+    <form onSubmit={handleSave} className="space-y-4 rounded-block border border-slate-200/80 bg-white p-4 text-xs md:p-5">
       <fieldset disabled={!canManage} className="min-w-0 space-y-4 border-0 p-0 m-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -91,14 +85,10 @@ function FiscalYearEditorForm({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant={OVERHEAD_ALLOCATION_BASIS_MAP[initialBasis].variant} size="sm">
-              {OVERHEAD_ALLOCATION_BASIS_MAP[initialBasis].shortLabel}
-            </Badge>
-            {config?.basisChangedMidYear && (
-              <Badge variant="warning" size="sm">
-                Đã đổi tiêu thức giữa năm
-              </Badge>
-            )}
+            <Tag tone={FINANCE_BADGE_TONE_MAP[OVERHEAD_ALLOCATION_BASIS_MAP[initialBasis].variant]}>
+              {OVERHEAD_ALLOCATION_BASIS_MAP[initialBasis].shortLabel || OVERHEAD_ALLOCATION_BASIS_MAP[initialBasis].label}
+            </Tag>
+            {config?.basisChangedMidYear && <Tag tone="amber">Đã đổi tiêu thức giữa năm</Tag>}
           </div>
         </div>
 
@@ -116,10 +106,9 @@ function FiscalYearEditorForm({
           <Select
             label="Tiêu thức phân bổ chi phí chung (TK 627 / 154) *"
             value={basis}
-            onChange={(e) => setBasis(e.target.value as OverheadAllocationBasis)}
+            onChange={(value) => setBasis(value as OverheadAllocationBasis)}
             options={OVERHEAD_ALLOCATION_BASIS_OPTIONS}
             disabled={saving}
-            fullWidth
           />
           <Input
             label="Thuế suất TNDN áp dụng (%) — tham khảo năm"
@@ -175,18 +164,12 @@ function FiscalYearEditorForm({
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onOpenBaselines}
-            leftIcon={<FileSpreadsheet size={14} />}
-          >
+          <Button variant="outline" onClick={onOpenBaselines} icon={<FileSpreadsheet size={16} />}>
             Số liệu so sánh năm trước (B01 / B02 / B03)
           </Button>
           {canManage && (
-            <Button type="submit" variant="primary" size="sm" loading={saving} leftIcon={<Save size={14} />}>
-              Lưu cấu hình Năm {year}
+            <Button type="submit" loading={saving} icon={<Save size={16} />}>
+              {`Lưu cấu hình Năm ${year}`}
             </Button>
           )}
         </div>
@@ -198,9 +181,9 @@ function FiscalYearEditorForm({
 export function FiscalYearConfigSection() {
   const currentYear = dayjs().year();
   const [year, setYear] = useState<number>(currentYear);
-  const [baselinesModalOpen, setBaselinesModalOpen] = useState(false);
+  const [baselinesOpen, setBaselinesOpen] = useState(false);
 
-  const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ['finance', 'fiscal-year-configs', year],
     queryFn: () => getFiscalYearConfigs({ fiscalYear: year }),
   });
@@ -217,49 +200,38 @@ export function FiscalYearConfigSection() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+      <div className="flex items-end justify-between gap-3">
         <div className="w-56">
           <Select
+            label="Năm tài chính"
             value={String(year)}
-            onChange={(e) => setYear(Number(e.target.value))}
+            onChange={(value) => setYear(Number(value))}
             options={yearOptions}
-            fullWidth
           />
         </div>
         <Button
           variant="outline"
-          size="sm"
           onClick={() => refetch()}
-          leftIcon={<RefreshCw size={14} className={isFetching ? 'animate-spin' : ''} />}
+          iconOnly="mobile"
+          icon={<RefreshCw size={16} className={isFetching ? 'animate-spin' : ''} />}
         >
           Làm mới
         </Button>
       </div>
 
-      {isError && (
-        <Alert variant="danger" title="Không thể tải cấu hình năm tài chính">
-          {getErrorMessage(error)}
-        </Alert>
-      )}
-
-      {isLoading ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-32 w-full" />
-        </div>
-      ) : (
+      <TabState loading={isLoading} error={isError} onRetry={() => refetch()} empty={false} emptyText="">
         <FiscalYearEditorForm
           key={`${year}-${activeConfig?.updatedAt || 'new'}`}
           config={activeConfig}
           year={year}
-          onOpenBaselines={() => setBaselinesModalOpen(true)}
+          onOpenBaselines={() => setBaselinesOpen(true)}
         />
-      )}
+      </TabState>
 
-      <ComparativeBaselinesModal
-        isOpen={baselinesModalOpen}
+      <ComparativeBaselinesDrawer
+        isOpen={baselinesOpen}
         fiscalYear={year}
-        onClose={() => setBaselinesModalOpen(false)}
+        onClose={() => setBaselinesOpen(false)}
       />
     </div>
   );

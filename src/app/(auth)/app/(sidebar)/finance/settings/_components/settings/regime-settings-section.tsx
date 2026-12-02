@@ -2,18 +2,14 @@
 
 import React, { useState } from 'react';
 import { CheckCircle2, Save, Sparkles } from 'lucide-react';
-import {
-  Alert,
-  Badge,
-  Button,
-  ConfirmActionModal,
-  CurrencyInput,
-  Input,
-  Select,
-  Switch,
-} from '@/components';
+import { Alert, CurrencyInput, Input, Switch } from '@/components';
+import { Button, ConfirmDelete, Select, Tag } from '@/components-remake';
 import { seedFinanceDefaults, updateFinanceSetting } from '@/actions';
-import { ACCOUNTING_REGIME_MAP, ACCOUNTING_REGIME_OPTIONS } from '@/config/finance';
+import {
+  ACCOUNTING_REGIME_MAP,
+  ACCOUNTING_REGIME_OPTIONS,
+  FINANCE_BADGE_TONE_MAP,
+} from '@/config/finance';
 import { useCan } from '@/hooks';
 import type {
   AccountingRegime,
@@ -99,7 +95,7 @@ export function RegimeSettingsSection({
 
   return (
     <div className="space-y-4">
-      <form onSubmit={handleSave} className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
+      <form onSubmit={handleSave} className="space-y-4 rounded-block border border-slate-200/80 bg-white p-4 md:p-5">
         <fieldset disabled={!canManage} className="min-w-0 space-y-4 border-0 p-0 m-0">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div>
@@ -111,9 +107,9 @@ export function RegimeSettingsSection({
                 Lựa chọn Thông tư 99/2025 hoặc Thông tư 133 áp dụng cho toàn hệ thống sổ sách và báo cáo
               </p>
             </div>
-            <Badge variant="primary" size="md">
-              Hiện tại: {(ACCOUNTING_REGIME_MAP[setting?.accountingRegime || 'tt99'] ?? ACCOUNTING_REGIME_MAP.tt99).shortLabel}
-            </Badge>
+            <Tag tone={FINANCE_BADGE_TONE_MAP.primary}>
+              {`Hiện tại: ${(ACCOUNTING_REGIME_MAP[setting?.accountingRegime || 'tt99'] ?? ACCOUNTING_REGIME_MAP.tt99).shortLabel}`}
+            </Tag>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -144,9 +140,9 @@ export function RegimeSettingsSection({
             <Select
               label="Tháng bắt đầu năm tài chính"
               value={fiscalStartMonth}
-              onChange={(e) => setFiscalStartMonth(e.target.value)}
+              onChange={setFiscalStartMonth}
               options={Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `Tháng ${i + 1}` }))}
-              fullWidth
+              disabled={!canManage}
             />
             <CurrencyInput label="Ngưỡng thanh toán không dùng tiền mặt (VNĐ)" value={nonCashThreshold} onChange={setNonCashThreshold} fullWidth />
             <Input label="TK Tiền mặt mặc định" value={defaultCashCode} onChange={(e) => setDefaultCashCode(e.target.value)} fullWidth />
@@ -173,18 +169,16 @@ export function RegimeSettingsSection({
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100">
-            {canManage && (
-              <>
-                <Button type="button" variant="outline" size="sm" onClick={() => setConfirmSeedOpen(true)} leftIcon={<Sparkles size={14} />}>
-                  Khởi tạo / Bổ sung Dữ liệu Chuẩn ({regime.toUpperCase()})
-                </Button>
-                <Button type="submit" variant="primary" size="sm" loading={saving} leftIcon={<Save size={14} />}>
-                  Lưu thiết lập kế toán
-                </Button>
-              </>
-            )}
-          </div>
+          {canManage && (
+            <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+              <Button variant="outline" onClick={() => setConfirmSeedOpen(true)} icon={<Sparkles size={16} />}>
+                {`Khởi tạo / Bổ sung Dữ liệu Chuẩn (${regime.toUpperCase()})`}
+              </Button>
+              <Button type="submit" loading={saving} icon={<Save size={16} />}>
+                Lưu thiết lập kế toán
+              </Button>
+            </div>
+          )}
         </fieldset>
       </form>
 
@@ -196,16 +190,18 @@ export function RegimeSettingsSection({
 
       <OpeningBalanceBanner onOpenOpeningBalance={onOpenOpeningBalance} />
 
-      <ConfirmActionModal
+      <ConfirmDelete
         isOpen={confirmSeedOpen}
         onClose={() => setConfirmSeedOpen(false)}
-        variant="primary"
-        confirmText="Khởi tạo dữ liệu chuẩn"
+        tone="primary"
+        warning=""
+        confirmLabel="Khởi tạo dữ liệu chuẩn"
         title={`Khởi tạo danh mục chuẩn theo ${regime.toUpperCase()}`}
-        description="Hệ thống sẽ bổ sung các tài khoản kế toán (gồm TK 1111), khoản mục chi phí nhôm kính và mẫu định khoản nhanh còn thiếu (không ghi đè dữ liệu đã có)."
-        loading={seeding}
+        pending={seeding}
         onConfirm={handleSeedDefaults}
-      />
+      >
+        Hệ thống sẽ bổ sung các tài khoản kế toán (gồm TK 1111), khoản mục chi phí nhôm kính và mẫu định khoản nhanh còn thiếu (không ghi đè dữ liệu đã có).
+      </ConfirmDelete>
     </div>
   );
 }

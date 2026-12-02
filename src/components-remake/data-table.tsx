@@ -8,6 +8,9 @@ export interface Column<T> {
   header: string;
   /** Độ rộng / căn lề của cột (class Tailwind) */
   className?: string;
+  /** Độ rộng cột cho thẻ `<col>` (vd `w-[12%]`). Chỉ cần khai ở một cột là bảng chuyển sang bố cục cố định
+   *  (`table-fixed`): cột không khai nhận phần còn lại, ô tự cắt gọn, khung cuộn ngang khi hẹp hơn `tableClassName` */
+  colClassName?: string;
   /** Chỉ hiện từ 1280px */
   wide?: boolean;
   render: (row: T) => React.ReactNode;
@@ -41,6 +44,8 @@ interface Props<T> {
   /** Nút thao tác dưới thẻ mobile, nằm ngoài vùng bấm mở chi tiết (ẩn khi đang chọn nhiều).
    *  Ô thao tác ở bảng desktop phải tự `stopPropagation`. */
   cardActions?: (row: T) => React.ReactNode;
+  /** Lớp thêm cho `table` (vd `min-w-[64rem]` để cuộn ngang thay vì ép cột); chỉ dùng cùng `colClassName` */
+  tableClassName?: string;
 }
 
 function Check({ checked, partial, disabled, label, onChange }: { checked: boolean; partial?: boolean; disabled?: boolean; label: string; onChange: () => void }) {
@@ -63,7 +68,10 @@ function Check({ checked, partial, disabled, label, onChange }: { checked: boole
 const TH = 'px-4 py-3 text-left text-xs font-medium text-slate-500';
 
 // Từ 1024px: bảng thật (cột phụ từ 1280px); dưới đó: thẻ gọn. Dùng chung cho các tab kho.
-export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: openRow, selection, onContextMenu, footer, cardActions }: Props<T>) {
+export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: openRow, selection, onContextMenu, footer, cardActions, tableClassName }: Props<T>) {
+  // Có khai `colClassName`: bố cục cố định theo <colgroup>; không thì giữ bố cục tự co như cũ
+  const fixed = columns.some((c) => c.colClassName);
+  const cellFit = fixed && 'overflow-hidden';
   const selectable = (r: T) => selection?.isSelectable?.(r) ?? true;
   const actionsOf = (r: T) => {
     const node = selection ? null : cardActions?.(r);
@@ -74,9 +82,18 @@ export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: ope
   const onRowClick = (r: T) => (selection ? selectable(r) && selection.onToggle(r) : openRow?.(r));
   const clickable = !!selection || !!openRow;
   return (
-    <div className="overflow-hidden rounded-block border border-slate-200/80 bg-white">
-      <table className="hidden w-full lg:table">
+    <div className={cn('rounded-block border border-slate-200/80 bg-white', fixed ? 'overflow-x-auto' : 'overflow-hidden')}>
+      <table className={cn('hidden w-full lg:table', fixed && 'table-fixed', fixed && tableClassName)}>
         <caption className="sr-only">{caption}</caption>
+        {fixed && (
+          <colgroup>
+            {selection && <col className="w-10" />}
+            {columns.map((c) => (
+              <col key={c.key} className={cn(c.colClassName, c.wide && 'hidden xl:table-column')} />
+            ))}
+            {onOpen && <col className="w-10" />}
+          </colgroup>
+        )}
         <thead className="border-b border-slate-200/80 bg-slate-50">
           <tr>
             {selection && (
@@ -110,7 +127,7 @@ export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: ope
                 </td>
               )}
               {columns.map((c) => (
-                <td key={c.key} className={cn('px-4 py-3 text-sm text-slate-600', c.wide && 'hidden xl:table-cell', c.className)}>
+                <td key={c.key} className={cn('px-4 py-3 text-sm text-slate-600', cellFit, c.wide && 'hidden xl:table-cell', c.className)}>
                   {c.render(r)}
                 </td>
               ))}
@@ -127,7 +144,7 @@ export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: ope
             <tr>
               {selection && <td />}
               {columns.map((c) => (
-                <td key={c.key} className={cn('px-4 py-3 text-sm font-semibold text-primary', c.wide && 'hidden xl:table-cell', c.className)}>
+                <td key={c.key} className={cn('px-4 py-3 text-sm font-semibold text-primary', cellFit, c.wide && 'hidden xl:table-cell', c.className)}>
                   {footer.cells[c.key]}
                 </td>
               ))}

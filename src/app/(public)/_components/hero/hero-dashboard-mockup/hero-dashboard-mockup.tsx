@@ -4,7 +4,7 @@ import { HeroPhoneMockup } from './hero-phone-mockup';
 
 export function HeroDashboardMockup() {
   return (
-    <div className="relative mx-auto w-full max-w-[660px] pt-2 pb-6 sm:pr-12 lg:pr-14 select-none">
+    <div className="relative mx-auto w-full max-w-[660px] pt-2 pb-6 pr-12 lg:pr-14 select-none">
       {/* ================= MACBOOK PRO MOCKUP (EXACT DESKTOP DASHBOARD UI) ================= */}
       <div className="relative z-10">
         {/* Laptop Top Lid / Screen Bezel */}

@@ -104,6 +104,8 @@ interface AccessGate {
   wide?: boolean;
   /** Phải có đủ mọi quyền trong `permissions` thay vì một trong số đó */
   requireAll?: boolean;
+  /** Ngoài điều kiện của `permissions`, phải có thêm ít nhất một quyền trong danh sách này */
+  anyOf?: string[];
 }
 
 export interface SidebarItemWithAccess extends Omit<SidebarItemType, 'subItems'>, AccessGate {}
@@ -125,7 +127,8 @@ export const isSidebarItemAllowed = (gate: AccessGate, access: Access) => {
   if (!gate.permissions) return true;
   const holds = (code: string) =>
     gate.wide ? isWideScope(access.scopeOf?.(code)) : access.canAny([code]);
-  return gate.requireAll ? gate.permissions.every(holds) : gate.permissions.some(holds);
+  const passesBase = gate.requireAll ? gate.permissions.every(holds) : gate.permissions.some(holds);
+  return passesBase && (!gate.anyOf || gate.anyOf.some(holds));
 };
 
 export const rawSidebarSections: SidebarSectionWithAccess[] = [
@@ -358,7 +361,8 @@ export const rawSidebarSections: SidebarSectionWithAccess[] = [
         label: 'Thiết lập',
         icon: React.createElement(Settings, { size: 18 }),
         href: '/app/finance/settings',
-        permissions: ['finance:read', 'finance_setting:manage'],
+        permissions: ['finance:read'],
+        anyOf: ['finance_setting:manage', 'finance_asset:manage'],
         requireAll: true,
       },
     ],

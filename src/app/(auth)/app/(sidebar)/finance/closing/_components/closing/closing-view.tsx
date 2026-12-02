@@ -6,6 +6,7 @@ import { useFinanceSubTab } from '@/hooks/finance';
 import type { AccountingRegime } from '@/types';
 import { ClosingWizardSection } from './closing-wizard-section';
 import { GL_SUBTABS } from './closing.constants';
+import { FixedAssetDepreciationPanel } from './fixed-asset-depreciation-panel';
 import { JournalVouchersSection } from './journal-vouchers-section';
 import { OverheadAllocationPanel } from './overhead-allocation-panel';
 import { PeriodLocksSection } from './period-locks-section';
@@ -47,6 +48,13 @@ export function ClosingView({
           onOpenOpeningBalance={onOpenOpeningBalance}
           onOpenVoucherDetail={onOpenVoucherDetail}
           onVoucherChanged={onVoucherChanged}
+        />
+      )}
+
+      {subTab === 'fixed_asset_depreciation' && (
+        <FixedAssetDepreciationPanel
+          onOpenVoucherDetail={onOpenVoucherDetail}
+          onDepreciated={onVoucherChanged}
         />
       )}
 

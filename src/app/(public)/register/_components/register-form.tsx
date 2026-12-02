@@ -4,10 +4,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Button, Input } from '@/components';
 import { checkOrganizationCode, registerOrganization } from '@/actions';
+import { getErrorMessage } from '@/utils/error';
 import { saveLastOrg } from '@/utils/last-org';
+import { isValidVnPhone } from '@/utils/validators';
 
-const messageOf = (e: unknown) =>
-  (e as { response?: { data?: { details?: { message?: string } } } })?.response?.data?.details?.message ?? 'Có lỗi xảy ra, vui lòng thử lại';
+const normalizePhone = (value: string) => value.replace(/[\s\-.]+/g, '');
+const INVALID_PHONE_MESSAGE = 'Số điện thoại Việt Nam không hợp lệ (vd: 0912345678 hoặc +84912345678)';
 
 // "Công ty Xuân Tiệp" -> "cong_ty_xuan_tiep": bỏ dấu, chữ thường, nối bằng _
 const toOrgCode = (name: string) =>
@@ -27,6 +29,8 @@ const RegisterForm = () => {
   const [codeEdited, setCodeEdited] = useState(false);
   const [codeError, setCodeError] = useState('');
   const [adminFullName, setAdminFullName] = useState('');
+  const [adminPhoneNumber, setAdminPhoneNumber] = useState('');
+  const [phoneError, setPhoneError] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
   const [adminUsername, setAdminUsername] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
@@ -60,15 +64,39 @@ const RegisterForm = () => {
       </div>
     );
 
+  const validatePhone = (value: string, required = false) => {
+    const normalized = normalizePhone(value);
+    if (!normalized) {
+      const msg = required ? 'Vui lòng nhập số điện thoại' : '';
+      setPhoneError(msg);
+      return !required;
+    }
+    if (!isValidVnPhone(normalized)) {
+      setPhoneError(INVALID_PHONE_MESSAGE);
+      return false;
+    }
+    setPhoneError('');
+    return true;
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (!validatePhone(adminPhoneNumber, true)) return;
     setLoading(true);
     try {
-      const org = await registerOrganization({ name, code, adminFullName, adminEmail, adminUsername, adminPassword });
+      const org = await registerOrganization({
+        name,
+        code,
+        adminFullName,
+        adminPhoneNumber: normalizePhone(adminPhoneNumber),
+        adminEmail,
+        adminUsername,
+        adminPassword,
+      });
       setDoneCode(org.code);
     } catch (err) {
-      setError(messageOf(err));
+      setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -109,6 +137,23 @@ const RegisterForm = () => {
         onChange={(e) => setAdminFullName(e.target.value)}
         required
         autoComplete="name"
+        className="h-11 lg:h-10"
+      />
+      <Input
+        label="Số điện thoại"
+        type="tel"
+        inputMode="tel"
+        value={adminPhoneNumber}
+        onChange={(e) => {
+          const val = e.target.value;
+          setAdminPhoneNumber(val);
+          if (phoneError) validatePhone(val);
+        }}
+        onBlur={() => validatePhone(adminPhoneNumber)}
+        error={phoneError}
+        placeholder="0912 345 678"
+        required
+        autoComplete="tel"
         className="h-11 lg:h-10"
       />
       <Input

@@ -15,7 +15,8 @@ function LegacyTabRedirect({ tab }: { tab: string }) {
   const path = getLegacyFinanceTabPath(tab);
   const isBlocked =
     (path === FINANCE_PAGE_META.statutory.path && !can('finance_statutory:read')) ||
-    (path === FINANCE_PAGE_META.settings.path && !can('finance_setting:manage'));
+    (path === FINANCE_PAGE_META.settings.path &&
+      !(can('finance_setting:manage') || can('finance_asset:manage')));
   const target = isBlocked ? FINANCE_PAGE_META.overview.path : path;
 
   useEffect(() => {
@@ -27,7 +28,7 @@ function LegacyTabRedirect({ tab }: { tab: string }) {
 
 function FinanceOverviewContent() {
   const canViewStatutoryTax = useCan().can('finance_statutory:read');
-  const { openCreateVoucher, openVoucherDetail } = useFinanceShell();
+  const { openVoucherDetail } = useFinanceShell();
 
   return (
     <div className="flex w-full flex-col gap-4 p-4 text-slate-800">
@@ -35,11 +36,7 @@ function FinanceOverviewContent() {
         page="overview"
         createActions={['cash_receipt', 'cash_payment', 'general_journal']}
       />
-      <OverviewView
-        canViewStatutoryTax={canViewStatutoryTax}
-        onCreateVoucher={(mode, voucherType) => openCreateVoucher({ mode, voucherType })}
-        onOpenVoucherDetail={openVoucherDetail}
-      />
+      <OverviewView canViewStatutoryTax={canViewStatutoryTax} onOpenVoucherDetail={openVoucherDetail} />
     </div>
   );
 }

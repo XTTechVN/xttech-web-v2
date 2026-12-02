@@ -12,11 +12,12 @@ jobs:
       - name: 1. Checkout repository
         uses: actions/checkout@v4
 
-      - name: 2. Setup Node.js 22
-        uses: actions/setup-node@v4
+      - name: 2. Setup pnpm & Node.js 22
+        uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: 'npm'
+          cache: 'pnpm'
 
       - name: 3. Install Apple Certificate (.p12)
         env:
@@ -60,8 +61,8 @@ jobs:
           CAPACITOR_SERVER_URL: ${{ vars.CAPACITOR_SERVER_URL || 'https://xttech.vn' }}
           NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'https://xttech.vn' }}
         run: |
-          npm ci
-          npm run build
+          pnpm install --frozen-lockfile
+          pnpm build
           npx cap sync ios
 
       - name: 6. Create ExportOptions.plist

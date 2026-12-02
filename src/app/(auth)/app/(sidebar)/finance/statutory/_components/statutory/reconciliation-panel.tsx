@@ -2,10 +2,11 @@
 
 import React, { useMemo } from 'react';
 import { ArrowRight, CheckCircle2, ShieldAlert } from 'lucide-react';
-import { Alert, Badge, Button } from '@/components';
-import { RECONCILIATION_STATUS_MAP } from '@/config/finance';
+import { Alert } from '@/components';
+import { Button, Tag } from '@/components-remake';
+import { FINANCE_BADGE_TONE_MAP, RECONCILIATION_STATUS_MAP } from '@/config/finance';
 import type { StatutoryFiling, StatutoryReconciliationCheck } from '@/types';
-import { formatCurrency } from '@/utils';
+import { cn, formatCurrency } from '@/utils';
 import {
   PHASE3_RC_PLACEHOLDER_SLOTS,
   type StatutorySubTabKey,
@@ -26,60 +27,56 @@ function ReconciliationCard({
   formLabel: string;
   onJump: () => void;
 }) {
-  const statusMeta = RECONCILIATION_STATUS_MAP[check.status] ?? RECONCILIATION_STATUS_MAP.pending;
+  const statusMeta = RECONCILIATION_STATUS_MAP[check.status] || RECONCILIATION_STATUS_MAP.pending;
   const isFailed = check.status === 'failed';
 
   return (
     <div
-      className={`rounded-xl border p-4 space-y-2.5 ${
-        isFailed ? 'border-rose-200 bg-rose-50/40' : 'border-slate-200 bg-white'
-      }`}
+      className={cn(
+        'space-y-2.5 rounded-block border p-4',
+        isFailed ? 'border-rose-200 bg-rose-50/40' : 'border-slate-200/80 bg-white',
+      )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Badge variant="primary" size="sm">{check.gateCode}</Badge>
-          <span className="text-xs font-bold text-slate-900">{check.title}</span>
-          <Badge variant="default" size="sm">{formLabel}</Badge>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Tag tone="teal">{check.gateCode}</Tag>
+          <span className="text-sm font-bold text-slate-900">{check.title}</span>
+          <Tag>{formLabel}</Tag>
         </div>
-        <Badge variant={statusMeta.variant} size="sm">{statusMeta.label}</Badge>
+        <Tag tone={FINANCE_BADGE_TONE_MAP[statusMeta.variant]}>{statusMeta.label}</Tag>
       </div>
 
-      {check.message && <p className="text-xs text-slate-600">{check.message}</p>}
+      {check.message && <p className="text-sm text-slate-600">{check.message}</p>}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+      <dl className="grid grid-cols-1 gap-2 rounded-control border border-slate-200/80 bg-slate-50 p-2.5 text-xs sm:grid-cols-3">
         <div>
-          <span className="text-slate-500">Giá trị kỳ vọng / Tờ khai:</span>
-          <div className="font-mono font-bold text-slate-900 tabular-nums mt-0.5">
+          <dt className="text-slate-500">Giá trị kỳ vọng / Tờ khai:</dt>
+          <dd className="mt-0.5 font-mono text-sm font-bold tabular-nums text-slate-900">
             {formatCurrency(check.expectedValue)}
-          </div>
+          </dd>
         </div>
         <div>
-          <span className="text-slate-500">Giá trị đối chiếu / Sổ cái:</span>
-          <div className="font-mono font-bold text-slate-900 tabular-nums mt-0.5">
+          <dt className="text-slate-500">Giá trị đối chiếu / Sổ cái:</dt>
+          <dd className="mt-0.5 font-mono text-sm font-bold tabular-nums text-slate-900">
             {formatCurrency(check.actualValue)}
-          </div>
+          </dd>
         </div>
         <div>
-          <span className="text-slate-500">Chênh lệch:</span>
-          <div
-            className={`font-mono font-bold tabular-nums mt-0.5 ${
-              check.difference !== 0 ? 'text-rose-700' : 'text-emerald-700'
-            }`}
+          <dt className="text-slate-500">Chênh lệch:</dt>
+          <dd
+            className={cn(
+              'mt-0.5 font-mono text-sm font-bold tabular-nums',
+              check.difference !== 0 ? 'text-rose-700' : 'text-emerald-700',
+            )}
           >
             {formatCurrency(check.difference)}
-          </div>
+          </dd>
         </div>
-      </div>
+      </dl>
 
       {isFailed && (
         <div className="flex justify-end">
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            onClick={onJump}
-            rightIcon={<ArrowRight size={13} />}
-          >
+          <Button variant="outline" onClick={onJump} icon={<ArrowRight size={16} />}>
             Đi tới nguồn lệch
           </Button>
         </div>
@@ -115,7 +112,7 @@ export function ReconciliationPanel({
   const failedCount = activeChecks.filter((c) => c.check.status === 'failed').length;
 
   return (
-    <div className="space-y-4 text-xs">
+    <div className="space-y-4">
       {failedCount > 0 ? (
         <Alert
           variant="danger"
@@ -166,23 +163,21 @@ export function ReconciliationPanel({
       </div>
 
       {missingSlots.length > 0 && (
-        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5">
-          <div className="text-xs font-bold text-slate-700">
+        <div className="space-y-2.5 rounded-block border border-slate-200/80 bg-white p-4">
+          <div className="text-sm font-bold text-slate-700">
             Các cổng đối chiếu chưa chạy trong kỳ (Tính BCTC / 03_TNDN để kích hoạt)
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
             {missingSlots.map((slot) => (
               <div
                 key={slot.gateCode}
-                className="rounded-lg border border-dashed border-slate-200 bg-slate-50/70 p-3 flex items-start justify-between gap-2"
+                className="flex items-start justify-between gap-2 rounded-control border border-dashed border-slate-200 bg-slate-50/70 p-3 text-sm"
               >
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <Badge variant="default" size="sm">{slot.gateCode}</Badge>
-                    <span className="font-semibold text-slate-700">{slot.title}</span>
-                  </div>
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <Tag>{slot.gateCode}</Tag>
+                  <span className="font-semibold text-slate-700">{slot.title}</span>
                 </div>
-                <Badge variant="default" size="sm">Chưa chạy</Badge>
+                <Tag>Chưa chạy</Tag>
               </div>
             ))}
           </div>

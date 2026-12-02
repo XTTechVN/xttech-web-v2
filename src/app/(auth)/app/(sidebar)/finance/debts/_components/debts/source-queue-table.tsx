@@ -3,10 +3,12 @@
 import React, { useMemo } from 'react';
 import { CheckCircle2, Eye, Loader2, SlidersHorizontal, Zap } from 'lucide-react';
 import { Button, DataTable, IconAction, Tag, type Column } from '@/components-remake';
+import { MONEY_COL } from '@/components/finance/shared';
 import { FINANCE_BADGE_TONE_MAP, SOURCE_TYPE_MAP, VOUCHER_TYPE_MAP } from '@/config/finance';
 import { useCan } from '@/hooks';
 import type { Account, SourceQueueItem, SourceQueueType } from '@/types';
 import { formatCurrency } from '@/utils';
+import { cn } from '@/utils/cn';
 import { SUGGESTED_INVOICE_BADGE_MAP } from './debts.constants';
 
 interface SourceQueueTableProps {
@@ -98,7 +100,8 @@ export function SourceQueueTable({
     {
       key: 'source',
       header: 'Nguồn / Mã gốc',
-      className: 'px-3 align-top',
+      colClassName: 'w-[12%]',
+      className: 'align-top',
       render: (item) => (
         <div className="flex flex-col items-start gap-1">
           <SourceTag item={item} />
@@ -111,13 +114,14 @@ export function SourceQueueTable({
       key: 'date',
       header: 'Ngày PS',
       wide: true,
+      colClassName: 'w-[8%]',
       className: 'whitespace-nowrap px-2 align-top font-mono',
       render: (item) => item.sourceDate.slice(0, 10),
     },
     {
       key: 'content',
       header: 'Nội dung & Công trình',
-      className: 'w-full px-2 align-top',
+      className: 'px-2 align-top',
       render: (item) => (
         <div className="flex flex-col gap-0.5">
           {contentOf(item)}
@@ -132,26 +136,36 @@ export function SourceQueueTable({
       key: 'partner',
       header: 'Đối tác',
       wide: true,
-      className: 'min-w-32 px-2 align-top',
+      colClassName: 'w-[11%]',
+      className: 'px-2 align-top',
       render: (item) => item.partnerName || '---',
     },
     {
       key: 'suggestion',
       header: 'Gợi ý định khoản',
       wide: true,
+      colClassName: 'w-[14%]',
       className: 'px-2 align-top',
       render: suggestionOf,
     },
     {
       key: 'amount',
       header: 'Giá trị (VNĐ)',
-      className: 'whitespace-nowrap px-2 text-right align-top tabular-nums [&:is(td)]:font-mono',
+      colClassName: 'w-[12%]',
+      className: cn(MONEY_COL, 'align-top'),
       render: (item) => <span className="font-bold text-slate-900">{formatCurrency(item.amount)}</span>,
     },
-    { key: 'status', header: 'Trạng thái', className: 'whitespace-nowrap px-2 align-top', render: statusOf },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      colClassName: 'w-[11%]',
+      className: 'whitespace-nowrap px-2 align-top',
+      render: statusOf,
+    },
     {
       key: 'actions',
       header: 'Thao tác',
+      colClassName: 'w-[8%]',
       className: 'px-2 text-right align-top',
       render: (item) => {
         if (item.alreadyImported && item.existingVoucherId) {
@@ -190,6 +204,7 @@ export function SourceQueueTable({
       rows={items}
       rowKey={keyOf}
       columns={columns}
+      tableClassName="min-w-[64rem] xl:min-w-[80rem]"
       card={(item) => (
         <div className="flex flex-col gap-1.5 text-sm">
           <div className="flex items-start justify-between gap-2">
