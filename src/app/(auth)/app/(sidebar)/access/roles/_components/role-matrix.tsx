@@ -27,10 +27,11 @@ interface Props {
   toolbar?: ReactNode;
 }
 
-// Ma trận quyền dùng chung: hàng là quyền (chia nhóm, thu gọn được, có ô tổng nhóm), cột là vai trò.
+// Ma trận quyền dùng chung: hàng là quyền (chia nhóm, thu gọn được và mặc định đóng, có ô tổng nhóm), cột là vai trò.
 export function RoleMatrix({ roles: list, groups, saved, draft, setDraft, canEdit, scopeOf, toolbar }: Props) {
   const [query, setQuery] = useState('');
-  const [closed, setClosed] = useState<Set<string>>(new Set());
+  // Nhóm nào đang mở; mặc định đóng hết cho gọn, tìm kiếm thì tự mở các nhóm khớp
+  const [opened, setOpened] = useState<Set<string>>(new Set());
   const q = query.trim().toLowerCase();
   const shown = groups
     .map(([module, items]) => [module, q ? items.filter((i) => i.nameVi.toLowerCase().includes(q) || i.code.includes(q)) : items] as const)
@@ -40,7 +41,7 @@ export function RoleMatrix({ roles: list, groups, saved, draft, setDraft, canEdi
   const lockOf = (r: { isSystem: boolean }, i: PermissionCatalogItem) =>
     r.isSystem ? 'Vai trò hệ thống: không sửa được' : !canEdit ? 'Bạn không được sửa quyền' : scopeOf(i.code) ? undefined : 'Bạn chưa có quyền này';
   const toggle = (module: string) =>
-    setClosed((c) => {
+    setOpened((c) => {
       const n = new Set(c);
       if (!n.delete(module)) n.add(module);
       return n;
@@ -111,7 +112,7 @@ export function RoleMatrix({ roles: list, groups, saved, draft, setDraft, canEdi
             </thead>
             <tbody>
               {shown.map(([module, items]) => {
-                const open = q !== '' || !closed.has(module);
+                const open = q !== '' || opened.has(module);
                 return (
                   <Fragment key={module}>
                     <tr className="bg-rm-bg">

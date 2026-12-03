@@ -6,9 +6,6 @@ import React from 'react';
 // Next.js
 import { usePathname } from 'next/navigation';
 
-// Third-party
-import toast from 'react-hot-toast';
-
 // Components
 import { Sidebar, SidebarItemProps, SidebarMenuButton, SupportCard, UserMenu, XTLogo } from '@/components';
 
@@ -17,7 +14,7 @@ import { useLocationTracker, useMyTodayAttendance } from '@/hooks';
 import { usePageTransition } from '@/contexts';
 
 // Config
-import { getSidebarSections, getActiveItemId, isRouteAllowed, acceptedSections, DEV_TOOLS } from '@/config';
+import { getSidebarSections, getActiveItemId, isRouteAllowed, DEV_TOOLS } from '@/config';
 import { useCan } from '@/hooks';
 import { AccessDenied } from '@/components/access-denied';
 import dynamic from 'next/dynamic';
@@ -60,31 +57,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     },
     sections: filteredSections,
     onItemSelect: (item: SidebarItemProps) => {
-      // Chặn người dùng truy cập một số tính năng trên sidebar
-      const isAccepted = acceptedSections.includes(item.id);
-      if (!isAccepted) {
-        toast.loading('Tính năng đang được phát triển', { id: 'loading' });
-        setTimeout(() => {
-          toast.dismiss('loading');
-        }, 1000);
-        return;
-      }
-
       if (item.href) {
         navigateTo(item.href);
       }
     },
     onItemSelectMobile: (item: SidebarItemProps) => {
-      // Chặn người dùng truy cập một số tính năng trên sidebar
-      const isAccepted = acceptedSections.includes(item.id);
-      if (!isAccepted) {
-        toast.loading('Tính năng đang được phát triển', { id: 'loading' });
-        setTimeout(() => {
-          toast.dismiss('loading');
-        }, 1000);
-        return;
-      }
-
       if (item.href) {
         navigateTo(item.href);
       }

@@ -1,5 +1,6 @@
 import type { Employee, GetEmployeesResponse } from '@/types';
 import api from '@/utils/api';
+import { getErrorMessage } from '@/utils/error';
 
 // Lấy danh sách nhân viên
 export const getEmployees = async (params?: {
@@ -46,7 +47,8 @@ export const createEmployee = async (
     });
     return res.data;
   } catch (error) {
-    throw new Error('Lỗi hệ thống');
+    // Giữ lời của API (vd hết hạn mức nhân sự của gói) thay vì báo chung "Lỗi hệ thống"
+    throw new Error(getErrorMessage(error, 'Lỗi hệ thống'));
   }
 };
 

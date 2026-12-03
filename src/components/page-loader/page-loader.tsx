@@ -21,6 +21,7 @@ import {
   UserCog,
   Landmark,
   Loader2,
+  Package,
 } from 'lucide-react';
 import { cn } from '@/utils';
 
@@ -51,6 +52,7 @@ const ICON_MAP: Record<string, React.ElementType> = {
   UserCog,
   Landmark,
   Loader2,
+  Package,
 };
 
 export const PageLoader: React.FC<PageLoaderProps> = ({ isVisible, title = 'Đang tải dữ liệu', subtitle = 'Vui lòng chờ trong giây lát...', iconName = 'Loader2', progress, onBack, onHome, }) => {

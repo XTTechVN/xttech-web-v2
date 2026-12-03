@@ -117,3 +117,4 @@ export * from './finance-fixed-asset';
 
 
 export * from './finance-excel-io';
+export * from './pricing';
