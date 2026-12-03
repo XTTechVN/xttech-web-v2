@@ -15,13 +15,14 @@ interface Props {
   fill?: boolean;
 }
 
-export type Kind = 'image' | 'pdf' | 'html' | 'word' | 'excel' | 'other';
+export type Kind = 'image' | 'pdf' | 'html' | 'word' | 'excel' | 'video' | 'other';
 const MAX_ROWS = 500;
 
 export function kindOf(name: string, mime = ''): Kind {
   const ext = getFileExtension(name).toLowerCase();
   const m = mime.toLowerCase();
   if (m.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp'].includes(ext)) return 'image';
+  if (m.startsWith('video/') || ['mp4', 'webm', 'mov', 'm4v', 'ogv'].includes(ext)) return 'video';
   if (m.includes('pdf') || ext === 'pdf') return 'pdf';
   if (m.includes('html') || ext === 'html' || ext === 'htm') return 'html';
   if (m.includes('word') || ext === 'docx' || ext === 'doc') return 'word';
@@ -191,7 +192,7 @@ export function FileViewer({ url, fileName, mimeType, fill }: Props) {
   const [blobUrl, setBlobUrl] = useState('');
 
   useEffect(() => {
-    if (kind === 'other') return;
+    if (kind === 'other' || kind === 'video') return;
     let live = true;
     let made = '';
     api
@@ -214,6 +215,13 @@ export function FileViewer({ url, fileName, mimeType, fill }: Props) {
 
   const html = useMemo(() => (kind === 'html' && buffer ? new TextDecoder().decode(buffer) : ''), [kind, buffer]);
 
+  // Video phát thẳng từ URL (stream), không nạp cả tệp vào bộ nhớ.
+  if (kind === 'video')
+    return (
+      <div className={cn('flex items-center justify-center bg-black', fill ? 'h-full' : 'h-[70dvh]')}>
+        <video key={url} src={url} controls autoPlay playsInline preload="metadata" className="max-h-full max-w-full" />
+      </div>
+    );
   if (kind === 'other')
     return (
       <div className="flex flex-col items-center gap-3 p-6 text-center">
