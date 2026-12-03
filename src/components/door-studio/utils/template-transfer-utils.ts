@@ -3,6 +3,7 @@
  * - Cánh và ô fix cửa đang vẽ đã có thì giữ kích thước; phần chỉ mẫu mới có thì theo số lưu trong mẫu.
  * - Tổng W×H bằng các phần cộng lại.
  * - Giữ thêm cao độ khóa, màu nhôm, màu phụ kiện và kính đã chọn.
+ * - Chế độ 'keepSize': giữ đúng tổng W×H đang vẽ, mẫu mới co giãn theo tỉ lệ bố cục của mẫu.
  */
 import type { StudioDesignSnapshot } from '../studio-modal-types';
 import type { SceneCellNode } from '../studio-types';
@@ -299,9 +300,13 @@ const createSettingsCarrier = (current: DesignLayout, matches: Map<SceneCellNode
   };
 };
 
+/** keepParts: giữ kích thước từng cánh / ô fix (tổng có thể đổi). keepSize: giữ tổng W×H đang vẽ */
+export type TemplateTransferMode = 'keepParts' | 'keepSize';
+
 export const applyTemplateKeepingDesign = (
   templateConfig: Record<string, unknown>,
-  design: StudioDesignSnapshot
+  design: StudioDesignSnapshot,
+  mode: TemplateTransferMode = 'keepParts'
 ): TemplateApplyResult => {
   const config = structuredClone(templateConfig);
   const colors = {
@@ -333,8 +338,8 @@ export const applyTemplateKeepingDesign = (
     template.block && current.block ? matchUnits(template, current) : new Map()
   );
 
-  // Một bên không có cánh (cửa chưa vẽ gì, vách kính): giữ tổng W×H đang có, chia theo mẫu
-  if (!template.block || !current.block) {
+  // Giữ tổng W×H (chọn keepSize, hoặc một bên không có cánh như cửa chưa vẽ, vách kính): chia theo tỉ lệ của mẫu
+  if (mode === 'keepSize' || !template.block || !current.block) {
     const scaled = ensureRootCellDimensions(templateRoot, design.w, design.h);
     const applyToUnits = (node: SceneCellNode): SceneCellNode =>
       isUnitNode(node) ? carrySettings(node, node) : { ...node, children: node.children?.map(applyToUnits) };

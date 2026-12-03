@@ -25,6 +25,7 @@ import queryClient from '@/utils/query';
 import { COPY_ON_SAVE_TOAST } from '@/components/catalog';
 import { useCatalogReadOnly } from '@/hooks';
 import toast from 'react-hot-toast';
+import { applyAlignedMullionMove } from '../utils/aligned-mullion-utils';
 import { showErrorToast } from '@/utils';
 import { clampComboQty } from '../panels/accessories/types';
 
@@ -1641,13 +1642,28 @@ export function useDoorStudioState({
     } else if (target === 'cell-h' && cellId) {
       const baseRoot = ensureRootCellDimensions(rootCell, w, h);
       const tryH = resizeCellInParent(baseRoot, cellId, value, 'h');
-      pushState(tryH);
+      // Đố ngang ở cột khác đang thẳng hàng với đố vừa dịch thì dịch theo (1 bước undo)
+      const aligned = applyAlignedMullionMove(baseRoot, tryH, 'horizontal');
+      if (aligned.blocked > 0) {
+        toast(`Có ${aligned.blocked} đố thẳng hàng không dịch theo được vì ô quá nhỏ`);
+      }
+      pushState(aligned.root);
     } else if ((target === 'cell-w' || target === 'cell') && cellId) {
       const baseRoot = ensureRootCellDimensions(rootCell, w, h);
       const tryW = resizeCellInParent(baseRoot, cellId, value, 'w');
       const tryH = resizeCellInParent(baseRoot, cellId, value, 'h');
-      const changed = JSON.stringify(tryW) !== JSON.stringify(baseRoot) ? tryW : (target === 'cell' ? tryH : baseRoot);
-      pushState(changed);
+      const widthChanged = JSON.stringify(tryW) !== JSON.stringify(baseRoot);
+      const changed = widthChanged ? tryW : (target === 'cell' ? tryH : baseRoot);
+      if (widthChanged) {
+        // Đố ở hàng khác đang thẳng hàng với đố vừa dịch thì dịch theo (1 bước undo)
+        const aligned = applyAlignedMullionMove(baseRoot, changed, 'vertical');
+        if (aligned.blocked > 0) {
+          toast(`Có ${aligned.blocked} đố thẳng hàng không dịch theo được vì ô quá nhỏ`);
+        }
+        pushState(aligned.root);
+      } else {
+        pushState(changed);
+      }
     }
   };
 
