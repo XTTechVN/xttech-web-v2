@@ -279,16 +279,20 @@ export const createSplitChildren = (
   count: number,
   direction: 'vertical' | 'horizontal',
   defaultSashType: SashOpenType = 'fixed',
-  sourceGlassConfig?: Partial<SceneCellNode>
+  sourceGlassConfig?: Partial<SceneCellNode>,
+  /** Nhịp từng ô (cân bằng kính); bỏ trống hoặc sai số lượng/tổng thì chia đều như cũ */
+  spans?: number[]
 ): SceneCellNode[] => {
   const isVert = direction === 'vertical';
   const span = isVert ? totalW : totalH;
   const basePart = Math.floor(span / count);
+  const useSpans =
+    spans && spans.length === count && spans.reduce((acc, v) => acc + v, 0) === span ? spans : undefined;
   let accumulated = 0;
 
   return Array.from({ length: count }, (_, i) => {
     const isLast = i === count - 1;
-    const currentSpan = isLast ? span - accumulated : basePart;
+    const currentSpan = useSpans ? useSpans[i] : isLast ? span - accumulated : basePart;
     accumulated += currentSpan;
 
     const clonedGlassConfig: Partial<SceneCellNode> | undefined = sourceGlassConfig

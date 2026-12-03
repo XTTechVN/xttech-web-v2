@@ -12,6 +12,7 @@ import {
 } from '../studio-types';
 import { FrameShapePicker } from './frame-shape-picker';
 import { SashTypePicker } from './sash-type-picker';
+import { RebalanceSplitButton } from './rebalance-split-button';
 import {
   Undo2,
   Redo2,
@@ -25,6 +26,7 @@ import {
   Grid,
   Scissors,
   Trash2,
+  Loader2,
 } from 'lucide-react';
 
 interface ToolboxLeftProps {
@@ -49,6 +51,8 @@ interface ToolboxLeftProps {
   onSplitMullion: (count: number, direction: 'vertical' | 'horizontal') => void;
   onCoupleFrame: (direction: 'vertical' | 'horizontal') => void;
   onSplitSashMullion?: (count: number, direction: 'vertical' | 'horizontal') => void;
+  isBalancing?: boolean;
+  onRebalanceSplit?: () => void;
   onDeleteSelected?: () => void;
   onChangeTab: (tab: 'frame' | 'sash') => void;
   aluminumColors?: ColorSwatch[];
@@ -82,6 +86,8 @@ export const ToolboxLeft: React.FC<ToolboxLeftProps> = ({
   onSplitMullion,
   onCoupleFrame,
   onSplitSashMullion,
+  isBalancing = false,
+  onRebalanceSplit,
   onDeleteSelected,
   onChangeTab,
   aluminumColors,
@@ -307,7 +313,8 @@ export const ToolboxLeft: React.FC<ToolboxLeftProps> = ({
               <button
                 type="button"
                 onClick={() => onSplitMullion(frameSplitCount, 'vertical')}
-                className="flex-1 h-7 px-2 rounded-md border border-emerald-300 bg-emerald-50/50 hover:bg-emerald-500 hover:text-white text-emerald-700 font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                disabled={isBalancing}
+                className="flex-1 h-7 px-2 rounded-md border border-emerald-300 bg-emerald-50/50 hover:bg-emerald-500 hover:text-white text-emerald-700 font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Columns size={12} />
                 <span>Dọc</span>
@@ -315,12 +322,20 @@ export const ToolboxLeft: React.FC<ToolboxLeftProps> = ({
               <button
                 type="button"
                 onClick={() => onSplitMullion(frameSplitCount, 'horizontal')}
-                className="flex-1 h-7 px-2 rounded-md border border-emerald-300 bg-emerald-50/50 hover:bg-emerald-500 hover:text-white text-emerald-700 font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                disabled={isBalancing}
+                className="flex-1 h-7 px-2 rounded-md border border-emerald-300 bg-emerald-50/50 hover:bg-emerald-500 hover:text-white text-emerald-700 font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Rows size={12} />
                 <span>Ngang</span>
               </button>
             </div>
+            {isBalancing && (
+              <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                <Loader2 size={11} className="animate-spin" />
+                <span>Đang tính kính cân bằng...</span>
+              </div>
+            )}
+            <RebalanceSplitButton cell={selectedCell} isBalancing={isBalancing} onRebalance={onRebalanceSplit} />
           </div>
 
           {/* Box: Tách khung (Nối ghép khung) - Ảnh 3 */}
@@ -333,7 +348,8 @@ export const ToolboxLeft: React.FC<ToolboxLeftProps> = ({
               <button
                 type="button"
                 onClick={() => onCoupleFrame('vertical')}
-                className="h-7 px-2 rounded-md border border-amber-300 bg-amber-50/50 hover:bg-amber-500 hover:text-white text-amber-800 font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                disabled={isBalancing}
+                className="h-7 px-2 rounded-md border border-amber-300 bg-amber-50/50 hover:bg-amber-500 hover:text-white text-amber-800 font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Columns size={12} />
                 <span>Dọc</span>
@@ -341,7 +357,8 @@ export const ToolboxLeft: React.FC<ToolboxLeftProps> = ({
               <button
                 type="button"
                 onClick={() => onCoupleFrame('horizontal')}
-                className="h-7 px-2 rounded-md border border-amber-300 bg-amber-50/50 hover:bg-amber-500 hover:text-white text-amber-800 font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                disabled={isBalancing}
+                className="h-7 px-2 rounded-md border border-amber-300 bg-amber-50/50 hover:bg-amber-500 hover:text-white text-amber-800 font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Rows size={12} />
                 <span>Ngang</span>
@@ -367,6 +384,8 @@ export const ToolboxLeft: React.FC<ToolboxLeftProps> = ({
           onChangeSashConfig={onChangeSashConfig}
           onSelectSashType={onSelectSashType}
           onSplitSashMullion={onSplitSashMullion}
+          isBalancing={isBalancing}
+          onRebalanceSplit={onRebalanceSplit}
         />
       )}
     </div>

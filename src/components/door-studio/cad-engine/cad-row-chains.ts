@@ -27,6 +27,7 @@ interface RowChainViewport {
 }
 
 const ALIGN_TOLERANCE_MM = 0.5;
+const ROW_MATCH_TOLERANCE_MM = 3;
 
 const findNodeById = (node: SceneCellNode | undefined, id: string | undefined): SceneCellNode | undefined => {
   if (!node || !id) return undefined;
@@ -52,6 +53,31 @@ const unwrapLastHorizDescendantId = (rootCell: SceneCellNode | undefined, id: st
     curr = curr.children[curr.children.length - 1];
   }
   return curr?.id ?? id;
+};
+
+/**
+ * Ô sửa số đo của 1 hàng trong cột: ứng viên là ô ngay dưới đố trên (nextChildId) và ô ngay trên
+ * đố dưới (childId) của chính cột này. Ô kế đố có thể là nút chia dọc bao nhiều cột (vd: hàng chính
+ * cao 1200 chứa cột con chia ngang) nên chọn ứng viên có chiều cao khớp mm của hàng; không khớp thì
+ * lùi về cách cũ (xuống theo nhánh chia ngang).
+ */
+const pickRowEditableCellId = (
+  rootCell: SceneCellNode | undefined,
+  belowUpperMullionId: string | undefined,
+  aboveLowerMullionId: string | undefined,
+  rowMm: number
+): string | undefined => {
+  const candidates = [
+    unwrapFirstHorizDescendantId(rootCell, belowUpperMullionId),
+    unwrapLastHorizDescendantId(rootCell, aboveLowerMullionId),
+    belowUpperMullionId,
+    aboveLowerMullionId,
+  ].filter((id): id is string => Boolean(id));
+  const matched = candidates.find((id) => {
+    const node = findNodeById(rootCell, id);
+    return node !== undefined && Math.abs(node.h - rowMm) <= ROW_MATCH_TOLERANCE_MM;
+  });
+  return matched ?? candidates[0];
 };
 
 /**
@@ -87,9 +113,12 @@ export const getColumnRowChains = (
       const editableCellId =
         columnMullions.length === 0
           ? undefined
-          : idx === 0
-            ? unwrapLastHorizDescendantId(rootCell, columnMullions[0].info.childId)
-            : unwrapFirstHorizDescendantId(rootCell, columnMullions[idx - 1].info.nextChildId);
+          : pickRowEditableCellId(
+              rootCell,
+              idx > 0 ? columnMullions[idx - 1].info.nextChildId : undefined,
+              idx < columnMullions.length ? columnMullions[idx].info.childId : undefined,
+              mm
+            );
       rows.push({ yTop: edges[idx], yBottom: edges[idx + 1], mm, editableCellId });
     }
     return { columnIndex, xLeft: colLeft, xRight: colRight, rows };
@@ -99,6 +128,40 @@ export const getColumnRowChains = (
 /** Các cột nhiều hàng (>= 2 hàng) — cột 1 hàng không tham gia so sánh thẳng hàng */
 export const getMultiRowChains = (chains: ColumnRowChain[]): ColumnRowChain[] =>
   chains.filter((chain) => chain.rows.length > 1);
+
+/**
+ * Chọn các cột cần hiện chip số đo riêng (ngoài thước tổng bên phải): cột có mọi biên hàng trùng một biên
+ * của thước thì suy ra được từ thước => ẩn; cột lệch thì hiện đủ, các cột lệch giống hệt nhau chỉ giữ cột trái nhất.
+ */
+export const selectChipChains = (
+  chains: ColumnRowChain[],
+  rulerChain: ColumnRowChain | undefined,
+  viewport: RowChainViewport
+): ColumnRowChain[] => {
+  if (!rulerChain) return [];
+  const mmPerPx = viewport.h / (viewport.fh || 1);
+  const rulerEdges = [
+    ...rulerChain.rows.map((row) => row.yTop),
+    ...rulerChain.rows.map((row) => row.yBottom),
+  ];
+  const innerEdges = (chain: ColumnRowChain): number[] => chain.rows.slice(1).map((row) => row.yTop);
+  const derivable = (chain: ColumnRowChain): boolean =>
+    innerEdges(chain).every((edge) =>
+      rulerEdges.some((rulerEdge) => Math.abs(edge - rulerEdge) * mmPerPx < ALIGN_TOLERANCE_MM)
+    );
+  const sameRows = (a: ColumnRowChain, b: ColumnRowChain): boolean =>
+    a.rows.length === b.rows.length &&
+    a.rows.every((row, idx) => Math.abs(row.yTop - b.rows[idx].yTop) * mmPerPx < ALIGN_TOLERANCE_MM);
+
+  const kept: ColumnRowChain[] = [];
+  chains
+    .filter((chain) => chain !== rulerChain && !derivable(chain))
+    .sort((a, b) => a.xLeft - b.xLeft)
+    .forEach((chain) => {
+      if (!kept.some((other) => sameRows(other, chain))) kept.push(chain);
+    });
+  return kept;
+};
 
 /** Thẳng hàng: mọi cột nhiều hàng có cùng số hàng và cùng biên hàng (sai số < 0.5mm quy đổi) */
 export const isRowChainsAligned = (chains: ColumnRowChain[], viewport: RowChainViewport): boolean => {

@@ -17,6 +17,8 @@ interface Props {
   item: SupplierPriceItem;
   /** Mọi mục phát sinh của bảng giá (lựa chọn cho phí khổ lớn / mục bắt buộc đi kèm) */
   surcharges: SupplierPriceItem[];
+  /** NCC của bảng giá: nguồn danh sách mẫu cửa ở mục Phạm vi áp dụng */
+  supplierId: number;
   readOnly: boolean;
   onChange: (patch: Partial<SupplierPriceItem>) => void;
   onBack: () => void;
@@ -25,7 +27,7 @@ interface Props {
 
 // Soạn một mục giá, chia 5 phần: cơ bản / trục + biến thể / giới hạn / phạm vi áp dụng / lưới giá.
 // Thay đổi ghi thẳng vào bản nháp đang soạn (chưa lưu lên server cho đến khi bấm Lưu ở chân drawer)
-export function ItemForm({ item, surcharges, readOnly, onChange, onBack, onDelete }: Props) {
+export function ItemForm({ item, surcharges, supplierId, readOnly, onChange, onBack, onDelete }: Props) {
   const [active, setActive] = useState(0);
   const [confirming, setConfirming] = useState(false);
 
@@ -50,7 +52,7 @@ export function ItemForm({ item, surcharges, readOnly, onChange, onBack, onDelet
         <ItemFormBasic item={item} onChange={onChange} />
         <ItemFormAxes item={item} onChange={onChange} />
         <ItemFormLimits item={item} onChange={onChange} surcharges={surcharges} />
-        <ItemFormApplies item={item} onChange={onChange} />
+        <ItemFormApplies item={item} onChange={onChange} supplierId={supplierId} />
         <DrawerSection title="Lưới giá" hint={PRICE_TIER_HINT}>
           <div className="flex flex-col gap-3">
             {item.variantLabel && item.variants.length > 1 && <p className="text-xs font-semibold text-slate-700">{item.variantLabel}</p>}

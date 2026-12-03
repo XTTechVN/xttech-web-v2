@@ -8,7 +8,7 @@ import {
   resolveHandleY,
   resolveLeafGeometry,
 } from '../cad-leaf-geometry';
-import { getColumnRowChains, getMultiRowChains, isRowChainsAligned } from '../cad-row-chains';
+import { getColumnRowChains, getMultiRowChains, isRowChainsAligned, selectChipChains } from '../cad-row-chains';
 import {
   CadRowDimensions,
   DIMENSION_TEXT_GAP,
@@ -89,7 +89,7 @@ export const CadDimensionOverlay: React.FC<CadDimensionOverlayProps> = ({
   const useChainRuler =
     multiRowChains.length > 1 && (isRowMisaligned || horizMullions.length !== horizSlices.length - 1);
   const rulerChain = useChainRuler ? multiRowChains[multiRowChains.length - 1] : undefined;
-  const chipChains = useChainRuler && isRowMisaligned ? multiRowChains.slice(0, -1) : [];
+  const chipChains = useChainRuler && isRowMisaligned ? selectChipChains(multiRowChains, rulerChain, rowViewport) : [];
 
   const vertMullions = (mullions || [])
     .filter((m) => m.info.direction === 'vertical')
