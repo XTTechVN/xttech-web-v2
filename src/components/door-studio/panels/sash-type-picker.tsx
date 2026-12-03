@@ -3,7 +3,8 @@
 import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import { SashOpenType, SashConfig, SceneCellNode } from '../studio-types';
 import { resolveIsCellOpenBottom } from '../cad-engine/cad-cell-config-resolver';
-import { Columns, Rows, Grid, ChevronDown, ChevronRight, ChevronLeft, Settings2 } from 'lucide-react';
+import { Columns, Rows, Grid, ChevronDown, ChevronRight, ChevronLeft, Settings2, Loader2 } from 'lucide-react';
+import { RebalanceSplitButton } from './rebalance-split-button';
 import {
   SASH_LAYOUT_CATALOG,
   SashLayoutConfig,
@@ -22,6 +23,8 @@ interface SashTypePickerProps {
   onChangeSashConfig?: (updates: Partial<SashConfig>) => void;
   onSelectSashType: (sashType: SashOpenType) => void;
   onSplitSashMullion?: (count: number, direction: 'vertical' | 'horizontal') => void;
+  isBalancing?: boolean;
+  onRebalanceSplit?: () => void;
 }
 
 /**
@@ -364,6 +367,8 @@ export const SashTypePicker: React.FC<SashTypePickerProps> = ({
   onChangeSashConfig,
   onSelectSashType,
   onSplitSashMullion,
+  isBalancing = false,
+  onRebalanceSplit,
 }) => {
   // Hở nền: ô ghi đè 'open' ghi vào chính ô; còn lại giữ hành vi cũ (ghi cấu hình chung)
   const isCellOverrideOpen = selectedCell?.openBottomOverride === 'open';
@@ -538,7 +543,8 @@ export const SashTypePicker: React.FC<SashTypePickerProps> = ({
                 <button
                   type="button"
                   onClick={() => onSplitSashMullion?.(splitCount, 'vertical')}
-                  className="flex-1 h-7 px-1.5 rounded-md border border-emerald-300 bg-emerald-50/60 hover:bg-emerald-500 hover:text-white text-emerald-700 font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer text-[11px]"
+                  disabled={isBalancing}
+                  className="flex-1 h-7 px-1.5 rounded-md border border-emerald-300 bg-emerald-50/60 hover:bg-emerald-500 hover:text-white text-emerald-700 font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer text-[11px] disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Columns size={11} />
                   <span>Dọc</span>
@@ -546,13 +552,21 @@ export const SashTypePicker: React.FC<SashTypePickerProps> = ({
                 <button
                   type="button"
                   onClick={() => onSplitSashMullion?.(splitCount, 'horizontal')}
-                  className="flex-1 h-7 px-1.5 rounded-md border border-emerald-300 bg-emerald-50/60 hover:bg-emerald-500 hover:text-white text-emerald-700 font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer text-[11px]"
+                  disabled={isBalancing}
+                  className="flex-1 h-7 px-1.5 rounded-md border border-emerald-300 bg-emerald-50/60 hover:bg-emerald-500 hover:text-white text-emerald-700 font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer text-[11px] disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Rows size={11} />
                   <span>Ngang</span>
                 </button>
               </div>
             )}
+            {isBalancing && (
+              <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                <Loader2 size={11} className="animate-spin" />
+                <span>Đang tính kính cân bằng...</span>
+              </div>
+            )}
+            <RebalanceSplitButton cell={selectedCell} isBalancing={isBalancing} onRebalance={onRebalanceSplit} />
           </div>
         )}
       </div>

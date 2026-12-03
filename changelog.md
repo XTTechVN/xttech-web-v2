@@ -2,6 +2,13 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-03 (Door Studio: chia đố cân bằng kính)
+### Added
+- Chia đố khung / khung ghép / đố cánh nay tính vị trí đố để KÍNH các ô bằng nhau (cả dọc và ngang): dựng cây chia đều tạm, dò `calculateDoor`, lấy độ trừ mỗi ô rồi giải nhịp (`utils/glass-balance-utils.ts`, `hooks/use-balanced-split.ts`). Số đo CAD hiện nhịp ô thực tế. Quay về chia đều kèm thông báo khi ô quá nhỏ, kính chạm mức tối thiểu hoặc dò lỗi. Cụm cánh đôi/lùa tính như một phần tử; vòm chỉ cân đố dọc.
+- Nút "Chia đều lại" cho đố đã có (`panels/rebalance-split-button.tsx`); trạng thái "Đang tính kính cân bằng..." khóa thao tác sửa cây, hoàn tác/làm lại trong lúc chờ.
+### Changed
+- `useDoorStudioState`: tách `buildCalculatePayload(rootOverride)` dùng chung cho BOM realtime và dò cân bằng; `createSplitChildren` nhận thêm `spans?`. Kéo tay vị trí đố và thiết kế cũ giữ nguyên.
+
 ## [Unreleased] - 2026-12-02 (Bảng giá đại lý NCC: màn chọn cửa, tính lại giá, lịch sử, đợt 4 frontend)
 ### Added
 - `components/supplier-price/`: `SupplierPriceChecklist` (nhóm theo loại, lọc theo `appliesTo`, tick sẵn mục bắt buộc kèm, số lượng, biến thể, kích thước đường), `useSupplierPriceQuote` (gọi `/calculate`, debounce 300 ms), `useActivePriceCatalog` / `useCanViewSupplierPrice` (bảng giá đang hiệu lực, quyền xem chi tiết).

@@ -241,6 +241,14 @@ export interface GlassCellBOM extends GlassPaneArchFields {
   layerIndex?: number;
   calcSteps?: CalculationStep[];
   calcNote?: string | null;
+  /** Id ô trong cây cảnh (dòng lớp kính phụ chép cùng giá trị với lớp chính) */
+  cellId: string | null;
+  /** Nhịp ô trước khi trừ độ trừ (mm) */
+  spanW: number | null;
+  spanH: number | null;
+  /** Chỉ có với cụm cánh đôi/TQ/gập/lùa: nhịp cả cụm và số cánh */
+  clusterSpanW: number | null;
+  clusterCount: number | null;
 }
 
 export interface GroupedGlassCellBOM extends GlassPaneArchFields {
@@ -388,6 +396,8 @@ export interface DoorCalculateRequest {
   width?: number;
   height?: number;
   glassPrice?: number;
+  /** Chỉ tính ô kính (nhanh) để dò độ trừ; response giữ nguyên cấu trúc */
+  glassProbe?: boolean;
 }
 
 export interface DoorCreate {

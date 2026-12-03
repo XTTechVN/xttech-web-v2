@@ -39,6 +39,8 @@ export const DrawTabView: React.FC<DrawTabViewProps> = ({
   onSplitMullion,
   onCoupleFrame,
   onSplitSashMullion,
+  isBalancing,
+  onRebalanceSplit,
   onDeleteSelected,
   onChangeTab,
   onSelectCell,
@@ -104,6 +106,8 @@ export const DrawTabView: React.FC<DrawTabViewProps> = ({
           onSplitMullion={onSplitMullion}
           onCoupleFrame={onCoupleFrame}
           onSplitSashMullion={onSplitSashMullion}
+          isBalancing={isBalancing}
+          onRebalanceSplit={onRebalanceSplit}
           onDeleteSelected={onDeleteSelected}
           onChangeTab={onChangeTab}
           aluminumColors={aluminumColors}
@@ -210,6 +214,8 @@ export const DrawTabView: React.FC<DrawTabViewProps> = ({
         onSplitMullion={onSplitMullion}
         onCoupleFrame={onCoupleFrame}
         onSplitSashMullion={onSplitSashMullion}
+        isBalancing={isBalancing}
+        onRebalanceSplit={onRebalanceSplit}
         onDeleteSelected={onDeleteSelected}
         onChangeTab={onChangeTab}
         onSelectCell={onSelectCell}

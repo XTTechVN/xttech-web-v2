@@ -2,13 +2,14 @@
 'use client';
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Door, DoorCreate, DoorUpdate, DoorCalculateResponse, DoorSeries, SelectedAccessoryItem, normalizeDoorType } from '@/types';
+import { Door, DoorCreate, DoorUpdate, DoorCalculateRequest, DoorCalculateResponse, DoorSeries, SelectedAccessoryItem, normalizeDoorType } from '@/types';
 import { calculateDoor, createDoor, updateDoor, getDoorSeriesList, getProfileBars, getAccessoryCombos, getAccessories, getGlasses, getBrandColors, getBrands, } from '@/actions';
 import { FrameShape, SashOpenType, SceneCellNode, StudioMainTab, FrameConfig, SashConfig, FrameCornerJoint, SashCornerJoint, BeadCornerJoint, SlidingSashRole, SashOffsetScope, SashOffsetValues, SashVariantProfiles, DoorCustomExtraItem, DoorSystemFamily, DEFAULT_FRAME_CONFIG, DEFAULT_SASH_CONFIG, MullionInfo, MullionCutType, ColorSwatch, ALUMINUM_PALETTE, GlassGrilleConfig, } from '../studio-types';
 import { ResizeSplitParams } from '../cad-engine/door-cad-renderer';
 import { syncClusterReversalUpdate } from '../cad-engine/cad-reversal-utils';
-import { updateNode, findNode, findParentNode, createDefaultRootCell, rescaleTree, ensureRootCellDimensions, createSplitChildren, applySashTypeToCluster, resizeCellInParent, isInsideSash, findEnclosingFrameUnit, resolveFlatSashMullionPositions, pickGlassConfig, isFootGapCell, } from '../utils/door-tree-utils';
+import { updateNode, findNode, findParentNode, createDefaultRootCell, rescaleTree, ensureRootCellDimensions, applySashTypeToCluster, resizeCellInParent, isInsideSash, findEnclosingFrameUnit, resolveFlatSashMullionPositions, pickGlassConfig, isFootGapCell, } from '../utils/door-tree-utils';
 import { normalizeFootGaps } from '../utils/foot-gap-utils';
+import { useBalancedSplit } from './use-balanced-split';
 import { useFootGap } from './use-foot-gap';
 import { formatReferenceValue } from '../utils/mullion-reference-utils';
 import { applyGlassVisualToTree } from '../utils/glass-visual-utils';
@@ -725,6 +726,9 @@ export function useDoorStudioState({
   const [historyIdx, setHistoryIdx] = useState<number>(-1);
   const [calcData, setCalcData] = useState<DoorCalculateResponse | null>(null);
   const [isCalculating, setIsCalculating] = useState<boolean>(false);
+  // Đang tính chia đố cân bằng kính: khóa sửa cây, hoàn tác, làm lại
+  const [isBalancing, setIsBalancing] = useState<boolean>(false);
+  const balancingRef = useRef<boolean>(false);
 
   // Fetch Door Series
   const { data: seriesData } = useQuery({
@@ -1383,10 +1387,12 @@ export function useDoorStudioState({
 
   /** Đặt cây ô mà không ghi lịch sử (đang kéo, hoàn tác, làm lại); luôn đồng bộ ô hở chân */
   const showRoot = (nextRoot: SceneCellNode) => {
+    if (balancingRef.current) return;
     setRootCell(normalizeFootGaps(rootCell, nextRoot, frameShape));
   };
 
   const pushState = (newRoot: SceneCellNode) => {
+    if (balancingRef.current) return;
     const syncedRoot = normalizeFootGaps(rootCell, newRoot, frameShape);
     const nextHist = [...history.slice(0, historyIdx + 1), syncedRoot];
     setHistory(nextHist);
@@ -1405,6 +1411,7 @@ export function useDoorStudioState({
   });
 
   const handleUndo = () => {
+    if (balancingRef.current) return;
     if (historyIdx > 0) {
       setHistoryIdx(historyIdx - 1);
       showRoot(history[historyIdx - 1]);
@@ -1412,6 +1419,7 @@ export function useDoorStudioState({
   };
 
   const handleRedo = () => {
+    if (balancingRef.current) return;
     if (historyIdx < history.length - 1) {
       setHistoryIdx(historyIdx + 1);
       showRoot(history[historyIdx + 1]);
@@ -1435,113 +1443,6 @@ export function useDoorStudioState({
     setW(newW);
     setH(newH);
     pushState(rescaleTree(rootCell, scaleX, scaleY));
-  };
-
-  const handleSplitMullion = (count: number, direction: 'vertical' | 'horizontal') => {
-    const countClamped = Math.max(2, Math.min(20, count));
-    const targetNode = selectedCellId ? findNode(rootCell, selectedCellId) : null;
-    const target = targetNode || rootCell;
-    if (footGap.blockOnCell(target.id)) return;
-
-    const children = createSplitChildren(
-      target.id,
-      target.w,
-      target.h,
-      countClamped,
-      direction,
-      'fixed',
-      pickGlassConfig(target)
-    );
-    const updated = updateNode(rootCell, target.id, {
-      splitDirection: direction,
-      splitType: 'mullion',
-      children,
-    });
-    pushState(updated);
-    if (children.length > 0) setSelectedCellId(children[0].id);
-  };
-
-  const handleCoupleFrame = (direction: 'vertical' | 'horizontal') => {
-    const targetNode = selectedCellId ? findNode(rootCell, selectedCellId) : null;
-    const target = targetNode || rootCell;
-    if (footGap.blockOnCell(target.id)) return;
-
-    const children = createSplitChildren(
-      target.id,
-      target.w,
-      target.h,
-      2,
-      direction,
-      'fixed',
-      pickGlassConfig(target)
-    );
-    const updated = updateNode(rootCell, target.id, {
-      splitDirection: direction,
-      splitType: 'coupling',
-      children,
-    });
-    pushState(updated);
-    if (children.length > 0) setSelectedCellId(children[0].id);
-  };
-
-  const handleSplitSashMullion = (count: number, direction: 'vertical' | 'horizontal') => {
-    if (!selectedCellId) {
-      toast.error('Vui lòng chọn một cánh cửa trên bản vẽ để chia đố cánh');
-      return;
-    }
-    const targetNode = findNode(rootCell, selectedCellId);
-    if (!targetNode || footGap.blockOnCell(targetNode.id)) return;
-
-    // Chặn nghiêm ngặt: Chỉ chặn khi là ô fix của khung bao ngoài (không nằm trong cánh cửa)
-    const inSash = isInsideSash(rootCell, targetNode.id);
-    if (targetNode.sashType === 'fixed' && !inSash) {
-      toast.error('Ô đang chọn là Vách kính cố định của khung bao. Vui lòng sử dụng "Chia đố khung" ở tab Kiểu khung.');
-      return;
-    }
-
-    const countClamped = Math.max(2, Math.min(20, count));
-    const target = targetNode;
-
-    // Tính toán chia đều vị trí
-    const totalDim = direction === 'vertical' ? target.w : target.h;
-    const baseVal = Math.round(totalDim / countClamped);
-    const positions: number[] = [];
-    let cur = 0;
-    for (let i = 0; i < countClamped - 1; i++) {
-      positions.push(baseVal);
-      cur += baseVal;
-    }
-    positions.push(totalDim - cur);
-
-    // Tạo các ô con đệ quy bên trong ô/cánh đang chọn
-    const subChildren = createSplitChildren(
-      target.id,
-      target.w,
-      target.h,
-      countClamped,
-      direction,
-      'fixed',
-      pickGlassConfig(target)
-    ).map((child) => ({
-      ...child,
-      paneType: target.paneType || 'glass',
-    }));
-
-    const updated = updateNode(rootCell, target.id, {
-      splitDirection: direction,
-      splitType: 'sash_mullion',
-      children: subChildren,
-      sashMullions: {
-        count: countClamped,
-        direction,
-        positions,
-      },
-    });
-    pushState(updated);
-    if (subChildren.length > 0) {
-      setSelectedCellId(subChildren[0].id);
-    }
-    toast.success(`Đã chia đố cánh thành ${countClamped} ô`);
   };
 
   const handleDeleteSelected = () => {
@@ -2236,6 +2137,73 @@ export function useDoorStudioState({
     [door?.systemConfig]
   );
 
+  // Một nguồn dựng payload calculate: dùng chung cho BOM realtime và dò độ trừ khi chia đố cân bằng kính
+  const buildCalculatePayload = useCallback(
+    (rootOverride?: SceneCellNode, options?: { glassProbe?: boolean }): DoorCalculateRequest => {
+      const {
+        drawing: _legacyDrawing,
+        frame: _legacyFrame,
+        sash: _legacySash,
+        mullion: _legacyMullion,
+        bead: _legacyBead,
+        bead_joint: _legacyBeadJoint,
+        cells: _legacyCells,
+        extras: _legacyExtras,
+        ...canonicalInitialConfig
+      } = initialSystemConfig;
+
+      return {
+        doorId: door?.id || undefined,
+        width: w,
+        height: h,
+        ...(options?.glassProbe ? { glassProbe: true } : {}),
+        systemConfig: {
+          ...canonicalInitialConfig,
+          ...(initialSystemConfig.curtain_wall !== undefined
+            ? { curtain_wall: initialSystemConfig.curtain_wall }
+            : {}),
+          ...(initialSystemConfig.sash_layout !== undefined
+            ? { sash_layout: initialSystemConfig.sash_layout }
+            : {}),
+          w,
+          h,
+          frameShape,
+          aluminumColor,
+          rootCell: rootOverride ?? rootCell,
+          frameConfig,
+          sashConfig,
+          seriesId: effectiveSeriesId,
+          selectedComboIds: validSelectedComboIds,
+          selectedComboQuantities: validSelectedComboQuantities,
+          selectedComboId: validSelectedComboIds[0] || null,
+          selectedAccessories,
+        },
+      };
+    },
+    [door?.id, initialSystemConfig, w, h, frameShape, aluminumColor, rootCell, frameConfig, sashConfig, effectiveSeriesId, validSelectedComboIds, validSelectedComboQuantities, selectedAccessories]
+  );
+
+  const balancedSplit = useBalancedSplit({
+    isOpen,
+    sketchMode,
+    rootCell,
+    frameShape,
+    buildCalculatePayload,
+    pushState,
+    blockOnCell: footGap.blockOnCell,
+    selectedCellId,
+    setSelectedCellId,
+    balancingRef,
+    setIsBalancing,
+  });
+  const handleSplitMullion = (count: number, direction: 'vertical' | 'horizontal') =>
+    void balancedSplit.handleSplitMullion(count, direction);
+  const handleCoupleFrame = (direction: 'vertical' | 'horizontal') =>
+    void balancedSplit.handleCoupleFrame(direction);
+  const handleSplitSashMullion = (count: number, direction: 'vertical' | 'horizontal') =>
+    void balancedSplit.handleSplitSashMullion(count, direction);
+  const handleRebalanceSplit = () => void balancedSplit.handleRebalanceSplit();
+
   // Realtime calculate BOM
   useEffect(() => {
     if (!isOpen || sketchMode) {
@@ -2247,44 +2215,7 @@ export function useDoorStudioState({
 
     const timer = setTimeout(async () => {
       try {
-        const {
-          drawing: _legacyDrawing,
-          frame: _legacyFrame,
-          sash: _legacySash,
-          mullion: _legacyMullion,
-          bead: _legacyBead,
-          bead_joint: _legacyBeadJoint,
-          cells: _legacyCells,
-          extras: _legacyExtras,
-          ...canonicalInitialConfig
-        } = initialSystemConfig;
-
-        const res = await calculateDoor({
-          doorId: door?.id || undefined,
-          width: w,
-          height: h,
-          systemConfig: {
-            ...canonicalInitialConfig,
-            ...(initialSystemConfig.curtain_wall !== undefined
-              ? { curtain_wall: initialSystemConfig.curtain_wall }
-              : {}),
-            ...(initialSystemConfig.sash_layout !== undefined
-              ? { sash_layout: initialSystemConfig.sash_layout }
-              : {}),
-            w,
-            h,
-            frameShape,
-            aluminumColor,
-            rootCell,
-            frameConfig,
-            sashConfig,
-            seriesId: effectiveSeriesId,
-            selectedComboIds: validSelectedComboIds,
-            selectedComboQuantities: validSelectedComboQuantities,
-            selectedComboId: validSelectedComboIds[0] || null,
-            selectedAccessories,
-          },
-        });
+        const res = await calculateDoor(buildCalculatePayload());
         if (isMounted) setCalcData(res);
       } catch (err) {
         console.warn('Calc error', err);
@@ -2297,7 +2228,7 @@ export function useDoorStudioState({
       isMounted = false;
       clearTimeout(timer);
     };
-  }, [isOpen, sketchMode, door?.id, initialSystemConfig, w, h, frameShape, aluminumColor, rootCell, frameConfig, sashConfig, effectiveSeriesId, validSelectedComboIds, validSelectedComboQuantities, selectedAccessories]);
+  }, [isOpen, sketchMode, buildCalculatePayload]);
 
   const handleToggleCombo = (comboId: number) => {
     setSelectedComboIds((prev) =>
@@ -2537,6 +2468,7 @@ export function useDoorStudioState({
     historyIdx,
     calcData,
     isCalculating,
+    isBalancing,
     availableSeries,
     allAvailableSeries,
     isSeriesOfBrand,
@@ -2559,6 +2491,7 @@ export function useDoorStudioState({
     handleSplitMullion,
     handleCoupleFrame,
     handleSplitSashMullion,
+    handleRebalanceSplit,
     handleDeleteSelected,
     handleSelectSashType,
     handleUpdateDimension,

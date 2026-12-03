@@ -50,6 +50,8 @@ interface DrawMobileDrawerProps {
   onSplitMullion: (count: number, direction: 'vertical' | 'horizontal') => void;
   onCoupleFrame: (direction: 'vertical' | 'horizontal') => void;
   onSplitSashMullion?: (count: number, direction: 'vertical' | 'horizontal') => void;
+  isBalancing?: boolean;
+  onRebalanceSplit?: () => void;
   onDeleteSelected?: () => void;
   onChangeTab: (tab: 'frame' | 'sash') => void;
   onSelectCell: (id: string | null) => void;
@@ -112,6 +114,8 @@ export const DrawMobileDrawer: React.FC<DrawMobileDrawerProps> = ({
   onSplitMullion,
   onCoupleFrame,
   onSplitSashMullion,
+  isBalancing,
+  onRebalanceSplit,
   onDeleteSelected,
   onChangeTab,
   onSelectCell,
@@ -215,6 +219,8 @@ export const DrawMobileDrawer: React.FC<DrawMobileDrawerProps> = ({
               onSplitMullion={onSplitMullion}
               onCoupleFrame={onCoupleFrame}
               onSplitSashMullion={onSplitSashMullion}
+              isBalancing={isBalancing}
+              onRebalanceSplit={onRebalanceSplit}
               onDeleteSelected={onDeleteSelected}
               onChangeTab={onChangeTab}
               aluminumColors={aluminumColors}
