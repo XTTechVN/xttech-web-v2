@@ -185,6 +185,7 @@ export const PERSONAS: Persona[] = [
       { code: 'staff_task:view_report', scope: 'org' },
       { code: 'stock_export:create', scope: 'org' },
       { code: 'stock_export:read', scope: 'org' },
+      { code: 'subscription:read', scope: 'org' },
       { code: 'suggestion:create', scope: 'org' },
       { code: 'suggestion:delete', scope: 'org' },
       { code: 'suggestion:read', scope: 'org' },

@@ -6,6 +6,10 @@ export interface PlatformOrganization {
   status: string;
   createdAt: string;
   userCount: number;
+  planCode: string | null; // gói đang dùng; null với org quản trị
+  planName: string | null;
+  subscriptionStatus: 'trial' | 'active' | null;
+  planExpiresAt: string | null;
 }
 
 export interface PlatformUser {

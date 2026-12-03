@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronRight, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
 export interface Column<T> {
@@ -13,6 +13,8 @@ export interface Column<T> {
   colClassName?: string;
   /** Chỉ hiện từ 1280px */
   wide?: boolean;
+  /** Bấm tên cột để sắp xếp (cần truyền `sort` và `onSort` cho bảng) */
+  sortable?: boolean;
   render: (row: T) => React.ReactNode;
 }
 
@@ -44,11 +46,26 @@ interface Props<T> {
   /** Nút thao tác dưới thẻ mobile, nằm ngoài vùng bấm mở chi tiết (ẩn khi đang chọn nhiều).
    *  Ô thao tác ở bảng desktop phải tự `stopPropagation`. */
   cardActions?: (row: T) => React.ReactNode;
+  /** Trạng thái sắp xếp hiện tại; `onSort(key)` do trang xử lý (đổi chiều, đổi cột) */
+  sort?: { key: string; dir: 'asc' | 'desc' } | null;
+  onSort?: (key: string) => void;
   /** Lớp thêm cho `table` (vd `min-w-[64rem]` để cuộn ngang thay vì ép cột); chỉ dùng cùng `colClassName` */
   tableClassName?: string;
 }
 
-function Check({ checked, partial, disabled, label, onChange }: { checked: boolean; partial?: boolean; disabled?: boolean; label: string; onChange: () => void }) {
+function Check({
+  checked,
+  partial,
+  disabled,
+  label,
+  onChange,
+}: {
+  checked: boolean;
+  partial?: boolean;
+  disabled?: boolean;
+  label: string;
+  onChange: () => void;
+}) {
   return (
     <input
       type="checkbox"
@@ -68,7 +85,21 @@ function Check({ checked, partial, disabled, label, onChange }: { checked: boole
 const TH = 'px-4 py-3 text-left text-xs font-medium text-slate-500';
 
 // Từ 1024px: bảng thật (cột phụ từ 1280px); dưới đó: thẻ gọn. Dùng chung cho các tab kho.
-export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: openRow, selection, onContextMenu, footer, cardActions, tableClassName }: Props<T>) {
+export function DataTable<T>({
+  caption,
+  rows,
+  rowKey,
+  columns,
+  card,
+  onOpen: openRow,
+  selection,
+  onContextMenu,
+  footer,
+  cardActions,
+  tableClassName,
+  sort,
+  onSort,
+}: Props<T>) {
   // Có khai `colClassName`: bố cục cố định theo <colgroup>; không thì giữ bố cục tự co như cũ
   const fixed = columns.some((c) => c.colClassName);
   const cellFit = fixed && 'overflow-hidden';
@@ -102,8 +133,35 @@ export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: ope
               </th>
             )}
             {columns.map((c) => (
-              <th key={c.key} scope="col" className={cn(TH, c.wide && 'hidden xl:table-cell', c.className)}>
-                {c.header}
+              <th
+                key={c.key}
+                scope="col"
+                aria-sort={sort?.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
+                className={cn(TH, c.wide && 'hidden xl:table-cell', c.className)}
+              >
+                {c.sortable && onSort ? (
+                  <button
+                    type="button"
+                    onClick={() => onSort(c.key)}
+                    className={cn(
+                      '-mx-1 inline-flex cursor-pointer items-center gap-1 rounded-control px-1 hover:text-slate-900',
+                      sort?.key === c.key && 'text-slate-900',
+                    )}
+                  >
+                    {c.header}
+                    {sort?.key === c.key ? (
+                      sort.dir === 'asc' ? (
+                        <ArrowUp size={14} aria-hidden="true" />
+                      ) : (
+                        <ArrowDown size={14} aria-hidden="true" />
+                      )
+                    ) : (
+                      <ChevronsUpDown size={14} className="text-slate-400" aria-hidden="true" />
+                    )}
+                  </button>
+                ) : (
+                  c.header
+                )}
               </th>
             ))}
             {onOpen && (
@@ -119,7 +177,10 @@ export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: ope
               key={rowKey(r)}
               onClick={clickable ? () => onRowClick(r) : undefined}
               onContextMenu={onContextMenu ? (e) => onContextMenu(r, e) : undefined}
-              className={cn(clickable && (selectable(r) || !selection) && 'cursor-pointer hover:bg-slate-50/60', selection?.isSelected(r) && 'bg-primary/5')}
+              className={cn(
+                clickable && (selectable(r) || !selection) && 'cursor-pointer hover:bg-slate-50/60',
+                selection?.isSelected(r) && 'bg-primary/5',
+              )}
             >
               {selection && (
                 <td className="pl-4">
@@ -144,7 +205,10 @@ export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: ope
             <tr>
               {selection && <td />}
               {columns.map((c) => (
-                <td key={c.key} className={cn('px-4 py-3 text-sm font-semibold text-primary', cellFit, c.wide && 'hidden xl:table-cell', c.className)}>
+                <td
+                  key={c.key}
+                  className={cn('px-4 py-3 text-sm font-semibold text-primary', cellFit, c.wide && 'hidden xl:table-cell', c.className)}
+                >
                   {footer.cells[c.key]}
                 </td>
               ))}
@@ -156,7 +220,11 @@ export function DataTable<T>({ caption, rows, rowKey, columns, card, onOpen: ope
 
       <ul className="divide-y divide-slate-100 lg:hidden">
         {rows.map((r) => (
-          <li key={rowKey(r)} onContextMenu={onContextMenu ? (e) => onContextMenu(r, e) : undefined} className={cn(selection?.isSelected(r) && 'bg-primary/5')}>
+          <li
+            key={rowKey(r)}
+            onContextMenu={onContextMenu ? (e) => onContextMenu(r, e) : undefined}
+            className={cn(selection?.isSelected(r) && 'bg-primary/5')}
+          >
             {selection ? (
               <div className="flex items-start gap-3 px-3 py-3">
                 <span className="pt-1">

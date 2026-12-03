@@ -27,75 +27,9 @@ import {
   BookOpenCheck,
   FileSpreadsheet,
   Settings,
+  Package,
 } from 'lucide-react';
 import { SidebarItemProps as SidebarItemType, SidebarSectionProps as SidebarSectionType } from '@/components';
-
-export const acceptedSections = [
-  'dashboard',
-  'attendances',
-  'attendances-root',
-  'attendances-adjustments',
-  'attendances-payroll',
-  'adjustments',
-  'employees',
-  'employees-root',
-  'roles',
-  'suggestions',
-  'departments',
-  'projects',
-  'projects-root',
-  'quotations',
-  'warehouse',
-  'customers',
-  'customers-root',
-  'providers',
-  'customer-providers',
-  'configurations',
-  'configurations-root',
-  'brand',
-  'series',
-  'profile-bars',
-  'glass-gaskets',
-  'aluminum',
-  'doors',
-  'door-templates',
-  'supplier-doors',
-  'supplier-price-lists',
-  'accessories',
-  'accessory-combos',
-  'materials',
-  'quotations',
-  'extra-options',
-  'formulas',
-  'attendances-reports',
-  'live-map',
-  'app-versions',
-  'access-roles',
-  'leave-request',
-  'attendances-roster',
-  'documents-root',
-  'document-categories',
-  'documents-list',
-  'documents-my',
-  'documents-shared',
-  'documents-rule',
-  'documents-trash',
-  'rules',
-  'trash',
-  'inbox',
-  'tasks',
-  'tasks-reports',
-  'catalog',
-  'finance',
-  'finance-cash',
-  'finance-bank',
-  'finance-debts',
-  'finance-closing',
-  'finance-tax',
-  'finance-reports',
-  'finance-statutory',
-  'finance-settings',
-];
 
 // Mục menu hiện khi người dùng có MỘT trong các quyền (lấy từ /me); `platformOnly` chỉ cho quản trị nền tảng
 interface AccessGate {
@@ -126,8 +60,7 @@ const isWideScope = (scope: string | null | undefined) => scope === 'dept' || sc
 export const isSidebarItemAllowed = (gate: AccessGate, access: Access) => {
   if (gate.platformOnly) return access.isPlatformAdmin;
   if (!gate.permissions) return true;
-  const holds = (code: string) =>
-    gate.wide ? isWideScope(access.scopeOf?.(code)) : access.canAny([code]);
+  const holds = (code: string) => (gate.wide ? isWideScope(access.scopeOf?.(code)) : access.canAny([code]));
   const passesBase = gate.requireAll ? gate.permissions.every(holds) : gate.permissions.some(holds);
   return passesBase && (!gate.anyOf || gate.anyOf.some(holds));
 };
@@ -242,6 +175,13 @@ export const rawSidebarSections: SidebarSectionWithAccess[] = [
         icon: React.createElement(ShieldCheck, { size: 18 }),
         href: '/app/access/roles',
         permissions: ['role:read'],
+      },
+      {
+        id: 'subscription',
+        label: 'Gói dịch vụ',
+        icon: React.createElement(Package, { size: 18 }),
+        href: '/app/subscription',
+        permissions: ['subscription:read'],
       },
     ],
   },
