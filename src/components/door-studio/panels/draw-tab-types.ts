@@ -43,6 +43,9 @@ export interface DrawTabViewProps {
   onSplitMullion: (count: number, direction: 'vertical' | 'horizontal') => void;
   onCoupleFrame: (direction: 'vertical' | 'horizontal') => void;
   onSplitSashMullion?: (count: number, direction: 'vertical' | 'horizontal') => void;
+  /** Đang tính chia đố cân bằng kính */
+  isBalancing?: boolean;
+  onRebalanceSplit?: () => void;
   onDeleteSelected?: () => void;
   onChangeTab: (tab: 'frame' | 'sash') => void;
   onSelectCell: (id: string | null) => void;

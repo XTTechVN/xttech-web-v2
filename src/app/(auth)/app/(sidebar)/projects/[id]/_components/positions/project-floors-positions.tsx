@@ -23,6 +23,7 @@ import { PositionMeasureModal } from './modals/position-measure-modal';
 import { PositionQrModal } from './modals/position-qr-modal';
 import { SupplierDoorPickerModal } from './modals/supplier-door-picker-modal';
 import { TemplateDoorPickerModal } from './template-door-picker-modal';
+import { TemplateSizeChoiceDialog } from './template-size-choice-dialog';
 
 interface ProjectFloorsPositionsProps {
   projectId: number;
@@ -64,6 +65,9 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
     handleOpenStudioForPosition,
     handleCloseStudio,
     handleSwitchStudioTemplateDoor,
+    pendingTemplateChoice,
+    handleChooseTemplateMode,
+    handleCancelTemplateChoice,
     handleStudioCustomSave,
     invalidatePositionsAndProject,
   } = useProjectPositions(projectId);
@@ -305,6 +309,12 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
         defaultBrandId={studioBrandId}
         defaultSeriesId={studioSeriesId}
         onSelectDoor={handleSwitchStudioTemplateDoor}
+      />
+
+      <TemplateSizeChoiceDialog
+        choice={pendingTemplateChoice}
+        onChoose={handleChooseTemplateMode}
+        onCancel={handleCancelTemplateChoice}
       />
     </div>
   );

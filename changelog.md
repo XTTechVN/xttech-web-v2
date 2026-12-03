@@ -2,6 +2,33 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-03 (Door Studio: bớt chip số đo hàng lặp trên CAD)
+### Changed
+- Chuỗi số đo hàng: cột nào có mọi đường chia trùng với thước bên phải thì ẩn chip của cột (cộng được từ thước); chỉ cột lệch kích thước mới hiện đủ chip, các cột lệch giống hệt nhau chỉ hiện ở cột ngoài cùng bên trái (`selectChipChains` trong `cad-engine/cad-row-chains.ts`, dùng ở `cad-dimension-overlay.tsx`). Chỉ đổi hiển thị.
+
+## [Unreleased] - 2026-12-03 (Door Studio: sửa số đo hàng giữa lồng nhiều cấp)
+### Fixed
+- Bấm sửa số đo hàng ở giữa (ví dụ 601 trong chuỗi 400 | 601 | 599, đố ngang nằm ở hai cấp khác nhau của cây) trước đây tìm nhầm ô cần sửa là nút hàng chính nên kết quả sai. `getColumnRowChains` (`cad-engine/cad-row-chains.ts`) chọn ô có chiều cao khớp số đo của hàng (`pickRowEditableCellId`, sai số 3 mm); không khớp thì lùi về cách cũ.
+
+## [Unreleased] - 2026-12-03 (Door Studio: sửa số đo ô dịch cả đố thẳng hàng ở hàng khác)
+### Changed
+- Sửa chiều rộng ô (bấm số đo trên CAD hoặc ô nhập kích thước ở bảng thuộc tính): các đố dọc cùng cấp khung ở hàng khác đang thẳng hàng (lệch không quá 2 mm) dịch theo cùng vị trí mới, một bước hoàn tác (`utils/aligned-mullion-utils.ts`, `handleUpdateDimension`). Đố không đủ chỗ (ô nhỏ hơn mức tối thiểu) đứng yên và có thông báo. Đố cánh và chỉnh riêng từng đố (bấm vào đố) không đổi.
+- Mở rộng cho chiều cao: sửa chiều cao ô thì các đố ngang ở cột khác thẳng hàng (±2 mm) dịch theo (`collectMullionBoundaries(root, axis)`, `applyAlignedMullionMove(..., axis)` dùng chung một lõi cho đố dọc và đố ngang; bỏ qua đố có ô hở chân).
+
+## [Unreleased] - 2026-12-03 (Door Studio: đổi mẫu cửa chọn giữ kích thước từng cánh hay giữ tổng W×H)
+### Added
+- Đổi mẫu cửa khi đang vẽ: nếu kết quả "giữ kích thước từng cánh" làm tổng W×H đổi thì hiện hộp chọn (`positions/template-size-choice-dialog.tsx`, dựng bằng `Drawer` của `@/components-remake`) kèm kích thước kết quả của từng lựa chọn; chọn "Giữ tổng W×H" thì co bố cục mẫu theo tỉ lệ cho vừa W×H đang vẽ. Tổng không đổi thì áp mẫu luôn. Hủy thì giữ nguyên bản vẽ.
+### Changed
+- `applyTemplateKeepingDesign(templateConfig, design, mode)`: thêm `mode` (`keepParts` mặc định = hành vi cũ, `keepSize`); `use-project-positions.ts` tách `applyPickedTemplate` dùng chung.
+- Chia đố cân bằng kính: bước dò độ trừ gửi `glassProbe: true` (`buildCalculatePayload(rootOverride, { glassProbe })`) để BE chỉ tính ô kính.
+
+## [Unreleased] - 2026-12-03 (Door Studio: chia đố cân bằng kính)
+### Added
+- Chia đố khung / khung ghép / đố cánh nay tính vị trí đố để KÍNH các ô bằng nhau (cả dọc và ngang): dựng cây chia đều tạm, dò `calculateDoor`, lấy độ trừ mỗi ô rồi giải nhịp (`utils/glass-balance-utils.ts`, `hooks/use-balanced-split.ts`). Số đo CAD hiện nhịp ô thực tế. Quay về chia đều kèm thông báo khi ô quá nhỏ, kính chạm mức tối thiểu hoặc dò lỗi. Cụm cánh đôi/lùa tính như một phần tử; vòm chỉ cân đố dọc.
+- Nút "Chia đều lại" cho đố đã có (`panels/rebalance-split-button.tsx`); trạng thái "Đang tính kính cân bằng..." khóa thao tác sửa cây, hoàn tác/làm lại trong lúc chờ.
+### Changed
+- `useDoorStudioState`: tách `buildCalculatePayload(rootOverride)` dùng chung cho BOM realtime và dò cân bằng; `createSplitChildren` nhận thêm `spans?`. Kéo tay vị trí đố và thiết kế cũ giữ nguyên.
+
 ## [Unreleased] - 2026-12-02 (Bảng giá đại lý NCC: màn chọn cửa, tính lại giá, lịch sử, đợt 4 frontend)
 ### Added
 - `components/supplier-price/`: `SupplierPriceChecklist` (nhóm theo loại, lọc theo `appliesTo`, tick sẵn mục bắt buộc kèm, số lượng, biến thể, kích thước đường), `useSupplierPriceQuote` (gọi `/calculate`, debounce 300 ms), `useActivePriceCatalog` / `useCanViewSupplierPrice` (bảng giá đang hiệu lực, quyền xem chi tiết).

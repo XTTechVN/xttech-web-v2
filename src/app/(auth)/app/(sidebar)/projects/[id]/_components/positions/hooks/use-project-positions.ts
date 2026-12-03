@@ -15,7 +15,11 @@ import {
   duplicateProjectPosition,
   measureProjectPosition,
 } from '@/actions';
-import { applyTemplateKeepingDesign, type StudioDesignSnapshot } from '@/components/door-studio';
+import {
+  applyTemplateKeepingDesign,
+  type StudioDesignSnapshot,
+  type TemplateTransferMode,
+} from '@/components/door-studio';
 import type {
   Door,
   ProjectDoorPosition,
@@ -28,6 +32,7 @@ import {
   generateNextPositionCode,
   type PositionDrawInitPayload,
 } from '../modals/position-draw-init-modal';
+import type { PendingTemplateChoice } from '../template-size-choice-dialog';
 
 export function useProjectPositions(projectId: number) {
   const [selectedFloorId, setSelectedFloorId] = useState<number | 'all'>('all');
@@ -41,6 +46,7 @@ export function useProjectPositions(projectId: number) {
   const [studioTemplateDoorName, setStudioTemplateDoorName] = useState<string | null>(null);
   const [isReplaceTemplatePickerOpen, setIsReplaceTemplatePickerOpen] = useState(false);
   const studioDesignRef = useRef<StudioDesignSnapshot | null>(null);
+  const [pendingTemplateChoice, setPendingTemplateChoice] = useState<PendingTemplateChoice | null>(null);
 
   const { data: floors = [], isLoading: isLoadingFloors } = useQuery({
     queryKey: ['project_floors', projectId],
@@ -248,6 +254,7 @@ export function useProjectPositions(projectId: number) {
     setPendingDrawInit(null);
     setStudioTemplateDoorId(null);
     setStudioTemplateDoorName(null);
+    setPendingTemplateChoice(null);
     studioDesignRef.current = null;
   };
 
@@ -256,14 +263,11 @@ export function useProjectPositions(projectId: number) {
     setIsReplaceTemplatePickerOpen(true);
   };
 
-  const handleSwitchStudioTemplateDoor = (pickedDoor: Door) => {
-    const design = studioDesignRef.current;
-    if ((!editingStudioPosition && !pendingDrawInit) || !design) return;
-    studioDesignRef.current = null;
-
+  const applyPickedTemplate = (pickedDoor: Door, design: StudioDesignSnapshot, mode: TemplateTransferMode) => {
     const applied = applyTemplateKeepingDesign(
       (pickedDoor.systemConfig || {}) as Record<string, unknown>,
-      design
+      design,
+      mode
     );
     const currentCode =
       editingStudioPosition?.code ||
@@ -300,6 +304,34 @@ export function useProjectPositions(projectId: number) {
       );
     }
   };
+
+  const handleSwitchStudioTemplateDoor = (pickedDoor: Door) => {
+    const design = studioDesignRef.current;
+    if ((!editingStudioPosition && !pendingDrawInit) || !design) return;
+    studioDesignRef.current = null;
+
+    const keepParts = applyTemplateKeepingDesign((pickedDoor.systemConfig || {}) as Record<string, unknown>, design);
+    if (keepParts.width === design.w && keepParts.height === design.h) {
+      applyPickedTemplate(pickedDoor, design, 'keepParts');
+      return;
+    }
+    // Tổng W×H sẽ đổi: để người dùng chọn giữ từng phần hay giữ tổng trước khi áp mẫu
+    setPendingTemplateChoice({
+      door: pickedDoor,
+      design,
+      keepPartsSize: { width: keepParts.width, height: keepParts.height },
+      keepSizeSize: { width: design.w, height: design.h },
+    });
+  };
+
+  const handleChooseTemplateMode = (mode: TemplateTransferMode) => {
+    if (!pendingTemplateChoice) return;
+    const { door, design } = pendingTemplateChoice;
+    setPendingTemplateChoice(null);
+    applyPickedTemplate(door, design, mode);
+  };
+
+  const handleCancelTemplateChoice = () => setPendingTemplateChoice(null);
 
   const handleStudioCustomSave = async (saveData: {
     name: string;
@@ -427,6 +459,9 @@ export function useProjectPositions(projectId: number) {
     handleOpenStudioForPosition,
     handleCloseStudio,
     handleSwitchStudioTemplateDoor,
+    pendingTemplateChoice,
+    handleChooseTemplateMode,
+    handleCancelTemplateChoice,
     handleStudioCustomSave,
   };
 }
