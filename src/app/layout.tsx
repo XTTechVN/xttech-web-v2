@@ -1,16 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import Script from 'next/script';
-import { Toaster } from 'react-hot-toast';
 import { AppUpdateModal } from '@/components';
-import {
-  BASE_SITE_URL,
-  FB_PIXEL_ID,
-  PAGE_SEO_META,
-  SEO_CONFIG,
-  SEO_KEYWORDS,
-  isProductionIndexingAllowed,
-} from '@/config';
+import { AppToaster } from '@/components/app-toaster';
+import { BASE_SITE_URL, FB_PIXEL_ID, PAGE_SEO_META, SEO_CONFIG, SEO_KEYWORDS, isProductionIndexingAllowed } from '@/config';
 import { QueryProvider } from '@/contexts';
 
 import './globals.css';
@@ -136,7 +129,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className={`${lexend.variable} ${beVietnam.variable} ${geistMono.variable} h-full antialiased scroll-smooth`} suppressHydrationWarning>
+    <html
+      lang="vi"
+      className={`${lexend.variable} ${beVietnam.variable} ${geistMono.variable} h-full antialiased scroll-smooth`}
+      suppressHydrationWarning
+    >
       <body className="bg-white antialiased min-h-screen" suppressHydrationWarning>
         {FB_PIXEL_ID ? (
           <>
@@ -167,7 +164,7 @@ export default function RootLayout({
         ) : null}
         <QueryProvider>
           {children}
-          <Toaster position="top-center" />
+          <AppToaster />
           <AppUpdateModal />
         </QueryProvider>
       </body>
