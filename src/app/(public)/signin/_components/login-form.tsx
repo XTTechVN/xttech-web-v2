@@ -60,8 +60,7 @@ const LoginForm = () => {
         window.location.replace(`${target}?_t=` + Date.now());
       } else {
         const errorMsg = 'Tên đăng nhập hoặc mật khẩu không chính xác';
-        setError(errorMsg);
-        toast.error(errorMsg);
+        setError(errorMsg); // lỗi đăng nhập hiện ngay dưới tiêu đề form, không bật toast
       }
     });
   };
