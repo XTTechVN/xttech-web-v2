@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { MullionBar, CouplingSeamBar, ResizeSplitParams, LeafCell, CadMetrics } from '../cad-types';
 import { MullionInfo, SashConfig } from '../../studio-types';
 import { CAD_CONFIG } from '../cad-config';
+import { getFootGapPairMins, isFootGapCell } from '../../utils/door-tree-utils';
 import {
   hasDefaultLeafHandle,
   isSecondaryLeafOfPair,
@@ -65,6 +66,8 @@ interface ActiveDragInfo {
   totalDim: number;
   minDim?: number;
   maxDim?: number;
+  /** Ô phía dưới đố ngang là ô hở chân: cận kéo lấy theo foot-gap (ô trên ≥100, ô hở chân ≥10) */
+  nextIsFootGap?: boolean;
   curDim1: number;
   curDim2: number;
   badgeX: number;
@@ -272,9 +275,11 @@ export const CadSplitResizer: React.FC<CadSplitResizerProps> = ({
       const deltaMm = (deltaScreen * pxToVb) / (scale || 1);
       const deltaSnapped = Math.round(deltaMm / 5) * 5;
 
+      const gapMins = getFootGapPairMins(Boolean(activeInfo.nextIsFootGap), activeInfo.totalDim);
       const minDim = Math.min(50, Math.max(20, Math.floor(activeInfo.totalDim * 0.15)));
-      const maxDim = activeInfo.totalDim - minDim;
-      const newDim1 = Math.max(minDim, Math.min(maxDim, activeInfo.initDim1 + deltaSnapped));
+      const minDim1 = gapMins?.first ?? minDim;
+      const maxDim = activeInfo.totalDim - (gapMins?.second ?? minDim);
+      const newDim1 = Math.max(minDim1, Math.min(maxDim, activeInfo.initDim1 + deltaSnapped));
       const newDim2 = activeInfo.totalDim - newDim1;
 
       const deltaVb = deltaMm * (scale || 1);
@@ -409,6 +414,10 @@ export const CadSplitResizer: React.FC<CadSplitResizerProps> = ({
       totalDim: info.totalDimension,
       minDim: info.minDim,
       maxDim: info.maxDim,
+      nextIsFootGap:
+        info.type === 'mullion' &&
+        info.direction === 'horizontal' &&
+        leaves.some((leaf) => leaf.node.id === info.nextChildId && isFootGapCell(leaf.node)),
       curDim1: info.dimension,
       curDim2: info.nextDimension,
       badgeX: info.centerX,

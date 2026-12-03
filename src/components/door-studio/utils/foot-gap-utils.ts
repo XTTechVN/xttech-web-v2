@@ -5,6 +5,7 @@
  */
 import type { FrameShape, SceneCellNode } from '../studio-types';
 import {
+  FOOT_GAP_ABOVE_MIN_MM,
   FOOT_GAP_MIN_MM,
   FOOT_GAP_PANE_TYPE,
   findNode,
@@ -19,7 +20,7 @@ import { formatReferenceValue } from './mullion-reference-utils';
 /** Chiều cao hở chân khi thêm mới và cửa chưa có ô nào để trống */
 const FOOT_GAP_DEFAULT_MM = 200;
 /** Ô phải cao từ ngần này mới tách được một ô hở chân mà cả hai phần vẫn đạt tối thiểu */
-const MIN_CELL_HEIGHT_MM = FOOT_GAP_MIN_MM * 2;
+const MIN_CELL_HEIGHT_MM = FOOT_GAP_MIN_MM + FOOT_GAP_ABOVE_MIN_MM;
 const HEIGHT_EPSILON_MM = 0.001;
 
 export interface FootGapLimits {
@@ -202,7 +203,7 @@ export const getFootGapLimits = (root: SceneCellNode): FootGapLimits | null => {
   const slots = collectFootGapSlots(root);
   if (slots.length === 0) return null;
   const largest = Math.min(
-    ...slots.map(({ cell, above }) => Math.round(cell.h) + Math.round(above.h) - FOOT_GAP_MIN_MM)
+    ...slots.map(({ cell, above }) => Math.round(cell.h) + Math.round(above.h) - FOOT_GAP_ABOVE_MIN_MM)
   );
   return {
     minMm: FOOT_GAP_MIN_MM,
@@ -288,7 +289,7 @@ export const addFootGap = (root: SceneCellNode, cellId: string, frameShape: Fram
   const isFrameUnit = !context.parent || Boolean(node.isFrameUnit) || context.parent.splitType === 'coupling';
   const keptFields = isFrameUnit ? [...FRAME_FIELDS, ...FRAME_UNIT_FIELDS] : FRAME_FIELDS;
   const sharedHeight = getFootGapLimits(root)?.heightMm ?? FOOT_GAP_DEFAULT_MM;
-  const gapHeight = Math.min(sharedHeight, formatReferenceValue(node.h - FOOT_GAP_MIN_MM));
+  const gapHeight = Math.min(sharedHeight, formatReferenceValue(node.h - FOOT_GAP_ABOVE_MIN_MM));
   const createId = (suffix: string) => `${node.id}_${suffix}_${crypto.randomUUID().slice(0, 8)}`;
 
   const contentCell: SceneCellNode = {

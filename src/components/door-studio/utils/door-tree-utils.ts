@@ -122,12 +122,30 @@ export function findEnclosingFrameUnit(
 }
 
 export const FOOT_GAP_PANE_TYPE = 'void';
-/** Chiều cao tối thiểu (mm) của ô hở chân và của mỗi ô còn lại trong cùng phép chia */
-export const FOOT_GAP_MIN_MM = 100;
+/** Chiều cao tối thiểu (mm) của chính ô hở chân (khớp backend FOOT_GAP_MIN_MM) */
+export const FOOT_GAP_MIN_MM = 10;
+/** Chiều cao tối thiểu (mm) của ô phía trên ô hở chân và của các ô co giãn còn lại (khớp backend FOOT_GAP_ABOVE_MIN_MM) */
+export const FOOT_GAP_ABOVE_MIN_MM = 100;
 
 /** Ô hở chân: ô lá để trống. Node cha còn sót 'void' không tính, để không mở đáy cả cây con */
 export const isFootGapCell = (node: SceneCellNode): boolean =>
   node.paneType === FOOT_GAP_PANE_TYPE && !node.children?.length;
+
+/** Chiều cao tối thiểu của một ô theo trục h: ô hở chân 10mm, các ô còn lại 100mm */
+const minCellSpan = (node: SceneCellNode, axis: 'w' | 'h'): number =>
+  axis === 'h' && isFootGapCell(node) ? FOOT_GAP_MIN_MM : FOOT_GAP_ABOVE_MIN_MM;
+
+/**
+ * Cận tối thiểu của cặp (ô trên, ô hở chân) quanh một đố ngang, dùng chung cho kéo đố và hộp thoại đố.
+ * Trả null khi cặp không có ô hở chân hoặc tổng quá nhỏ (khi đó dùng cận chung của đố).
+ */
+export const getFootGapPairMins = (
+  nextIsFootGap: boolean,
+  totalDim: number
+): { first: number; second: number } | null =>
+  nextIsFootGap && totalDim >= FOOT_GAP_ABOVE_MIN_MM + FOOT_GAP_MIN_MM
+    ? { first: FOOT_GAP_ABOVE_MIN_MM, second: FOOT_GAP_MIN_MM }
+    : null;
 
 /**
  * Chia chiều cao cho các hàng của một phép chia ngang. Ô hở chân giữ nguyên chiều cao (kích thước tuyệt đối),
@@ -140,7 +158,7 @@ const resolveFootGapRowSpans = (children: SceneCellNode[], targetSpan: number): 
   const others = children.filter((c) => !isFixedRow(c));
   // Làm tròn mm giống backend để hai bên ra cùng một số
   const rest = targetSpan - fixed.reduce((sum, c) => sum + Math.round(c.h), 0);
-  if (fixed.length === 0 || others.length === 0 || rest < FOOT_GAP_MIN_MM * others.length) return null;
+  if (fixed.length === 0 || others.length === 0 || rest < FOOT_GAP_ABOVE_MIN_MM * others.length) return null;
 
   const totalWeight = others.reduce((sum, c) => sum + (c.h || 1), 0);
   const lastOther = others[others.length - 1];
@@ -588,12 +606,14 @@ const resizeDirectCellInParent = (
     (axis === 'h' && root.splitDirection === 'horizontal');
 
   if (childIdx >= 0 && isMatchingAxis) {
-    const minDim = 100;
+    const mins = root.children.map((c) => minCellSpan(c, axis));
+    const minDim = mins[childIdx];
     const dims = root.children.map((c) => (axis === 'w' ? c.w : c.h));
     const currentSum = dims.reduce((sum, d) => sum + d, 0);
     const parentSpan = axis === 'w' ? root.w : root.h;
     const totalSum = parentSpan > 0 ? parentSpan : currentSum;
-    const maxAllowed = Math.max(minDim, totalSum - (root.children.length - 1) * minDim);
+    const othersMin = mins.reduce((sum, m, i) => (i === childIdx ? sum : sum + m), 0);
+    const maxAllowed = Math.max(minDim, totalSum - othersMin);
     const clamped = Math.max(minDim, Math.min(maxAllowed, newValue));
     let remainingDelta = (clamped - dims[childIdx]) + (currentSum - totalSum);
 
@@ -609,7 +629,7 @@ const resizeDirectCellInParent = (
     for (const sIdx of siblingOrder) {
       if (remainingDelta === 0) break;
       const curSibVal = nextDims[sIdx];
-      const nextSibVal = Math.max(minDim, curSibVal - remainingDelta);
+      const nextSibVal = Math.max(mins[sIdx], curSibVal - remainingDelta);
       const absorbed = curSibVal - nextSibVal;
       nextDims[sIdx] = nextSibVal;
       remainingDelta -= absorbed;
