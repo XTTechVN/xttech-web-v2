@@ -166,7 +166,7 @@ export const rawSidebarSections: SidebarSectionWithAccess[] = [
         label: 'Thống kê công việc',
         icon: React.createElement(BarChart3, { size: 18 }),
         href: '/app/tasks/reports',
-        permissions: ['staff_task:update'],
+        permissions: ['staff_task:view_report'],
         wide: true,
       },
       {
