@@ -2,6 +2,10 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-03 (Quyền riêng xem thống kê công việc)
+### Changed
+- Trang và menu "Thống kê công việc" dùng quyền `staff_task:view_report`; sinh lại `src/generated/permissions.ts`, `personas.ts`.
+
 ## [Unreleased] - 2026-12-03 (Door Studio: ô hở chân tối thiểu 10 mm)
 ### Changed
 - `utils/door-tree-utils.ts`: `FOOT_GAP_MIN_MM` 10 (ô hở chân), thêm `FOOT_GAP_ABOVE_MIN_MM = 100` (ô trên và ô co giãn); `utils/foot-gap-utils.ts`: ô đủ cao để thêm hở chân là 110 mm (trước 200), giới hạn nhập chiều cao hở chân từ 10 mm. Khớp 1:1 với backend.

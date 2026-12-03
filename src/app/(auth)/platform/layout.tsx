@@ -2,14 +2,15 @@
 
 import React, { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building2, KeyRound, LogOut, Newspaper, ShieldCheck, Smartphone, Users } from 'lucide-react';
-import { Sidebar, SidebarMenuButton, type SidebarItemProps } from '@/components';
+import { Building2, KeyRound, LogOut, Newspaper, Package, Smartphone, Users } from 'lucide-react';
+import { Sidebar, SidebarMenuButton, XTLogo, type SidebarItemProps } from '@/components';
 import { Button } from '@/components-remake';
 import { useAuthStore, useMeStore } from '@/stores';
 
 const ITEMS: SidebarItemProps[] = [
   { id: '/platform', label: 'Doanh nghiệp', icon: <Building2 size={18} />, href: '/platform' },
   { id: '/platform/users', label: 'Người dùng', icon: <Users size={18} />, href: '/platform/users' },
+  { id: '/platform/plans', label: 'Gói dịch vụ', icon: <Package size={18} />, href: '/platform/plans' },
   { id: '/platform/permissions', label: 'Danh mục quyền', icon: <KeyRound size={18} />, href: '/platform/permissions' },
   { id: '/platform/app-versions', label: 'Phiên bản ứng dụng', icon: <Smartphone size={18} />, href: '/platform/app-versions' },
   { id: '/platform/news', label: 'Tin tức', icon: <Newspaper size={18} />, href: '/platform/news' },
@@ -61,7 +62,7 @@ export default function PlatformLayout({ children }: { children: React.ReactNode
   const brand = {
     name: 'XTTECH',
     subtitle: 'Quản trị nền tảng',
-    logo: <ShieldCheck size={28} className="text-primary" aria-hidden="true" />,
+    logo: <XTLogo className="h-8 w-8 drop-shadow-[0_2px_5px_rgba(4,88,99,0.35)]" aria-hidden="true" />,
     onClick: () => router.push('/platform'),
   };
   const footer = (
