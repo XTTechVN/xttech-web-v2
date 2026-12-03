@@ -5,6 +5,8 @@ All notable changes to the frontend project will be documented in this file.
 ## [Unreleased] - 2026-12-03 (Door Studio: ô hở chân tối thiểu 10 mm)
 ### Changed
 - `utils/door-tree-utils.ts`: `FOOT_GAP_MIN_MM` 10 (ô hở chân), thêm `FOOT_GAP_ABOVE_MIN_MM = 100` (ô trên và ô co giãn); `utils/foot-gap-utils.ts`: ô đủ cao để thêm hở chân là 110 mm (trước 200), giới hạn nhập chiều cao hở chân từ 10 mm. Khớp 1:1 với backend.
+### Fixed
+- Mọi đường chỉnh chiều cao ô hở chân (gõ số đo/ô nhập Cao (H), kéo đố ngang, hộp chỉnh đố, `handleResizeSplit`, `handleSaveMullion`) cho xuống tối thiểu 10 mm thay vì bị kẹp 100 mm: `resizeDirectCellInParent` dùng cận theo từng ô (`minCellSpan`), hàm dùng chung `getFootGapPairMins` cho cặp (ô trên, ô hở chân) ở `door-tree-utils.ts`, `cad-split-resizer.tsx`, `mullion-reference-utils.ts`. Ô phía trên vẫn ≥ 100 mm.
 
 ## [Unreleased] - 2026-12-03 (Door Studio: bớt chip số đo hàng lặp trên CAD)
 ### Changed
