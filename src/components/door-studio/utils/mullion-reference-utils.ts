@@ -1,5 +1,5 @@
 import { MullionInfo, SceneCellNode } from '../studio-types';
-import { ensureRootCellDimensions, findEnclosingFrameUnit, findNode, hasFrameMullionBetween, isSlidingClusterNode, resolveFlatSashMullionPositions } from './door-tree-utils';
+import { ensureRootCellDimensions, findEnclosingFrameUnit, findNode, getFootGapPairMins, hasFrameMullionBetween, isFootGapCell, isSlidingClusterNode, resolveFlatSashMullionPositions } from './door-tree-utils';
 
 export type MullionReferenceMode = 'from_start' | 'from_ref_mullion' | 'from_end';
 
@@ -204,7 +204,10 @@ export function computeMullionReferenceContext(
   const rightCellEnd = formatReferenceValue(target.leftCellStart + target.leftDim + target.rightDim);
   const currentPos = formatReferenceValue(target.leftCellStart + target.leftDim);
   const minDim = Math.min(Math.floor(pairTotal / 2), Math.min(50, Math.max(20, Math.floor(pairTotal * 0.15))));
-  const absMinPos = formatReferenceValue(leftCellStart + minDim), absMaxPos = formatReferenceValue(rightCellEnd - minDim);
+  const nextCell = parentNode.children?.[mullion.mullionIndex + 1];
+  const gapMins = getFootGapPairMins(!isVert && !isSash && Boolean(nextCell && isFootGapCell(nextCell)), pairTotal);
+  const absMinPos = formatReferenceValue(leftCellStart + (gapMins?.first ?? minDim));
+  const absMaxPos = formatReferenceValue(rightCellEnd - (gapMins?.second ?? minDim));
   const refMullions = clusterReferenceCandidates(bars, target, currentPos, mullion.direction, isSash, scopePerpSpan);
   const matchedEdgeRef = leftCellStart > 0.5 ? refMullions.find((c) => Math.abs(c.coord - leftCellStart) < 1) : undefined;
   return {

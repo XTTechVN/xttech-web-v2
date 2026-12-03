@@ -2,6 +2,10 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-03 (Door Studio: ô hở chân tối thiểu 10 mm)
+### Changed
+- `utils/door-tree-utils.ts`: `FOOT_GAP_MIN_MM` 10 (ô hở chân), thêm `FOOT_GAP_ABOVE_MIN_MM = 100` (ô trên và ô co giãn); `utils/foot-gap-utils.ts`: ô đủ cao để thêm hở chân là 110 mm (trước 200), giới hạn nhập chiều cao hở chân từ 10 mm. Khớp 1:1 với backend.
+
 ## [Unreleased] - 2026-12-03 (Door Studio: bớt chip số đo hàng lặp trên CAD)
 ### Changed
 - Chuỗi số đo hàng: cột nào có mọi đường chia trùng với thước bên phải thì ẩn chip của cột (cộng được từ thước); chỉ cột lệch kích thước mới hiện đủ chip, các cột lệch giống hệt nhau chỉ hiện ở cột ngoài cùng bên trái (`selectChipChains` trong `cad-engine/cad-row-chains.ts`, dùng ở `cad-dimension-overlay.tsx`). Chỉ đổi hiển thị.

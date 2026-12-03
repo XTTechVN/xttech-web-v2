@@ -7,7 +7,7 @@ import { calculateDoor, createDoor, updateDoor, getDoorSeriesList, getProfileBar
 import { FrameShape, SashOpenType, SceneCellNode, StudioMainTab, FrameConfig, SashConfig, FrameCornerJoint, SashCornerJoint, BeadCornerJoint, SlidingSashRole, SashOffsetScope, SashOffsetValues, SashVariantProfiles, DoorCustomExtraItem, DoorSystemFamily, DEFAULT_FRAME_CONFIG, DEFAULT_SASH_CONFIG, MullionInfo, MullionCutType, ColorSwatch, ALUMINUM_PALETTE, GlassGrilleConfig, } from '../studio-types';
 import { ResizeSplitParams } from '../cad-engine/door-cad-renderer';
 import { syncClusterReversalUpdate } from '../cad-engine/cad-reversal-utils';
-import { updateNode, findNode, findParentNode, createDefaultRootCell, rescaleTree, ensureRootCellDimensions, applySashTypeToCluster, resizeCellInParent, isInsideSash, findEnclosingFrameUnit, resolveFlatSashMullionPositions, pickGlassConfig, isFootGapCell, } from '../utils/door-tree-utils';
+import { updateNode, findNode, findParentNode, createDefaultRootCell, rescaleTree, ensureRootCellDimensions, applySashTypeToCluster, resizeCellInParent, isInsideSash, findEnclosingFrameUnit, resolveFlatSashMullionPositions, pickGlassConfig, isFootGapCell, getFootGapPairMins, } from '../utils/door-tree-utils';
 import { normalizeFootGaps } from '../utils/foot-gap-utils';
 import { useBalancedSplit } from './use-balanced-split';
 import { useFootGap } from './use-foot-gap';
@@ -1749,8 +1749,9 @@ export function useDoorStudioState({
     const oldDim = isVert ? child.w : child.h;
     const oldNextDim = isVert ? nextChild.w : nextChild.h;
     const totalDim = oldDim + oldNextDim;
+    const gapMins = getFootGapPairMins(!isVert && isFootGapCell(nextChild), totalDim);
     const minDim = Math.min(Math.floor(totalDim / 2), Math.min(50, Math.max(20, Math.floor(totalDim * 0.15))));
-    const newDim = Math.max(minDim, Math.min(totalDim - minDim, params.dimension));
+    const newDim = Math.max(gapMins?.first ?? minDim, Math.min(totalDim - (gapMins?.second ?? minDim), params.dimension));
     const dimUnchanged = Math.abs(newDim - oldDim) < 1e-6;
     const newNextDim = dimUnchanged ? oldNextDim : formatReferenceValue(totalDim - newDim);
 
@@ -1863,8 +1864,9 @@ export function useDoorStudioState({
     const oldDim2 = isVert ? nextChild.w : nextChild.h;
     const totalDim = oldDim1 + oldDim2;
 
+    const gapMins = getFootGapPairMins(!isVert && isFootGapCell(nextChild), totalDim);
     const minDim = Math.min(Math.floor(totalDim / 2), Math.min(50, Math.max(20, Math.floor(totalDim * 0.15))));
-    const clampedDim1 = Math.max(minDim, Math.min(totalDim - minDim, newDimension));
+    const clampedDim1 = Math.max(gapMins?.first ?? minDim, Math.min(totalDim - (gapMins?.second ?? minDim), newDimension));
     const clampedDim2 = formatReferenceValue(totalDim - clampedDim1);
 
     const updatedChild = rescaleTree(

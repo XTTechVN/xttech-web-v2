@@ -13,6 +13,7 @@ import { ExcelViewer } from './preview-viewers/excel-viewer';
 import { PdfViewer } from './preview-viewers/pdf-viewer';
 import { HtmlViewer } from './preview-viewers/html-viewer';
 import { FallbackViewer } from './preview-viewers/fallback-viewer';
+import { VideoViewer } from './preview-viewers/video-viewer';
 
 export interface DocumentPreviewModalProps {
   isOpen: boolean;
@@ -25,6 +26,7 @@ const ICON_BTN =
 
 const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp'];
 const EXCEL_EXTS = ['xlsx', 'xls', 'csv'];
+const VIDEO_EXTS = ['mp4', 'webm', 'mov', 'm4v', 'ogv'];
 
 async function fetchDocumentBuffer(downloadUrl: string, docId?: number): Promise<ArrayBuffer> {
   if (docId) {
@@ -61,6 +63,7 @@ export default function DocumentPreviewModalBody({
   const mime = (currentVersion?.mimeType || '').toLowerCase();
 
   const isImage = Boolean(mime.startsWith('image/') || IMAGE_EXTS.includes(ext));
+  const isVideo = Boolean(mime.startsWith('video/') || VIDEO_EXTS.includes(ext));
   const isHtml = Boolean(mime.includes('html') || ext === 'html' || ext === 'htm');
   const isPdf = Boolean(mime.includes('pdf') || ext === 'pdf');
   const isWord = Boolean(mime.includes('word') || ext === 'docx' || ext === 'doc');
@@ -79,12 +82,18 @@ export default function DocumentPreviewModalBody({
   } = useQuery({
     queryKey: ['document-preview-buffer', doc?.id, downloadUrl],
     queryFn: () => fetchDocumentBuffer(downloadUrl!, doc?.id),
-    enabled: Boolean(isOpen && downloadUrl && !isImage),
+    enabled: Boolean(isOpen && downloadUrl && !isImage && !isVideo),
     staleTime: 5 * 60 * 1000,
     retry: false,
   });
 
   const bufferError = queryError instanceof Error ? queryError.message : null;
+
+  // Video không qua fetchDocumentBuffer nên đánh dấu đã đọc tại đây.
+  const docId = doc?.id;
+  useEffect(() => {
+    if (isOpen && isVideo && docId) markDocumentAsRead(docId).catch(() => {});
+  }, [isOpen, isVideo, docId]);
 
   useEffect(() => {
     if (isOpen) document.body.style.overflow = 'hidden';
@@ -219,6 +228,8 @@ export default function DocumentPreviewModalBody({
             error={bufferError}
             onDownload={handleDownload}
           />
+        ) : isVideo ? (
+          <VideoViewer src={downloadUrl} mimeType={currentVersion?.mimeType} onDownload={handleDownload} />
         ) : isPdf ? (
           <PdfViewer file={fileBuffer || downloadUrl} downloadUrl={downloadUrl} onDownload={handleDownload} />
         ) : (
