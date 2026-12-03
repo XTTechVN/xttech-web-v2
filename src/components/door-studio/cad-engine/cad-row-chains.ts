@@ -77,7 +77,20 @@ const pickRowEditableCellId = (
     const node = findNodeById(rootCell, id);
     return node !== undefined && Math.abs(node.h - rowMm) <= ROW_MATCH_TOLERANCE_MM;
   });
-  return matched ?? candidates[0];
+  if (matched) return matched;
+  // Đố bị kẹp hình học làm số đo vẽ lệch h danh nghĩa: chọn ô gần số đo vẽ nhất
+  let best = candidates[0];
+  let bestGap = Infinity;
+  for (const id of candidates) {
+    const node = findNodeById(rootCell, id);
+    if (!node) continue;
+    const gap = Math.abs(node.h - rowMm);
+    if (gap < bestGap) {
+      best = id;
+      bestGap = gap;
+    }
+  }
+  return best;
 };
 
 /**
@@ -108,8 +121,8 @@ export const getColumnRowChains = (
     let usedMm = 0;
     for (let idx = 0; idx < edges.length - 1; idx++) {
       const isLastRow = idx === edges.length - 2;
-      const mm = isLastRow ? h - usedMm : Math.round((edges[idx + 1] - edges[idx]) * mmPerPx);
-      usedMm += mm;
+      // mm đo từ bản vẽ (tâm đố có thể bị kẹp hình học) — chỉ dùng để chọn ô và làm số lùi
+      const drawnMm = Math.round((edges[idx + 1] - edges[idx]) * mmPerPx);
       const editableCellId =
         columnMullions.length === 0
           ? undefined
@@ -117,8 +130,13 @@ export const getColumnRowChains = (
               rootCell,
               idx > 0 ? columnMullions[idx - 1].info.nextChildId : undefined,
               idx < columnMullions.length ? columnMullions[idx].info.childId : undefined,
-              mm
+              drawnMm
             );
+      // Số hiển thị lấy từ h danh nghĩa của ô trong cây; không có ô thì lùi về số đo bản vẽ
+      const cellNode = editableCellId ? findNodeById(rootCell, editableCellId) : undefined;
+      const nominalMm = cellNode !== undefined && Number.isFinite(cellNode.h) ? Math.round(cellNode.h) : undefined;
+      const mm = isLastRow ? Math.max(0, h - usedMm) : Math.max(0, nominalMm ?? drawnMm);
+      usedMm += mm;
       rows.push({ yTop: edges[idx], yBottom: edges[idx + 1], mm, editableCellId });
     }
     return { columnIndex, xLeft: colLeft, xRight: colRight, rows };
