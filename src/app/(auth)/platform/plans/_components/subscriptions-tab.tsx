@@ -5,7 +5,7 @@ import { Input } from '@/components';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, InfoRow, Select, Tag } from '@/components-remake';
 import { DataTable, type Column } from '@/components-remake/data-table';
 import { TabState } from '@/components-remake/tab-state';
-import { LIMIT_FIELDS, SUB_STATUS, limitText, type OrgSubscription, type Plan } from './plan-data';
+import { SUB_STATUS, limitText, subStatus, type OrgSubscription, type Plan, type PlanCaps } from './plan-data';
 
 interface Props {
   subs: OrgSubscription[];
@@ -13,8 +13,18 @@ interface Props {
   onChange: (orgId: number, planId: number, expiresAt: string) => void;
 }
 
+// Đã dùng hết số người của gói hiện tại: không thêm được người dùng mới
+const atUserLimit = (s: OrgSubscription, plans: Plan[]) => {
+  const cap = plans.find((p) => p.id === s.planId)?.caps.users ?? null;
+  return cap !== null && s.usage.users >= cap;
+};
+
 const dateText = (iso: string) => iso.split('-').reverse().join('/');
-const USAGE_KEYS = ['users', 'projects', 'storageGb'] as const;
+const USAGE: { key: keyof PlanCaps; label: string }[] = [
+  { key: 'users', label: 'Người dùng' },
+  { key: 'projects', label: 'Dự án' },
+  { key: 'storageGb', label: 'Dung lượng (GB)' },
+];
 
 function ChangeDrawer({
   sub,
@@ -39,7 +49,8 @@ function ChangeForm({ sub, plans, onClose, onSave }: { sub: OrgSubscription; pla
   const [expiresAt, setExpiresAt] = useState(sub.expiresAt);
   const [error, setError] = useState('');
   const plan = plans.find((p) => String(p.id) === planId);
-  const over = plan ? USAGE_KEYS.filter((k) => plan.limits[k] !== null && sub.usage[k] > (plan.limits[k] as number)) : [];
+  const over = plan ? USAGE.filter((u) => plan.caps[u.key] !== null && sub.usage[u.key] > (plan.caps[u.key] as number)) : [];
+  const status = SUB_STATUS[subStatus(sub.expiresAt)];
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,24 +68,26 @@ function ChangeForm({ sub, plans, onClose, onSave }: { sub: OrgSubscription; pla
             <dl className="flex flex-col gap-3">
               <InfoRow label="Mã doanh nghiệp">{sub.orgCode}</InfoRow>
               <InfoRow label="Trạng thái">
-                <Tag tone={SUB_STATUS[sub.status].tone}>{SUB_STATUS[sub.status].label}</Tag>
+                <Tag tone={status.tone}>{status.label}</Tag>
               </InfoRow>
+              {atUserLimit(sub, plans) && (
+                <InfoRow label="Người dùng">
+                  <Tag tone="amber">Đã tối đa người dùng</Tag>
+                  <span className="mt-1 block text-xs text-slate-500">Không thêm được người dùng mới. Đổi sang gói cao hơn để thêm.</span>
+                </InfoRow>
+              )}
             </dl>
           </DrawerSection>
 
           <DrawerSection title="Đang dùng so với hạn mức của gói mới">
             <dl className="flex flex-col gap-3">
-              {LIMIT_FIELDS.filter((f) => f.key !== 'roles').map((f) => {
-                const key = f.key as (typeof USAGE_KEYS)[number];
-                const isOver = over.includes(key);
-                return (
-                  <InfoRow key={f.key} label={f.label}>
-                    <span className={isOver ? 'font-medium text-red-700' : undefined}>
-                      {sub.usage[key].toLocaleString('vi-VN')} / {plan ? limitText(plan.limits[key]) : '—'}
-                    </span>
-                  </InfoRow>
-                );
-              })}
+              {USAGE.map((u) => (
+                <InfoRow key={u.key} label={u.label}>
+                  <span className={over.includes(u) ? 'font-medium text-red-700' : undefined}>
+                    {sub.usage[u.key].toLocaleString('vi-VN')} / {plan ? limitText(plan.caps[u.key]) : '—'}
+                  </span>
+                </InfoRow>
+              ))}
             </dl>
             {over.length > 0 && (
               <p className="text-sm text-red-700">
@@ -91,7 +104,7 @@ function ChangeForm({ sub, plans, onClose, onSave }: { sub: OrgSubscription; pla
               side
               options={plans
                 .filter((p) => p.active || p.id === sub.planId)
-                .map((p) => ({ value: String(p.id), label: p.name, hint: `${p.priceMonthly.toLocaleString('vi-VN')} đ / tháng` }))}
+                .map((p) => ({ value: String(p.id), label: p.name, hint: p.price.m ? `${p.price.m.toLocaleString('vi-VN')} đ / tháng` : 'Miễn phí' }))}
             />
             <Input label="Hết hạn ngày" type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} error={error} fullWidth />
           </DrawerSection>
@@ -111,6 +124,16 @@ function ChangeForm({ sub, plans, onClose, onSave }: { sub: OrgSubscription; pla
   );
 }
 
+function StatusTags({ s, plans }: { s: OrgSubscription; plans: Plan[] }) {
+  const st = SUB_STATUS[subStatus(s.expiresAt)];
+  return (
+    <span className="flex flex-wrap gap-1">
+      <Tag tone={st.tone}>{st.label}</Tag>
+      {atUserLimit(s, plans) && <Tag tone="amber">Đã tối đa người dùng</Tag>}
+    </span>
+  );
+}
+
 // Gói đang gán cho từng doanh nghiệp: xem mức dùng, đổi gói, gia hạn
 export function SubscriptionsTab({ subs, plans, onChange }: Props) {
   const [planFilter, setPlanFilter] = useState('');
@@ -118,7 +141,7 @@ export function SubscriptionsTab({ subs, plans, onChange }: Props) {
   const planName = (id: number) => plans.find((p) => p.id === id)?.name ?? '—';
   const rows = subs.filter((s) => !planFilter || String(s.planId) === planFilter);
   const open = subs.find((s) => s.orgId === openId) ?? null;
-  const usersLimit = (s: OrgSubscription) => plans.find((p) => p.id === s.planId)?.limits.users ?? null;
+  const usersLimit = (s: OrgSubscription) => plans.find((p) => p.id === s.planId)?.caps.users ?? null;
 
   const columns: Column<OrgSubscription>[] = [
     {
@@ -135,7 +158,7 @@ export function SubscriptionsTab({ subs, plans, onChange }: Props) {
     { key: 'plan', header: 'Gói', render: (s) => <Tag tone="blue">{planName(s.planId)}</Tag> },
     { key: 'users', header: 'Người dùng', className: 'tabular-nums', wide: true, render: (s) => `${s.usage.users} / ${limitText(usersLimit(s))}` },
     { key: 'exp', header: 'Hết hạn', className: 'tabular-nums', render: (s) => dateText(s.expiresAt) },
-    { key: 'status', header: 'Trạng thái', render: (s) => <Tag tone={SUB_STATUS[s.status].tone}>{SUB_STATUS[s.status].label}</Tag> },
+    { key: 'status', header: 'Trạng thái', render: (s) => <StatusTags s={s} plans={plans} /> },
   ];
 
   return (
@@ -160,8 +183,9 @@ export function SubscriptionsTab({ subs, plans, onChange }: Props) {
             <div className="flex min-w-0 flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
                 <p className="min-w-0 truncate text-sm font-medium text-slate-900">{s.orgName}</p>
-                <Tag tone={SUB_STATUS[s.status].tone}>{SUB_STATUS[s.status].label}</Tag>
+                <Tag tone={SUB_STATUS[subStatus(s.expiresAt)].tone}>{SUB_STATUS[subStatus(s.expiresAt)].label}</Tag>
               </div>
+              {atUserLimit(s, plans) && <Tag tone="amber">Đã tối đa người dùng</Tag>}
               <div className="flex items-center gap-2">
                 <Tag tone="blue">{planName(s.planId)}</Tag>
                 <span className="text-xs tabular-nums text-slate-500">Hết hạn {dateText(s.expiresAt)}</span>
