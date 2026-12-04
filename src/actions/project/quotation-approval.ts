@@ -5,17 +5,14 @@ import type {
   DesignOptionCreatePayload,
   ProjectQuotationDetail,
   ProjectQuotationItem,
-  QuotationCustomerAcceptPayload,
   QuotationOverview,
   QuotationOverviewParams,
-  SigningRequestPayload,
-  SigningRequestResult,
 } from '@/types';
 
 const quotationUrl = (projectId: number, quotationId: number): string =>
   `/api/v1/projects/${projectId}/quotations/${quotationId}`;
 
-// --- Vòng duyệt báo giá: trình -> admin duyệt -> gửi khách -> khách đồng ý / từ chối ---
+// --- Vòng duyệt báo giá: trình -> admin duyệt (không còn bước gửi/ký khách) ---
 export const submitQuotation = async (
   projectId: number,
   quotationId: number,
@@ -71,33 +68,6 @@ export const returnQuotation = async (
   reason: string,
 ): Promise<ProjectQuotationDetail> => {
   const response = await api.post(`${quotationUrl(projectId, quotationId)}/return`, { reason });
-  return response.data;
-};
-
-export const requestQuotationSigning = async (
-  projectId: number,
-  quotationId: number,
-  data: SigningRequestPayload = {},
-): Promise<SigningRequestResult> => {
-  const response = await api.post(`${quotationUrl(projectId, quotationId)}/signing-requests`, data);
-  return response.data;
-};
-
-export const customerAcceptQuotation = async (
-  projectId: number,
-  quotationId: number,
-  data: QuotationCustomerAcceptPayload = {},
-): Promise<ProjectQuotationDetail> => {
-  const response = await api.post(`${quotationUrl(projectId, quotationId)}/customer-accept`, data);
-  return response.data;
-};
-
-export const customerRejectQuotation = async (
-  projectId: number,
-  quotationId: number,
-  reason: string,
-): Promise<ProjectQuotationDetail> => {
-  const response = await api.post(`${quotationUrl(projectId, quotationId)}/customer-reject`, { reason });
   return response.data;
 };
 

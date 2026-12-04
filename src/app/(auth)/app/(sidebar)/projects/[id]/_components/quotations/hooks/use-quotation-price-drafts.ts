@@ -116,6 +116,8 @@ export function useQuotationPriceDrafts(
   };
 
   const isBelowCostLive = (item: QuotationDoorItemSnapshot): boolean => {
+    // Giá vốn bị BE lược (thiếu quyền xem đủ): không đánh giá được
+    if (item.costPrice === undefined) return false;
     const totalLive = getTotalLive(item);
     const vatFactor = 1.0 + (vatPercent || 0) / 100;
     const netLive = vatFactor > 0 ? totalLive / vatFactor : totalLive;

@@ -1,7 +1,7 @@
 import React from 'react';
 import { CircleArrowRight, Newspaper } from 'lucide-react';
 import { Skeleton } from '@/components';
-import type { NewsArticle } from '@/types';
+import type { NewsArticleSummary } from '@/types';
 import { NewsArticleCard } from '../news-article-card';
 import { NewsFeaturedSlider } from './news-featured-slider';
 import { NewsSoftwareRegistrationForm } from '../news-software-registration-form';
@@ -9,10 +9,10 @@ import { NewsSoftwareRegistrationForm } from '../news-software-registration-form
 interface NewsLeadSectionProps {
   isLoading: boolean;
   hasArticles: boolean;
-  leadHeroArticle: NewsArticle | null;
-  latestLeadArticle: NewsArticle | null;
-  latestSideArticles: NewsArticle[];
-  featuredSlideArticles: NewsArticle[];
+  leadHeroArticle: NewsArticleSummary | null;
+  latestLeadArticle: NewsArticleSummary | null;
+  latestSideArticles: NewsArticleSummary[];
+  featuredSlideArticles: NewsArticleSummary[];
   safeFeaturedSlideIdx: number;
   setFeaturedSlideIdx: React.Dispatch<React.SetStateAction<number>>;
   setIsHoveringSlide: (isHovering: boolean) => void;

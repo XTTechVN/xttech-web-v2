@@ -16,3 +16,4 @@ export * from './use-bulk-delete-selection';
 export * from './use-can';
 export * from './use-catalog-read-only';
 export * from './use-department-options';
+export * from './use-position-preview-sync';

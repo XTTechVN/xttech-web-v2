@@ -4,7 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import { Tag } from '@/components-remake';
 import type { QuotationOverviewItem } from '@/types';
 import { formatCurrency } from '@/utils';
-import { marginClass, statusOf } from './format';
+import { fmtMargin, marginClass, statusOf } from './format';
 
 const TH = 'px-4 py-3 text-left text-xs font-medium text-slate-500';
 
@@ -70,7 +70,7 @@ export function QuotationList({ rows, onOpen }: Props) {
               <td
                 className={`hidden whitespace-nowrap px-4 py-3 text-right text-sm font-medium tabular-nums xl:table-cell ${marginClass(r.effectiveMarginPercent)}`}
               >
-                {r.effectiveMarginPercent.toFixed(1)}%
+                {fmtMargin(r.effectiveMarginPercent)}
               </td>
               <td className="px-4 py-3">
                 <Status row={r} />
@@ -105,7 +105,7 @@ export function QuotationList({ rows, onOpen }: Props) {
               </p>
               <p className="flex items-center gap-2 text-xs text-slate-500">
                 <span className="font-semibold tabular-nums text-slate-900">{formatCurrency(r.totalAmount)}</span>
-                <span className={`tabular-nums ${marginClass(r.effectiveMarginPercent)}`}>lãi {r.effectiveMarginPercent.toFixed(1)}%</span>
+                <span className={`tabular-nums ${marginClass(r.effectiveMarginPercent)}`}>lãi {fmtMargin(r.effectiveMarginPercent)}</span>
               </p>
             </button>
           </li>

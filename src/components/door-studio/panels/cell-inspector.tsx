@@ -576,7 +576,7 @@ export const CellInspector: React.FC<CellInspectorProps> = ({
           <div className="grid grid-cols-2 gap-2">
             <div>
               <span className="text-[10px] text-slate-500 font-medium block mb-0.5">Dưới</span>
-              <Select
+              <Select searchable
                 fullWidth
                 value={selectedCell.customBeads?.bottom || ''}
                 onChange={(e) => {
@@ -598,7 +598,7 @@ export const CellInspector: React.FC<CellInspectorProps> = ({
             </div>
             <div>
               <span className="text-[10px] text-slate-500 font-medium block mb-0.5">Trên</span>
-              <Select
+              <Select searchable
                 fullWidth
                 value={selectedCell.customBeads?.top || ''}
                 onChange={(e) => {
@@ -627,7 +627,7 @@ export const CellInspector: React.FC<CellInspectorProps> = ({
           <div className="grid grid-cols-2 gap-2">
             <div>
               <span className="text-[10px] text-slate-500 font-medium block mb-0.5">Trái</span>
-              <Select
+              <Select searchable
                 fullWidth
                 value={selectedCell.customBeads?.left || ''}
                 onChange={(e) => {
@@ -649,7 +649,7 @@ export const CellInspector: React.FC<CellInspectorProps> = ({
             </div>
             <div>
               <span className="text-[10px] text-slate-500 font-medium block mb-0.5">Phải</span>
-              <Select
+              <Select searchable
                 fullWidth
                 value={selectedCell.customBeads?.right || ''}
                 onChange={(e) => {

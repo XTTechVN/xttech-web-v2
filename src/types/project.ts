@@ -344,6 +344,24 @@ export interface ProjectDoorPosition {
   supplierDoor?: SupplierDoorBrief | null;
 }
 
+/** Lý do không được tính lại BOM của vị trí cửa */
+export type PositionBomBlockedReason = 'locked' | 'glass_ordered' | 'outsourced';
+
+export interface PositionBomStatus {
+  isOutdated: boolean;
+  blockedReason: PositionBomBlockedReason | null;
+  isContracted: boolean;
+  currentAluminumKg: number;
+  newAluminumKg: number | null;
+  revision: number;
+}
+
+export interface PositionBomRefreshResponse {
+  changed: boolean;
+  previousAluminumKg: number;
+  position: ProjectDoorPosition;
+}
+
 export interface ProjectDoorPositionCreate {
   projectId: number;
   code: string;

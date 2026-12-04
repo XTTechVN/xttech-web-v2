@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Skeleton } from '@/components';
 import { NEWS_CATEGORY_MAP } from '@/config';
-import type { NewsArticle, NewsCategory } from '@/types';
+import type { NewsArticleSummary, NewsCategory } from '@/types';
 import { NewsArticleCard } from '../news-article-card';
 import { NewsPagination } from './news-pagination';
 
@@ -10,7 +10,7 @@ interface NewsArchiveListProps {
   isFetching: boolean;
   selectedCategory?: NewsCategory;
   hasActiveFilter: boolean;
-  paginatedArticles: NewsArticle[];
+  paginatedArticles: NewsArticleSummary[];
   total: number;
   totalPages: number;
   page: number;

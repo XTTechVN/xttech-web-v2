@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { PUBLIC_NEWS_QUERY_KEYS } from '@/config';
 import { getPublicNewsList } from '@/actions';
 import { useDebounce } from '@/hooks';
-import type { NewsArticle, NewsCategory } from '@/types';
+import type { NewsArticleSummary, NewsCategory } from '@/types';
 import {
   FEATURED_SLIDE_INTERVAL_MS,
   FETCH_ALL_LIMIT,
@@ -110,7 +110,7 @@ export function useNewsPublicListing() {
 
   // 4. Tự động lọc bài viết cho từng chuyên mục trên FE
   const categoryArticlesMap = useMemo(() => {
-    const map: Record<NewsCategory, NewsArticle[]> = {
+    const map: Record<NewsCategory, NewsArticleSummary[]> = {
       company_news: [],
       industry_knowledge: [],
       project_showcase: [],
@@ -130,7 +130,7 @@ export function useNewsPublicListing() {
   }, [allArticles]);
 
   // Bài đinh đầu trang (Lead Hero): lấy bài mới nhất ở cột trái
-  const leadHeroArticle: NewsArticle | null = useMemo(() => {
+  const leadHeroArticle: NewsArticleSummary | null = useMemo(() => {
     if (!isEditorialView) return null;
     return allArticles[0] || null;
   }, [isEditorialView, allArticles]);

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { useCan } from '@/hooks';
+import { useCan, useMyTodayAttendance } from '@/hooks';
 import type { MyAttendanceToday } from '@/types';
 import { AutoTimekeepingModal } from '@/components';
 import { Clock, CheckCircle2, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
@@ -20,8 +20,12 @@ export const QuickAttendanceCard: React.FC<QuickAttendanceCardProps> = ({ attend
   const [isOpenModal, setIsOpenModal] = useState(false);
   const { can } = useCan();
 
-  const isCheckedIn = Boolean(attendance?.checkIn);
-  const isCheckedOut = Boolean(attendance?.checkOut);
+  // Còn phiên đang dở thì ưu tiên hiển thị và check-out phiên đó (cùng nguồn với trang bảng công)
+  const { openAttendance } = useMyTodayAttendance();
+  const record = openAttendance ?? attendance;
+
+  const isCheckedIn = Boolean(record?.checkIn);
+  const isCheckedOut = Boolean(record?.checkOut);
 
   // Đang trong ca làm việc: Đã check-in nhưng CHƯA check-out
   const isCurrentlyWorking = isCheckedIn && !isCheckedOut;
@@ -50,6 +54,7 @@ export const QuickAttendanceCard: React.FC<QuickAttendanceCardProps> = ({ attend
 
   const handleTimekeepingSuccess = React.useCallback(() => {
     setIsOpenModal(false);
+    queryClient.invalidateQueries({ queryKey: ['my-today-attendance'] });
     queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
     queryClient.invalidateQueries({ queryKey: ['attendances'] });
     queryClient.invalidateQueries({ queryKey: ['dashboard-live-locations'] });
@@ -88,7 +93,7 @@ export const QuickAttendanceCard: React.FC<QuickAttendanceCardProps> = ({ attend
             {isCheckedIn ? (
               <div className="flex items-center gap-1.5 text-emerald-300 font-bold text-sm">
                 <CheckCircle2 size={14} className="shrink-0" />
-                <span>{attendance?.checkIn?.slice(0, 5) || '--:--'}</span>
+                <span>{record?.checkIn?.slice(0, 5) || '--:--'}</span>
               </div>
             ) : (
               <div className="flex items-center gap-1.5 text-amber-300 font-medium text-xs">
@@ -96,8 +101,8 @@ export const QuickAttendanceCard: React.FC<QuickAttendanceCardProps> = ({ attend
                 <span>Chưa vào ca</span>
               </div>
             )}
-            {attendance?.isLate && (
-              <span className="text-xs text-amber-200">Muộn {attendance.lateMinutes}p</span>
+            {record?.isLate && (
+              <span className="text-xs text-amber-200">Muộn {record.lateMinutes}p</span>
             )}
           </div>
 
@@ -107,7 +112,7 @@ export const QuickAttendanceCard: React.FC<QuickAttendanceCardProps> = ({ attend
             {isCheckedOut ? (
               <div className="flex items-center gap-1.5 text-emerald-300 font-bold text-sm">
                 <CheckCircle2 size={14} className="shrink-0" />
-                <span>{attendance?.checkOut?.slice(0, 5) || '--:--'}</span>
+                <span>{record?.checkOut?.slice(0, 5) || '--:--'}</span>
               </div>
             ) : (
               <div className="flex items-center gap-1.5 text-white/60 font-medium text-xs">

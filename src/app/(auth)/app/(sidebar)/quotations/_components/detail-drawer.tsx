@@ -6,7 +6,7 @@ import { Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, InfoRow,
 import type { QuotationOverviewItem } from '@/types';
 import { formatCurrency } from '@/utils';
 import { DrawerActions } from './drawer-actions';
-import { fmtDateTime, marginClass, statusOf } from './format';
+import { fmtDateTime, fmtMargin, marginClass, statusOf } from './format';
 
 interface Props {
   quotation: QuotationOverviewItem | null;
@@ -46,7 +46,7 @@ export function QuotationDrawer({ quotation: q, canApprove, onClose }: Props) {
                 </InfoRow>
                 <InfoRow label="Chiết khấu">{q.discountPercent}%</InfoRow>
                 <InfoRow label="Biên lãi">
-                  <span className={`font-medium tabular-nums ${marginClass(q.effectiveMarginPercent)}`}>{q.effectiveMarginPercent.toFixed(1)}%</span>
+                  <span className={`font-medium tabular-nums ${marginClass(q.effectiveMarginPercent)}`}>{fmtMargin(q.effectiveMarginPercent)}</span>
                 </InfoRow>
               </DrawerSection>
               <DrawerSection title="Xử lý">

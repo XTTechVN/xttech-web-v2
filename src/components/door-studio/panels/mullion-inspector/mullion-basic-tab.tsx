@@ -203,7 +203,7 @@ export const MullionBasicTab: React.FC<MullionBasicTabProps> = ({
         <>
           <div className="flex flex-col gap-1">
             <label className="text-xs font-semibold text-slate-600">Override cây đố khung:</label>
-            <Select
+            <Select searchable
               fullWidth
               value={selectedProfileId ?? ''}
               onChange={(e) => setSelectedProfileId(parseStudioProfileId(e.target.value))}

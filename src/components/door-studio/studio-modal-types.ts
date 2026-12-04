@@ -23,6 +23,12 @@ export interface DoorStudioModalSaveData {
 
 export interface DoorStudioModalProps {
   isOpen: boolean;
+  /** Đang tải dữ liệu cửa: chỉ hiện khung chờ, Studio chưa nạp gì */
+  isLoading?: boolean;
+  /** Tab cần chấm cảnh báo và hiện dải thông báo */
+  warningTabs?: StudioMainTab[];
+  /** Dải thông báo đầu các tab trong `warningTabs` */
+  renderTabBanner?: (hasUnsavedChanges: boolean) => React.ReactNode;
   onClose: () => void;
   door?: Door | null;
   defaultBrandId?: number | null;

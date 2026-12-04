@@ -16,7 +16,7 @@ import {
 import { togglePublicNewsLike } from '@/actions';
 import { getFileUrl, showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
-import type { NewsArticle } from '@/types';
+import type { NewsArticle, NewsArticleSummary } from '@/types';
 
 export type NewsCardVariant =
   | 'lead-hero'
@@ -27,7 +27,7 @@ export type NewsCardVariant =
   | 'numbered';
 
 export interface NewsArticleCardProps {
-  article: NewsArticle;
+  article: NewsArticleSummary;
   variant?: NewsCardVariant;
   rank?: number;
   showDateOnBullet?: boolean;
@@ -97,7 +97,7 @@ export function NewsArticleCard({
       queryClient.setQueryData<NewsArticle>(PUBLIC_NEWS_QUERY_KEYS.detail(article.slug), (old) =>
         old ? { ...old, likeCount: res.likeCount } : old,
       );
-      queryClient.setQueriesData<{ items?: NewsArticle[]; meta?: unknown }>(
+      queryClient.setQueriesData<{ items?: NewsArticleSummary[]; meta?: unknown }>(
         { queryKey: PUBLIC_NEWS_QUERY_KEYS.list },
         (old) => {
           if (!old?.items) return old;

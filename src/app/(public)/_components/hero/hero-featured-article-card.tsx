@@ -2,10 +2,10 @@ import Link from 'next/link';
 import { Newspaper } from 'lucide-react';
 import { NEWS_CATEGORY_BADGE_MAP, NEWS_CATEGORY_MAP } from '@/config';
 import { getFileUrl } from '@/utils';
-import type { NewsArticle } from '@/types';
+import type { NewsArticleSummary } from '@/types';
 
 interface HeroFeaturedArticleCardProps {
-  article: NewsArticle;
+  article: NewsArticleSummary;
 }
 
 /** Thẻ bài viết tiêu biểu trong băng chuyền trang chủ. */

@@ -9,7 +9,7 @@ import { Button, ConfirmDelete, Drawer, DrawerBody, DrawerFooter, DrawerHeader, 
 import { NEWS_CATEGORY_OPTIONS } from '@/config';
 import { deleteNewsArticle, getAdminNewsDetail, updateNewsArticleStatus } from '@/actions';
 import { showErrorToast } from '@/utils';
-import type { NewsArticle } from '@/types';
+import type { NewsArticleSummary } from '@/types';
 import { NewsComments } from './news-comments';
 import { NewsPreview } from './news-preview';
 import { refreshNews } from './refresh';
@@ -17,12 +17,12 @@ import { usePlatformCan } from '../../_components/use-platform-can';
 
 const categoryLabel = (c: string) => NEWS_CATEGORY_OPTIONS.find((o) => o.value === c)?.label ?? c;
 
-export const statusTag = (a: NewsArticle) => (
+export const statusTag = (a: NewsArticleSummary) => (
   <Tag tone={a.status === 'published' ? 'green' : 'amber'}>{a.status === 'published' ? 'Đã xuất bản' : 'Bản nháp'}</Tag>
 );
 
 interface Props {
-  article: NewsArticle | null;
+  article: NewsArticleSummary | null;
   onClose: () => void;
 }
 
@@ -33,11 +33,12 @@ export function NewsDrawer({ article: item, onClose }: Props) {
   const canUpdate = can('news:update');
   const canPublish = can('news:publish');
   const canDelete = can('news:delete');
-  // Bản đầy đủ (nội dung, ảnh bìa); lúc chờ dùng tạm bản trong danh sách
+  const canRead = can('news:read');
+  // Bản đầy đủ (có nội dung); thông tin chung dùng tạm bản trong danh sách lúc chờ
   const detail = useQuery({
     queryKey: ['admin-news-detail', item?.id],
     queryFn: () => getAdminNewsDetail(item!.id),
-    enabled: !!item && can('news:read'),
+    enabled: !!item && canRead,
   });
   const a = detail.data ?? item;
 
@@ -102,7 +103,14 @@ export function NewsDrawer({ article: item, onClose }: Props) {
                 <InfoRow label="Cập nhật">{new Date(a.updatedAt).toLocaleString('vi-VN')}</InfoRow>
                 <InfoRow label="Đường dẫn">{a.slug}</InfoRow>
               </DrawerSection>
-              <NewsPreview article={a} />
+              <NewsPreview
+                article={a}
+                content={detail.data?.content}
+                canRead={canRead}
+                loading={canRead && detail.isPending}
+                error={detail.isError && !detail.data}
+                onRetry={() => detail.refetch()}
+              />
               <NewsComments articleId={a.id} />
             </div>
           </DrawerBody>

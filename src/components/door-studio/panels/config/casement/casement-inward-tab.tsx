@@ -57,7 +57,7 @@ export const CasementInwardTab: React.FC<CasementInwardTabProps> = ({
               <span className="font-semibold text-xs text-slate-800">Cạnh đứng trái (Gốc mở vào)</span>
               <span className="text-[10px] text-indigo-600 font-medium">Đồng bộ sang cạnh khác</span>
             </div>
-            <Select
+            <Select searchable
               fullWidth
               value={currentInward?.leftProfileId || ''}
               onChange={(e) => onLeftChange(e.target.value)}
@@ -70,7 +70,7 @@ export const CasementInwardTab: React.FC<CasementInwardTabProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5">
               <span className="font-semibold text-xs text-slate-800">Cạnh trên (Mở vào)</span>
-              <Select
+              <Select searchable
                 fullWidth
                 value={currentInward?.topProfileId || ''}
                 onChange={(e) => onEdgeChange('topProfileId', e.target.value)}
@@ -81,7 +81,7 @@ export const CasementInwardTab: React.FC<CasementInwardTabProps> = ({
             </div>
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5">
               <span className="font-semibold text-xs text-slate-800">Cạnh đứng phải (Mở vào)</span>
-              <Select
+              <Select searchable
                 fullWidth
                 value={currentInward?.rightProfileId || ''}
                 onChange={(e) => onEdgeChange('rightProfileId', e.target.value)}
@@ -94,7 +94,7 @@ export const CasementInwardTab: React.FC<CasementInwardTabProps> = ({
 
           <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5">
             <span className="font-semibold text-xs text-slate-800">Cạnh dưới (Mở vào)</span>
-            <Select
+            <Select searchable
               fullWidth
               value={currentInward?.bottomProfileId || ''}
               onChange={(e) => onEdgeChange('bottomProfileId', e.target.value)}

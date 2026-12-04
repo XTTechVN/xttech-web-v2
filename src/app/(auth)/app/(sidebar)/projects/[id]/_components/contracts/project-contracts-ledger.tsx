@@ -52,14 +52,14 @@ export function ProjectContractsLedger({ projectId }: ProjectContractsLedgerProp
   const liveContract = findLiveContract(contracts);
   const signedContract = contracts.find((c) => c.status !== 'cancelled' && isContractSigned(c));
   const isOutdatedQuotation = !!quotation?.isOutdated;
-  // Chỉ lập hợp đồng từ báo giá khách đã đồng ý và chưa gắn với hợp đồng đang hiệu lực
-  const isQuotationAccepted = quotation?.status === 'accepted';
+  // Lập hợp đồng từ báo giá đã duyệt (sent/accepted là báo giá cũ) và chưa gắn với hợp đồng đang hiệu lực
+  const isQuotationAccepted = !!quotation && ['approved', 'sent', 'accepted'].includes(quotation.status);
   const canCreateContract =
     isQuotationAccepted && !isOutdatedQuotation && liveContract?.quotationId !== quotation?.id;
   const createHint = !quotation
     ? 'Cần lập báo giá trước khi lập hợp đồng'
     : !isQuotationAccepted
-      ? 'Báo giá cần được admin duyệt và khách đồng ý trước khi lập hợp đồng'
+      ? 'Báo giá cần được duyệt trước khi lập hợp đồng'
       : undefined;
 
   const handleCreate = (payload: Parameters<typeof createContract.mutate>[0]) =>
@@ -115,8 +115,7 @@ export function ProjectContractsLedger({ projectId }: ProjectContractsLedgerProp
           {quotation && !isQuotationAccepted && !isOutdatedQuotation && (
             <div className="p-2.5 bg-sky-50 border border-sky-200 rounded-control text-xs text-sky-800 flex items-start gap-1.5">
               <AlertCircle size={14} className="text-sky-600 shrink-0 mt-px" />
-              Báo giá {quotation.code} chưa được khách đồng ý. Trình admin duyệt và gửi khách ở tab Báo giá, khách
-              đồng ý xong mới lập được hợp đồng.
+              Báo giá {quotation.code} chưa được duyệt. Trình duyệt ở tab Báo giá, duyệt xong mới lập được hợp đồng.
             </div>
           )}
 

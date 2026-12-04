@@ -40,12 +40,12 @@ export interface NewsComment {
   createdAt: string;
 }
 
-export interface NewsArticle {
+/** Bài viết trong danh sách: không kèm nội dung */
+export interface NewsArticleSummary {
   id: number;
   title: string;
   slug: string;
   summary: string | null;
-  content: string;
   thumbnailUrl: string | null;
   category: NewsCategory;
   status: NewsStatus;
@@ -57,6 +57,11 @@ export interface NewsArticle {
   author: NewsAuthor | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Bài viết chi tiết */
+export interface NewsArticle extends NewsArticleSummary {
+  content: string;
 }
 
 export interface NewsArticleCreate {

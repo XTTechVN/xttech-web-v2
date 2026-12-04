@@ -20,11 +20,11 @@ interface DesignOptionsBarProps {
 
 /**
  * Phương án thiết kế chào khách song song (vd: hệ Xingfa / hệ Việt Pháp), mỗi phương án một bộ cửa
- * và một báo giá. Khách đồng ý báo giá của phương án nào thì cửa của phương án đó thành cửa chính thức.
+ * và một báo giá. Duyệt báo giá của phương án nào thì cửa của phương án đó thành cửa chính thức.
  */
 export function DesignOptionsBar({ projectId, selectedId, onSelect }: DesignOptionsBarProps) {
   const { can } = useCan();
-  const canSell = can('quotation:send');
+  const canSell = can('quotation:create');
   const [isCreating, setIsCreating] = useState(false);
 
   const { data: options = [] } = useQuery<DesignOption[]>({

@@ -2,8 +2,9 @@
 import type { DoorFulfillmentType, PositionCostStatus } from './supplier-door';
 
 /**
- * Vòng duyệt báo giá: draft -> pending_approval (chờ admin) -> approved -> sent (chờ khách)
- * -> accepted | rejected. superseded: đã có phiên bản mới; not_chosen: phương án khách không chọn.
+ * Vòng duyệt báo giá: draft -> pending_approval (chờ admin) -> approved.
+ * sent / accepted / rejected chỉ còn ở dữ liệu cũ (không còn bước gửi/ký khách).
+ * superseded: đã có phiên bản mới; not_chosen: phương án không được chọn.
  */
 export type QuotationStatus =
   | 'draft'
@@ -50,9 +51,10 @@ export interface QuotationExtraGlassDetailSnapshot {
   glassName: string;
   paneCount: number;
   areaM2: number;
-  costUnitPrice: number;
-  rawCost: number;
-  costPrice: number;
+  /** Các trường giá vốn bị BE lược khi người dùng thiếu quyền xem đủ */
+  costUnitPrice?: number;
+  rawCost?: number;
+  costPrice?: number;
   suggestedPrice: number;
   sellingPrice: number;
   unitPrice: number;
@@ -68,8 +70,8 @@ export interface QuotationAccessoryDetailSnapshot {
   brandName: string | null;
   unit: string;
   quantity: number;
-  unitPrice: number;
-  totalPrice: number;
+  unitPrice?: number;
+  totalPrice?: number;
   note: string | null;
 }
 
@@ -85,19 +87,20 @@ export interface QuotationDoorItemSnapshot {
   height: number;
   areaM2: number;
   aluminumKg: number;
-  materialCost: number;
-  laborCost: number;
-  aluminumWasteCost: number;
-  costPrice: number;
+  /** Nhóm giá vốn: BE lược bỏ khi người dùng thiếu quyền xem đủ (create/update/approve) */
+  materialCost?: number;
+  laborCost?: number;
+  aluminumWasteCost?: number;
+  costPrice?: number;
   suggestedPrice: number;
   sellingPrice: number;
   isManuallyEdited: boolean;
   isBelowCost: boolean;
   accessoryMode: 'combined' | 'separated';
-  accessoryCost: number;
+  accessoryCost?: number;
   accessorySuggestedPrice: number;
   accessorySellingPrice: number;
-  doorOnlyCostPrice: number;
+  doorOnlyCostPrice?: number;
   doorOnlySuggestedPrice: number;
   doorOnlySellingPrice: number;
   extraGlassCost?: number;
@@ -110,7 +113,7 @@ export interface QuotationDoorItemSnapshot {
   supplierName: string | null;
   supplierDoorId: number | null;
   costStatus: PositionCostStatus;
-  supplierCostPrice: number;
+  supplierCostPrice?: number;
   isInstallationIncluded: boolean;
 }
 
@@ -119,17 +122,17 @@ export interface ProjectQuotationPreviewResponse {
   totalPositions: number;
   totalAreaM2: number;
   totalAluminumKg: number;
-  materialCost: number;
-  laborCost: number;
-  aluminumWasteCost: number;
-  otherCost: number;
+  materialCost?: number;
+  laborCost?: number;
+  aluminumWasteCost?: number;
+  otherCost?: number;
   otherSellingPrice: number;
-  workshopPrice: number;
+  workshopPrice?: number;
   subtotalSellingPrice: number;
   discountAmount: number;
   totalAmountBeforeVat: number;
-  totalProfit: number;
-  effectiveMarginPercent: number;
+  totalProfit?: number;
+  effectiveMarginPercent?: number;
   vatAmount: number;
   totalAmount: number;
   warningFlags: string[];
@@ -192,31 +195,31 @@ export interface ProjectQuotationItem {
   /** Ghi chú duyệt / lý do admin trả lại */
   reviewNote?: string | null;
   /** Backend báo sẵn thao tác nào làm được (README 6.4); UI chỉ đọc, không tự suy luận */
-  _can?: Partial<Record<'update' | 'submit' | 'approve' | 'reject' | 'send' | 'record_decision', boolean>> | null;
+  _can?: Partial<Record<'update' | 'submit' | 'approve' | 'reject', boolean>> | null;
   customerDecidedAt?: string | null;
-  /** Ghi chú / lý do khách từ chối */
+  /** Ghi chú khách (dữ liệu cũ) */
   customerNote?: string | null;
   scopeType: 'all' | 'by_floor';
   laborCalcUnit: 'vnd_per_m2' | 'vnd_per_kg';
   laborProductionRate: number;
   laborInstallRate: number;
   laborCleanRate: number;
-  materialCost: number;
-  laborCost: number;
-  aluminumWasteCost: number;
-  otherCost: number;
+  materialCost?: number;
+  laborCost?: number;
+  aluminumWasteCost?: number;
+  otherCost?: number;
   otherSellingPrice: number;
   managementRatePercent: number;
   pricingMode: 'markup' | 'margin';
-  markupPercent: number;
-  marginPercent: number;
+  markupPercent?: number;
+  marginPercent?: number;
   accessoryMode: 'combined' | 'separated';
   usePriceRules: boolean;
   accessoryPriceThreshold: number;
   accessoryMultiplierBelow: number;
   accessoryMultiplierAbove: number;
   supplierMultiplier: number;
-  workshopPrice: number;
+  workshopPrice?: number;
   subtotalSellingPrice: number;
   discountAmount: number;
   discountPercent: number;
@@ -224,8 +227,8 @@ export interface ProjectQuotationItem {
   vatAmount: number;
   vatPercent: number;
   totalAmount: number;
-  totalProfit: number;
-  effectiveMarginPercent: number;
+  totalProfit?: number;
+  effectiveMarginPercent?: number;
   snapshotItems: QuotationDoorItemSnapshot[];
   floorIds: number[];
   isOutdated: boolean;
@@ -291,14 +294,11 @@ export interface QuotationSheet {
   discountAmount: number;
   payableAmount: number;
   payableInWords: string;
+  /** Số cửa CAD chưa có ảnh xem trước trong Excel (BE cũ chưa trả thì undefined) */
+  missingPreviewCount?: number;
 }
 
 // ---------- Duyệt báo giá ----------
-export interface QuotationCustomerAcceptPayload {
-  customerSignature?: import('./handover').SignatureInput;
-  note?: string;
-}
-
 /** Một dòng trong màn hình admin theo dõi toàn bộ báo giá */
 export interface QuotationOverviewItem {
   id: number;
@@ -307,7 +307,7 @@ export interface QuotationOverviewItem {
   version: number;
   status: QuotationStatus;
   totalAmount: number;
-  effectiveMarginPercent: number;
+  effectiveMarginPercent?: number;
   discountPercent: number;
   projectId: number;
   projectCode: string;
@@ -322,7 +322,7 @@ export interface QuotationOverviewItem {
   customerDecidedAt?: string | null;
   reviewNote?: string | null;
   /** Backend báo sẵn thao tác nào làm được (README 6.4); UI chỉ đọc, không tự suy luận */
-  _can?: Partial<Record<'update' | 'submit' | 'approve' | 'reject' | 'send' | 'record_decision', boolean>> | null;
+  _can?: Partial<Record<'update' | 'submit' | 'approve' | 'reject', boolean>> | null;
   customerNote?: string | null;
   createdAt: string;
   updatedAt: string;

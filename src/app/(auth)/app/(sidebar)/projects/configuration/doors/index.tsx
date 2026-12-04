@@ -13,6 +13,7 @@ import queryClient from '@/utils/query';
 import { DoorCreateModal, DoorUpdateModal, DoorDeleteModal } from './_components/modals';
 import { DoorBOMModal } from './_components/bom-modal';
 import { showErrorToast } from '@/utils';
+import { resetStudioCatalogCache } from '@/components/door-studio';
 
 const Page = () => {
   const { can } = useCan();
@@ -98,6 +99,7 @@ const Page = () => {
   };
 
   const handleOpenStudio = (door?: Door) => {
+    resetStudioCatalogCache();
     setStudioDoor(door || null);
     setIsStudioOpen(true);
   };

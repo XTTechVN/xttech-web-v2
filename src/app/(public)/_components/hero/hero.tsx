@@ -23,14 +23,16 @@ function subscribeDesktopMedia(onChange: () => void): () => void {
 }
 
 const getDesktopSnapshot = (): boolean => window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
-const getServerDesktopSnapshot = (): boolean => false;
+// Server không biết bề rộng màn hình: null = dựng cả hai bản, để CSS chọn (tránh nháy bản mobile)
+const getServerDesktopSnapshot = (): boolean | null => null;
 
 export const Hero = () => {
-  const isDesktop = useSyncExternalStore(subscribeDesktopMedia, getDesktopSnapshot, getServerDesktopSnapshot);
+  const isDesktop = useSyncExternalStore<boolean | null>(subscribeDesktopMedia, getDesktopSnapshot, getServerDesktopSnapshot);
   const [manualRegisterMode, setManualRegisterMode] = useState<boolean | null>(null);
   const [inlineResetKey, setInlineResetKey] = useState(0);
 
-  const isRegisterMode = manualRegisterMode ?? isDesktop;
+  // Khối dùng cờ này chỉ hiện ở desktop nên mặc định mở form đăng ký
+  const isRegisterMode = manualRegisterMode ?? true;
 
   const handleCloseInline = () => {
     setManualRegisterMode(false);
@@ -60,9 +62,13 @@ export const Hero = () => {
         <div className="pointer-events-none absolute right-0 bottom-0 h-96 w-96 rounded-full bg-teal-300/10 blur-3xl" />
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          {!isDesktop && <HeroMobileBanner />}
-          {isDesktop && (
-          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10 min-h-[460px] sm:min-h-[520px] lg:min-h-[580px]">
+          {isDesktop !== true && (
+            <div className="lg:hidden">
+              <HeroMobileBanner />
+            </div>
+          )}
+          {isDesktop !== false && (
+          <div className="hidden lg:grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10 min-h-[460px] sm:min-h-[520px] lg:min-h-[580px]">
             <div className="lg:col-span-6 relative">
               <div
                 className={`transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${

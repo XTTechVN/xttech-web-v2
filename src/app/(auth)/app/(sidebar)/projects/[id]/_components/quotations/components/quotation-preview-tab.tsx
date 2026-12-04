@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { FileSpreadsheet, Printer } from 'lucide-react';
 import { Button, Skeleton } from '@/components';
 import { useFitPaperScale } from '@/hooks/use-fit-paper-scale';
@@ -24,8 +24,22 @@ const MODE_OPTIONS: { value: QuotationAccessoryMode; label: string }[] = [
 export function QuotationPreviewTab({ projectId, quotationId, initialMode }: QuotationPreviewTabProps) {
   const paperRef = useRef<HTMLDivElement>(null);
   const { paneRef, fitScale } = useFitPaperScale();
-  const { sheet, isLoading, accessoryMode, setAccessoryMode, exportExcel, isExporting } =
-    useQuotationSheet(projectId, quotationId, initialMode);
+  const {
+    sheet,
+    isLoading,
+    accessoryMode,
+    setAccessoryMode,
+    exportExcel,
+    isExporting,
+    isPreparingImages,
+    syncPreviews,
+  } = useQuotationSheet(projectId, quotationId, initialMode);
+
+  // Mở tab xem trước: tạo bù ảnh PNG cho cửa CAD còn thiếu (nền, im lặng)
+  useEffect(() => {
+    const timer = setTimeout(() => void syncPreviews(), 0);
+    return () => clearTimeout(timer);
+  }, [syncPreviews, quotationId]);
 
   if (isLoading || !sheet) return <Skeleton className="h-96 w-full" />;
 
@@ -69,7 +83,7 @@ export function QuotationPreviewTab({ projectId, quotationId, initialMode }: Quo
             disabled={isActionBlocked}
             onClick={() => exportExcel(`${sheet.quotationCode}.xlsx`)}
           >
-            Xuất Excel
+            {isPreparingImages ? 'Đang tạo ảnh cửa...' : 'Xuất Excel'}
           </Button>
           <Button
             size="xs"

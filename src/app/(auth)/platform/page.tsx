@@ -14,28 +14,68 @@ const statusTag = (o: PlatformOrganization) => (
   <Tag tone={o.status === 'active' ? 'green' : 'red'}>{o.status === 'active' ? 'Hoạt động' : 'Ngưng hoạt động'}</Tag>
 );
 
+// Gói đang dùng; dùng thử có thêm nhãn riêng
+const planTag = (o: PlatformOrganization) =>
+  o.planName ? (
+    <span className="flex flex-wrap items-center gap-1">
+      <Tag tone="blue">{o.planName}</Tag>
+      {o.subscriptionStatus === 'trial' && <Tag tone="amber">Dùng thử</Tag>}
+    </span>
+  ) : (
+    <span className="text-slate-400">—</span>
+  );
+
+type SortKey = 'name' | 'code' | 'kind' | 'plan' | 'users' | 'createdAt' | 'status';
+
+// Giá trị để so sánh theo từng cột; chuỗi so theo tiếng Việt
+const SORT_VALUE: Record<SortKey, (o: PlatformOrganization) => string | number> = {
+  name: (o) => o.name,
+  code: (o) => o.code,
+  kind: (o) => o.kind,
+  plan: (o) => o.planName ?? '',
+  users: (o) => o.userCount,
+  createdAt: (o) => new Date(o.createdAt).getTime(),
+  status: (o) => o.status,
+};
+
+const dateText = (o: PlatformOrganization) => new Date(o.createdAt).toLocaleDateString('vi-VN');
+
 const COLUMNS: Column<PlatformOrganization>[] = [
   {
     key: 'name',
     header: 'Doanh nghiệp',
+    sortable: true,
     className: 'max-w-72',
     render: (o) => <span className="block truncate font-medium text-slate-900">{o.name}</span>,
   },
-  { key: 'code', header: 'Mã', render: (o) => o.code },
-  { key: 'kind', header: 'Loại', wide: true, render: (o) => o.kind },
-  { key: 'users', header: 'Người dùng', className: 'text-right tabular-nums', render: (o) => o.userCount },
-  { key: 'status', header: 'Trạng thái', render: statusTag },
+  { key: 'code', header: 'Mã', sortable: true, render: (o) => o.code },
+  { key: 'kind', header: 'Loại', wide: true, sortable: true, render: (o) => o.kind },
+  { key: 'plan', header: 'Gói dịch vụ', sortable: true, render: planTag },
+  { key: 'users', header: 'Người dùng', sortable: true, className: 'text-right tabular-nums', render: (o) => o.userCount },
+  { key: 'createdAt', header: 'Ngày tạo', sortable: true, className: 'tabular-nums', render: dateText },
+  { key: 'status', header: 'Trạng thái', sortable: true, render: statusTag },
 ];
 
 export default function PlatformOrganizationsPage() {
   const router = useRouter();
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' } | null>(null);
   const orgs = useQuery({ queryKey: ['platform-orgs'], queryFn: getPlatformOrganizations });
   const keyword = search.trim().toLowerCase();
-  const rows = useMemo(
-    () => (orgs.data ?? []).filter((o) => !keyword || `${o.name} ${o.code}`.toLowerCase().includes(keyword)),
-    [orgs.data, keyword],
-  );
+  const rows = useMemo(() => {
+    const list = (orgs.data ?? []).filter((o) => !keyword || `${o.name} ${o.code}`.toLowerCase().includes(keyword));
+    if (!sort) return list;
+    const val = SORT_VALUE[sort.key];
+    const sign = sort.dir === 'asc' ? 1 : -1;
+    return [...list].sort((a, b) => {
+      const x = val(a);
+      const y = val(b);
+      return sign * (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'vi'));
+    });
+  }, [orgs.data, keyword, sort]);
+  // Bấm cột mới: tăng dần; bấm lại cột đang sắp: đổi chiều
+  const onSort = (key: string) =>
+    setSort((s) => (s?.key === key ? { key: s.key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key: key as SortKey, dir: 'asc' }));
 
   let body;
   if (orgs.isLoading) body = <ListState kind="loading" />;
@@ -49,14 +89,17 @@ export default function PlatformOrganizationsPage() {
         rows={rows}
         rowKey={(o) => o.id}
         columns={COLUMNS}
+        sort={sort}
+        onSort={onSort}
         onOpen={(o) => router.push(`/platform/organizations/${o.id}`)}
         card={(o) => (
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-slate-900">{o.name}</p>
               <p className="truncate text-xs text-slate-500">
-                {o.code} · {o.userCount} người dùng
+                {o.code} · {o.userCount} người dùng · {dateText(o)}
               </p>
+              {o.planName && <div className="mt-1">{planTag(o)}</div>}
             </div>
             {statusTag(o)}
           </div>

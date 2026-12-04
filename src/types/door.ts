@@ -430,6 +430,8 @@ export interface DoorQueryParams {
   brandId?: number;
   offset?: number;
   limit?: number;
+  /** Mặc định false: backend trả imageB64 = null */
+  includeImage?: boolean;
 }
 
 export interface DoorAssignAccessories {

@@ -1,12 +1,12 @@
 import React from 'react';
 import { Skeleton } from '@/components';
-import type { NewsArticle, NewsCategory } from '@/types';
+import type { NewsArticleSummary, NewsCategory } from '@/types';
 import { NewsArticleCard } from '../news-article-card';
 import { NEWS_CATEGORY_OPTIONS } from '@/config';
 
 interface NewsCategorySectionsProps {
   isLoading: boolean;
-  categoryArticlesMap: Record<NewsCategory, NewsArticle[]>;
+  categoryArticlesMap: Record<NewsCategory, NewsArticleSummary[]>;
   handleSelectCategory: (category?: NewsCategory) => void;
 }
 

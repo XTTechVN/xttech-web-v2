@@ -1,10 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import type { NewsArticle } from '@/types';
+import type { NewsArticleSummary } from '@/types';
 import { NewsArticleCard } from '../news-article-card';
 
 interface NewsFeaturedSliderProps {
-  articles: NewsArticle[];
+  articles: NewsArticleSummary[];
   activeIndex: number;
   setActiveIndex: React.Dispatch<React.SetStateAction<number>>;
   onHoverChange: (isHovering: boolean) => void;

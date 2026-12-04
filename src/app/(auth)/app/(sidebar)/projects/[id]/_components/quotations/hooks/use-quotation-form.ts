@@ -27,6 +27,8 @@ export function useQuotationForm(
   quotation: ProjectQuotationDetail | null,
   designOptionId: number | null = null,
   manualOverrides?: ProjectQuotationUpdatePayload,
+  /** false: không gọi preview (BE trả 403 khi thiếu quyền create/update/approve) */
+  isPreviewAllowed = true,
 ) {
   const [config, setConfig] = useState<ProjectQuotationPreviewRequest>(DEFAULT_PRICING_CONFIG);
   const [name, setName] = useState(DEFAULT_QUOTATION_NAME);
@@ -63,6 +65,7 @@ export function useQuotationForm(
     isMissingFloors,
     designOptionId,
     manualOverrides,
+    isPreviewAllowed,
   );
 
   return {
@@ -85,6 +88,7 @@ function usePricePreview(
   isMissingFloors: boolean,
   designOptionId: number | null,
   manualOverrides?: ProjectQuotationUpdatePayload,
+  isPreviewAllowed = true,
 ) {
   const {
     mutate: calculatePreview,
@@ -97,14 +101,14 @@ function usePricePreview(
   });
 
   useEffect(() => {
-    if (isMissingFloors || !projectId) return;
+    if (!isPreviewAllowed || isMissingFloors || !projectId) return;
     // Báo giá phương án tính trên cửa chính thức + cửa của phương án đó
     const timer = setTimeout(
       () => calculatePreview({ ...config, ...manualOverrides, designOptionId }),
       PREVIEW_DEBOUNCE_MS,
     );
     return () => clearTimeout(timer);
-  }, [config, manualOverrides, isMissingFloors, projectId, designOptionId, calculatePreview]);
+  }, [config, manualOverrides, isMissingFloors, projectId, designOptionId, isPreviewAllowed, calculatePreview]);
 
   return { previewResult, isCalculating };
 }
