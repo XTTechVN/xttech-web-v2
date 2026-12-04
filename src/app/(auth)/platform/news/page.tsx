@@ -10,7 +10,7 @@ import { AccessDenied } from '@/components/access-denied';
 import { NEWS_CATEGORY_OPTIONS, NEWS_STATUS_OPTIONS } from '@/config';
 import { getAdminNewsList } from '@/actions';
 import { useDebounce } from '@/hooks';
-import type { NewsArticle, NewsCategory, NewsStatus } from '@/types';
+import type { NewsArticleSummary, NewsCategory, NewsStatus } from '@/types';
 import { ListState, LoadMore } from '../_components/states';
 import { NewsDrawer, statusTag } from './_components/news-drawer';
 import { usePlatformCan } from '../_components/use-platform-can';
@@ -40,7 +40,7 @@ const GROUPS: FilterGroup[] = [
 ];
 const categoryLabel = (c: string) => NEWS_CATEGORY_OPTIONS.find((o) => o.value === c)?.label ?? c;
 
-const COLUMNS: Column<NewsArticle>[] = [
+const COLUMNS: Column<NewsArticleSummary>[] = [
   {
     key: 'title',
     header: 'Bài viết',

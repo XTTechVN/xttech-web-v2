@@ -3,13 +3,22 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
-import { DrawerSection } from '@/components-remake';
+import { DrawerSection, TabState } from '@/components-remake';
 import { getFileUrl, sanitizeNewsHtml } from '@/utils';
-import type { NewsArticle } from '@/types';
+import type { NewsArticleSummary } from '@/types';
 
 // Xem trước nội dung bài viết như trang công khai: ảnh bìa, tóm tắt, nội dung và đường dẫn công khai
-export function NewsPreview({ article: a }: { article: NewsArticle }) {
-  const html = useMemo(() => sanitizeNewsHtml(a.content || ''), [a.content]);
+interface Props {
+  article: NewsArticleSummary;
+  content?: string;
+  canRead: boolean;
+  loading: boolean;
+  error: boolean;
+  onRetry: () => void;
+}
+
+export function NewsPreview({ article: a, content, canRead, loading, error, onRetry }: Props) {
+  const html = useMemo(() => sanitizeNewsHtml(content || ''), [content]);
   const cover = getFileUrl(a.thumbnailUrl);
 
   return (
@@ -39,10 +48,16 @@ export function NewsPreview({ article: a }: { article: NewsArticle }) {
         </DrawerSection>
       )}
       <DrawerSection title="Nội dung">
-        <div
-          className="news-rich-media text-sm leading-relaxed text-slate-800 [overflow-wrap:anywhere] [&_a]:text-primary [&_a]:underline [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:text-base [&_h3]:font-semibold [&_img]:mx-auto [&_img]:max-w-full [&_img]:rounded-lg [&_iframe]:aspect-video [&_iframe]:w-full [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_video]:mx-auto [&_video]:max-w-full [&_video]:rounded-lg space-y-3"
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
+        {canRead ? (
+          <TabState loading={loading} error={error} onRetry={onRetry} empty={!html} emptyText="Bài viết chưa có nội dung.">
+            <div
+              className="news-rich-media text-sm leading-relaxed text-slate-800 [overflow-wrap:anywhere] [&_a]:text-primary [&_a]:underline [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:text-base [&_h3]:font-semibold [&_img]:mx-auto [&_img]:max-w-full [&_img]:rounded-lg [&_iframe]:aspect-video [&_iframe]:w-full [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_video]:mx-auto [&_video]:max-w-full [&_video]:rounded-lg space-y-3"
+              dangerouslySetInnerHTML={{ __html: html }}
+            />
+          </TabState>
+        ) : (
+          <p className="text-sm text-slate-600">Bạn không có quyền xem nội dung bài viết.</p>
+        )}
       </DrawerSection>
     </>
   );

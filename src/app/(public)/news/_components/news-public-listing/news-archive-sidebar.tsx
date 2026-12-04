@@ -1,13 +1,13 @@
 import React from 'react';
 import { Flame } from 'lucide-react';
 import { Skeleton } from '@/components';
-import type { NewsArticle } from '@/types';
+import type { NewsArticleSummary } from '@/types';
 import { NewsArticleCard } from '../news-article-card';
 
 interface NewsArchiveSidebarProps {
   isLoading: boolean;
-  mostViewedArticles: NewsArticle[];
-  hotArticles: NewsArticle[];
+  mostViewedArticles: NewsArticleSummary[];
+  hotArticles: NewsArticleSummary[];
 }
 
 export function NewsArchiveSidebar({ isLoading, mostViewedArticles, hotArticles }: NewsArchiveSidebarProps) {

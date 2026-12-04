@@ -4,6 +4,7 @@ import type {
   NewsArticle,
   NewsArticleCreate,
   NewsArticleStatusUpdate,
+  NewsArticleSummary,
   NewsArticleUpdate,
   NewsComment,
   NewsCommentCreate,
@@ -29,9 +30,9 @@ const normalizePaginatedResponse = <T>(rawData: {
 
 export const getPublicNewsList = async (
   params?: PublicNewsQueryParams,
-): Promise<BaseResponseWithPagination<NewsArticle>> => {
+): Promise<BaseResponseWithPagination<NewsArticleSummary>> => {
   const response = await api.get('/api/v1/news/public', { params });
-  return normalizePaginatedResponse<NewsArticle>(response.data);
+  return normalizePaginatedResponse<NewsArticleSummary>(response.data);
 };
 
 export const getPublicNewsBySlug = async (slug: string): Promise<NewsArticle> => {
@@ -67,9 +68,9 @@ export const createPublicNewsComment = async (
 
 export const getAdminNewsList = async (
   params?: NewsQueryParams,
-): Promise<BaseResponseWithPagination<NewsArticle>> => {
+): Promise<BaseResponseWithPagination<NewsArticleSummary>> => {
   const response = await api.get('/api/v1/news', { params });
-  return normalizePaginatedResponse<NewsArticle>(response.data);
+  return normalizePaginatedResponse<NewsArticleSummary>(response.data);
 };
 
 export const getAdminNewsDetail = async (articleId: number): Promise<NewsArticle> => {

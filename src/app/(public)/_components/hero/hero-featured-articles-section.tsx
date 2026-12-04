@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight } from 'lucide-react';
 import { getPublicNewsList } from '@/actions';
 import { PUBLIC_NEWS_QUERY_KEYS } from '@/config';
-import type { NewsArticle } from '@/types';
+import type { NewsArticleSummary } from '@/types';
 import { HeroFeaturedArticleCard } from './hero-featured-article-card';
 import { useHeroMarquee } from './use-hero-marquee';
 
@@ -21,7 +21,7 @@ export function HeroFeaturedArticlesSection() {
     queryFn: () => getPublicNewsList({ limit: FEATURED_ARTICLES_LIMIT }),
   });
 
-  const articles = (data?.items || []) as NewsArticle[];
+  const articles = (data?.items || []) as NewsArticleSummary[];
   if (articles.length === 0) return null;
 
   // Lặp danh sách đủ dài cho 1 dải, rồi nhân đôi dải để chạy vòng lặp liền mạch (-50%)

@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import type { Metadata } from 'next';
-import type { NewsArticle } from '@/types';
+import type { NewsArticle, NewsArticleSummary } from '@/types';
 import { BASE_API_URL, BASE_MINIO_URL, BASE_SITE_URL } from './app';
 import { NEWS_CATEGORY_MAP } from './news';
 
@@ -495,8 +495,8 @@ export const fetchPublicArticleBySlugForSeo = cache(async (slug: string): Promis
   }
 });
 
-export async function fetchAllPublicArticlesForSitemap(): Promise<NewsArticle[]> {
-  const allArticles: NewsArticle[] = [];
+export async function fetchAllPublicArticlesForSitemap(): Promise<NewsArticleSummary[]> {
+  const allArticles: NewsArticleSummary[] = [];
   const limit = 100;
   let offset = 0;
   let hasNext = true;
@@ -522,7 +522,7 @@ export async function fetchAllPublicArticlesForSitemap(): Promise<NewsArticle[]>
           ? (payload.data as { items?: unknown; meta?: { next?: boolean } })
           : (payload as { items?: unknown; meta?: { next?: boolean } });
 
-      const pageItems = Array.isArray(root.items) ? (root.items as NewsArticle[]) : [];
+      const pageItems = Array.isArray(root.items) ? (root.items as NewsArticleSummary[]) : [];
       allArticles.push(...pageItems);
 
       hasNext = Boolean(root.meta?.next) && pageItems.length > 0;

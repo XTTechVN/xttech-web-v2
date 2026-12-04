@@ -29,7 +29,7 @@ import {
 import { getPublicNewsBySlug, getPublicNewsList, togglePublicNewsLike } from '@/actions';
 import { getFileUrl, sanitizeNewsHtml, showErrorToast, showSuccessToast } from '@/utils';
 import queryClient from '@/utils/query';
-import type { NewsArticle } from '@/types';
+import type { NewsArticle, NewsArticleSummary } from '@/types';
 import { NewsArticleCard } from '../../_components/news-article-card';
 import { NewsCommentsSection } from './news-comments-section';
 
@@ -96,7 +96,7 @@ export function NewsPublicDetail({
     queryFn: async () => {
       const data = await getPublicNewsBySlug(slug);
       // Đồng bộ ngay viewCount/likeCount/commentCount mới nhất vào cache danh sách tin tức
-      queryClient.setQueriesData<{ items?: NewsArticle[]; meta?: unknown }>(
+      queryClient.setQueriesData<{ items?: NewsArticleSummary[]; meta?: unknown }>(
         { queryKey: PUBLIC_NEWS_QUERY_KEYS.list },
         (old) => {
           if (!old?.items) return old;
@@ -124,7 +124,7 @@ export function NewsPublicDetail({
     getPublicNewsBySlug(slug)
       .then((freshArticle) => {
         queryClient.setQueryData<NewsArticle>(PUBLIC_NEWS_QUERY_KEYS.detail(slug), freshArticle);
-        queryClient.setQueriesData<{ items?: NewsArticle[]; meta?: unknown }>(
+        queryClient.setQueriesData<{ items?: NewsArticleSummary[]; meta?: unknown }>(
           { queryKey: PUBLIC_NEWS_QUERY_KEYS.list },
           (old) => {
             if (!old?.items) return old;
@@ -215,7 +215,7 @@ export function NewsPublicDetail({
       queryClient.setQueryData<NewsArticle>(PUBLIC_NEWS_QUERY_KEYS.detail(slug), (old) =>
         old ? { ...old, likeCount: res.likeCount } : old,
       );
-      queryClient.setQueriesData<{ items?: NewsArticle[]; meta?: unknown }>(
+      queryClient.setQueriesData<{ items?: NewsArticleSummary[]; meta?: unknown }>(
         { queryKey: PUBLIC_NEWS_QUERY_KEYS.list },
         (old) => {
           if (!old?.items) return old;
