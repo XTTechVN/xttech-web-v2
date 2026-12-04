@@ -12,7 +12,7 @@ import { useCan } from '@/hooks';
 import { useAuthStore, useMeStore } from '@/stores';
 import queryClient from '@/utils/query';
 import { showErrorToast, showSuccessToast } from '@/utils';
-import type { NewsArticle, NewsComment, NewsCommentCreate } from '@/types';
+import type { NewsArticle, NewsArticleSummary, NewsComment, NewsCommentCreate } from '@/types';
 
 export interface NewsCommentsSectionProps {
   slug: string;
@@ -84,7 +84,7 @@ export function NewsCommentsSection({ slug, articleId, commentCount }: NewsComme
     queryClient.setQueryData<NewsArticle>(PUBLIC_NEWS_QUERY_KEYS.detail(slug), (old) =>
       old ? { ...old, commentCount: Math.max(0, (old.commentCount || 0) + delta) } : old,
     );
-    queryClient.setQueriesData<{ items?: NewsArticle[]; meta?: unknown }>(
+    queryClient.setQueriesData<{ items?: NewsArticleSummary[]; meta?: unknown }>(
       { queryKey: PUBLIC_NEWS_QUERY_KEYS.list },
       (old) => {
         if (!old?.items) return old;

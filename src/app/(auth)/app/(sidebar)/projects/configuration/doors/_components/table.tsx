@@ -96,6 +96,7 @@ const Table: React.FC<TableProps> = ({
       search: search || undefined,
       brandId: brandId || undefined,
       doorSeriesId: seriesId || undefined,
+      includeImage: true,
     });
     if (!res) {
       toast.error('Lỗi khi tải danh sách cửa');

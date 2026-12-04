@@ -2,6 +2,12 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-04 (Giảm tải PROD: ảnh cửa, danh sách tin tức, Docker standalone)
+### Changed
+- Danh sách cửa: chỉ bảng cửa cấu hình (và cửa sổ BOM mở từ bảng) gửi `includeImage: true` cho `GET /api/v1/doors`; thêm `DoorQueryParams.includeImage`. Chạy được với backend cũ.
+- Tin tức: thêm kiểu `NewsArticleSummary` (không `content`) cho danh sách; `NewsArticle` kế thừa và thêm `content`. Xem trước bài ở `/platform/news` lấy nội dung từ API chi tiết, có trạng thái đang tải, lỗi (Thử lại) và thiếu quyền đọc.
+- `Dockerfile` hai tầng, chạy `node server.js` từ đầu ra `standalone` (user `node`, `HOSTNAME=0.0.0.0`, `PORT` do Railway cấp); `.dockerignore` loại `.env*`. Start Command riêng trên Railway (nếu có) phải bỏ. Lùi lại: khôi phục `Dockerfile` cũ.
+
 ## [Unreleased] - 2026-12-03 (Quyền riêng xem thống kê công việc)
 ### Changed
 - Trang và menu "Thống kê công việc" dùng quyền `staff_task:view_report`; sinh lại `src/generated/permissions.ts`, `personas.ts`.
