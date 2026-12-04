@@ -2,6 +2,11 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-04 (Chấm công: quên check-out ca sáng không còn chặn ca chiều)
+### Fixed
+- `hooks/useMyTodayAttendance.ts`: bỏ việc tự coi phiên sáng là hết hạn sau 12:30 (giao diện gửi `check_in` trong khi backend còn phiên mở nên bị từ chối). Nút chấm công chỉ dựa vào còn phiên đang dở hay không: còn thì Check-out, hết thì Check-in. Hook trả `openAttendance`, bỏ `attendance`, `hasCheckedIn`, `hasCheckedOut`.
+- Thẻ chấm công ở dashboard ưu tiên phiên đang dở từ hook này.
+
 ## [Unreleased] - 2026-12-04 (Giảm tải PROD: ảnh cửa, danh sách tin tức, Docker standalone)
 ### Changed
 - Danh sách cửa: chỉ bảng cửa cấu hình (và cửa sổ BOM mở từ bảng) gửi `includeImage: true` cho `GET /api/v1/doors`; thêm `DoorQueryParams.includeImage`. Chạy được với backend cũ.
