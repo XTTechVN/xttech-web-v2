@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Layers } from 'lucide-react';
 import { getProjectQuotationMaterialAnalysis } from '@/actions';
 import { Skeleton } from '@/components';
+import { useCan } from '@/hooks';
 import type { QuotationMaterialAnalysisResponse } from '@/types';
 import { quotationMaterialAnalysisKey } from '../../hooks/use-active-quotation';
 import { QuotationBomTables } from './quotation-bom-tables';
@@ -35,10 +36,13 @@ export function QuotationMaterialAnalysisSection({
     }
   };
 
+  // BE trả 403 khi thiếu quyền xem đủ giá vốn (create/update/approve): không gọi
+  const { can } = useCan();
+  const canViewCost = can('quotation:create') || can('quotation:update') || can('quotation:approve');
   const { data, isLoading, isError } = useQuery<QuotationMaterialAnalysisResponse>({
     queryKey: [...quotationMaterialAnalysisKey(projectId), quotationId],
     queryFn: () => getProjectQuotationMaterialAnalysis(projectId, quotationId),
-    enabled: Boolean(projectId && quotationId),
+    enabled: Boolean(projectId && quotationId) && canViewCost,
   });
 
   const positionMap = useMemo(() => {

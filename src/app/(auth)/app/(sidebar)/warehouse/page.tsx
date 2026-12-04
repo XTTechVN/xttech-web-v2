@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Layers, Package, RefreshCw, Sparkles } from 'lucide-react';
-import { getWarehouseItems, getWarehouseOffcuts, getWarehouseReceipts, getWarehouseSuppliers } from '@/actions';
+import { getAllWarehouseItems, getWarehouseOffcuts,getWarehouseReceipts, getWarehouseSuppliers } from '@/actions';
 import { AccessDenied } from '@/components/access-denied';
 import ReceiptFormModal from '@/components/warehouse/modals/receipt-form-modal';
 import { Button, PageHeading, StatGrid, Tabs } from '@/components-remake';
@@ -43,7 +43,7 @@ export default function WarehouseManagementPage() {
 
   const items = useQuery({
     queryKey: ['warehouse', 'items'],
-    queryFn: () => getWarehouseItems({ limit: 200 }),
+    queryFn: getAllWarehouseItems,
     enabled: isReady && can('warehouse_item:read'),
   });
   const receipts = useQuery({

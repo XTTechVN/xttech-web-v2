@@ -36,7 +36,7 @@ export const CasementOutwardTab: React.FC<CasementOutwardTabProps> = ({
           <span className="font-semibold text-xs text-slate-800">Cạnh đứng trái (Gốc mở ra)</span>
           <span className="text-[10px] text-primary font-medium">Đồng bộ sang cạnh khác</span>
         </div>
-        <Select
+        <Select searchable
           fullWidth
           value={leftProfileId || ''}
           onChange={(e) => onLeftChange(e.target.value)}
@@ -73,7 +73,7 @@ export const CasementOutwardTab: React.FC<CasementOutwardTabProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5">
           <span className="font-semibold text-xs text-slate-800">Cạnh trên</span>
-          <Select
+          <Select searchable
             fullWidth
             value={topProfileId || ''}
             onChange={(e) => onEdgeChange('topProfileId', e.target.value)}
@@ -84,7 +84,7 @@ export const CasementOutwardTab: React.FC<CasementOutwardTabProps> = ({
         </div>
         <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5">
           <span className="font-semibold text-xs text-slate-800">Cạnh đứng phải</span>
-          <Select
+          <Select searchable
             fullWidth
             value={rightProfileId || ''}
             onChange={(e) => onEdgeChange('rightProfileId', e.target.value)}
@@ -97,7 +97,7 @@ export const CasementOutwardTab: React.FC<CasementOutwardTabProps> = ({
 
       <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5">
         <span className="font-semibold text-xs text-slate-800">Cạnh dưới</span>
-        <Select
+        <Select searchable
           fullWidth
           value={bottomProfileId || ''}
           onChange={(e) => onEdgeChange('bottomProfileId', e.target.value)}

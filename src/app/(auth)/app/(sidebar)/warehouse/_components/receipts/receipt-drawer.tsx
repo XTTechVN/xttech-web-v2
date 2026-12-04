@@ -5,7 +5,7 @@ import { CheckCircle2, FileSpreadsheet, Printer, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { approveWarehouseReceipt, getWarehouseReceiptDetail } from '@/actions';
 import { Skeleton } from '@/components';
-import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
+import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, TabState, Tag } from '@/components-remake';
 import { RECEIPT_REASON_MAP } from '@/config';
 import type { WarehouseReceipt } from '@/types';
 import { showErrorToast } from '@/utils';
@@ -14,19 +14,23 @@ import { exportReceiptToExcel, printReceiptDocument } from '../../_utils';
 import { RECEIPT_STATUS, fmtDateTime, money, num, refreshWarehouse } from '../format';
 
 interface Props {
-  receipt: WarehouseReceipt | null;
+  receiptId: number | null;
+  /** Dữ liệu có sẵn từ danh sách để hiện ngay trong lúc tải chi tiết */
+  initial?: WarehouseReceipt | null;
+  /** Chỉ xem: ẩn toàn bộ nút duyệt / hủy */
+  readOnly?: boolean;
   onClose: () => void;
-  onCancel: (r: WarehouseReceipt) => void;
+  onCancel?: (r: WarehouseReceipt) => void;
 }
 
 // Xem một phiếu kho kèm danh sách vật tư; duyệt hoặc hủy khi phiếu còn chờ duyệt
-export function ReceiptDrawer({ receipt, onClose, onCancel }: Props) {
+export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel }: Props) {
   const detail = useQuery({
-    queryKey: ['warehouse', 'receipt', receipt?.id],
-    queryFn: () => getWarehouseReceiptDetail(receipt!.id),
-    enabled: !!receipt,
+    queryKey: ['warehouse', 'receipt', receiptId],
+    queryFn: () => getWarehouseReceiptDetail(receiptId!),
+    enabled: receiptId != null,
   });
-  const r = detail.data ?? receipt;
+  const r = detail.data ?? initial;
 
   const approve = useMutation({
     mutationFn: (id: number) => approveWarehouseReceipt(id),
@@ -40,11 +44,22 @@ export function ReceiptDrawer({ receipt, onClose, onCancel }: Props) {
 
   const items = r?.items ?? [];
   const canApprove = r?.status === 'draft' && r._can?.approve;
-  const canCancel = r?.status === 'draft' && r._can?.cancel;
+  const canCancel = !!onCancel && r?.status === 'draft' && r._can?.cancel;
 
   return (
-    <Drawer isOpen={!!receipt} onClose={onClose} label="Chi tiết phiếu kho" width={560}>
-      {r && (
+    <Drawer isOpen={receiptId != null} onClose={onClose} label="Chi tiết phiếu kho" width={560}>
+      {!r ? (
+        <>
+          <DrawerHeader compact title="Phiếu kho" onClose={onClose} />
+          <DrawerBody>
+            <div className="pt-4">
+              <TabState loading={!detail.isError} error={detail.isError} onRetry={() => detail.refetch()} empty={false} emptyText="">
+                {null}
+              </TabState>
+            </div>
+          </DrawerBody>
+        </>
+      ) : (
         <>
           <DrawerHeader
             compact
@@ -87,6 +102,13 @@ export function ReceiptDrawer({ receipt, onClose, onCancel }: Props) {
                       <Skeleton key={i} className="h-14 w-full rounded-block" />
                     ))}
                   </div>
+                ) : detail.isError && !items.length ? (
+                  <div className="flex flex-col items-center gap-2 py-4">
+                    <p className="text-sm text-slate-500">Không tải được danh sách vật tư.</p>
+                    <Button variant="outline" onClick={() => detail.refetch()}>
+                      Thử lại
+                    </Button>
+                  </div>
                 ) : items.length === 0 ? (
                   <p className="py-4 text-center text-sm text-slate-500">Phiếu không có mặt hàng.</p>
                 ) : (
@@ -109,12 +131,12 @@ export function ReceiptDrawer({ receipt, onClose, onCancel }: Props) {
               </DrawerSection>
             </div>
           </DrawerBody>
-          {r.status === 'draft' && (
+          {!readOnly && r.status === 'draft' && (
             <DrawerFooter>
               {canApprove || canCancel ? (
                 <div className="flex flex-col-reverse gap-2 md:flex-row md:justify-end">
                   {canCancel && (
-                    <Button variant="outline" icon={<XCircle size={18} />} disabled={approve.isPending} onClick={() => onCancel(r)}>
+                    <Button variant="outline" icon={<XCircle size={18} />} disabled={approve.isPending} onClick={() => onCancel?.(r)}>
                       Hủy phiếu
                     </Button>
                   )}

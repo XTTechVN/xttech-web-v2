@@ -119,31 +119,33 @@ export function ResultRow({
 
 // Panel trực quan: giá chưa thuế gồm những khoản nào, mỗi khoản chiếm bao nhiêu %
 export interface CompositionData {
-  materialCost: number;
-  laborCost: number;
-  aluminumWasteCost: number;
-  otherCost: number;
-  workshopPrice: number;
-  totalProfit: number;
+  materialCost?: number;
+  laborCost?: number;
+  aluminumWasteCost?: number;
+  otherCost?: number;
+  workshopPrice?: number;
+  totalProfit?: number;
   totalAmountBeforeVat: number;
 }
 
 export function CompositionPanel({ data }: { data: CompositionData }) {
+  // Giá vốn bị BE lược khi thiếu quyền xem đủ: không dựng được cơ cấu
+  if (data.materialCost === undefined || data.totalProfit === undefined || data.workshopPrice === undefined) return null;
+  const { materialCost, totalProfit } = data;
+  const laborCost = data.laborCost ?? 0;
+  const aluminumWasteCost = data.aluminumWasteCost ?? 0;
+  const otherCost = data.otherCost ?? 0;
   // Chi phí chung của xưởng = giá xưởng - (vật tư + công + hao hụt + chi phí khác)
   const managementCost =
-    data.workshopPrice -
-    data.materialCost -
-    data.laborCost -
-    data.aluminumWasteCost -
-    data.otherCost;
+    data.workshopPrice - materialCost - laborCost - aluminumWasteCost - otherCost;
 
   const rows = [
-    { key: 'A', label: 'Vật tư', value: data.materialCost, bar: 'bg-sky-400' },
-    { key: 'B', label: 'Tiền công thợ', value: data.laborCost, bar: 'bg-amber-400' },
-    { key: 'C', label: 'Nhôm hao hụt', value: data.aluminumWasteCost, bar: 'bg-orange-400' },
-    { key: 'D', label: 'Chi phí khác', value: data.otherCost, bar: 'bg-slate-400' },
+    { key: 'A', label: 'Vật tư', value: materialCost, bar: 'bg-sky-400' },
+    { key: 'B', label: 'Tiền công thợ', value: laborCost, bar: 'bg-amber-400' },
+    { key: 'C', label: 'Nhôm hao hụt', value: aluminumWasteCost, bar: 'bg-orange-400' },
+    { key: 'D', label: 'Chi phí khác', value: otherCost, bar: 'bg-slate-400' },
     { key: 'E', label: 'Chi phí chung của xưởng', value: managementCost, bar: 'bg-violet-400' },
-    { key: 'F', label: 'Tiền lãi', value: data.totalProfit, bar: 'bg-emerald-500' },
+    { key: 'F', label: 'Tiền lãi', value: totalProfit, bar: 'bg-emerald-500' },
   ];
   const total = data.totalAmountBeforeVat;
 

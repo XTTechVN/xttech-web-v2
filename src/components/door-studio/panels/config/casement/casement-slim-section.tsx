@@ -26,7 +26,7 @@ export const CasementSlimSection: React.FC<CasementSlimSectionProps> = ({
           Profile này chính là toàn bộ cánh. Bề rộng render = sectionHeightMm, sản xuất trả đúng 1 thanh.
         </div>
       </div>
-      <Select
+      <Select searchable
         fullWidth
         value={voCucId}
         onChange={(e) => onVoCucChange(parseStudioProfileId(e.target.value))}

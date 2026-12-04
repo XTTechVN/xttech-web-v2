@@ -27,36 +27,22 @@ export function useMyTodayAttendance() {
     staleTime: 2000 * 60, // 2 phút coi là fresh
   });
 
-  const validItems = (data?.items ?? []).filter(
-    (item) =>
-      item.workDate === todayStr &&
-      item.status !== 'absent' &&
-      item.status !== 'leave' &&
-      item.status !== 'overtime',
-  );
-
-  const openAttendance = validItems.find((item) => Boolean(item.checkIn) && !item.checkOut) ?? null;
-  const todayAttendance: Attendance | null = openAttendance ?? validItems[0] ?? null;
-
-  const now = new Date();
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
-  const checkInStr = openAttendance?.checkIn ?? '';
-  const isMorningCheckIn = Boolean(checkInStr) && checkInStr.slice(0, 5) < '12:00';
-  const isExpiredMorningShift =
-    Boolean(openAttendance) &&
-    user?.attendancePolicy !== 'part_time' &&
-    isMorningCheckIn &&
-    currentMinutes >= 12 * 60 + 30;
-
-  const hasCheckedIn = isExpiredMorningShift ? false : Boolean(todayAttendance?.checkIn);
-  const hasCheckedOut = isExpiredMorningShift ? false : Boolean(todayAttendance?.checkOut);
-  const isWorkingShift = Boolean(openAttendance) && !isExpiredMorningShift;
+  // Phiên đang dở (đã vào, chưa ra) quyết định nút chấm công: còn thì Check-out, hết thì Check-in.
+  // Không tự coi ca là hết hạn theo giờ: backend vẫn giữ phiên mở và từ chối check_in.
+  const openAttendance: Attendance | null =
+    (data?.items ?? []).find(
+      (item) =>
+        item.workDate === todayStr &&
+        item.status !== 'absent' &&
+        item.status !== 'leave' &&
+        item.status !== 'overtime' &&
+        Boolean(item.checkIn) &&
+        !item.checkOut,
+    ) ?? null;
 
   return {
-    attendance: todayAttendance,
-    hasCheckedIn,
-    hasCheckedOut,
-    isWorkingShift,
+    openAttendance,
+    isWorkingShift: Boolean(openAttendance),
     isLoading,
     isSuccess,
     refetch,

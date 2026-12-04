@@ -12,4 +12,5 @@ export * from './bom-sidebar';
 export * from './studio-modal';
 export type { StudioDesignSnapshot } from './studio-modal-types';
 export * from './utils/template-transfer-utils';
+export * from './utils/studio-catalog-cache';
 export * from './door-thumbnail';

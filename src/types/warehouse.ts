@@ -379,3 +379,57 @@ export interface GlassOrderCreatePayload {
   note?: string | null;
   items: GlassOrderItemCreatePayload[];
 }
+
+// Lịch sử nhập / xuất theo vật tư
+export interface WarehouseItemHistoryRow {
+  receiptId: number;
+  receiptCode: string;
+  receiptType: ReceiptType;
+  receiptReason: ReceiptReason;
+  status: ReceiptStatus;
+  /** Ngày duyệt; phiếu chờ duyệt là ngày lập */
+  occurredAt: string;
+  /** Có dấu: dương là nhập, âm là xuất */
+  quantity: number;
+  /** null với phiếu chờ duyệt */
+  balanceAfter: number | null;
+  /** Số thanh nhôm thừa dùng, không đổi tồn */
+  offcutCount: number;
+  projectName?: string | null;
+  productionOrderCode?: string | null;
+  supplierName?: string | null;
+  note?: string | null;
+  createdByName?: string | null;
+  approvedByName?: string | null;
+}
+
+export interface WarehouseItemHistorySummary {
+  /** Khai báo ban đầu và các thay đổi ngoài phiếu */
+  openingStock: number;
+  openingAt: string;
+  currentStock: number;
+  totalIn: number;
+  /** Số dương */
+  totalOut: number;
+}
+
+export interface WarehouseItemHistoryResponse {
+  meta: { next: boolean; total: number; offset: number; limit: number };
+  items: WarehouseItemHistoryRow[];
+  pending: WarehouseItemHistoryRow[];
+  summary: WarehouseItemHistorySummary;
+}
+
+export interface WarehouseItemHistoryParams {
+  limit?: number;
+  offset?: number;
+  receiptType?: ReceiptType;
+  dateFrom?: string;
+  dateTo?: string;
+}
+
+export interface WarehouseStockReportParams {
+  dateFrom: string;
+  dateTo: string;
+  itemType?: WarehouseItemType;
+}

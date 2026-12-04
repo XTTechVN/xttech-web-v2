@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@/components/select';
 import React from 'react';
 import { ProfileBar } from '@/types';
 import {
@@ -93,22 +94,21 @@ export const CellFrameOverrideSection: React.FC<CellFrameOverrideSectionProps> =
       {isReversalActive && (
         <div>
           <div className="text-[11px] text-gray-600 mb-1">Mã thanh đảo:</div>
-          <select
-            value={selectedCell.reversalProfileIdOverride ?? ''}
+          <Select
+            searchable
+            fullWidth
+            value={selectedCell.reversalProfileIdOverride ? String(selectedCell.reversalProfileIdOverride) : ''}
             onChange={(event) =>
               onUpdateCell({
                 reversalProfileIdOverride: parseStudioProfileId(event.target.value) ?? null,
               })
             }
-            className={SELECT_CLASS}
-          >
-            <option value="">Mặc định của hệ nhôm</option>
-            {reversalProfiles.map((profile) => (
-              <option key={profile.id} value={profile.id}>
-                {profile.code} - {profile.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', label: 'Mặc định của hệ nhôm' },
+              ...reversalProfiles.map((profile) => ({ value: String(profile.id), label: `${profile.code} - ${profile.name}` })),
+            ]}
+            className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300"
+          />
         </div>
       )}
 

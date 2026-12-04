@@ -85,7 +85,12 @@ export function ReceiptsTab({ receipts, loading, error, onRetry, onCreate }: Pro
         <ReceiptList rows={rows} onOpen={(r) => setSelectedId(r.id)} />
       </TabState>
 
-      <ReceiptDrawer receipt={selected} onClose={() => setSelectedId(null)} onCancel={setCancelling} />
+      <ReceiptDrawer
+        receiptId={selected?.id ?? null}
+        initial={selected}
+        onClose={() => setSelectedId(null)}
+        onCancel={setCancelling}
+      />
       <CancelReceipt
         receipt={cancelling}
         onClose={() => setCancelling(null)}

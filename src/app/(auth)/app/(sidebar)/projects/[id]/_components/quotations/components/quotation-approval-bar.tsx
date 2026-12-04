@@ -3,12 +3,9 @@
 import React, { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { CheckCircle2, Link2, Mail, Send, ShieldCheck, Undo2, UserCheck, UserX } from 'lucide-react';
+import { CheckCircle2, Send, ShieldCheck, Undo2 } from 'lucide-react';
 import {
   approveQuotation,
-  customerAcceptQuotation,
-  customerRejectQuotation,
-  requestQuotationSigning,
   returnQuotation,
   submitAndApproveQuotation,
   submitQuotation,
@@ -19,7 +16,7 @@ import { useCan } from '@/hooks';
 import { canApproveFromDraft, QUOTATION_CHANGED_MESSAGE, showErrorToast } from '@/utils';
 import type { ProjectQuotationDetail } from '@/types';
 import { invalidateQuotationQueries } from '../../hooks/use-active-quotation';
-import { AcceptModal, ReasonModal, type ReasonAction } from './quotation-approval-modals';
+import { ReasonModal } from './quotation-approval-modals';
 
 interface QuotationApprovalBarProps {
   projectId: number;
@@ -27,23 +24,23 @@ interface QuotationApprovalBarProps {
 }
 
 const STEP_HINT: Record<string, string> = {
-  draft: 'Báo giá đang nháp. Trình admin duyệt trước khi gửi khách.',
+  draft: 'Báo giá đang nháp. Trình admin duyệt.',
   pending_approval: 'Đang chờ admin duyệt giá, chiết khấu và biên lợi nhuận.',
-  approved: 'Admin đã duyệt. Gửi link cho khách ký đồng ý, hoặc ghi nhận khách đồng ý trực tiếp.',
-  sent: 'Đã gửi khách, đang chờ khách đồng ý.',
+  approved: 'Đã duyệt. In báo giá cho khách ký rồi lập hợp đồng',
+  // Trạng thái cũ (trước khi bỏ bước gửi/ký khách), giữ để hiển thị dữ liệu cũ
+  sent: 'Báo giá cũ đã gửi khách. Có thể lập hợp đồng ở tab Hợp đồng.',
   accepted: 'Khách đã đồng ý báo giá. Sang tab Hợp đồng để lập hợp đồng.',
   rejected: 'Khách từ chối. Sửa cấu hình giá rồi bấm lưu để tạo phiên bản mới.',
   superseded: 'Báo giá đã được thay bằng phiên bản mới.',
   not_chosen: 'Khách không chọn phương án này.',
 };
 
-/** Vòng duyệt báo giá: sale trình -> admin duyệt -> gửi khách -> khách đồng ý / từ chối. */
+/** Vòng duyệt báo giá: sale trình -> admin duyệt. In báo giá cho khách ký ngoài hệ thống. */
 export function QuotationApprovalBar({ projectId, quotation }: QuotationApprovalBarProps) {
   const can = quotation._can ?? {};
   const { can: hasPermission } = useCan();
   const isDraftApprovable = canApproveFromDraft(quotation, hasPermission('quotation:approve'));
-  const [reasonAction, setReasonAction] = useState<ReasonAction | null>(null);
-  const [isAccepting, setIsAccepting] = useState(false);
+  const [isReturning, setIsReturning] = useState(false);
   const status = QUOTATION_STATUS_MAP[quotation.status] ?? { label: quotation.status, variant: 'default' };
 
   const run = useMutation({
@@ -64,33 +61,6 @@ export function QuotationApprovalBar({ projectId, quotation }: QuotationApproval
       },
     });
 
-  const sendEmail = () =>
-    run.mutate(() => requestQuotationSigning(projectId, quotation.id, { sendEmail: true }), {
-      onSuccess: (res) => {
-        const result = res as Awaited<ReturnType<typeof requestQuotationSigning>>;
-        if (result.emailSent) toast.success(`Đã gửi email duyệt báo giá tới ${result.recipientEmail}`);
-        else
-          toast('Chưa gửi được email (khách chưa có email hoặc gửi thất bại). Hãy dùng "Sao chép link" để gửi thủ công.', {
-            icon: '⚠️',
-            duration: 6000,
-          });
-      },
-    });
-
-  const copyLink = () =>
-    run.mutate(() => requestQuotationSigning(projectId, quotation.id, { sendEmail: false }), {
-      onSuccess: async (res) => {
-        const result = res as Awaited<ReturnType<typeof requestQuotationSigning>>;
-        try {
-          await navigator.clipboard.writeText(result.signingUrl);
-          toast.success('Đã sao chép link');
-        } catch {
-          toast(`Không tự sao chép được, hãy copy link: ${result.signingUrl}`, { duration: 15000 });
-        }
-      },
-    });
-
-  const canDecide = (can.send || can.record_decision) && ['approved', 'sent'].includes(quotation.status);
   const isBlocked = quotation.isOutdated;
 
   return (
@@ -142,7 +112,7 @@ export function QuotationApprovalBar({ projectId, quotation }: QuotationApproval
         {quotation.status === 'pending_approval' && (can.approve || can.reject) && (
           <>
             {can.reject && (
-              <Button size="sm" variant="outline" leftIcon={<Undo2 size={14} />} onClick={() => setReasonAction('return')}>
+              <Button size="sm" variant="outline" leftIcon={<Undo2 size={14} />} onClick={() => setIsReturning(true)}>
                 Trả lại
               </Button>
             )}
@@ -159,56 +129,21 @@ export function QuotationApprovalBar({ projectId, quotation }: QuotationApproval
           </>
         )}
         {quotation.status === 'approved' && can.reject && (
-          <Button size="sm" variant="ghost" leftIcon={<Undo2 size={14} />} onClick={() => setReasonAction('return')}>
+          <Button size="sm" variant="ghost" leftIcon={<Undo2 size={14} />} onClick={() => setIsReturning(true)}>
             Thu hồi duyệt
           </Button>
-        )}
-        {canDecide && (
-          <>
-            <Button size="sm" variant="outline" leftIcon={<Mail size={14} />} disabled={isBlocked || run.isPending} onClick={sendEmail}>
-              {quotation.status === 'sent' ? 'Gửi lại email' : 'Gửi email'}
-            </Button>
-            <Button size="sm" variant="outline" leftIcon={<Link2 size={14} />} disabled={isBlocked || run.isPending} onClick={copyLink}>
-              Sao chép link
-            </Button>
-            <Button size="sm" variant="outline" leftIcon={<UserX size={14} />} onClick={() => setReasonAction('reject')}>
-              Khách từ chối
-            </Button>
-            <Button size="sm" leftIcon={<UserCheck size={14} />} disabled={isBlocked} onClick={() => setIsAccepting(true)}>
-              Khách đồng ý
-            </Button>
-          </>
         )}
       </div>
 
       <ReasonModal
-        action={reasonAction}
+        isOpen={isReturning}
         isSubmitting={run.isPending}
-        onClose={() => setReasonAction(null)}
+        onClose={() => setIsReturning(false)}
         onConfirm={(reason) =>
-          run.mutate(
-            () =>
-              reasonAction === 'return'
-                ? returnQuotation(projectId, quotation.id, reason)
-                : customerRejectQuotation(projectId, quotation.id, reason),
-            {
-              onSuccess: () => {
-                toast.success(reasonAction === 'return' ? 'Đã trả lại cho sale sửa' : 'Đã ghi nhận khách từ chối');
-                setReasonAction(null);
-              },
-            },
-          )
-        }
-      />
-      <AcceptModal
-        isOpen={isAccepting}
-        isSubmitting={run.isPending}
-        onClose={() => setIsAccepting(false)}
-        onConfirm={(customerSignature, note) =>
-          run.mutate(() => customerAcceptQuotation(projectId, quotation.id, { customerSignature, note }), {
+          run.mutate(() => returnQuotation(projectId, quotation.id, reason), {
             onSuccess: () => {
-              toast.success('Khách đã đồng ý báo giá — có thể lập hợp đồng');
-              setIsAccepting(false);
+              toast.success('Đã trả lại cho sale sửa');
+              setIsReturning(false);
             },
           })
         }
@@ -216,4 +151,3 @@ export function QuotationApprovalBar({ projectId, quotation }: QuotationApproval
     </div>
   );
 }
-

@@ -4,11 +4,13 @@ import React from 'react';
 import dynamic from 'next/dynamic';
 import { Modal } from '@/components';
 import { useDoorStudioState } from './hooks/useDoorStudioState';
+import { useStudioDirty } from './hooks/use-studio-dirty';
 import { AccessoriesTabView } from './panels/accessories-tab-view';
 import { ConfigTabView } from './panels/config/config-tab-view';
 import { DrawTabView } from './panels/draw-tab-view';
 import { InfoTabView } from './panels/info-tab-view';
 import { ResultsTabView } from './panels/results-tab-view';
+import { StudioLoadingBody } from './panels/studio-loading-body';
 import { StudioModalFooter } from './panels/studio-modal-footer';
 import { StudioModalHeader } from './panels/studio-modal-header';
 import { StudioModalOverlays } from './panels/studio-modal-overlays';
@@ -23,6 +25,9 @@ const Door3DViewer = dynamic(() => import('./canvas-3d/door-3d-viewer'), { ssr: 
 
 export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
   isOpen,
+  isLoading = false,
+  warningTabs,
+  renderTabBanner,
   onClose,
   door,
   defaultBrandId,
@@ -34,8 +39,9 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
   onSaveSuccess,
   onCustomSave,
 }) => {
+  const isReady = isOpen && !isLoading;
   const state = useDoorStudioState({
-    isOpen,
+    isOpen: isReady,
     onClose,
     door,
     defaultBrandId,
@@ -45,6 +51,25 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
     onSaveSuccess,
     onCustomSave,
   });
+
+  const { isDirty, markInteraction } = useStudioDirty(isReady, door, [
+    state.name,
+    state.code,
+    state.type,
+    state.w,
+    state.h,
+    state.frameShape,
+    state.aluminumColor,
+    state.hardwareColor,
+    state.seriesId,
+    state.rootCell,
+    state.frameConfig,
+    state.sashConfig,
+    state.selectedComboIds,
+    state.selectedComboQuantities,
+    state.selectedAccessories,
+  ]);
+  const tabBanner = warningTabs?.includes(state.activeMainTab) ? renderTabBanner?.(isDirty) : null;
 
   const handleSashConfigChange = (updates: Partial<SashConfig>) => {
     state.setSashConfig((prev) => ({ ...prev, ...updates }));
@@ -76,6 +101,15 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
     else if (field === 'seriesId') state.setSeriesId(typeof val === 'number' ? val : undefined);
   };
 
+  // Cùng một <Modal> với bản đầy đủ bên dưới nên khung không bị mở lại khi tải xong
+  if (isLoading) {
+    return (
+      <Modal isOpen={isOpen} onClose={onClose} bodyClassName="p-0 overflow-hidden flex flex-col h-full" size="full" title="Thiết kế cửa">
+        <StudioLoadingBody />
+      </Modal>
+    );
+  }
+
   return (
     <Modal
       isOpen={isOpen}
@@ -102,6 +136,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
               : undefined
           }
           sketchMode={sketchMode}
+          warningTabs={warningTabs}
         />
       }
       footer={
@@ -114,200 +149,204 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
         />
       }
     >
-      {state.activeMainTab === 'info' && (
-        <div className="flex-1 h-full overflow-y-auto">
-          <InfoTabView
-            name={state.name}
-            code={state.code}
-            type={state.type}
-            brandId={state.selectedBrandId ?? undefined}
-            brandsList={state.availableBrands}
-            seriesId={state.seriesId}
-            specification={`${state.w}×${state.h}mm, ${state.frameShape}`}
-            w={state.w}
-            h={state.h}
-            glassPrice={350000}
-            aluminumColor={state.aluminumColor}
-            hardwareColor={state.hardwareColor}
-            doorSeriesList={state.availableSeries}
-            aluminumColors={state.dynamicAluminumColors}
+      <div className="contents" onPointerDownCapture={markInteraction} onKeyDownCapture={markInteraction}>
+        {state.activeMainTab === 'info' && (
+          <div className="flex-1 h-full overflow-y-auto">
+            <InfoTabView
+              name={state.name}
+              code={state.code}
+              type={state.type}
+              brandId={state.selectedBrandId ?? undefined}
+              brandsList={state.availableBrands}
+              seriesId={state.seriesId}
+              specification={`${state.w}×${state.h}mm, ${state.frameShape}`}
+              w={state.w}
+              h={state.h}
+              glassPrice={350000}
+              aluminumColor={state.aluminumColor}
+              hardwareColor={state.hardwareColor}
+              doorSeriesList={state.availableSeries}
+              aluminumColors={state.dynamicAluminumColors}
+              sketchMode={sketchMode}
+              onChangeField={handleInfoFieldChange}
+            />
+          </div>
+        )}
+
+        {state.activeMainTab === 'draw' && (
+          <DrawTabView
             sketchMode={sketchMode}
-            onChangeField={handleInfoFieldChange}
-          />
-        </div>
-      )}
-
-      {state.activeMainTab === 'draw' && (
-        <DrawTabView
-          sketchMode={sketchMode}
-          w={state.w}
-          h={state.h}
-          aluminumColor={state.aluminumColor}
-          hardwareColor={state.hardwareColor}
-          frameShape={state.frameShape}
-          frameConfig={state.frameConfig}
-          sashConfig={state.sashConfig}
-          rootCell={state.rootCell}
-          selectedCellId={state.selectedCellId}
-          selectedCellNode={state.selectedCellNode}
-          selectedMullionId={state.selectedMullion?.id}
-          onSelectMullion={state.handleSelectMullion}
-          activeLeftTab={state.activeLeftTab}
-          currentSashType={state.effectiveSashType}
-          historyIdx={state.historyIdx}
-          historyLength={state.history.length}
-          calcData={state.calcData}
-          isCalculating={state.isCalculating}
-          onUndo={state.handleUndo}
-          onRedo={state.handleRedo}
-          onReset={state.handleReset}
-          onChangeDimension={state.handleChangeDimension}
-          onSelectAluminumColor={state.setAluminumColor}
-          onSelectHardwareColor={state.setHardwareColor}
-          onSelectFrameShape={state.handleSelectFrameShape}
-          onSelectSashType={state.handleSelectSashType}
-          onSplitMullion={state.handleSplitMullion}
-          onCoupleFrame={state.handleCoupleFrame}
-          onSplitSashMullion={state.handleSplitSashMullion}
-          isBalancing={state.isBalancing}
-          onRebalanceSplit={state.handleRebalanceSplit}
-          onDeleteSelected={state.handleDeleteSelected}
-          onChangeTab={state.setActiveLeftTab}
-          onSelectCell={state.setSelectedCellId}
-          onUpdateDimension={state.handleUpdateDimension}
-          onResizeSplit={state.handleResizeSplit}
-          onUpdateSelectedCell={state.handleUpdateSelectedCell}
-          onApplyGlassVisualToAll={state.handleApplyGlassVisualToAll}
-          onSplitSelectedCell={(dir) => state.handleSplitMullion(2, dir)}
-          onMergeSelectedCell={() => {
-            if (!state.selectedCellId) return;
-            state.pushState(updateNode(state.rootCell, state.selectedCellId, { children: [] }));
-          }}
-          onOpenGrilleModal={(cell) => {
-            state.setGrilleEditingCell(cell);
-            state.setIsGrilleModalOpen(true);
-          }}
-          availableGlasses={state.availableGlasses}
-          availableBeads={state.availableBeads}
-          defaultGlass={state.defaultGlass}
-          aluminumColors={state.dynamicAluminumColors}
-          onChangeFrameConfig={(updates) => state.setFrameConfig((prev) => ({ ...prev, ...updates }))}
-          onChangeSashConfig={handleSashConfigChange}
-          isInsideSash={state.isSelectedInsideSash}
-          availableProfiles={state.availableProfiles}
-          frameUnitInfo={state.selectedFrameUnitInfo}
-          onUpdateFrameUnit={state.handleUpdateSelectedFrameUnit}
-          globalSeriesId={state.seriesId}
-          availableSeries={state.availableSeries}
-          allBrandProfiles={state.allBrandProfiles}
-          footGap={state.footGap}
-        />
-      )}
-
-      {!sketchMode && state.activeMainTab === 'config' && (
-        <div className="flex-1 h-full overflow-y-auto">
-          <ConfigTabView
-            frameConfig={state.frameConfig}
-            sashConfig={state.sashConfig}
-            onChangeFrameConfig={(updates) => state.setFrameConfig((prev) => ({ ...prev, ...updates }))}
-            onChangeSashConfig={handleSashConfigChange}
-            profiles={state.availableProfiles}
-          />
-        </div>
-      )}
-
-      {!sketchMode && state.activeMainTab === 'bom' && (
-        <div className="flex-1 h-full overflow-y-auto">
-          <ResultsTabView
-            calcData={state.calcData}
-            isCalculating={state.isCalculating}
-            w={state.w}
-            h={state.h}
-            rootCell={state.rootCell}
-            frameConfig={state.frameConfig}
-            sashConfig={state.sashConfig}
-            seriesId={state.seriesId}
-            onNavigateTab={state.setActiveMainTab}
-          />
-        </div>
-      )}
-
-      {!sketchMode && state.activeMainTab === 'accessories' && (
-        <div className="flex-1 h-full overflow-y-auto">
-          <AccessoriesTabView
-            combos={state.availableCombos}
-            selectedComboIds={state.selectedComboIds}
-            onToggleCombo={state.handleToggleCombo}
-            comboQuantity={{
-              quantities: state.selectedComboQuantities,
-              onSet: state.handleSetComboQty,
-              onUpdate: state.handleUpdateComboQty,
-            }}
-            accessories={state.availableAccessories}
-            brands={state.availableAccessoryBrands}
-            selectedAccessories={state.selectedAccessories}
-            onUpdateAccessoryQty={state.handleUpdateAccessoryQty}
-            onSetAccessoryQty={state.handleSetAccessoryQty}
-            onClearAll={state.handleClearAllAccessories}
-            hardwareColor={state.hardwareColor}
-            onChangeHardwareColor={state.setHardwareColor}
-            calcData={state.calcData}
-            isCalculating={state.isCalculating}
-          />
-        </div>
-      )}
-
-      {state.activeMainTab === 'view3d' && (
-        <div className="flex-1 h-full overflow-hidden flex flex-col">
-          <Door3DViewer
             w={state.w}
             h={state.h}
             aluminumColor={state.aluminumColor}
             hardwareColor={state.hardwareColor}
             frameShape={state.frameShape}
-            rootCell={state.rootCell}
             frameConfig={state.frameConfig}
             sashConfig={state.sashConfig}
-            availableProfiles={state.allBrandProfiles}
-            aluminumColors={state.dynamicAluminumColors}
+            rootCell={state.rootCell}
+            selectedCellId={state.selectedCellId}
+            selectedCellNode={state.selectedCellNode}
+            selectedMullionId={state.selectedMullion?.id}
+            onSelectMullion={state.handleSelectMullion}
+            activeLeftTab={state.activeLeftTab}
+            currentSashType={state.effectiveSashType}
+            historyIdx={state.historyIdx}
+            historyLength={state.history.length}
+            calcData={state.calcData}
+            isCalculating={state.isCalculating}
+            onUndo={state.handleUndo}
+            onRedo={state.handleRedo}
+            onReset={state.handleReset}
+            onChangeDimension={state.handleChangeDimension}
             onSelectAluminumColor={state.setAluminumColor}
             onSelectHardwareColor={state.setHardwareColor}
+            onSelectFrameShape={state.handleSelectFrameShape}
+            onSelectSashType={state.handleSelectSashType}
+            onSplitMullion={state.handleSplitMullion}
+            onCoupleFrame={state.handleCoupleFrame}
+            onSplitSashMullion={state.handleSplitSashMullion}
+            isBalancing={state.isBalancing}
+            onRebalanceSplit={state.handleRebalanceSplit}
+            onDeleteSelected={state.handleDeleteSelected}
+            onChangeTab={state.setActiveLeftTab}
+            onSelectCell={state.setSelectedCellId}
+            onUpdateDimension={state.handleUpdateDimension}
+            onResizeSplit={state.handleResizeSplit}
+            onUpdateSelectedCell={state.handleUpdateSelectedCell}
+            onApplyGlassVisualToAll={state.handleApplyGlassVisualToAll}
+            onSplitSelectedCell={(dir) => state.handleSplitMullion(2, dir)}
+            onMergeSelectedCell={() => {
+              if (!state.selectedCellId) return;
+              state.pushState(updateNode(state.rootCell, state.selectedCellId, { children: [] }));
+            }}
+            onOpenGrilleModal={(cell) => {
+              state.setGrilleEditingCell(cell);
+              state.setIsGrilleModalOpen(true);
+            }}
+            availableGlasses={state.availableGlasses}
+            availableBeads={state.availableBeads}
+            defaultGlass={state.defaultGlass}
+            aluminumColors={state.dynamicAluminumColors}
+            onChangeFrameConfig={(updates) => state.setFrameConfig((prev) => ({ ...prev, ...updates }))}
+            onChangeSashConfig={handleSashConfigChange}
+            isInsideSash={state.isSelectedInsideSash}
+            availableProfiles={state.availableProfiles}
+            frameUnitInfo={state.selectedFrameUnitInfo}
+            onUpdateFrameUnit={state.handleUpdateSelectedFrameUnit}
+            globalSeriesId={state.seriesId}
+            availableSeries={state.availableSeries}
+            allBrandProfiles={state.allBrandProfiles}
+            footGap={state.footGap}
           />
-        </div>
-      )}
+        )}
 
-      {state.activeMainTab === 'history' && (
-        <div className="flex-1 h-full overflow-y-auto bg-slate-50/60">{historyContent}</div>
-      )}
+        {!sketchMode && state.activeMainTab === 'config' && (
+          <div className="flex-1 h-full overflow-y-auto">
+            {tabBanner}
+            <ConfigTabView
+              frameConfig={state.frameConfig}
+              sashConfig={state.sashConfig}
+              onChangeFrameConfig={(updates) => state.setFrameConfig((prev) => ({ ...prev, ...updates }))}
+              onChangeSashConfig={handleSashConfigChange}
+              profiles={state.availableProfiles}
+            />
+          </div>
+        )}
 
-      <StudioModalOverlays
-        isMullionModalOpen={state.isMullionModalOpen}
-        selectedMullion={state.selectedMullion}
-        availableProfiles={state.availableProfiles}
-        allBrandProfiles={state.allBrandProfiles}
-        onCloseMullionModal={() => {
-          state.setIsMullionModalOpen(false);
-          state.setSelectedMullion(null);
-        }}
-        onSaveMullion={state.handleSaveMullion}
-        onDeleteMullion={state.handleDeleteMullion}
-        onLocalTransposeMullion={state.handleLocalTransposeMullion}
-        isGrilleModalOpen={state.isGrilleModalOpen}
-        grilleEditingCell={state.grilleEditingCell}
-        onCloseGrilleModal={() => {
-          state.setIsGrilleModalOpen(false);
-          state.setGrilleEditingCell(null);
-        }}
-        onSaveGrille={state.handleSaveGrille}
-        w={state.w}
-        h={state.h}
-        aluminumColor={state.aluminumColor}
-        hardwareColor={state.hardwareColor}
-        frameShape={state.frameShape}
-        rootCell={state.rootCell}
-        frameConfig={state.frameConfig}
-        sashConfig={state.sashConfig}
-      />
+        {!sketchMode && state.activeMainTab === 'bom' && (
+          <div className="flex-1 h-full overflow-y-auto">
+            {tabBanner}
+            <ResultsTabView
+              calcData={state.calcData}
+              isCalculating={state.isCalculating}
+              w={state.w}
+              h={state.h}
+              rootCell={state.rootCell}
+              frameConfig={state.frameConfig}
+              sashConfig={state.sashConfig}
+              seriesId={state.seriesId}
+              onNavigateTab={state.setActiveMainTab}
+            />
+          </div>
+        )}
+
+        {!sketchMode && state.activeMainTab === 'accessories' && (
+          <div className="flex-1 h-full overflow-y-auto">
+            <AccessoriesTabView
+              combos={state.availableCombos}
+              selectedComboIds={state.selectedComboIds}
+              onToggleCombo={state.handleToggleCombo}
+              comboQuantity={{
+                quantities: state.selectedComboQuantities,
+                onSet: state.handleSetComboQty,
+                onUpdate: state.handleUpdateComboQty,
+              }}
+              accessories={state.availableAccessories}
+              brands={state.availableAccessoryBrands}
+              selectedAccessories={state.selectedAccessories}
+              onUpdateAccessoryQty={state.handleUpdateAccessoryQty}
+              onSetAccessoryQty={state.handleSetAccessoryQty}
+              onClearAll={state.handleClearAllAccessories}
+              hardwareColor={state.hardwareColor}
+              onChangeHardwareColor={state.setHardwareColor}
+              calcData={state.calcData}
+              isCalculating={state.isCalculating}
+            />
+          </div>
+        )}
+
+        {state.activeMainTab === 'view3d' && (
+          <div className="flex-1 h-full overflow-hidden flex flex-col">
+            <Door3DViewer
+              w={state.w}
+              h={state.h}
+              aluminumColor={state.aluminumColor}
+              hardwareColor={state.hardwareColor}
+              frameShape={state.frameShape}
+              rootCell={state.rootCell}
+              frameConfig={state.frameConfig}
+              sashConfig={state.sashConfig}
+              availableProfiles={state.allBrandProfiles}
+              aluminumColors={state.dynamicAluminumColors}
+              onSelectAluminumColor={state.setAluminumColor}
+              onSelectHardwareColor={state.setHardwareColor}
+            />
+          </div>
+        )}
+
+        {state.activeMainTab === 'history' && (
+          <div className="flex-1 h-full overflow-y-auto bg-slate-50/60">{historyContent}</div>
+        )}
+
+        <StudioModalOverlays
+          isMullionModalOpen={state.isMullionModalOpen}
+          selectedMullion={state.selectedMullion}
+          availableProfiles={state.availableProfiles}
+          allBrandProfiles={state.allBrandProfiles}
+          onCloseMullionModal={() => {
+            state.setIsMullionModalOpen(false);
+            state.setSelectedMullion(null);
+          }}
+          onSaveMullion={state.handleSaveMullion}
+          onDeleteMullion={state.handleDeleteMullion}
+          onLocalTransposeMullion={state.handleLocalTransposeMullion}
+          isGrilleModalOpen={state.isGrilleModalOpen}
+          grilleEditingCell={state.grilleEditingCell}
+          onCloseGrilleModal={() => {
+            state.setIsGrilleModalOpen(false);
+            state.setGrilleEditingCell(null);
+          }}
+          onSaveGrille={state.handleSaveGrille}
+          w={state.w}
+          h={state.h}
+          aluminumColor={state.aluminumColor}
+          hardwareColor={state.hardwareColor}
+          frameShape={state.frameShape}
+          rootCell={state.rootCell}
+          frameConfig={state.frameConfig}
+          sashConfig={state.sashConfig}
+        />
+      </div>
     </Modal>
   );
 };

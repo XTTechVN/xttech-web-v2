@@ -14,9 +14,11 @@ import {
   deleteProjectPosition,
   duplicateProjectPosition,
   measureProjectPosition,
+  getProjectPosition,
 } from '@/actions';
 import {
   applyTemplateKeepingDesign,
+  resetStudioCatalogCache,
   type StudioDesignSnapshot,
   type TemplateTransferMode,
 } from '@/components/door-studio';
@@ -26,6 +28,7 @@ import type {
   MeasurePositionResponse,
   ProjectDoorPositionUpdate,
 } from '@/types';
+import { usePositionPreviewSync } from '@/hooks';
 import queryClient from '@/utils/query';
 import { groupPositions, showErrorToast } from '@/utils';
 import {
@@ -35,10 +38,14 @@ import {
 import type { PendingTemplateChoice } from '../template-size-choice-dialog';
 
 export function useProjectPositions(projectId: number) {
+  const { sync: syncPositionPreviews } = usePositionPreviewSync(projectId);
   const [selectedFloorId, setSelectedFloorId] = useState<number | 'all'>('all');
   const [isDrawInitOpen, setIsDrawInitOpen] = useState(false);
   const [pendingDrawInit, setPendingDrawInit] = useState<PositionDrawInitPayload | null>(null);
   const [isStudioOpen, setIsStudioOpen] = useState(false);
+  const [isStudioLoading, setIsStudioLoading] = useState(false);
+  // Mỗi lần mở/đóng Studio tăng số phiên: kết quả tải của phiên cũ bị bỏ qua
+  const studioSessionRef = useRef(0);
   const [studioInitialTab, setStudioInitialTab] = useState<'info' | 'draw'>('info');
   const [studioDoor, setStudioDoor] = useState<Door | null>(null);
   const [editingStudioPosition, setEditingStudioPosition] = useState<ProjectDoorPosition | null>(null);
@@ -110,6 +117,7 @@ export function useProjectPositions(projectId: number) {
     queryClient.invalidateQueries({ queryKey: ['project_quotations', projectId] });
     queryClient.invalidateQueries({ queryKey: ['progress_matrix', projectId] });
     queryClient.invalidateQueries({ queryKey: ['design_options', projectId] });
+    queryClient.invalidateQueries({ queryKey: ['position_bom_status', projectId] });
   };
 
   const createFloorMutation = useMutation({
@@ -195,6 +203,9 @@ export function useProjectPositions(projectId: number) {
   });
 
   const handleConfirmDrawInit = (payload: PositionDrawInitPayload) => {
+    resetStudioCatalogCache();
+    studioSessionRef.current += 1;
+    setIsStudioLoading(false);
     setIsDrawInitOpen(false);
     setEditingStudioPosition(null);
     setPendingDrawInit(payload);
@@ -225,7 +236,7 @@ export function useProjectPositions(projectId: number) {
     setIsStudioOpen(true);
   };
 
-  const handleOpenStudioForPosition = (pos: ProjectDoorPosition) => {
+  const loadStudioPosition = (pos: ProjectDoorPosition) => {
     setPendingDrawInit(null);
     setEditingStudioPosition(pos);
     setStudioInitialTab(pos.fulfillmentType === 'outsourced' ? 'draw' : 'info');
@@ -244,10 +255,33 @@ export function useProjectPositions(projectId: number) {
       createdAt: '',
       updatedAt: '',
     });
+  };
+
+  // Mở khung ngay, chỉ nạp Studio từ bản vừa tải. Tải lỗi thì đóng: lưu từ bản cache cũ có thể mất dữ liệu
+  const handleOpenStudioForPosition = async (pos: ProjectDoorPosition) => {
+    resetStudioCatalogCache();
+    const session = ++studioSessionRef.current;
+    setPendingDrawInit(null);
+    setEditingStudioPosition(null);
+    setStudioDoor(null);
+    setStudioInitialTab(pos.fulfillmentType === 'outsourced' ? 'draw' : 'info');
+    setIsStudioLoading(true);
     setIsStudioOpen(true);
+    try {
+      const latest = await getProjectPosition(projectId, pos.id);
+      if (session !== studioSessionRef.current) return;
+      loadStudioPosition(latest);
+      setIsStudioLoading(false);
+    } catch (err) {
+      if (session !== studioSessionRef.current) return;
+      showErrorToast(err, 'Không tải được thiết kế cửa');
+      handleCloseStudio();
+    }
   };
 
   const handleCloseStudio = () => {
+    studioSessionRef.current += 1;
+    setIsStudioLoading(false);
     setIsStudioOpen(false);
     setStudioDoor(null);
     setEditingStudioPosition(null);
@@ -256,6 +290,11 @@ export function useProjectPositions(projectId: number) {
     setStudioTemplateDoorName(null);
     setPendingTemplateChoice(null);
     studioDesignRef.current = null;
+  };
+
+  /** Nhận bản vị trí mới sau khi đồng bộ BOM; không đổi `studioDoor` nên Studio không nạp lại */
+  const handlePositionSynced = (position: ProjectDoorPosition) => {
+    setEditingStudioPosition((current) => (current?.id === position.id ? position : current));
   };
 
   const handleOpenReplaceTemplatePicker = (design: StudioDesignSnapshot) => {
@@ -362,6 +401,7 @@ export function useProjectPositions(projectId: number) {
         systemConfig: saveData.systemConfig,
       });
       invalidatePositionsAndProject();
+      void syncPositionPreviews();
       const groupSize =
         allCards.find((card) => card.representative.id === editingStudioPosition.id)?.members.length ?? 1;
       const groupNote = groupSize > 1 ? ` (áp dụng cho ${groupSize} cửa trong nhóm)` : '';
@@ -394,6 +434,7 @@ export function useProjectPositions(projectId: number) {
         systemConfig: saveData.systemConfig,
       });
       invalidatePositionsAndProject();
+      void syncPositionPreviews();
       toast.success(
         createdList[0]?.doorGroupId
           ? `Đã thêm ${createdList.length} cửa vào dự án (gộp 1 card)`
@@ -415,6 +456,7 @@ export function useProjectPositions(projectId: number) {
       systemConfig: saveData.systemConfig,
     });
     invalidatePositionsAndProject();
+    void syncPositionPreviews();
     toast.success(`Đã thêm cửa ${created.code} vào dự án`);
   };
 
@@ -448,6 +490,8 @@ export function useProjectPositions(projectId: number) {
     setIsDrawInitOpen,
     pendingDrawInit,
     isStudioOpen,
+    isStudioLoading,
+    handlePositionSynced,
     studioInitialTab,
     studioDoor,
     editingStudioPosition,

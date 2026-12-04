@@ -157,7 +157,7 @@ export const CellSeriesProfileOverrideSection: React.FC<CellSeriesProfileOverrid
           </div>
           <div>
             <label className="text-[11px] text-slate-600 font-medium block mb-1">Chân khung bao của khối này</label>
-            <Select
+            <Select searchable
               fullWidth
               value={unitBottomValue}
               onChange={(e) => {
@@ -179,11 +179,11 @@ export const CellSeriesProfileOverrideSection: React.FC<CellSeriesProfileOverrid
             <div className="space-y-2 pt-1 border-t border-indigo-200/60">
               <div>
                 <label className="text-[11px] text-slate-600 font-medium block mb-1">Cây khung bao chính</label>
-                <Select fullWidth value={unitNode.frameProfileIdOverride ? String(unitNode.frameProfileIdOverride) : ''} onChange={(e) => onUpdateFrameUnit({ frameProfileIdOverride: parseStudioProfileId(e.target.value) })} options={buildProfileSelectOptions(unitFrameProfiles)} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
+                <Select searchable fullWidth value={unitNode.frameProfileIdOverride ? String(unitNode.frameProfileIdOverride) : ''} onChange={(e) => onUpdateFrameUnit({ frameProfileIdOverride: parseStudioProfileId(e.target.value) })} options={buildProfileSelectOptions(unitFrameProfiles)} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
               </div>
               <div>
                 <label className="text-[11px] text-slate-600 font-medium block mb-1">Cây đố chia khung (T) trong khối</label>
-                <Select fullWidth value={unitNode.mullionProfileIdOverride ? String(unitNode.mullionProfileIdOverride) : ''} onChange={(e) => onUpdateFrameUnit({ mullionProfileIdOverride: parseStudioProfileId(e.target.value) })} options={buildProfileSelectOptions(unitMullionProfiles)} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
+                <Select searchable fullWidth value={unitNode.mullionProfileIdOverride ? String(unitNode.mullionProfileIdOverride) : ''} onChange={(e) => onUpdateFrameUnit({ mullionProfileIdOverride: parseStudioProfileId(e.target.value) })} options={buildProfileSelectOptions(unitMullionProfiles)} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
               </div>
               <div>
                 <label className="text-[11px] text-slate-600 font-medium block mb-1">Kiểu ghép góc khung bao</label>
@@ -233,11 +233,11 @@ export const CellSeriesProfileOverrideSection: React.FC<CellSeriesProfileOverrid
               <>
                 <div>
                   <label className="text-[11px] text-slate-600 font-medium block mb-1">Cây cánh chính của ô</label>
-                  <Select fullWidth value={selectedCell.sashProfileIdOverride ? String(selectedCell.sashProfileIdOverride) : ''} onChange={(e) => onUpdateCell({ sashProfileIdOverride: parseStudioProfileId(e.target.value) })} options={buildProfileSelectOptions(leafSashProfiles)} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
+                  <Select searchable fullWidth value={selectedCell.sashProfileIdOverride ? String(selectedCell.sashProfileIdOverride) : ''} onChange={(e) => onUpdateCell({ sashProfileIdOverride: parseStudioProfileId(e.target.value) })} options={buildProfileSelectOptions(leafSashProfiles)} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
                 </div>
                 <div>
                   <label className="text-[11px] text-slate-600 font-medium block mb-1">Cây cánh dưới (Chân cánh)</label>
-                  <Select fullWidth value={selectedCell.sashBottomProfileIdOverride ? String(selectedCell.sashBottomProfileIdOverride) : ''} onChange={(e) => onUpdateCell({ sashBottomProfileIdOverride: parseStudioProfileId(e.target.value) })} options={buildProfileSelectOptions(leafSashProfiles, 'Giống cây cánh chính')} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
+                  <Select searchable fullWidth value={selectedCell.sashBottomProfileIdOverride ? String(selectedCell.sashBottomProfileIdOverride) : ''} onChange={(e) => onUpdateCell({ sashBottomProfileIdOverride: parseStudioProfileId(e.target.value) })} options={buildProfileSelectOptions(leafSashProfiles, 'Giống cây cánh chính')} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
                 </div>
                 <div>
                   <label className="text-[11px] text-slate-600 font-medium block mb-1">Kiểu ghép góc cánh</label>
@@ -247,7 +247,7 @@ export const CellSeriesProfileOverrideSection: React.FC<CellSeriesProfileOverrid
             )}
             <div>
               <label className="text-[11px] text-slate-600 font-medium block mb-1">Cây nẹp kính riêng của ô</label>
-              <Select fullWidth value={selectedCell.beadProfileIdOverride ? String(selectedCell.beadProfileIdOverride) : ''} onChange={(e) => onUpdateCell({ beadProfileIdOverride: parseStudioProfileId(e.target.value) })} options={buildProfileSelectOptions(leafBeadProfiles)} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
+              <Select searchable fullWidth value={selectedCell.beadProfileIdOverride ? String(selectedCell.beadProfileIdOverride) : ''} onChange={(e) => onUpdateCell({ beadProfileIdOverride: parseStudioProfileId(e.target.value) })} options={buildProfileSelectOptions(leafBeadProfiles)} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
             </div>
           </div>
         )}

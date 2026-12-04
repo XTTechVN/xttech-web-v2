@@ -1,4 +1,5 @@
 import api from '@/utils/api';
+import { downloadOrShareBlob, getFilenameFromContentDisposition, parseBlobError } from '@/utils';
 import type { BaseResponseWithPagination } from '@/components';
 import {
   WarehouseSupplier,
@@ -15,6 +16,9 @@ import {
   GlassPanePreviewItem,
   GlassOrderCreatePayload,
   SupplierDetailAnalyticsResponse,
+  WarehouseItemHistoryParams,
+  WarehouseItemHistoryResponse,
+  WarehouseStockReportParams,
 } from '@/types';
 
 // =========================================================================
@@ -75,6 +79,21 @@ export async function getWarehouseItems(params?: {
   };
 }
 
+// Tải toàn bộ vật tư theo từng đợt, để tìm/lọc/thống kê không bị thiếu
+export async function getAllWarehouseItems(): Promise<BaseResponseWithPagination<WarehouseItem>> {
+  const limit = 500;
+  const first = await getWarehouseItems({ limit, offset: 0 });
+  const items = [...first.items];
+  let meta = first.meta;
+  while (meta.next) {
+    const page = await getWarehouseItems({ limit, offset: items.length });
+    if (page.items.length === 0) break;
+    items.push(...page.items);
+    meta = page.meta;
+  }
+  return { items, meta };
+}
+
 export async function createWarehouseItem(
   payload: WarehouseItemCreatePayload
 ): Promise<WarehouseItem> {
@@ -99,6 +118,28 @@ export async function updateWarehouseItem(
 
 export async function deleteWarehouseItem(itemId: number): Promise<void> {
   await api.delete(`/api/v1/warehouse/items/${itemId}`);
+}
+
+export async function getWarehouseItemHistory(
+  itemId: number,
+  params?: WarehouseItemHistoryParams
+): Promise<WarehouseItemHistoryResponse> {
+  const response = await api.get<WarehouseItemHistoryResponse>(`/api/v1/warehouse/items/${itemId}/history`, { params });
+  return response.data;
+}
+
+// Xuất báo cáo Nhập - Xuất - Tồn ra file Excel (.xlsx)
+export async function exportWarehouseStockReport(params: WarehouseStockReportParams): Promise<void> {
+  try {
+    const response = await api.get<Blob>('/api/v1/warehouse/items/stock-report/export', { params, responseType: 'blob' });
+    const fileName = getFilenameFromContentDisposition(
+      response.headers['content-disposition'],
+      `nhap_xuat_ton_${params.dateFrom}_${params.dateTo}.xlsx`,
+    );
+    await downloadOrShareBlob(response.data, fileName);
+  } catch (error) {
+    throw await parseBlobError(error);
+  }
 }
 
 // =========================================================================

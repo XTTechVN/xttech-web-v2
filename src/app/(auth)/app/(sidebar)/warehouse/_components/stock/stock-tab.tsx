@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { AlertTriangle, Plus } from 'lucide-react';
+import { AlertTriangle, FileSpreadsheet, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { deleteWarehouseItem } from '@/actions';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, type FilterGroup } from '@/components-remake';
@@ -17,11 +17,14 @@ import { ItemDrawer } from './item-drawer';
 import ItemFormDrawer from './item-form-drawer';
 import ShortageDrawer from './shortage-drawer';
 import { StockList, isLow } from './stock-list';
+import { StockReportDrawer } from './stock-report-drawer';
 
 const GROUPS: FilterGroup[] = [
   { key: 'type', label: 'Phân loại', options: Object.entries(WAREHOUSE_ITEM_TYPE_MAP).map(([value, label]) => ({ value, label })) },
   { key: 'stock', label: 'Tồn kho', options: [{ value: 'low', label: 'Sắp hết hàng' }] },
 ];
+
+const PAGE_SIZE = 50;
 
 interface Props {
   items: WarehouseItem[];
@@ -39,7 +42,9 @@ export function StockTab({ items, loading, error, onRetry, onCreateReceipt }: Pr
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState<WarehouseItem | null>(null);
+  const [visible, setVisible] = useState(PAGE_SIZE);
 
   const kw = search.trim();
   const rows = useMemo(
@@ -69,12 +74,17 @@ export function StockTab({ items, loading, error, onRetry, onCreateReceipt }: Pr
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
-        <SearchField value={search} onChange={setSearch} label="Tìm mặt hàng" placeholder="Tìm theo mã, tên, vị trí..." />
+        <SearchField value={search} onChange={(v) => { setSearch(v); setVisible(PAGE_SIZE); }} label="Tìm mặt hàng" placeholder="Tìm theo mã, tên, vị trí..." />
         <div className="ml-auto flex flex-none items-center gap-2">
-          <FilterDrawer groups={GROUPS} value={filters} onChange={setFilters} />
+          <FilterDrawer groups={GROUPS} value={filters} onChange={(v) => { setFilters(v); setVisible(PAGE_SIZE); }} />
           {can('stock_export:read') && (
             <Button variant="outline" icon={<AlertTriangle size={18} />} iconOnly="mobile" onClick={() => setChecking(true)}>
               Kiểm tra thiếu hụt
+            </Button>
+          )}
+          {can('warehouse_receipt:read') && (
+            <Button variant="outline" icon={<FileSpreadsheet size={18} />} iconOnly="mobile" onClick={() => setExporting(true)}>
+              Xuất Excel
             </Button>
           )}
           {can('warehouse_item:create') && (
@@ -100,7 +110,14 @@ export function StockTab({ items, loading, error, onRetry, onCreateReceipt }: Pr
           )
         }
       >
-        <StockList rows={rows} onOpen={(i) => setSelectedId(i.id)} />
+        <StockList rows={rows.slice(0, visible)} onOpen={(i) => setSelectedId(i.id)} />
+        {rows.length > visible && (
+          <div className="flex justify-center pt-1">
+            <Button variant="outline" onClick={() => setVisible((n) => n + PAGE_SIZE)}>
+              {`Xem thêm (${rows.length - visible})`}
+            </Button>
+          </div>
+        )}
       </TabState>
 
       <ItemDrawer
@@ -111,6 +128,7 @@ export function StockTab({ items, loading, error, onRetry, onCreateReceipt }: Pr
         onDelete={setDeleting}
       />
       <ItemFormDrawer isOpen={adding} onClose={() => setAdding(false)} />
+      <StockReportDrawer isOpen={exporting} onClose={() => setExporting(false)} />
       <ShortageDrawer
         isOpen={checking}
         onClose={() => setChecking(false)}

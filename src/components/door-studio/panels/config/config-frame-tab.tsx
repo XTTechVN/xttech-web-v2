@@ -328,7 +328,7 @@ export const ConfigFrameTab: React.FC<ConfigFrameTabProps> = ({ config, onChange
                   : 'H · 90°/90°'}
               </span>
             </div>
-            <Select
+            <Select searchable
               fullWidth
               value={leftEdge.profileId || ''}
               onChange={(e) => handleLeftProfileChange(parseStudioProfileId(e.target.value))}
@@ -366,7 +366,7 @@ export const ConfigFrameTab: React.FC<ConfigFrameTabProps> = ({ config, onChange
                   : 'W · 90°/90°'}
               </span>
             </div>
-            <Select
+            <Select searchable
               fullWidth
               value={topEdge.profileId || ''}
               onChange={(e) => {
@@ -412,7 +412,7 @@ export const ConfigFrameTab: React.FC<ConfigFrameTabProps> = ({ config, onChange
                   : 'H · 90°/90°'}
               </span>
             </div>
-            <Select
+            <Select searchable
               fullWidth
               value={rightEdge.profileId || ''}
               onChange={(e) => {
@@ -459,7 +459,7 @@ export const ConfigFrameTab: React.FC<ConfigFrameTabProps> = ({ config, onChange
                   : 'W · 45°/45°'}
               </span>
             </div>
-            <Select
+            <Select searchable
               fullWidth
               disabled={config.isOpenBottom}
               value={bottomEdge.profileId || ''}
@@ -533,7 +533,7 @@ export const ConfigFrameTab: React.FC<ConfigFrameTabProps> = ({ config, onChange
                     </button>
                   )}
                 </div>
-                <Select
+                <Select searchable
                   fullWidth
                   value={bottomEdge.coverProfileId || ''}
                   onChange={(e) => {
@@ -611,7 +611,7 @@ export const ConfigFrameTab: React.FC<ConfigFrameTabProps> = ({ config, onChange
                   </span>
                 )}
               </div>
-              <Select
+              <Select searchable
                 fullWidth
                 value={config.mullionProfileId || ''}
                 onChange={(e) => {
@@ -647,7 +647,7 @@ export const ConfigFrameTab: React.FC<ConfigFrameTabProps> = ({ config, onChange
                     </span>
                   )}
                 </div>
-                <Select
+                <Select searchable
                   fullWidth
                   value={config.mullionVertProfileId || config.mullionProfileId || ''}
                   onChange={(e) =>
@@ -674,7 +674,7 @@ export const ConfigFrameTab: React.FC<ConfigFrameTabProps> = ({ config, onChange
                     </span>
                   )}
                 </div>
-                <Select
+                <Select searchable
                   fullWidth
                   value={config.mullionHorizProfileId || config.mullionProfileId || ''}
                   onChange={(e) =>
@@ -739,7 +739,7 @@ export const ConfigFrameTab: React.FC<ConfigFrameTabProps> = ({ config, onChange
                     {/* Profile khung bảo vệ */}
                     <div className="space-y-1">
                       <label className="font-semibold text-xs text-slate-700">Profile khung bảo vệ</label>
-                      <Select
+                      <Select searchable
                         fullWidth
                         value={safetyBarsConfig.profileId || ''}
                         onChange={(e) => updateSafetyBars({ profileId: parseStudioProfileId(e.target.value) })}
@@ -822,7 +822,7 @@ export const ConfigFrameTab: React.FC<ConfigFrameTabProps> = ({ config, onChange
                       {/* Cây dọc */}
                       <div className="space-y-1">
                         <label className="font-medium text-[11px] text-slate-700">Cây dọc</label>
-                        <Select
+                        <Select searchable
                           fullWidth
                           value={safetyBarsConfig.mullionVertProfileId || ''}
                           onChange={(e) => updateSafetyBars({ mullionVertProfileId: parseStudioProfileId(e.target.value) })}
@@ -846,7 +846,7 @@ export const ConfigFrameTab: React.FC<ConfigFrameTabProps> = ({ config, onChange
                       {/* Cây ngang */}
                       <div className="space-y-1">
                         <label className="font-medium text-[11px] text-slate-700">Cây ngang</label>
-                        <Select
+                        <Select searchable
                           fullWidth
                           value={safetyBarsConfig.mullionHorizProfileId || ''}
                           onChange={(e) => updateSafetyBars({ mullionHorizProfileId: parseStudioProfileId(e.target.value) })}
@@ -879,7 +879,7 @@ export const ConfigFrameTab: React.FC<ConfigFrameTabProps> = ({ config, onChange
                     {/* Cây dọc */}
                     <div className="space-y-1">
                       <label className="font-medium text-[11px] text-slate-700">Cây dọc</label>
-                      <Select
+                      <Select searchable
                         fullWidth
                         value={safetyBarsConfig.mullionVertProfileId || ''}
                         onChange={(e) => updateSafetyBars({ mullionVertProfileId: parseStudioProfileId(e.target.value) })}
@@ -903,7 +903,7 @@ export const ConfigFrameTab: React.FC<ConfigFrameTabProps> = ({ config, onChange
                     {/* Cây ngang */}
                     <div className="space-y-1">
                       <label className="font-medium text-[11px] text-slate-700">Cây ngang</label>
-                      <Select
+                      <Select searchable
                         fullWidth
                         value={safetyBarsConfig.mullionHorizProfileId || ''}
                         onChange={(e) => updateSafetyBars({ mullionHorizProfileId: parseStudioProfileId(e.target.value) })}
@@ -939,7 +939,7 @@ export const ConfigFrameTab: React.FC<ConfigFrameTabProps> = ({ config, onChange
           <div className="space-y-3">
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2">
               <div className="font-semibold text-xs text-slate-800">Nẹp kính (Bead)</div>
-              <Select
+              <Select searchable
                 fullWidth
                 value={config.beadProfileId || ''}
                 onChange={(e) => onChangeConfig({ beadProfileId: parseStudioProfileId(e.target.value) })}
@@ -974,7 +974,7 @@ export const ConfigFrameTab: React.FC<ConfigFrameTabProps> = ({ config, onChange
 
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2">
               <div className="font-semibold text-xs text-slate-800">Nối khung (Coupling)</div>
-              <Select
+              <Select searchable
                 fullWidth
                 value={config.couplingProfileId || ''}
                 onChange={(e) => onChangeConfig({ couplingProfileId: parseStudioProfileId(e.target.value) })}
@@ -1043,7 +1043,7 @@ export const ConfigFrameTab: React.FC<ConfigFrameTabProps> = ({ config, onChange
               <div className="space-y-2.5 pt-1">
                 <div className="space-y-1">
                   <div className="text-xs font-medium text-slate-700">Profile đảo khung</div>
-                  <Select
+                  <Select searchable
                     fullWidth
                     value={config.reversalProfileId || ''}
                     onChange={(e) => {
