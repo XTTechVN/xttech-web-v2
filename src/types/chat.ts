@@ -1,0 +1,126 @@
+// Tin nhắn nội bộ mã hóa đầu-cuối: máy chủ chỉ trả bản mã; `text`/`preview` do trình duyệt giải mã
+
+export interface ChatKeys {
+  publicKey: string;
+  wrappedPrivateKey: string;
+  kdf: string;
+  salt: string;
+}
+
+export interface ChatContact {
+  id: string;
+  fullName: string | null;
+  avatar: string | null;
+  /** Rỗng nếu người này chưa đặt mã chat */
+  publicKey: string | null;
+}
+
+export interface ChatMessage {
+  id: number;
+  conversationId: number;
+  senderId: string;
+  keyVersion: number;
+  nonce: string;
+  ciphertext: string;
+  createdAt: string;
+}
+
+/** Tin đã giải mã ở máy; `text` rỗng khi không giải được (khóa cũ, bản mã bị sửa) */
+export interface ChatMessageView extends ChatMessage {
+  text: string | null;
+}
+
+export interface ChatConversation {
+  id: number;
+  kind: 'direct' | 'group' | 'guest';
+  /** Người tạo nhóm; rỗng với cuộc 1-1 */
+  createdBy: string | null;
+  /** Tên nhóm; rỗng với cuộc 1-1 */
+  name: string | null;
+  /** Ảnh nhóm; rỗng với cuộc 1-1 hoặc nhóm chưa đặt ảnh */
+  avatar: string | null;
+  keyVersion: number;
+  /** Người còn lại của cuộc 1-1; rỗng với nhóm */
+  peer: ChatContact | null;
+  /** Thành viên khác (không gồm mình) của nhóm */
+  members: ChatContact[];
+  /** Khách của phòng khách (kind = guest); số điện thoại đã che */
+  guests: ChatGuest[];
+  /** Khóa chung đã khóa bằng khóa công khai của mình; rỗng sau khi đặt lại mã chat */
+  wrappedConvKey: string | null;
+  lastMessage: ChatMessage | null;
+  unreadCount: number;
+  lastMessageAt: string | null;
+}
+
+export interface ChatConversationView extends ChatConversation {
+  /** Nội dung tin cuối đã giải mã; rỗng nếu không giải được */
+  preview: string | null;
+}
+
+export interface ChatGroupCreateInput {
+  name: string;
+  wrappedKeyForMe: string;
+  members: { userId: string; wrappedKey: string }[];
+}
+
+export interface ChatConversationCreated {
+  conversation: ChatConversation;
+  created: boolean;
+}
+
+export interface ChatMessagePage {
+  items: ChatMessage[];
+  hasMore: boolean;
+}
+
+export type ChatSocketEvent =
+  | { type: 'message'; conversationId: number; message: ChatMessage }
+  /** Nhóm mới hoặc đổi thành viên: tải lại danh sách cuộc trò chuyện */
+  | { type: 'conversation'; conversationId: number };
+
+export interface ChatGuest {
+  id: number;
+  displayName: string;
+  phoneMasked: string;
+  status: 'invited' | 'active' | 'revoked';
+  expiresAt: string;
+  verifiedAt: string | null;
+}
+
+export interface ChatGuestInvited {
+  guest: ChatGuest;
+  /** Mã mời, chỉ trả một lần; link = /g/<mã mời>#<bí mật> */
+  inviteCode: string;
+}
+
+/** Trang link của khách: chỉ tên phòng và số điện thoại đã che */
+export interface GuestInviteView {
+  roomName: string | null;
+  displayName: string;
+  phoneMasked: string;
+  status: 'invited' | 'active';
+}
+
+export interface GuestRoomInfo {
+  guestId: number;
+  displayName: string;
+  conversationId: number;
+  roomName: string | null;
+  keyVersion: number;
+  /** Khóa chung của phòng đã khóa bằng bí mật trong link */
+  wrappedConvKey: string;
+}
+
+/** Người trong phòng nhìn từ phía khách: chỉ tên và ảnh */
+export interface GuestPerson {
+  /** Id người gửi như trong tin nhắn: id nhân viên, hoặc g:<id khách> */
+  id: string;
+  name: string;
+  avatar: string | null;
+  isGuest: boolean;
+}
+
+export interface GuestVerified extends GuestRoomInfo {
+  sessionToken: string;
+}

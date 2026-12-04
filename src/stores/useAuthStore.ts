@@ -10,6 +10,9 @@ import { signIn, signOut } from '@/actions';
 // Kiểu dữ liệu dùng chung cho thông tin tài khoản và kết quả đăng nhập
 import { AuthUser } from '@/types';
 
+// Khóa tin nhắn nội bộ đã mở trên máy này phải bị xóa khi đăng xuất
+import { wipeChatKeys } from '@/stores/useChatKeysStore';
+
 // Kiểu dữ liệu cho trạng thái đăng nhập
 interface AuthState {
   isAuthenticated: boolean;
@@ -55,6 +58,7 @@ const useAuthStore = create<AuthState>()(
 
       signout: async () => {
         const currentRefreshToken = get().refreshToken;
+        await wipeChatKeys();
         if (currentRefreshToken) {
           await signOut(currentRefreshToken);
         }
