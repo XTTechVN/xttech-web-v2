@@ -2,6 +2,11 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-04 (Trang chủ: hết nháy giao diện mobile trên desktop)
+
+### Fixed
+- `hero.tsx`: server dựng sẵn cả banner mobile và khối desktop, CSS `lg:` chọn bản đúng ngay khung hình đầu; sau khi tải xong mới gỡ bản không dùng.
+
 ## [Unreleased] - 2026-12-04 (Kho: tab Tồn kho hiện đủ vật tư)
 
 ### Fixed
