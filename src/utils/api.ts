@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { useAuthStore } from '@/stores';
 import { BASE_API_URL } from '@/config';
+import { wipeChatKeys } from '@/stores/useChatKeysStore';
 
 const api = axios.create({
   baseURL: BASE_API_URL,
@@ -51,6 +52,7 @@ const processQueue = (error: unknown, token: string | null = null) => {
 };
 
 const clearSessionAndRedirect = () => {
+  void wipeChatKeys();
   useAuthStore.setState({
     isAuthenticated: false,
     accessToken: '',
