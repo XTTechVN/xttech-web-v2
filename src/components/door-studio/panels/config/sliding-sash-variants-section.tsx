@@ -192,7 +192,7 @@ export const SlidingSashVariantsSection: React.FC<SlidingSashVariantsSectionProp
                 <div className="text-[11px] font-medium text-slate-700">
                   1 · Đứng trái <span className="text-red-500">*</span>
                 </div>
-                <Select
+                <Select searchable
                   fullWidth
                   value={v.leftProfileId || ''}
                   onChange={(e) =>
@@ -231,7 +231,7 @@ export const SlidingSashVariantsSection: React.FC<SlidingSashVariantsSectionProp
                 <div className="text-[11px] font-medium text-slate-700">
                   2 · Trên <span className="text-[10px] text-slate-400 font-normal">← từ [1]</span>
                 </div>
-                <Select
+                <Select searchable
                   fullWidth
                   value={v.topProfileId || ''}
                   onChange={(e) =>
@@ -256,7 +256,7 @@ export const SlidingSashVariantsSection: React.FC<SlidingSashVariantsSectionProp
                 <div className="text-[11px] font-medium text-slate-700">
                   3 · Đứng phải <span className="text-[10px] text-slate-400 font-normal">← từ [1]</span>
                 </div>
-                <Select
+                <Select searchable
                   fullWidth
                   value={v.rightProfileId || ''}
                   onChange={(e) =>
@@ -281,7 +281,7 @@ export const SlidingSashVariantsSection: React.FC<SlidingSashVariantsSectionProp
                 <div className="text-[11px] font-medium text-slate-700">
                   4 · Dưới <span className="text-[10px] text-slate-400 font-normal">← từ [2]</span>
                 </div>
-                <Select
+                <Select searchable
                   fullWidth
                   value={v.bottomProfileId || ''}
                   onChange={(e) =>
@@ -309,7 +309,7 @@ export const SlidingSashVariantsSection: React.FC<SlidingSashVariantsSectionProp
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
         <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5">
           <span className="font-semibold text-xs text-slate-800">Đố cánh (Mullion)</span>
-          <Select
+          <Select searchable
             fullWidth
             value={config.mullionProfileId || ''}
             onChange={(e) =>
@@ -329,7 +329,7 @@ export const SlidingSashVariantsSection: React.FC<SlidingSashVariantsSectionProp
 
         <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5">
           <span className="font-semibold text-xs text-slate-800">Nẹp cánh (Bead)</span>
-          <Select
+          <Select searchable
             fullWidth
             value={config.beadProfileId || ''}
             onChange={(e) =>
@@ -349,7 +349,7 @@ export const SlidingSashVariantsSection: React.FC<SlidingSashVariantsSectionProp
 
         <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5">
           <span className="font-semibold text-xs text-slate-800">Ốp móc / Interlock</span>
-          <Select
+          <Select searchable
             fullWidth
             value={config.interlockProfileId || ''}
             onChange={(e) =>
@@ -372,7 +372,7 @@ export const SlidingSashVariantsSection: React.FC<SlidingSashVariantsSectionProp
             <span className="font-semibold text-xs text-slate-800">Ốp nối cánh</span>
             <span className="text-[10px] text-slate-400">(nối 2 cánh lùa)</span>
           </div>
-          <Select
+          <Select searchable
             fullWidth
             value={config.opNoiProfileId || ''}
             onChange={(e) =>

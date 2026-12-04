@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { BarChart3, ClipboardList, FileText, Wallet } from 'lucide-react';
+import { AccessDenied } from '@/components/access-denied';
 import { Skeleton, Tabs } from '@/components';
 import { useCan } from '@/hooks';
 import type { QuotationDoorItemSnapshot } from '@/types';
@@ -23,7 +24,9 @@ interface ProjectQuotationsPricingProps {
   projectId: number;
 }
 
-const PRICING_TABS = [
+type PricingTabKey = 'config' | 'analysis' | 'technical_sheets' | 'sheet';
+
+const PRICING_TABS: { value: PricingTabKey; label: string; icon: React.ReactNode }[] = [
   { value: 'config', label: 'Cấu thành giá', icon: <Wallet size={15} /> },
   { value: 'analysis', label: 'Chi tiết từng bộ cửa', icon: <BarChart3 size={15} /> },
   { value: 'technical_sheets', label: 'Hồ sơ kỹ thuật cửa', icon: <ClipboardList size={15} /> },
@@ -33,12 +36,27 @@ const PRICING_TABS = [
 const EMPTY_ITEMS: QuotationDoorItemSnapshot[] = [];
 
 export function ProjectQuotationsPricing({ projectId }: ProjectQuotationsPricingProps) {
-  const [activeTab, setActiveTab] = useState('config');
+  const [selectedTab, setSelectedTab] = useState<string>('config');
   const [optionId, setOptionId] = useState<number | null>(null);
   const api = useProjectQuotation(projectId, optionId);
   const { quotation, isEditable } = api;
   const { can } = useCan();
   const canUpdate = can('quotation:update');
+  const canEditPrice = can('quotation:edit_price');
+  const canCreate = can('quotation:create');
+  const canRead = can('quotation:read');
+  // Khớp điều kiện BE: chỉ nhóm này được trả giá vốn và cấu thành sản xuất
+  const canViewFullCost = canCreate || canUpdate || can('quotation:approve');
+  // Quyền xem từng tab (khớp ma trận quyền; BE vẫn là chốt chặn cuối)
+  const tabVisible: Record<PricingTabKey, boolean> = {
+    config: canCreate || canUpdate,
+    analysis: canCreate || canUpdate || canEditPrice,
+    technical_sheets: canRead,
+    sheet: canRead && can('quotation:export'),
+  };
+  const visibleTabs = PRICING_TABS.filter((tab) => tabVisible[tab.value]);
+  // Tab mặc định = tab đầu tiên được thấy; tab đang chọn mất quyền thì quay về tab đầu
+  const activeTab = visibleTabs.some((tab) => tab.value === selectedTab) ? selectedTab : visibleTabs[0]?.value;
   const canSave = quotation && isEditable ? canUpdate : can('quotation:create');
 
   const items = useMemo(
@@ -52,8 +70,11 @@ export function ProjectQuotationsPricing({ projectId }: ProjectQuotationsPricing
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [quotation, items, isSeparated, drafts.changedCount, drafts.totalDrafts, drafts.doorTotalDrafts, drafts.accDrafts],
   );
-  const form = useQuotationForm(projectId, quotation, optionId, manualPricePayload);
+  const form = useQuotationForm(projectId, quotation, optionId, manualPricePayload, canViewFullCost);
   const isLocked = quotation?.isLocked ?? false;
+  // Giá bán sửa được khi có update hoặc edit_price; chỉ người xem đủ giá vốn (khớp BE) mới thấy cột vốn và cấu thành sản xuất
+  const isPriceReadOnly = !isEditable || !(canUpdate || canEditPrice);
+  const onSavePrices = () => api.savePrices(drafts.buildPayload(), { onSuccess: drafts.resetDrafts });
 
   const onSaveConfig = () => {
     const manualPrices = quotation ? drafts.buildPayload() : {};
@@ -68,6 +89,7 @@ export function ProjectQuotationsPricing({ projectId }: ProjectQuotationsPricing
   };
 
   if (api.isLoading) return <Skeleton className="h-64 w-full" />;
+  if (visibleTabs.length === 0) return <AccessDenied />;
 
   return (
     <div className="space-y-4">
@@ -84,7 +106,7 @@ export function ProjectQuotationsPricing({ projectId }: ProjectQuotationsPricing
         </>
       )}
 
-      <Tabs tabs={PRICING_TABS} activeTab={activeTab} onChange={setActiveTab} size="sm" />
+      <Tabs tabs={visibleTabs} activeTab={activeTab ?? ''} onChange={setSelectedTab} size="sm" />
 
       {activeTab === 'config' && (
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4 items-start">
@@ -117,19 +139,20 @@ export function ProjectQuotationsPricing({ projectId }: ProjectQuotationsPricing
         (quotation ? (
           <div className="space-y-4">
             <QuotationDoorsTable
+              hideCost={!canViewFullCost}
               items={items}
               isSeparated={isSeparated}
-              isLocked={!isEditable || !canUpdate}
+              isLocked={isPriceReadOnly}
               isSaving={api.isSavingPrices}
               drafts={drafts}
-              onSave={() =>
-                api.savePrices(drafts.buildPayload(), { onSuccess: drafts.resetDrafts })
-              }
+              onSave={onSavePrices}
             />
-            <QuotationMaterialAnalysisSection
-              projectId={projectId}
-              quotationId={quotation.id}
-            />
+            {canViewFullCost && (
+              <QuotationMaterialAnalysisSection
+                projectId={projectId}
+                quotationId={quotation.id}
+              />
+            )}
           </div>
         ) : (
           <div className="bg-white rounded-control border border-slate-200/60 p-8 text-center text-xs text-slate-400">

@@ -2,6 +2,61 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-04 (Kho: tab Tồn kho hiện đủ vật tư)
+
+### Fixed
+- Tab Tồn kho chỉ tải 200 vật tư: nay tải toàn bộ (`getAllWarehouseItems`), hiện từng 50 dòng kèm nút "Xem thêm".
+
+## [Unreleased] - 2026-12-04 (Cửa CAD: tự tạo ảnh PNG xem trước để Excel báo giá có hình)
+
+### Added
+- `door-cad-png.ts` (vẽ cửa CAD ra PNG 320 px, nén bỏ kích thước, ném lỗi khi vẽ hỏng) và hook `usePositionPreviewSync`: lấy cửa còn thiếu/cũ ảnh theo lô 20, vẽ tuần tự, upload song song tối đa 2, không toast. Chỉ chạy khi có quyền `project_door_position:update`.
+- Kích hoạt sau khi lưu bản vẽ trong Studio, khi mở tab Xem trước báo giá, và trước khi Xuất Excel (chờ tối đa 60 giây, nút hiện "Đang tạo ảnh cửa..."; sau xuất báo nếu còn cửa thiếu ảnh).
+- `QuotationSheet.missingPreviewCount` (tùy chọn), types/actions cho `position-previews/pending` và `preview-image`.
+
+### Changed
+- `door-cad-snapshot.ts` (xuất kính) dùng lại bộ vẽ chung, bỏ mã parse cấu hình trùng; hành vi xuất kính giữ nguyên.
+
+## [Unreleased] - 2026-12-04 (Kho: lịch sử nhập / xuất theo vật tư, xuất Excel Nhập - Xuất - Tồn)
+
+### Added
+- Drawer mặt hàng có tab "Lịch sử" (quyền `warehouse_receipt:read`): tổng hợp tồn đầu / nhập / xuất / hiện tại, lọc loại phiếu và khoảng ngày, khối "Chờ duyệt", danh sách theo tháng, "Xem thêm"; bấm dòng xem phiếu ở chế độ chỉ đọc.
+- Tab "Tồn kho & định mức" có nút "Xuất Excel" (chọn khoảng ngày và phân loại).
+
+### Changed
+- `ReceiptDrawer` nhận `receiptId` + `initial?` + `readOnly?`, có trạng thái tải / lỗi khi chưa có dữ liệu.
+
+## [Unreleased] - 2026-12-04 (Báo giá: áp dụng nhanh đơn giá theo cửa đã chọn)
+
+### Changed
+- Tab "Chi tiết từng bộ cửa": thêm cột tích chọn cửa (cả tầng, cả bảng, riêng từng cửa) và bộ lọc theo tầng, loại cửa để chọn nhanh. Nút "Áp dụng nhanh đơn giá" chỉ áp dụng cho các cửa đã chọn thay vì tất cả; bỏ nút "Áp dụng cho tầng này" (thay bằng tích chọn cả tầng). Cửa nhập NCC tính theo bộ không chọn được.
+
+## [Unreleased] - 2026-12-04 (Studio: tìm kiếm trong ô chọn profile)
+
+### Changed
+- Mọi ô chọn thanh profile trong trình thiết kế cửa đều có tìm kiếm, kể cả khi danh sách ngắn.
+
+## [Unreleased] - 2026-12-04 (Cửa dự án: kiểm tra BOM cũ chạy nền, mở Studio không chặn)
+
+### Changed
+- Bấm thẻ cửa mở Studio ngay (khung chờ), chỉ tải đúng cửa đó; tải lỗi thì đóng Studio.
+- BOM đã lưu bị cũ: chấm cảnh báo và dải thông báo ở tab Cấu hình, Kết quả; nút "Đồng bộ" tính lại mà không nạp lại Studio (cửa đã ký hợp đồng phải xác nhận; có thay đổi chưa lưu hoặc bị chặn thì không đồng bộ được).
+- `DoorStudioModal` có thêm prop tùy chọn `isLoading`, `warningTabs`, `renderTabBanner`.
+
+### Fixed
+- Mở Studio bỏ cache danh mục đã cũ quá 30 giây hoặc vừa bị sửa; danh sách kính của Studio được vô hiệu khi sửa kính.
+
+## [Unreleased] - 2026-12-04 (Báo giá: bỏ gửi/ký khách, phân quyền tab, lược giá vốn)
+### Changed
+- Bỏ các nút Gửi email, Sao chép link, Khách từ chối, Khách đồng ý, `AcceptModal`, nhánh `reject` của `ReasonModal` và 3 action `requestQuotationSigning`, `customerAcceptQuotation`, `customerRejectQuotation`. Nhãn `approved` thành "Đã duyệt", `STEP_HINT` mới; giữ nhãn `sent/accepted/rejected` cho dữ liệu cũ.
+- Hợp đồng: báo giá `approved/sent/accepted` đều đủ điều kiện lập hợp đồng.
+- Phương án thiết kế dùng quyền `quotation:create` thay `quotation:send`. Kiểu `_can` chỉ còn `update, submit, approve, reject`.
+- `project-quotations-pricing.tsx`: tab hiện theo quyền (Cấu thành giá: create/update; Chi tiết từng bộ cửa: create/update/edit_price; Hồ sơ kỹ thuật: read; Xem trước: read + export), tab mặc định là tab đầu tiên được thấy, không có tab nào thì hiện AccessDenied.
+- Giá vốn, lãi, biên lợi nhuận trong `src/types/quotation.ts` thành tùy chọn; các thẻ tổng hợp, panel xem trước, danh sách và drawer báo giá chịu được `undefined` (ẩn khối lãi, hiện "–"). Gọi `material-analysis` chỉ khi có create/update/approve.
+### Added
+- Không có tab riêng cho nhập giá. Tab "Chi tiết từng bộ cửa" hiện khi có `create`/`update`/`edit_price`; người không có `create`/`update`/`approve` thấy bảng với prop `hideCost` (ẩn cột Chi phí vốn, cảnh báo thấp hơn chi phí, banner giá vốn tạm tính) và không có phần cấu thành sản xuất. Sửa giá bán cần `update` hoặc `edit_price` và báo giá còn sửa được.
+- `src/generated/permissions.ts`, `personas.ts` đã sinh lại: có `quotation:edit_price`, không còn `quotation:send`, `quotation:record_decision`.
+
 ## [Unreleased] - 2026-12-04 (Chấm công: quên check-out ca sáng không còn chặn ca chiều)
 ### Fixed
 - `hooks/useMyTodayAttendance.ts`: bỏ việc tự coi phiên sáng là hết hạn sau 12:30 (giao diện gửi `check_in` trong khi backend còn phiên mở nên bị từ chối). Nút chấm công chỉ dựa vào còn phiên đang dở hay không: còn thì Check-out, hết thì Check-in. Hook trả `openAttendance`, bỏ `attendance`, `hasCheckedIn`, `hasCheckedOut`.

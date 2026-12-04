@@ -2,13 +2,20 @@
 
 import { useState } from 'react';
 import { MapPin, Pencil, Trash2 } from 'lucide-react';
-import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
+import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, Tabs, Tag } from '@/components-remake';
 import { WAREHOUSE_ITEM_TYPE_MAP } from '@/config';
+import { useCan } from '@/hooks';
 import type { WarehouseItem } from '@/types';
 import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 import { fmtDateTime, money, num } from '../format';
 import { isLow } from './stock-list';
 import { ITEM_FORM_ID, ItemForm } from './item-form';
+import { ItemHistory } from './item-history';
+
+const TABS: { value: 'info' | 'history'; label: string }[] = [
+  { value: 'info', label: 'Thông tin' },
+  { value: 'history', label: 'Lịch sử' },
+];
 
 interface Props {
   item: WarehouseItem | null;
@@ -22,9 +29,15 @@ interface Props {
 export function ItemDrawer({ item: i, canEdit, canDelete, onClose, onDelete }: Props) {
   const [editing, setEditing] = useState(false);
   const [pending, setPending] = useState(false);
+  // Nhớ theo id để mở mặt hàng khác luôn bắt đầu ở tab Thông tin
+  const [historyFor, setHistoryFor] = useState<number | null>(null);
+  const { can } = useCan();
+  const canReadHistory = can('warehouse_receipt:read');
+  const showHistory = canReadHistory && !editing && !!i && historyFor === i.id;
 
   const close = () => {
     setEditing(false);
+    setHistoryFor(null);
     onClose();
   };
 
@@ -53,10 +66,20 @@ export function ItemDrawer({ item: i, canEdit, canDelete, onClose, onDelete }: P
               )
             }
           />
+          {canReadHistory && !editing && (
+            <Tabs
+              label="Nội dung mặt hàng"
+              tabs={TABS}
+              value={showHistory ? 'history' : 'info'}
+              onChange={(tab) => setHistoryFor(tab === 'history' ? i.id : null)}
+            />
+          )}
           <DrawerBody>
             <div className="pt-4">
               {editing ? (
                 <ItemForm key={i.id} initial={i} onDone={close} onPendingChange={setPending} />
+              ) : showHistory ? (
+                <ItemHistory key={i.id} itemId={i.id} unit={i.unit} />
               ) : (
                 <>
                   <h3 className="text-base font-semibold text-slate-900 [overflow-wrap:anywhere]">{i.itemName}</h3>

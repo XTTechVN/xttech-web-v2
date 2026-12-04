@@ -22,6 +22,11 @@ export const WAREHOUSE_ITEM_TYPE_MAP: Record<string, string> = {
   consumable: 'Vật tư phụ & Keo',
 };
 
+export const RECEIPT_TYPE_MAP: Record<ReceiptType, string> = {
+  import: 'Nhập kho',
+  export: 'Xuất kho',
+};
+
 export const RECEIPT_REASON_MAP: Record<string, string> = {
   purchase: 'Mua hàng mới từ NCC',
   production_issue: 'Xuất sản xuất theo Lệnh',

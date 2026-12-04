@@ -13,6 +13,7 @@ interface StudioModalHeaderProps {
   fallbackName?: string;
   onOpenTemplatePicker?: () => void;
   sketchMode?: boolean;
+  warningTabs?: StudioMainTab[];
 }
 
 export const StudioModalHeader: React.FC<StudioModalHeaderProps> = ({
@@ -23,6 +24,7 @@ export const StudioModalHeader: React.FC<StudioModalHeaderProps> = ({
   fallbackName,
   onOpenTemplatePicker,
   sketchMode = false,
+  warningTabs,
 }) => {
   const tabs = STUDIO_NAV_TABS.filter((tab) => visibleNavTabs.includes(tab.id));
 
@@ -48,6 +50,9 @@ export const StudioModalHeader: React.FC<StudioModalHeaderProps> = ({
             >
               <Icon size={14} />
               <span>{tab.label}</span>
+              {warningTabs?.includes(tab.id) && (
+                <span className="size-2 rounded-full bg-amber-500" role="img" aria-label="Có cảnh báo" />
+              )}
             </button>
           );
         })}

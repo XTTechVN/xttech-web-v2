@@ -922,7 +922,7 @@ export function useDoorStudioState({
 
   // Fetch Glasses (for CellInspector dropdown)
   const { data: glassesData } = useQuery({
-    queryKey: ['glasses-list'],
+    queryKey: ['glasses', 'studio-list'],
     queryFn: () => getGlasses({ limit: 500, isActive: true }),
     enabled: isOpen,
   });

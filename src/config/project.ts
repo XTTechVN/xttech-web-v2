@@ -1,3 +1,4 @@
+import type { PositionBomBlockedReason } from '@/types';
 import {
   DOOR_TYPE_LABELS,
   type DoorFulfillmentType,
@@ -322,4 +323,11 @@ export const GLASS_MATERIAL_TYPE_MAP: Record<
     shortLabel: 'Lưới',
     badgeClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
   },
+};
+
+/** Lý do cửa không được tính lại BOM (mã từ Backend) */
+export const POSITION_BOM_BLOCKED_REASON_MAP: Record<PositionBomBlockedReason, string> = {
+  locked: 'Cửa đã vào giai đoạn sản xuất hoặc sau đó nên không thể tính lại BOM.',
+  glass_ordered: 'Cửa đã có đơn đặt kính còn hiệu lực nên không thể tính lại BOM.',
+  outsourced: 'Cửa đặt nhà cung cấp không tính BOM.',
 };

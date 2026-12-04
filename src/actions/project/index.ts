@@ -326,6 +326,19 @@ export const getProjectPositions = async (
   }
 };
 
+export const getProjectPosition = async (
+  projectId: number,
+  positionId: number,
+): Promise<import('@/types').ProjectDoorPosition> => {
+  try {
+    const response = await api.get(`/api/v1/projects/${projectId}/positions/${positionId}`);
+    return response.data;
+  } catch (error) {
+    console.warn('API error getProjectPosition', error);
+    throw error;
+  }
+};
+
 export const createProjectPosition = async (
   projectId: number,
   data: import('@/types').ProjectDoorPositionCreate,
@@ -362,6 +375,33 @@ export const updateProjectPosition = async (
     return response.data;
   } catch (error) {
     console.warn('API error updateProjectPosition', error);
+    throw error;
+  }
+};
+
+export const getProjectPositionBomStatus = async (
+  projectId: number,
+  positionId: number,
+): Promise<import('@/types').PositionBomStatus> => {
+  try {
+    const response = await api.get(`/api/v1/projects/${projectId}/positions/${positionId}/bom-status`);
+    return response.data;
+  } catch (error) {
+    console.warn('API error getProjectPositionBomStatus', error);
+    throw error;
+  }
+};
+
+export const refreshProjectPositionBom = async (
+  projectId: number,
+  positionId: number,
+  data: { revision: number },
+): Promise<import('@/types').PositionBomRefreshResponse> => {
+  try {
+    const response = await api.post(`/api/v1/projects/${projectId}/positions/${positionId}/refresh-bom`, data);
+    return response.data;
+  } catch (error) {
+    console.warn('API error refreshProjectPositionBom', error);
     throw error;
   }
 };
@@ -826,3 +866,5 @@ export * from './manufacture';
 export * from './handover';
 
 export * from './quotation-approval';
+
+export * from './position-preview';

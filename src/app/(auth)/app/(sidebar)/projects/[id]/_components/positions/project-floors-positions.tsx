@@ -6,12 +6,14 @@ import { useCan } from '@/hooks';
 import type { ProjectDoorPosition, ProjectFloor } from '@/types';
 import { SupplierQuoteUpdateModal } from '../shared';
 import { FloorSidebar } from './components/floor-sidebar';
+import { PositionBomStaleBanner } from './components/position-bom-stale-banner';
 import { PositionCard } from './components/position-card';
 import { PositionSupplierPriceDrawer } from './components/position-supplier-price-drawer';
 import { PositionGroupDialogs } from './components/position-group-dialogs';
 import { PositionHistoryTimeline } from './components/position-history';
 import { PositionsEmptyState } from './components/positions-empty-state';
 import { PositionsHeaderBar } from './components/positions-header-bar';
+import { usePositionBomSync } from './hooks/use-position-bom-sync';
 import { usePositionGroupActions } from './hooks/use-position-group-actions';
 import { useProjectPositions } from './hooks/use-project-positions';
 import { ConfirmDeleteModal } from './modals/confirm-delete-modal';
@@ -54,6 +56,8 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
     setIsDrawInitOpen,
     pendingDrawInit,
     isStudioOpen,
+    isStudioLoading,
+    handlePositionSynced,
     studioInitialTab,
     studioDoor,
     editingStudioPosition,
@@ -73,6 +77,8 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
   } = useProjectPositions(projectId);
   const groupActions = usePositionGroupActions(projectId, invalidatePositionsAndProject);
   const { can } = useCan();
+  const bomSync = usePositionBomSync(projectId, editingStudioPosition, handlePositionSynced);
+  const staleBom = bomSync.staleStatus;
 
   const [isFloorModalOpen, setIsFloorModalOpen] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
@@ -283,6 +289,20 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
 
       <DoorStudioModal
         isOpen={isStudioOpen}
+        isLoading={isStudioLoading}
+        warningTabs={staleBom ? ['config', 'bom'] : undefined}
+        renderTabBanner={
+          staleBom
+            ? (hasUnsavedChanges) => (
+                <PositionBomStaleBanner
+                  status={staleBom}
+                  hasUnsavedChanges={hasUnsavedChanges}
+                  isSyncing={bomSync.isSyncing}
+                  onSync={bomSync.sync}
+                />
+              )
+            : undefined
+        }
         onClose={handleCloseStudio}
         door={studioDoor}
         defaultBrandId={studioBrandId}

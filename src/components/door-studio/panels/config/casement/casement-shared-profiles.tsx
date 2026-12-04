@@ -39,7 +39,7 @@ export const CasementSharedProfiles: React.FC<CasementSharedProfilesProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5">
           <span className="font-semibold text-xs text-slate-800">Đố chia cánh</span>
-          <Select
+          <Select searchable
             fullWidth
             value={mullionProfileId || ''}
             onChange={(e) => onChangeMullion(parseStudioProfileId(e.target.value))}
@@ -58,7 +58,7 @@ export const CasementSharedProfiles: React.FC<CasementSharedProfilesProps> = ({
 
         <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5">
           <span className="font-semibold text-xs text-slate-800">Nẹp kính cánh</span>
-          <Select
+          <Select searchable
             fullWidth
             value={beadProfileId || ''}
             onChange={(e) => onChangeBead(parseStudioProfileId(e.target.value))}
@@ -79,7 +79,7 @@ export const CasementSharedProfiles: React.FC<CasementSharedProfilesProps> = ({
           <span className="font-semibold text-xs text-slate-800">Đố động (Astragal)</span>
           <span className="text-[11px] text-slate-400">Dành cho 2 cánh</span>
         </div>
-        <Select
+        <Select searchable
           fullWidth
           value={dynamicMullionProfileId || ''}
           onChange={(e) => onChangeDynamicMullion(parseStudioProfileId(e.target.value))}

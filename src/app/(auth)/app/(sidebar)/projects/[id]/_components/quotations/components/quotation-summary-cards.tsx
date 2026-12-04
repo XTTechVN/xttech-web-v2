@@ -25,9 +25,11 @@ function SummaryCard({ label, value, hint, valueClass = 'text-slate-800' }: Summ
 
 export function QuotationSummaryCards({ quotation }: { quotation: ProjectQuotationDetail }) {
   const status = QUOTATION_STATUS_MAP[quotation.status];
+  // BE lược giá vốn, lãi khi người dùng thiếu quyền xem đủ: ẩn thẻ thay vì hiện 0
+  const hasCostData = quotation.totalProfit !== undefined && quotation.workshopPrice !== undefined;
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-[repeat(auto-fit,minmax(0,1fr))]">
       <SummaryCard
         label="Báo giá hiện hành"
         value={
@@ -41,22 +43,30 @@ export function QuotationSummaryCards({ quotation }: { quotation: ProjectQuotati
         hint={`Phiên bản v${quotation.version}`}
         valueClass="text-primary"
       />
-      <SummaryCard
-        label="Chi phí làm ra"
-        value={formatCurrency(quotation.workshopPrice)}
-        hint="Giá vốn toàn bộ"
-      />
+      {hasCostData && (
+        <SummaryCard
+          label="Chi phí làm ra"
+          value={formatCurrency(quotation.workshopPrice)}
+          hint="Giá vốn toàn bộ"
+        />
+      )}
       <SummaryCard
         label="Khách phải trả (đã gồm thuế)"
         value={formatCurrency(quotation.totalAmount)}
         hint="Giá trị dùng để lập hợp đồng"
       />
-      <SummaryCard
-        label="Tiền lãi"
-        value={`+${formatCurrency(quotation.totalProfit)}`}
-        hint={`${(quotation.effectiveMarginPercent ?? 0).toFixed(1)}% trên giá bán`}
-        valueClass="text-emerald-600"
-      />
+      {hasCostData && (
+        <SummaryCard
+          label="Tiền lãi"
+          value={`+${formatCurrency(quotation.totalProfit ?? 0)}`}
+          hint={
+            quotation.effectiveMarginPercent !== undefined
+              ? `${quotation.effectiveMarginPercent.toFixed(1)}% trên giá bán`
+              : undefined
+          }
+          valueClass="text-emerald-600"
+        />
+      )}
     </div>
   );
 }

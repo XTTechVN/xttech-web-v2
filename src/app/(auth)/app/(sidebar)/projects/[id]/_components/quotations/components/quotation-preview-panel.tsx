@@ -114,10 +114,12 @@ function PreviewResult({
         </div>
       </div>
 
-      <div>
-        <span className="text-xs font-semibold text-slate-500 block mb-1">Cơ cấu tổng báo giá</span>
-        <CompositionPanel data={result} />
-      </div>
+      {result.totalProfit !== undefined && (
+        <div>
+          <span className="text-xs font-semibold text-slate-500 block mb-1">Cơ cấu tổng báo giá</span>
+          <CompositionPanel data={result} />
+        </div>
+      )}
 
       <div>
         <span className="text-xs font-semibold text-slate-500 block mb-1">Từ giá bán đến số tiền khách trả</span>
@@ -127,12 +129,14 @@ function PreviewResult({
           <ResultRow label="Khách phải trả" value={formatCurrency(result.totalAmount)} strong tone="primary" />
           <ResultRow label="Trong đó tiền thuế VAT" value={formatCurrency(result.vatAmount)} />
           <ResultRow label="Doanh thu thuần (chưa thuế)" value={formatCurrency(result.totalAmountBeforeVat)} />
-          <ResultRow
-            label="Tiền lãi thực tế"
-            value={`${formatCurrency(result.totalProfit)} (${result.effectiveMarginPercent.toFixed(1)}%)`}
-            strong
-            tone={result.isLoss ? 'red' : 'green'}
-          />
+          {result.totalProfit !== undefined && result.effectiveMarginPercent !== undefined && (
+            <ResultRow
+              label="Tiền lãi thực tế"
+              value={`${formatCurrency(result.totalProfit)} (${result.effectiveMarginPercent.toFixed(1)}%)`}
+              strong
+              tone={result.isLoss ? 'red' : 'green'}
+            />
+          )}
         </div>
       </div>
     </div>

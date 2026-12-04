@@ -20,21 +20,37 @@ interface QuotationDoorRowProps {
   isSeparated: boolean;
   isLocked: boolean;
   drafts: PriceDrafts;
+  /** Ẩn giá vốn: cột Chi phí vốn, cảnh báo thấp hơn chi phí, tô đỏ (thiếu quyền xem đủ giá vốn) */
+  hideCost?: boolean;
+  /** Cột chọn cửa để áp dụng đơn giá nhanh; `onToggleSelect` undefined thì không hiện cột */
+  isSelected?: boolean;
+  onToggleSelect?: () => void;
 }
 
 const INPUT_CLASS =
   'text-right text-xs font-semibold tabular-nums placeholder:font-normal placeholder:text-slate-400 border rounded px-2 py-1 outline-none focus:border-primary disabled:bg-slate-50';
 
-export function QuotationDoorRow({ item, isSeparated, isLocked, drafts }: QuotationDoorRowProps) {
+export function QuotationDoorRow({
+  item,
+  isSeparated,
+  isLocked,
+  drafts,
+  hideCost = false,
+  isSelected = false,
+  onToggleSelect,
+}: QuotationDoorRowProps) {
   const isOutsourced = item.fulfillmentType === 'outsourced';
   const isEstimated = isOutsourced && item.costStatus === 'estimated';
-  const isBelowCost = drafts.isBelowCostLive(item);
+  const isBelowCost = !hideCost && drafts.isBelowCostLive(item);
   const id = item.positionId;
   const isManual = isSeparatedManual(item);
   const isLiveManual = drafts.isManualLive(item);
-  const costPerM2 = item.areaM2 > 0 ? Math.round(item.costPrice / item.areaM2) : item.costPrice;
+  const costPrice = item.costPrice ?? 0;
+  const costPerM2 = item.areaM2 > 0 ? Math.round(costPrice / item.areaM2) : costPrice;
   const extraGlasses = item.extraGlassesDetail ?? [];
+  // Cảnh báo thiếu phụ kiện dựa vào giá vốn nên chỉ đánh giá khi có dữ liệu giá vốn
   const isMissingAccessories =
+    !hideCost &&
     !isOutsourced &&
     item.accessoryCost === 0 &&
     (item.accessoriesDetail?.length ?? 0) === 0 &&
@@ -46,6 +62,19 @@ export function QuotationDoorRow({ item, isSeparated, isLocked, drafts }: Quotat
 
   return (
     <tr className={`border-b border-slate-100 ${isBelowCost ? 'bg-red-50/60' : 'hover:bg-slate-50/60'}`}>
+      {onToggleSelect && (
+        <td className="py-2 pl-3 pr-1 w-8">
+          <input
+            type="checkbox"
+            checked={isSelected}
+            disabled={isOutsourced}
+            onChange={onToggleSelect}
+            title={isOutsourced ? 'Cửa nhập NCC tính theo bộ, không áp dụng đơn giá m²' : 'Chọn cửa này'}
+            aria-label={`Chọn ${item.positionCode}`}
+            className="h-3.5 w-3.5 cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-40"
+          />
+        </td>
+      )}
       <td className="py-2 px-2">
         <div className="whitespace-nowrap">
           <span className="font-semibold text-slate-800">{item.positionCode}</span>
@@ -61,7 +90,7 @@ export function QuotationDoorRow({ item, isSeparated, isLocked, drafts }: Quotat
                 {item.supplierName}
               </span>
             )}
-            {isEstimated && (
+            {isEstimated && !hideCost && (
               <span className={`px-1.5 py-0.5 rounded text-xs font-semibold ${POSITION_COST_STATUS_MAP.estimated.badgeClass}`}>
                 {POSITION_COST_STATUS_MAP.estimated.shortLabel}
               </span>
@@ -108,16 +137,18 @@ export function QuotationDoorRow({ item, isSeparated, isLocked, drafts }: Quotat
         )}
       </td>
 
-      <td className="py-2 px-2 whitespace-nowrap text-right text-slate-700">
-        <span className="font-semibold tabular-nums">{formatCurrency(item.costPrice)}</span>
-        <span className="block text-xs text-slate-400 font-normal">
-          {isOutsourced
-            ? isEstimated
-              ? 'Tạm tính NCC / bộ'
-              : 'Giá nhập / bộ'
-            : `~${formatCurrency(costPerM2)}/m²`}
-        </span>
-      </td>
+      {!hideCost && (
+        <td className="py-2 px-2 whitespace-nowrap text-right text-slate-700">
+          <span className="font-semibold tabular-nums">{formatCurrency(costPrice)}</span>
+          <span className="block text-xs text-slate-400 font-normal">
+            {isOutsourced
+              ? isEstimated
+                ? 'Tạm tính NCC / bộ'
+                : 'Giá nhập / bộ'
+              : `~${formatCurrency(costPerM2)}/m²`}
+          </span>
+        </td>
+      )}
 
       {isSeparated ? (
         <>

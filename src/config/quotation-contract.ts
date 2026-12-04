@@ -6,7 +6,7 @@ type BadgeVariant = NonNullable<BadgeProps['variant']>;
 export const QUOTATION_STATUS_MAP: Record<string, { label: string; variant: BadgeVariant }> = {
   draft: { label: 'Bản nháp', variant: 'default' },
   pending_approval: { label: 'Chờ admin duyệt', variant: 'warning' },
-  approved: { label: 'Admin đã duyệt', variant: 'info' },
+  approved: { label: 'Đã duyệt', variant: 'info' },
   sent: { label: 'Đã gửi khách', variant: 'primary' },
   accepted: { label: 'Khách đồng ý', variant: 'success' },
   rejected: { label: 'Khách từ chối', variant: 'danger' },
