@@ -18,7 +18,10 @@ export function DeferredInput({ value, onCommit, ...props }: DeferredInputProps)
       key={String(value)}
       defaultValue={value}
       onBlur={(e) => {
-        if (e.target.value !== String(value)) onCommit(e.target.value);
+        if (e.target.value === String(value)) return;
+        onCommit(e.target.value);
+        // Ép kiểu có thể ra đúng giá trị cũ (xóa trống ô đang là 0): key không đổi nên phải trả lại chữ hiển thị
+        e.target.value = String(value);
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();

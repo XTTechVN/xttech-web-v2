@@ -51,14 +51,28 @@ export function useAccessoryExcel({
   const [rows, setRows] = useState<AccessoryExcelPreviewRow[]>([]);
   const [pinnedExistingIds, setPinnedExistingIds] = useState<Map<number, number>>(new Map());
   const [fileName, setFileName] = useState<string>('');
-  const [uploadingRows, setUploadingRows] = useState<Set<number>>(new Set());
+  // Số lượt tải ảnh đang chạy của từng dòng: tải đơn và ghép hàng loạt có thể chồng nhau
+  const [uploadCounts, setUploadCounts] = useState<Map<number, number>>(new Map());
+  const uploadingRows = useMemo(() => new Set(uploadCounts.keys()), [uploadCounts]);
   const pages = useExcelRowPages(rows);
   // Tăng khi dữ liệu bị thay mới: kết quả tải ảnh của đợt cũ sẽ bị bỏ
   const batchRef = useRef(0);
 
+  const trackUploads = useCallback((rowIndices: number[], delta: 1 | -1) => {
+    setUploadCounts((prev) => {
+      const next = new Map(prev);
+      rowIndices.forEach((idx) => {
+        const count = (next.get(idx) ?? 0) + delta;
+        if (count > 0) next.set(idx, count);
+        else next.delete(idx);
+      });
+      return next;
+    });
+  }, []);
+
   const startNewBatch = () => {
     batchRef.current += 1;
-    setUploadingRows(new Set());
+    setUploadCounts(new Map());
     pages.reset();
   };
 
@@ -223,7 +237,7 @@ export function useAccessoryExcel({
 
   const handleUploadRowImage = useCallback(async (rowIndex: number, file: File) => {
     const batch = batchRef.current;
-    setUploadingRows((prev) => new Set(prev).add(rowIndex));
+    trackUploads([rowIndex], 1);
     try {
       const res = await uploadAccessoryExcelImage(file);
       if (batch !== batchRef.current) return;
@@ -232,15 +246,9 @@ export function useAccessoryExcel({
     } catch (err: unknown) {
       showErrorToast(err, 'Lỗi tải ảnh phụ kiện');
     } finally {
-      if (batch === batchRef.current) {
-        setUploadingRows((prev) => {
-          const next = new Set(prev);
-          next.delete(rowIndex);
-          return next;
-        });
-      }
+      if (batch === batchRef.current) trackUploads([rowIndex], -1);
     }
-  }, []);
+  }, [trackUploads]);
 
   const handleBatchImageMatch = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -264,7 +272,8 @@ export function useAccessoryExcel({
     }
 
     const batch = batchRef.current;
-    setUploadingRows((prev) => new Set([...prev, ...tasks.map((t) => t.rowIndex)]));
+    const taskRows = tasks.map((t) => t.rowIndex);
+    trackUploads(taskRows, 1);
     const results = await Promise.allSettled(
       tasks.map(async (t) => ({ rowIndex: t.rowIndex, res: await uploadAccessoryExcelImage(t.file) })),
     );
@@ -281,11 +290,7 @@ export function useAccessoryExcel({
     } else {
       toast.error('Tải ảnh hàng loạt thất bại');
     }
-    setUploadingRows((prev) => {
-      const next = new Set(prev);
-      tasks.forEach((t) => next.delete(t.rowIndex));
-      return next;
-    });
+    trackUploads(taskRows, -1);
   };
 
   const handleAddBlankRow = () => {
