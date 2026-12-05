@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { RefreshCw, Save } from 'lucide-react';
 import { Button, ConfirmDiscard, Drawer, DrawerBody, DrawerFooter, DrawerHeader, Tabs } from '@/components-remake';
-import type { SupplierPriceListDetail } from '@/types';
+import type { SupplierPriceItem, SupplierPriceListDetail } from '@/types';
 import { CalcTester } from './calc-tester';
 import { type EditorTab, EDITOR_TABS, MAX_ITEMS } from './editor.constants';
 import { ItemForm } from './item-form';
@@ -16,18 +16,20 @@ interface Props {
   detail: SupplierPriceListDetail;
   onClose: () => void;
   onSaved: (d: SupplierPriceListDetail) => void;
+  /** Mục mới chưa lưu: thêm vào cuối danh sách và mở sẵn để soạn */
+  pendingItem?: SupplierPriceItem;
 }
 
 export function PriceListEditorDrawer(props: Props) {
-  return <EditorInner key={props.detail.id} {...props} />;
+  return <EditorInner key={`${props.detail.id}-${props.pendingItem?.code ?? ''}`} {...props} />;
 }
 
 // Soạn nội dung bản nháp: 3 tab Sản phẩm / Phát sinh / Thử tính. Chỉ sửa được khi status=draft và `_can.update`
-function EditorInner({ isOpen, detail, onClose, onSaved }: Props) {
+function EditorInner({ isOpen, detail, onClose, onSaved, pendingItem }: Props) {
   const readOnly = detail.status !== 'draft' || !detail._can?.update;
-  const ed = usePriceListEditor(detail, onSaved);
+  const ed = usePriceListEditor(detail, onSaved, pendingItem);
   const [tab, setTab] = useState<EditorTab>('base');
-  const [editing, setEditing] = useState<number | null>(null);
+  const [editing, setEditing] = useState<number | null>(pendingItem ? detail.items.length : null);
   const [discarding, setDiscarding] = useState(false);
 
   const requestClose = () => (ed.dirty ? setDiscarding(true) : onClose());

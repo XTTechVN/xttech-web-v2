@@ -122,6 +122,8 @@ export const REQUEST_TYPE_LABELS: Record<string, string> = {
   forget_checkout: 'Quên check-out',
   overtime: 'Tăng ca',
   both: 'Cả hai',
+  late_arrival: 'Xin đi muộn',
+  early_leave: 'Xin về sớm',
 };
 
 export const getAttendanceStatusLabel = (status: string | null | undefined): string => {
@@ -174,6 +176,9 @@ export interface Attendance {
     isEarlyLeave: boolean | null;
     earlyLeaveMinutes: number | null;
     imgCheckoutPath: string | null;
+    /** Số phút có phép theo đơn đã duyệt (chỉ đọc) */
+    excusedLateMinutes: number;
+    excusedEarlyLeaveMinutes: number;
     status: string | null;
     note: string | null;
     totalHours: number | null;
@@ -260,7 +265,9 @@ export type RequestType =
     | "check_out"
     | "forgot_attendance"
     | "overtime"
-    | "both";
+    | "both"
+    | "late_arrival"
+    | "early_leave";
 
 export interface AdjustmentRequestQueryParams {
     search?: string;

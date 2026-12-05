@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '@/components';
-import { Drawer, DrawerBody, DrawerHeader } from '@/components-remake';
+import { Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components-remake';
 import { Upload, AlertTriangle, PlusCircle, RefreshCw, Download, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import queryClient from '@/utils/query';
@@ -139,7 +139,7 @@ export function GlassGasketExcelDrawer({ isOpen, onClose, categories, existingGl
   };
 
   return (
-    <Drawer isOpen={isOpen} onClose={onClose} label="Nhập Excel kính, tấm, lưới" width={1100}>
+    <Drawer isOpen={isOpen} onClose={onClose} label="Nhập Excel kính, tấm, lưới" width={1560}>
       <DrawerHeader compact title="Nhập Excel kính, tấm và lưới" onClose={onClose} />
       <DrawerBody>
       <div className="flex flex-col gap-4 py-4">
@@ -232,7 +232,13 @@ export function GlassGasketExcelDrawer({ isOpen, onClose, categories, existingGl
             onRemoveRow={(idx) => setGlassRows((prev) => prev.filter((r) => r.rowIndex !== idx))}
           />
 
-          <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        </div>
+      )}
+      </div>
+      </DrawerBody>
+      {counts.total > 0 && (
+        <DrawerFooter>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="text-xs text-slate-600">
               Sẵn sàng lưu <strong className="text-emerald-600">{counts.create} mục mới</strong> và{' '}
               <strong className="text-blue-600">{counts.update} mục cập nhật</strong>.
@@ -247,10 +253,8 @@ export function GlassGasketExcelDrawer({ isOpen, onClose, categories, existingGl
               </Button>
             </div>
           </div>
-        </div>
+        </DrawerFooter>
       )}
-      </div>
-      </DrawerBody>
     </Drawer>
   );
 }

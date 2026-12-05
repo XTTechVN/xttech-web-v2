@@ -1,5 +1,6 @@
 import type { TagTone } from '@/components-remake';
 import type { AttendanceAdjustmentRequest, UserResponse } from '@/types';
+import queryClient from '@/utils/query';
 
 export const STATUSES: Record<string, { label: string; tone: TagTone }> = {
   pending: { label: 'Chờ duyệt', tone: 'amber' },
@@ -14,6 +15,8 @@ export const TYPES = [
   { value: 'check_in', label: 'Bổ sung check-in' },
   { value: 'check_out', label: 'Bổ sung check-out' },
   { value: 'overtime', label: 'Tăng ca' },
+  { value: 'late_arrival', label: 'Xin đi muộn' },
+  { value: 'early_leave', label: 'Xin về sớm' },
 ];
 
 // workDate dạng YYYY-MM-DD → DD/MM/YYYY (không qua Date để khỏi lệch múi giờ)
@@ -33,11 +36,29 @@ export const hhmm = (v?: string | null) => (v ? (v.includes('T') ? v.substring(1
 export const personName = (u?: Pick<UserResponse, 'fullName'> | null) => u?.fullName || 'Chưa cập nhật';
 
 // Loại khiếu nại quyết định đề nghị sửa giờ vào, giờ ra hay cả hai
-export const touchesIn = (t: string) => t !== 'check_out';
-export const touchesOut = (t: string) => t !== 'check_in';
+export const touchesIn = (t: string) => t !== 'check_out' && t !== 'early_leave';
+export const touchesOut = (t: string) => t !== 'check_in' && t !== 'late_arrival';
+
+// Duyệt / từ chối / xóa đơn có thể đổi chấm công nên làm mới cả bảng công, báo cáo và trang chủ
+export const invalidateAdjustmentData = () =>
+  [
+    'adjustments',
+    'adjustments-stats',
+    'adjustment-requests',
+    'attendances',
+    'attendances-stats',
+    'attendance-report',
+    'employee-attendance-detail',
+    'payroll-daily-logs',
+    'personal-recent-attendances',
+    'my-today-attendance',
+    'dashboard-summary',
+  ].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
 
 /** "07:30 → 08:00" cho từng mốc có đề nghị; rỗng thì "–" */
 export function changeText(r: AttendanceAdjustmentRequest) {
+  if (r.requestType === 'late_arrival') return r.requestedCheckIn ? `Dự kiến đến ${hhmm(r.requestedCheckIn)}` : '–';
+  if (r.requestType === 'early_leave') return r.requestedCheckOut ? `Dự kiến về ${hhmm(r.requestedCheckOut)}` : '–';
   const part = (label: string, from?: string | null, to?: string | null) =>
     to ? `${label} ${hhmm(from) ? `${hhmm(from)} → ` : ''}${hhmm(to)}` : null;
   return [part('Vào', r.oldCheckIn, r.requestedCheckIn), part('Ra', r.oldCheckOut, r.requestedCheckOut)].filter(Boolean).join(' · ') || '–';

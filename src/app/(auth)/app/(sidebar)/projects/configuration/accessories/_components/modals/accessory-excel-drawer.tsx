@@ -2,7 +2,7 @@
 
 import React, { useRef } from 'react';
 import { Button } from '@/components';
-import { Drawer, DrawerBody, DrawerHeader } from '@/components-remake';
+import { Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components-remake';
 import { Upload } from 'lucide-react';
 import { showErrorToast } from '@/utils';
 import { exportAccessoriesExcel } from '@/actions';
@@ -54,7 +54,7 @@ export function AccessoryExcelDrawer({ isOpen, onClose, brands, categories, defa
   });
 
   return (
-    <Drawer isOpen={isOpen} onClose={onClose} label="Nhập Excel phụ kiện" width={1100}>
+    <Drawer isOpen={isOpen} onClose={onClose} label="Nhập Excel phụ kiện" width={1640}>
       <DrawerHeader compact title="Nhập Excel phụ kiện, roan và keo" onClose={onClose} />
       <DrawerBody>
       <div className="flex flex-col gap-4 py-4">
@@ -100,7 +100,13 @@ export function AccessoryExcelDrawer({ isOpen, onClose, brands, categories, defa
             onUploadRowImage={handleUploadRowImage}
             onRemoveRow={handleRemoveRow}
           />
-          <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        </div>
+      )}
+      </div>
+      </DrawerBody>
+      {rows.length > 0 && (
+        <DrawerFooter>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="text-xs text-slate-600">
               Sẵn sàng lưu <strong className="text-emerald-600">{counts.create} phụ kiện mới</strong> và{' '}
               <strong className="text-blue-600">{counts.update} phụ kiện cập nhật</strong>.
@@ -119,10 +125,8 @@ export function AccessoryExcelDrawer({ isOpen, onClose, brands, categories, defa
               </Button>
             </div>
           </div>
-        </div>
+        </DrawerFooter>
       )}
-      </div>
-      </DrawerBody>
     </Drawer>
   );
 }

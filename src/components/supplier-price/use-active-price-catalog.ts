@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getActiveSupplierPriceCatalog } from '@/actions';
+import { SUPPLIER_PRICE_ACTIVE_KEY } from '@/config';
 import { useCan } from '@/hooks/use-can';
 
 // Xem chi tiết giá vốn NCC / lấy bảng giá đang hiệu lực: supplier_price:read hoặc quyền tạo-sửa vị trí cửa (khớp Backend)
@@ -12,7 +13,7 @@ export function useCanViewSupplierPrice(): boolean {
 export function useActivePriceCatalog(supplierId: number | null | undefined, enabled = true) {
   const canView = useCanViewSupplierPrice();
   return useQuery({
-    queryKey: ['supplier-price-active', supplierId],
+    queryKey: [SUPPLIER_PRICE_ACTIVE_KEY, supplierId],
     queryFn: () => getActiveSupplierPriceCatalog(supplierId as number),
     enabled: enabled && canView && !!supplierId,
     staleTime: 60_000,

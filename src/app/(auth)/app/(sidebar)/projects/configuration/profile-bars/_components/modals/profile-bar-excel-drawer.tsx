@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from '@/components';
-import { Drawer, DrawerBody, DrawerHeader } from '@/components-remake';
+import { Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components-remake';
 import { Upload, AlertTriangle, PlusCircle, RefreshCw, Download, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import queryClient from '@/utils/query';
@@ -231,7 +231,7 @@ export function ProfileBarExcelDrawer({ isOpen, onClose, brands, defaultBrandId 
   };
 
   return (
-    <Drawer isOpen={isOpen} onClose={onClose} label="Nhập Excel thanh profile" width={1100}>
+    <Drawer isOpen={isOpen} onClose={onClose} label="Nhập Excel thanh profile" width={1880}>
       <DrawerHeader compact title="Nhập Excel thanh profile nhôm" onClose={onClose} />
       <DrawerBody>
       <div className="flex flex-col gap-4 py-4">
@@ -327,7 +327,13 @@ export function ProfileBarExcelDrawer({ isOpen, onClose, brands, defaultBrandId 
             onUpdateCell={handleUpdateCell}
             onRemoveRow={(idx) => setRows((prev) => prev.filter((r) => r.rowIndex !== idx))}
           />
-          <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        </div>
+      )}
+      </div>
+      </DrawerBody>
+      {rows.length > 0 && (
+        <DrawerFooter>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="text-xs text-slate-600">
               Sẵn sàng lưu <strong className="text-emerald-600">{counts.create} thanh mới</strong> và{' '}
               <strong className="text-blue-600">{counts.update} thanh cập nhật</strong>.
@@ -342,10 +348,8 @@ export function ProfileBarExcelDrawer({ isOpen, onClose, brands, defaultBrandId 
               </Button>
             </div>
           </div>
-        </div>
+        </DrawerFooter>
       )}
-      </div>
-      </DrawerBody>
     </Drawer>
   );
 }

@@ -38,3 +38,8 @@ export const EMPTY_PRICE_LIST_FORM: PriceListFormState = {
   warrantyNote: '',
   note: '',
 };
+
+// Khai báo giá cho một mẫu cửa (drawer "Khai báo giá")
+export const DOOR_PRICE_CODE_PREFIX = 'GIA';
+export const DOOR_PRICE_NAME_PREFIX = 'Giá';
+export const DOOR_PRICE_LIST_LIMIT = 200;

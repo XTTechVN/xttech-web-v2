@@ -8,10 +8,9 @@ import { updateAdjustmentRequest } from '@/actions';
 import { Textarea } from '@/components';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
 import { getRequestTypeLabel, type AttendanceAdjustmentRequest } from '@/types';
-import { showErrorToast } from '@/utils';
-import queryClient from '@/utils/query';
+import { isLateEarlyType, showErrorToast } from '@/utils';
 import { ADJUSTMENT_FORM_ID, AdjustmentForm } from './adjustment-form';
-import { fmtDate, fmtDateTime, hhmm, personName, statusOf, touchesIn, touchesOut } from './format';
+import { fmtDate, fmtDateTime, hhmm, invalidateAdjustmentData, personName, statusOf, touchesIn, touchesOut } from './format';
 
 interface Props {
   request: AttendanceAdjustmentRequest | null;
@@ -45,8 +44,7 @@ export function AdjustmentDrawer({ request: r, showUser, canManage, canReview, o
   const submit = useMutation({
     mutationFn: (status: Review) => updateAdjustmentRequest(Number(r?.id), { status, reviewNote: note.trim() }),
     onSuccess: (_, status) => {
-      // Duyệt có thể sửa bản ghi chấm công nên làm mới cả chấm công và số liệu
-      ['adjustments', 'adjustments-stats', 'adjustment-requests', 'attendances', 'attendances-stats'].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
+      invalidateAdjustmentData();
       toast.success(status === 'approved' ? 'Đã duyệt khiếu nại' : 'Đã từ chối khiếu nại');
       close();
     },
@@ -61,6 +59,7 @@ export function AdjustmentDrawer({ request: r, showUser, canManage, canReview, o
   const isPending = r?.status === 'pending';
   const manage = !!r && isPending && canManage(r);
   const status = r && statusOf(r.status);
+  const lateEarly = !!r && isLateEarlyType(r.requestType);
 
   return (
     <Drawer isOpen={!!r} onClose={close} label="Chi tiết khiếu nại" width={480}>
@@ -119,15 +118,20 @@ export function AdjustmentDrawer({ request: r, showUser, canManage, canReview, o
                     <InfoRow label="Ngày làm việc">{fmtDate(r.workDate)}</InfoRow>
                     <InfoRow label="Lý do">{r.reason}</InfoRow>
                   </DrawerSection>
-                  <DrawerSection title="Đề nghị sửa giờ">
-                    {touchesIn(r.requestType) && (
+                  <DrawerSection title={lateEarly ? 'Giờ xin phép' : 'Đề nghị sửa giờ'}>
+                    {lateEarly && (
+                      <InfoRow label={r.requestType === 'late_arrival' ? 'Giờ dự kiến đến' : 'Giờ dự kiến về'}>
+                        <strong className="font-semibold tabular-nums">{time(r.requestType === 'late_arrival' ? r.requestedCheckIn : r.requestedCheckOut)}</strong>
+                      </InfoRow>
+                    )}
+                    {!lateEarly && touchesIn(r.requestType) && (
                       <InfoRow label="Giờ vào">
                         <span className="tabular-nums">
                           {time(r.oldCheckIn)} → <strong className="font-semibold">{time(r.requestedCheckIn)}</strong>
                         </span>
                       </InfoRow>
                     )}
-                    {touchesOut(r.requestType) && (
+                    {!lateEarly && touchesOut(r.requestType) && (
                       <InfoRow label="Giờ ra">
                         <span className="tabular-nums">
                           {time(r.oldCheckOut)} → <strong className="font-semibold">{time(r.requestedCheckOut)}</strong>

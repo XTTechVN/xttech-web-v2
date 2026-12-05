@@ -19,7 +19,7 @@ import StatCart from '../../dashboard/_components/stats-card';
 import AddAdjustmentDrawer from '../adjustments/_components/list/add-drawer';
 import AttendanceDetailModal from '../_components/attendance-modal';
 import OvertimeModal from '../_components/overtime-modal';
-import { getFileUrl } from '@/utils';
+import { getFileUrl, earlySplit, earlyText, isUnexcusedLateOrEarly, lateSplit, lateText } from '@/utils';
 
 // Get first day and last day of current month
 const getCurrentMonthRange = () => {
@@ -164,7 +164,7 @@ export default function PayrollDataPage() {
       if (a.status === 'leave') leaveDays++;
       if (a.status === 'absent') absenceDays++;
       if (a.status === 'overtime') overtimeCount++;
-      if (a.status === 'late' || a.isLate || a.isEarlyLeave) lateCount++;
+      if (isUnexcusedLateOrEarly(a)) lateCount++;
     }
 
     // 1 ca làm việc = 0.5 công; không tính ca vắng mặt (absent) và nghỉ phép (leave)
@@ -219,19 +219,21 @@ export default function PayrollDataPage() {
       label: 'Thời gian',
       minWidth: '200px',
       cell: (row) => {
-        const lateMinutes = row.lateMinutes ?? 0;
-        const earlyLeaveMinutes = row.earlyLeaveMinutes ?? 0;
+        const late = lateSplit(row);
+        const early = earlySplit(row);
+        const excused = [late.excused > 0 ? lateText(row) : null, early.excused > 0 ? earlyText(row) : null].filter(Boolean).join(' · ');
         return (
           <div className="flex flex-col gap-0.5 py-1">
             <div className="flex items-center gap-1.5 text-sm flex-wrap">
               <span className="font-medium text-slate-700">{formatTime(row.checkIn)}</span>
-              {lateMinutes > 0 && <span className="text-[10px] bg-red-50 text-red-600 px-1 py-0.5 rounded font-medium">M{lateMinutes}p</span>}
+              {late.unexcused > 0 && <span className="text-[10px] bg-red-50 text-red-600 px-1 py-0.5 rounded font-medium">M{late.unexcused}p</span>}
               <span className="font-medium">-</span>
               <span className="font-medium text-slate-700">{formatTime(row.checkOut)}</span>
-              {earlyLeaveMinutes > 0 && (
-                <span className="text-[10px] bg-amber-50 text-amber-600 px-1 py-0.5 rounded font-medium">S{earlyLeaveMinutes}p</span>
+              {early.unexcused > 0 && (
+                <span className="text-[10px] bg-amber-50 text-amber-600 px-1 py-0.5 rounded font-medium">S{early.unexcused}p</span>
               )}
             </div>
+            {excused && <span className="text-xs text-emerald-700">{excused}</span>}
           </div>
         );
       },
@@ -379,7 +381,7 @@ export default function PayrollDataPage() {
               <div>
                 <span className="text-[10px] font-bold text-slate-400 block">Check In</span>
                 <span className="font-semibold text-slate-800">{formatTime(row.checkIn)}</span>
-                {(row.lateMinutes ?? 0) > 0 && <span className="text-[10px] text-red-600 font-medium block">Muộn {row.lateMinutes}p</span>}
+                {lateText(row) && <span className={`text-xs font-medium block ${lateSplit(row).counted ? 'text-red-600' : 'text-emerald-700'}`}>{lateText(row)}</span>}
               </div>
             </div>
             <div className="flex gap-2">
@@ -397,8 +399,8 @@ export default function PayrollDataPage() {
               <div>
                 <span className="text-[10px] font-bold text-slate-400 block">Check Out</span>
                 <span className="font-semibold text-slate-800">{formatTime(row.checkOut)}</span>
-                {(row.earlyLeaveMinutes ?? 0) > 0 && (
-                  <span className="text-[10px] text-amber-600 font-medium block">Về sớm {row.earlyLeaveMinutes}p</span>
+                {earlyText(row) && (
+                  <span className={`text-xs font-medium block ${earlySplit(row).counted ? 'text-amber-600' : 'text-emerald-700'}`}>{earlyText(row)}</span>
                 )}
               </div>
             </div>

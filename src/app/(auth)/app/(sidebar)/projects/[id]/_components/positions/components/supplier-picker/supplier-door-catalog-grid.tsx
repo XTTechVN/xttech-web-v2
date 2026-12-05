@@ -5,6 +5,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Plus, Search, Store } from 'lucide-react';
 import { getSupplierDoors, getWarehouseSuppliers } from '@/actions';
 import { Input, Select } from '@/components';
+import { SupplierDoorFormDrawer } from '@/components/supplier-door';
+import { PriceCoverageTag, shouldShowReferenceCost, useDoorPriceCoverage } from '@/components/supplier-price';
+import { useCan } from '@/hooks';
 import type { SupplierDoor } from '@/types';
 import { getFileUrl } from '@/utils';
 
@@ -24,6 +27,9 @@ export function SupplierDoorCatalogGrid({
 }: SupplierDoorCatalogGridProps) {
   const [search, setSearch] = useState('');
   const [supplierId, setSupplierId] = useState<string>('');
+  const [creating, setCreating] = useState(false);
+  const { can } = useCan();
+  const canCreateDoor = can('door:create');
 
   const { data: suppliersData } = useQuery({
     queryKey: ['warehouse-suppliers', 'door_set'],
@@ -43,6 +49,7 @@ export function SupplierDoorCatalogGrid({
 
   const suppliers = suppliersData?.items ?? [];
   const doors = doorsData?.items ?? [];
+  const coverage = useDoorPriceCoverage(doors);
 
   return (
     <div className="space-y-4">
@@ -67,6 +74,15 @@ export function SupplierDoorCatalogGrid({
           />
         </div>
       </div>
+
+      {canCreateDoor && doors.length > 0 && (
+        <p className="text-xs text-slate-500">
+          Không thấy mã cần tìm?{' '}
+          <button type="button" onClick={() => setCreating(true)} className="cursor-pointer font-semibold text-primary hover:underline">
+            Tạo mẫu cửa mới
+          </button>
+        </p>
+      )}
 
       <button
         type="button"
@@ -97,6 +113,15 @@ export function SupplierDoorCatalogGrid({
         <div className="py-12 text-center border border-slate-200 rounded-block text-slate-400 text-xs space-y-1">
           <Store className="w-7 h-7 mx-auto text-slate-300" />
           <p>Chưa có mẫu cửa NCC nào phù hợp bộ lọc.</p>
+          {canCreateDoor && (
+            <button
+              type="button"
+              onClick={() => setCreating(true)}
+              className="mt-2 inline-flex h-9 cursor-pointer items-center rounded-control bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90"
+            >
+              {search.trim() ? `Không thấy mã này? Tạo mẫu cửa mới "${search.trim()}"` : 'Tạo mẫu cửa mới'}
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[52vh] overflow-y-auto pr-1">
@@ -129,17 +154,33 @@ export function SupplierDoorCatalogGrid({
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
-                  <span className="text-slate-500">Giá tham khảo</span>
-                  <span className="tabular-nums font-bold text-slate-900">
-                    {new Intl.NumberFormat('vi-VN').format(door.referenceCostPerSqm || 0)} VNĐ/m²
-                  </span>
+                <div className="flex flex-col gap-1">
+                  <PriceCoverageTag coverage={coverage.get(door.id)} />
+                  {coverage.get(door.id) === 'missing' && (
+                    <span className="text-[11px] text-amber-700">Chưa có giá trong bảng, sẽ cần nhập tay</span>
+                  )}
                 </div>
+                {shouldShowReferenceCost(coverage.get(door.id)) && (
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
+                    <span className="text-slate-500">Giá tham khảo</span>
+                    <span className="tabular-nums font-bold text-slate-900">
+                      {new Intl.NumberFormat('vi-VN').format(door.referenceCostPerSqm || 0)} VNĐ/m²
+                    </span>
+                  </div>
+                )}
               </button>
             );
           })}
         </div>
       )}
+
+      <SupplierDoorFormDrawer
+        isOpen={creating}
+        onClose={() => setCreating(false)}
+        defaultCode={search.trim()}
+        defaultSupplierId={supplierId ? Number(supplierId) : null}
+        onCreated={onSelectCatalogDoor}
+      />
     </div>
   );
 }
