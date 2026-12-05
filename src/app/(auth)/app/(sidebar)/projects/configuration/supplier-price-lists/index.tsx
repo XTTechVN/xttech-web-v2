@@ -1,14 +1,16 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { CheckCircle2, FileSpreadsheet, FilePenLine, Plus, Upload } from 'lucide-react';
 import { getSupplierPriceLists, getWarehouseSuppliers } from '@/actions';
 import { AccessDenied } from '@/components/access-denied';
 import { Button, FilterDrawer, SearchField, StatGrid, TabState } from '@/components-remake';
 import { useCan, useDebounce } from '@/hooks';
-import type { SupplierPriceListDetail, SupplierPriceStatus } from '@/types';
+import type { SupplierPriceItem, SupplierPriceListDetail, SupplierPriceStatus } from '@/types';
 import { ActivateDrawer } from './_components/activate-drawer';
+import { DoorPricePresetDrawer } from './_components/door-price/door-price-preset-drawer';
 import { PriceListEditorDrawer } from './_components/editor';
 import { PriceListImportDrawer } from './_components/import';
 import { PriceListDrawer } from './_components/price-list-drawer';
@@ -28,10 +30,18 @@ export default function SupplierPriceListsTab() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Record<string, string>>({});
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [form, setForm] = useState<{ detail: SupplierPriceListDetail | null } | null>(null);
-  const [editor, setEditor] = useState<{ detail: SupplierPriceListDetail; open: boolean } | null>(null);
+  const [form, setForm] = useState<{ detail: SupplierPriceListDetail | null; supplierId?: number } | null>(null);
+  const [editor, setEditor] = useState<{ detail: SupplierPriceListDetail; open: boolean; pendingItem?: SupplierPriceItem } | null>(null);
   const [activating, setActivating] = useState<SupplierPriceListDetail | null>(null);
   const [importing, setImporting] = useState(false);
+
+  // ?forDoor=<id>: đi từ drawer mẫu cửa NCC để khai báo giá cho mẫu cửa đó
+  const router = useRouter();
+  const pathname = usePathname();
+  const forDoorRaw = Number(useSearchParams().get('forDoor'));
+  const forDoor = Number.isInteger(forDoorRaw) && forDoorRaw > 0 ? forDoorRaw : null;
+  const canDeclarePrice = can('supplier_price:update') && can('supplier_price:create');
+  const closeForDoor = () => router.replace(`${pathname}?tab=supplier-price-lists`, { scroll: false });
 
   const kw = useDebounce(search.trim(), 300);
   const status = (filter.status || undefined) as SupplierPriceStatus | undefined;
@@ -137,6 +147,7 @@ export default function SupplierPriceListsTab() {
         <PriceListEditorDrawer
           isOpen={editor.open}
           detail={editor.detail}
+          pendingItem={editor.pendingItem}
           onClose={() => setEditor((e) => (e ? { ...e, open: false } : e))}
           onSaved={(d) => setEditor((e) => (e ? { ...e, detail: d } : e))}
         />
@@ -149,6 +160,18 @@ export default function SupplierPriceListsTab() {
           setSelectedId(null);
         }}
       />
+      {canDeclarePrice && (
+        <DoorPricePresetDrawer
+          doorId={forDoor}
+          onClose={closeForDoor}
+          onOpenEditor={(detail, pendingItem) => setEditor({ detail, open: true, pendingItem })}
+          onCreateList={(supplierId) => {
+            closeForDoor();
+            setForm({ detail: null, supplierId });
+          }}
+          onActivate={can('supplier_price:activate') ? setActivating : undefined}
+        />
+      )}
       <PriceListImportDrawer
         isOpen={importing}
         onClose={() => setImporting(false)}

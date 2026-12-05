@@ -51,6 +51,7 @@ export function ReportStatsCards() {
     {
       title: 'Lượt đi muộn',
       value: summary?.totalLateDays ?? 0,
+      note: `Có phép: ${summary?.totalExcusedLateDays ?? 0}`,
       icon: <AlertTriangle />,
       trend: summary?.totalLateDays ? summary.totalLateDays : undefined,
       trendDirection: 'down' as const,
@@ -58,6 +59,7 @@ export function ReportStatsCards() {
     {
       title: 'Lượt về sớm',
       value: summary?.totalEarlyLeaveDays ?? 0,
+      note: `Có phép: ${summary?.totalExcusedEarlyLeaveDays ?? 0}`,
       icon: <LogOut />,
       trend: summary?.totalEarlyLeaveDays ? summary.totalEarlyLeaveDays : undefined,
       trendDirection: 'down' as const,
@@ -76,6 +78,7 @@ export function ReportStatsCards() {
           key={idx}
           title={stat.title}
           value={stat.value}
+          note={stat.note}
           icon={stat.icon}
           trend={stat.trend}
           trendDirection={stat.trendDirection}

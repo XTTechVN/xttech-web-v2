@@ -27,6 +27,10 @@ export interface AttendanceReportItem {
   lateMinutes: number;
   earlyLeaveDays: number;
   earlyLeaveMinutes: number;
+  excusedLateDays: number;
+  excusedLateMinutes: number;
+  excusedEarlyLeaveDays: number;
+  excusedEarlyLeaveMinutes: number;
   overtimeDays: number;
   overtimeHours: number;
   weekdayOvertimeHours?: number;
@@ -43,6 +47,8 @@ export interface AttendanceReportSummary {
   totalHours: number;
   totalLateDays: number;
   totalEarlyLeaveDays: number;
+  totalExcusedLateDays: number;
+  totalExcusedEarlyLeaveDays: number;
   totalOvertimeDays: number;
   totalOvertimeHours?: number;
   totalWeekdayOvertimeHours?: number;

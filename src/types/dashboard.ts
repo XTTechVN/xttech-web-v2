@@ -4,6 +4,7 @@ export interface MyAttendanceToday {
   checkOut: string | null;
   isLate: boolean | null;
   lateMinutes: number | null;
+  excusedLateMinutes: number;
   status: string | null;
   workShiftName: string | null;
   workShiftStart: string | null;

@@ -5,7 +5,7 @@ import { Camera, FileEdit, Pencil, Route, Trash2 } from 'lucide-react';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
 import { useCan } from '@/hooks';
 import { getAttendanceStatusLabel, type Attendance } from '@/types';
-import { getFileUrl } from '@/utils';
+import { earlyText, getFileUrl, lateText } from '@/utils';
 import { ATTENDANCE_FORM_ID, AttendanceForm } from './attendance-form';
 import { fmtDate, hhmm, personName, statusTone } from './format';
 
@@ -101,7 +101,7 @@ export function AttendanceDrawer({ attendance: a, showUser, onClose, onDelete, o
                   <DrawerSection title="Vào ca" action={routeAction}>
                     <InfoRow label="Giờ vào">
                       <span className="tabular-nums">{hhmm(a.checkIn)}</span>
-                      {a.isLate && <span className="ml-2 text-xs text-amber-700">Muộn {a.lateMinutes ?? 0} phút</span>}
+                      {lateText(a) && <span className="ml-2 text-xs text-amber-700">{lateText(a)}</span>}
                     </InfoRow>
                     <InfoRow label="Vị trí GPS">{gps(a.checkInLatitude, a.checkInLongitude)}</InfoRow>
                     <Shot src={getFileUrl(a.imgCheckinPath) || undefined} alt="Ảnh chấm công vào ca" />
@@ -109,7 +109,7 @@ export function AttendanceDrawer({ attendance: a, showUser, onClose, onDelete, o
                   <DrawerSection title="Ra ca" action={routeAction}>
                     <InfoRow label="Giờ ra">
                       <span className="tabular-nums">{hhmm(a.checkOut)}</span>
-                      {a.isEarlyLeave && <span className="ml-2 text-xs text-amber-700">Sớm {a.earlyLeaveMinutes ?? 0} phút</span>}
+                      {earlyText(a) && <span className="ml-2 text-xs text-amber-700">{earlyText(a)}</span>}
                     </InfoRow>
                     <InfoRow label="Vị trí GPS">{gps(a.checkOutLatitude, a.checkOutLongitude)}</InfoRow>
                     <Shot src={getFileUrl(a.imgCheckoutPath) || undefined} alt="Ảnh chấm công ra ca" />

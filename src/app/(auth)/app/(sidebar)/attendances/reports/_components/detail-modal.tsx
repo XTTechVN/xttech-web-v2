@@ -6,7 +6,7 @@ import { Modal, Button, Badge, Avatar } from '@/components';
 import { getAttendances } from '@/actions';
 import type { AttendanceReportItem, Attendance } from '@/types';
 import { getAttendanceStatusLabel, getAttendanceStatusVariant } from '@/types';
-import { getFileUrl } from '@/utils';
+import { earlyText, getFileUrl, lateText } from '@/utils';
 
 interface ReportDetailModalProps {
   isOpen: boolean;
@@ -87,11 +87,7 @@ export function ReportDetailModal({ isOpen, onClose, employee, fromDate, toDate 
                   <div className="flex items-center gap-3">
                     <span className="font-bold text-gray-700">{att.totalHours ? `${att.totalHours}h` : '0h'}</span>
                     <Badge variant={getAttendanceStatusVariant(att.status)} size="sm">
-                      {att.status === 'late' && att.lateMinutes
-                        ? `Muộn (${att.lateMinutes}p)`
-                        : att.status === 'early_leave' && att.earlyLeaveMinutes
-                          ? `Sớm (${att.earlyLeaveMinutes}p)`
-                          : getAttendanceStatusLabel(att.status)}
+                      {[lateText(att), earlyText(att)].filter(Boolean).join(' · ') || getAttendanceStatusLabel(att.status)}
                     </Badge>
                   </div>
                 </div>

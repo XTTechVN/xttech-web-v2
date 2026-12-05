@@ -2,6 +2,46 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-05 (Import Excel danh mục vật tư: bảng xem trước mượt hơn)
+
+### Changed
+- Drawer import Excel phụ kiện, thanh profile, kính/tấm/lưới: bảng xem trước phân trang 50 dòng; chỉ vẽ lại dòng vừa sửa.
+- Ô chữ/số chỉ ghi khi rời ô hoặc bấm Enter, trạng thái và lỗi cập nhật sau đó; dòng đã sửa ở lại tab lọc đến khi bấm lại tab.
+- Phụ kiện: khóa nút lưu khi ảnh còn đang tải; bỏ kết quả tải ảnh của file cũ.
+
+## [Unreleased] - 2026-12-05 (Import Excel danh mục vật tư: thanh nút cố định đáy)
+
+### Fixed
+- Drawer import Excel phụ kiện, thanh profile, kính/tấm/lưới: nút "Đóng" / "Xác nhận lưu" chuyển sang `DrawerFooter`, không còn phải cuộn hết danh sách mới thấy.
+- Ba drawer trên nới rộng theo bảng (1640 / 1880 / 1560px, tự co theo màn hình) để giảm cuộn ngang.
+- Ba drawer trên nới rộng theo bảng (1640 / 1880 / 1560px, tự co theo màn hình) để giảm cuộn ngang.
+
+## [Unreleased] - 2026-12-05 (Cửa NCC: ẩn đơn giá/m² khi NCC đã có bảng giá hiệu lực)
+
+### Changed
+- Form, danh sách, drawer chi tiết, thẻ chọn cửa và bước thông số không hiện đơn giá/m² của mẫu cửa khi NCC có bảng giá đang hiệu lực (Backend không dùng giá này); form vẫn gửi lại giá trị đã lưu. Không biết (không quyền xem bảng giá, lỗi) thì hiện như cũ (`shouldShowReferenceCost`).
+
+## [Unreleased] - 2026-12-05 (Chấm công: đơn xin đi muộn / xin về sớm)
+
+### Added
+- Ô chọn loại ở nút "Tạo khiếu nại" có thêm "Xin đi muộn", "Xin về sớm" (giờ dự kiến đến / về, ngày bắt đầu ca).
+- Bảng công, chi tiết, payroll, trang chủ và báo cáo hiện riêng phần có phép (`src/utils/late-early.ts`); `StatsCard` có thêm `note`.
+
+### Changed
+- KPI "Muộn / về sớm" và số đếm ở payroll chỉ tính phần không phép.
+- Duyệt, từ chối, xóa đơn làm mới cả chấm công và báo cáo.
+
+## [Unreleased] - 2026-12-05 (Cửa NCC: nhãn tình trạng giá, tạo nhanh mẫu cửa, khai báo giá)
+
+### Added
+- Nhãn tình trạng giá của mẫu cửa NCC (`table` / `reference` / `missing` / `none`) ở danh sách, drawer chi tiết, popup chọn cửa và đầu bước thông số (`useDoorPriceCoverage`, `PriceCoverageTag`).
+- Popup chọn cửa NCC: tạo nhanh mẫu cửa (mở `SupplierDoorFormDrawer` dùng chung, điền sẵn mã đang tìm), tạo xong chọn luôn; cần `door:create`.
+- Drawer mẫu cửa NCC: "Khai báo giá cho mẫu này" (`?tab=supplier-price-lists&forDoor=<id>`), ghi mục giá vào bản nháp phù hợp, kích hoạt ngay từ thông báo.
+
+### Changed
+- Form mẫu cửa NCC chuyển lên `src/components/supplier-door/`; quyền thêm mẫu cửa NCC đổi sang `door:create`; nhãn đơn giá/m² nói rõ chỉ dùng khi NCC chưa có bảng giá.
+- Kích hoạt và lưu trữ bảng giá làm mới cache `supplier-price-active`.
+
 ## [Unreleased] - 2026-12-04 (Trang chủ: hết nháy giao diện mobile trên desktop)
 
 ### Fixed

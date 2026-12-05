@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { isItemApplicable, useActivePriceCatalog, useSupplierPriceQuote, withRequiredAddons } from '@/components/supplier-price';
+import { getApplicableBases, useActivePriceCatalog, useSupplierPriceQuote, withRequiredAddons } from '@/components/supplier-price';
 import type { PriceSelection, SupplierDoor, SupplierPricingInput } from '@/types';
 
 interface Params {
@@ -37,13 +37,7 @@ export function useSupplierPricing({ supplierId, door, widthMm, heightMm }: Para
   const catalog = catalogQuery.data ?? null;
   const items = useMemo(() => catalog?.items ?? [], [catalog]);
   const productType = door?.productType ?? null;
-  const bases = useMemo(
-    () =>
-      items.filter(
-        (i) => i.kind === 'base' && (!productType || !i.productType || i.productType === productType) && isItemApplicable(i, door?.code),
-      ),
-    [items, productType, door?.code],
-  );
+  const bases = useMemo(() => getApplicableBases(items, door), [items, door]);
   const baseItem = bases.find((b) => b.code === current.baseItemCode) ?? null;
 
   const update = (patch: Partial<Omit<Choice, 'scope'>>) => setChoice({ ...current, ...patch });

@@ -1,10 +1,12 @@
 'use client';
 
 import { Store } from 'lucide-react';
+import { useMemo } from 'react';
 import { DataTable, Tag, type Column } from '@/components-remake';
-import type { SupplierDoor } from '@/types';
+import { PriceCoverageTag, shouldShowReferenceCost, useDoorPriceCoverage } from '@/components/supplier-price';
+import { getPositionDoorTypeLabel as getSupplierDoorTypeLabel } from '@/config';
+import type { DoorPriceCoverage, SupplierDoor } from '@/types';
 import { getFileUrl } from '@/utils';
-import { getSupplierDoorTypeLabel } from '../_constants/supplier-doors.constants';
 
 export const costPerSqm = (v: number) => `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(v || 0)} đ/m²`;
 const status = (d: SupplierDoor) => (d.isActive ? <Tag tone="green">Đang sử dụng</Tag> : <Tag>Tạm ngưng</Tag>);
@@ -23,7 +25,7 @@ export function SupplierDoorThumb({ door }: { door: SupplierDoor }) {
   );
 }
 
-const COLUMNS: Column<SupplierDoor>[] = [
+const buildColumns = (coverage: Map<number, DoorPriceCoverage>): Column<SupplierDoor>[] => [
   {
     key: 'door',
     header: 'Mẫu cửa',
@@ -44,7 +46,8 @@ const COLUMNS: Column<SupplierDoor>[] = [
     ),
   },
   { key: 'supplier', header: 'Nhà cung cấp', className: 'max-w-0 truncate', render: (d) => d.supplier?.name || '–' },
-  { key: 'price', header: 'Đơn giá dự phòng', className: 'w-44 whitespace-nowrap text-right tabular-nums', render: (d) => costPerSqm(d.referenceCostPerSqm) },
+  { key: 'price', header: 'Đơn giá theo m²', className: 'w-44 whitespace-nowrap text-right tabular-nums', render: (d) => (shouldShowReferenceCost(coverage.get(d.id)) ? costPerSqm(d.referenceCostPerSqm) : '–') },
+  { key: 'coverage', header: 'Tình trạng giá', className: 'w-52', render: (d) => <PriceCoverageTag coverage={coverage.get(d.id)} /> },
   { key: 'spec', header: 'Quy cách', className: 'max-w-0 truncate', wide: true, render: (d) => d.specification || '–' },
   { key: 'status', header: 'Trạng thái', className: 'w-36', render: status },
 ];
@@ -55,12 +58,15 @@ interface Props {
 }
 
 export function SupplierDoorList({ rows, onOpen }: Props) {
+  // Chỉ tra giá cho các dòng đang hiển thị (mỗi NCC một truy vấn, chung cache)
+  const coverage = useDoorPriceCoverage(rows);
+  const columns = useMemo(() => buildColumns(coverage), [coverage]);
   return (
     <DataTable
       caption="Danh sách mẫu cửa nhập từ nhà cung cấp. Bấm vào một dòng để xem chi tiết."
       rows={rows}
       rowKey={(d) => d.id}
-      columns={COLUMNS}
+      columns={columns}
       onOpen={onOpen}
       card={(d) => (
         <div className="flex items-start gap-3">
@@ -73,9 +79,10 @@ export function SupplierDoorList({ rows, onOpen }: Props) {
             <p className="flex flex-wrap items-center gap-1.5">
               <Tag tone="blue">{d.code}</Tag>
               <Tag tone="violet">{getSupplierDoorTypeLabel(d.doorType)}</Tag>
+              <PriceCoverageTag coverage={coverage.get(d.id)} />
             </p>
             <p className="truncate text-xs text-slate-500">
-              {d.supplier?.name || 'Chưa rõ NCC'} · {costPerSqm(d.referenceCostPerSqm)}
+              {d.supplier?.name || 'Chưa rõ NCC'}{shouldShowReferenceCost(coverage.get(d.id)) && ` · ${costPerSqm(d.referenceCostPerSqm)}`}
             </p>
           </div>
         </div>

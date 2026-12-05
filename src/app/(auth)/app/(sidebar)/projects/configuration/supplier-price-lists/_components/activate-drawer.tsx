@@ -6,6 +6,7 @@ import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { activateSupplierPriceList, validateSupplierPriceList } from '@/actions';
 import { Button, ConfirmDelete, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, TabState } from '@/components-remake';
+import { SUPPLIER_PRICE_ACTIVE_KEY } from '@/config';
 import type { SupplierPriceListBrief } from '@/types';
 import queryClient from '@/utils/query';
 import { getPriceListErrorMessage } from '@/utils/supplier-price';
@@ -35,6 +36,7 @@ export function ActivateDrawer({ priceList, onClose, onActivated }: Props) {
       queryClient.invalidateQueries({ queryKey: [PRICE_LIST_KEY] });
       queryClient.invalidateQueries({ queryKey: [PRICE_LIST_STATS_KEY] });
       queryClient.invalidateQueries({ queryKey: [PRICE_LIST_DETAIL_KEY] });
+      queryClient.resetQueries({ queryKey: [SUPPLIER_PRICE_ACTIVE_KEY] });
       toast.success('Đã kích hoạt bảng giá');
       setConfirming(false);
       onActivated();

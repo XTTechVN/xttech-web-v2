@@ -78,6 +78,7 @@ export const getDashboardSummary = async (): Promise<DashboardSummary> => {
     checkOut: myAttRecord?.checkOut ?? null,
     isLate: myAttRecord?.isLate ?? false,
     lateMinutes: myAttRecord?.lateMinutes ?? 0,
+    excusedLateMinutes: myAttRecord?.excusedLateMinutes ?? 0,
     status: myAttRecord?.status ?? null,
     workShiftName: 'Ca làm việc tiêu chuẩn',
     workShiftStart: '08:00:00',

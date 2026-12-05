@@ -3,10 +3,12 @@
 import React from 'react';
 import { ArrowLeft, PenTool, Store } from 'lucide-react';
 import { Button, Input, Select, Switch } from '@/components';
+import { shouldShowReferenceCost, useDoorPriceCoverage } from '@/components/supplier-price';
 import { POSITION_COST_STATUS_MAP, POSITION_QUANTITY_MAX, POSITION_QUANTITY_MIN } from '@/config';
 import type { PositionCostStatus, ProjectFloor, SupplierDoor, WarehouseSupplier } from '@/types';
 import { clampPositionQuantity, getFileUrl } from '@/utils';
 import { DoorCodeListInput } from '../door-code-list-input';
+import { SupplierDoorPriceNotice } from './supplier-door-price-notice';
 import { SupplierPricePanel } from './supplier-price-panel';
 import type { SupplierPricingState } from './use-supplier-pricing';
 
@@ -72,6 +74,7 @@ export function SupplierDoorInfoStep({
   onBack,
   onSubmit,
 }: SupplierDoorInfoStepProps) {
+  const coverage = useDoorPriceCoverage(selectedDoor ? [selectedDoor] : []).get(selectedDoor?.id ?? 0);
   const areaM2 = (Math.max(0, width) * Math.max(0, height)) / 1_000_000;
   const isBulk = quantity > 1;
   const imgRaw =
@@ -108,14 +111,22 @@ export function SupplierDoorInfoStep({
               {selectedDoor.code} — {selectedDoor.name}
             </p>
             <p className="text-[11px] text-slate-600 truncate">
-              {selectedDoor.supplier?.name || 'NCC'} • Dự phòng:{' '}
-              <span className="tabular-nums font-semibold">
-                {new Intl.NumberFormat('vi-VN').format(selectedDoor.referenceCostPerSqm || 0)} VNĐ/m²
-              </span>
+              {selectedDoor.supplier?.name || 'NCC'}
+              {shouldShowReferenceCost(coverage) && (
+                <>
+                  {' '}
+                  • Dự phòng:{' '}
+                  <span className="tabular-nums font-semibold">
+                    {new Intl.NumberFormat('vi-VN').format(selectedDoor.referenceCostPerSqm || 0)} VNĐ/m²
+                  </span>
+                </>
+              )}
             </p>
           </div>
         </div>
       )}
+
+      {selectedDoor && <SupplierDoorPriceNotice door={selectedDoor} />}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <Select

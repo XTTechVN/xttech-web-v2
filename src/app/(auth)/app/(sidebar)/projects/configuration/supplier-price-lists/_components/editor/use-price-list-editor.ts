@@ -12,8 +12,13 @@ const snapshot = (items: SupplierPriceItem[]) => JSON.stringify(items);
 
 // Trạng thái soạn nội dung bảng giá nháp: danh sách mục trong bộ nhớ, dirty, lưu bằng PUT /content
 // theo khóa lạc quan `revision` (409 PRICE_LIST_REVISION_CONFLICT → cho tải lại bản mới nhất)
-export function usePriceListEditor(detail: SupplierPriceListDetail, onSaved: (d: SupplierPriceListDetail) => void) {
-  const [items, setItems] = useState<SupplierPriceItem[]>(detail.items);
+export function usePriceListEditor(
+  detail: SupplierPriceListDetail,
+  onSaved: (d: SupplierPriceListDetail) => void,
+  pendingItem?: SupplierPriceItem,
+) {
+  // pendingItem: mục mới chưa lưu (từ "Khai báo giá"), nên đã tính là thay đổi chưa lưu
+  const [items, setItems] = useState<SupplierPriceItem[]>(pendingItem ? [...detail.items, pendingItem] : detail.items);
   const [baseline, setBaseline] = useState(() => snapshot(detail.items));
   const [revision, setRevision] = useState(detail.revision);
   const [conflict, setConflict] = useState(false);

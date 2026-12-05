@@ -115,7 +115,7 @@ export function DrawerHeader({ title, description, media, actions, onClose, comp
 /** Thân drawer: phần duy nhất tự cuộn; Drawer dùng nó để đo chiều cao nội dung */
 export function DrawerBody({ children }: { children: React.ReactNode }) {
   return (
-    <div data-drawer-body className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+    <div data-drawer-body className="relative min-h-0 flex-1 overflow-y-auto px-4 pb-4">
       <div>{children}</div>
     </div>
   );

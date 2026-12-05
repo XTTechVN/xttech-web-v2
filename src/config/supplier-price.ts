@@ -5,6 +5,7 @@ import type {
   PriceItemKind,
   PriceUnit,
   PriceWarningCode,
+  DoorPriceCoverage,
   SupplierPriceStatus,
   SupplierProductType,
 } from '@/types';
@@ -135,3 +136,32 @@ export const PRICE_TIER_HINT =
 
 export const PRICE_VAT_DOUBLE_WARNING =
   'Giá NCC đã gồm VAT: báo giá khách vẫn nhân hệ số NCC và VAT, kiểm tra tránh tính VAT hai lần.';
+
+/** Nhãn tình trạng giá của mẫu cửa NCC (`unknown` không hiện nhãn) */
+export const DOOR_PRICE_COVERAGE_MAP: Record<Exclude<DoorPriceCoverage, 'unknown'>, { label: string; tone: TagTone; hint: string }> = {
+  table: { label: 'Đã có giá trong bảng', tone: 'green', hint: 'NCC có bảng giá đang hiệu lực và có sản phẩm giá áp dụng cho mẫu cửa này.' },
+  reference: { label: 'Giá theo đơn giá/m²', tone: 'blue', hint: 'NCC chưa có bảng giá đang hiệu lực: giá chạy theo đơn giá/m² của mẫu cửa.' },
+  missing: {
+    label: 'Chưa có giá trong bảng',
+    tone: 'amber',
+    hint: 'NCC có bảng giá đang hiệu lực nhưng chưa có sản phẩm giá áp dụng cho mẫu cửa này: sẽ cần nhập tay giá vốn.',
+  },
+  none: { label: 'Chưa có giá', tone: 'slate', hint: 'NCC chưa có bảng giá đang hiệu lực và mẫu cửa chưa có đơn giá/m².' },
+};
+
+/** Nhãn kiểu giá khi khai báo giá cho một mẫu cửa */
+export const DOOR_PRICE_PRESET_MAP = {
+  fixed: { label: 'Một giá cố định cho cả bộ', hint: 'Mọi kích thước cùng một giá.' },
+  width: { label: 'Bảng giá theo chiều rộng', hint: 'Giá thay đổi theo bậc chiều rộng cửa.' },
+  area: { label: 'Bảng giá theo rộng × cao', hint: 'Giá thay đổi theo bậc chiều rộng và chiều cao.' },
+} as const;
+
+export type DoorPricePreset = keyof typeof DOOR_PRICE_PRESET_MAP;
+
+export const DOOR_PRICE_PRESET_OPTIONS = (Object.keys(DOOR_PRICE_PRESET_MAP) as DoorPricePreset[]).map((value) => ({
+  value,
+  label: DOOR_PRICE_PRESET_MAP[value].label,
+}));
+
+/** Khóa cache React Query của bảng giá đang hiệu lực theo NCC (['supplier-price-active', supplierId]); làm mới sau kích hoạt / lưu trữ */
+export const SUPPLIER_PRICE_ACTIVE_KEY = 'supplier-price-active';

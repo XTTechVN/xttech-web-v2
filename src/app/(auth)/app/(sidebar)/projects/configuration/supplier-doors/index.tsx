@@ -5,15 +5,15 @@ import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Plus, Store, Tag as TagIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { deleteSupplierDoor, getSupplierDoors, getWarehouseSuppliers } from '@/actions';
+import { SupplierDoorFormDrawer } from '@/components/supplier-door';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, StatGrid, TabState } from '@/components-remake';
+import { SUPPLIER_DOOR_STATUS_FILTER_OPTIONS } from '@/config';
 import { useCan, useDebounce } from '@/hooks';
 import type { SupplierDoor } from '@/types';
 import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
 import { SupplierDoorDrawer } from './_components/supplier-door-drawer';
-import { SupplierDoorFormDrawer } from './_components/supplier-door-form-drawer';
 import { SupplierDoorList } from './_components/supplier-door-list';
-import { SUPPLIER_DOOR_STATUS_FILTER_OPTIONS } from './_constants/supplier-doors.constants';
 
 const PAGE = 30;
 
@@ -87,12 +87,12 @@ export default function SupplierDoorsTab() {
         <FilterDrawer
           groups={[
             { key: 'supplier', label: 'Nhà cung cấp', options: (suppliersQuery.data?.items ?? []).map((s) => ({ value: String(s.id), label: s.name })) },
-            { key: 'status', label: 'Trạng thái', options: SUPPLIER_DOOR_STATUS_FILTER_OPTIONS.filter((o) => o.value !== undefined) as { value: string; label: string }[] },
+            { key: 'status', label: 'Trạng thái', options: SUPPLIER_DOOR_STATUS_FILTER_OPTIONS },
           ]}
           value={filter}
           onChange={setFilter}
         />
-        {can('catalog:create') && (
+        {can('door:create') && (
           <Button className="ml-auto" icon={<Plus size={18} />} iconOnly="mobile" onClick={() => openForm(null)}>
             Thêm mẫu cửa NCC
           </Button>
@@ -107,7 +107,7 @@ export default function SupplierDoorsTab() {
         emptyText={filtered ? 'Không có mẫu cửa khớp bộ lọc.' : 'Chưa có mẫu cửa nhà cung cấp.'}
         emptyAction={
           !filtered &&
-          can('catalog:create') && (
+          can('door:create') && (
             <Button icon={<Plus size={18} />} onClick={() => openForm(null)}>
               Thêm mẫu cửa NCC
             </Button>
