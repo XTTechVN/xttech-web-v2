@@ -224,6 +224,36 @@ export function revalidateAllAccessoryRows(
   });
 }
 
+function isShallowEqual(a: object | null | undefined, b: object | null | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  const left = a as Record<string, unknown>;
+  const right = b as Record<string, unknown>;
+  return keys.every((key) => key in right && Object.is(left[key], right[key]));
+}
+
+/** Giữ nguyên object cũ cho dòng không đổi để dòng đã memo không phải vẽ lại. */
+export function reuseUnchangedRows(
+  prev: AccessoryExcelPreviewRow[],
+  next: AccessoryExcelPreviewRow[],
+): AccessoryExcelPreviewRow[] {
+  const prevByIndex = new Map(prev.map((r) => [r.rowIndex, r]));
+  return next.map((row) => {
+    const old = prevByIndex.get(row.rowIndex);
+    const isSame =
+      old &&
+      old.action === row.action &&
+      old.existingId === row.existingId &&
+      isShallowEqual(old.data, row.data) &&
+      isShallowEqual(old.oldData, row.oldData) &&
+      isShallowEqual(old.errors, row.errors) &&
+      isShallowEqual(old.warnings, row.warnings);
+    return isSame ? old : row;
+  });
+}
+
 export function autoDisambiguateAccessoryRows(
   rows: AccessoryExcelPreviewRow[],
   brands: Brand[],

@@ -5,6 +5,7 @@ import { Button } from '@/components';
 import { Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components-remake';
 import { Upload } from 'lucide-react';
 import { showErrorToast } from '@/utils';
+import { ExcelPagination } from '@/components/excel-grid';
 import { exportAccessoriesExcel } from '@/actions';
 import type { Brand, AccessoryCategory } from '@/types';
 import { AccessoryExcelHeader } from './accessory-excel-header';
@@ -26,9 +27,7 @@ export function AccessoryExcelDrawer({ isOpen, onClose, brands, categories, defa
 
   const {
     rows,
-    filteredRows,
-    filterTab,
-    setFilterTab,
+    pages,
     fileName,
     uploadingRows,
     counts,
@@ -66,8 +65,8 @@ export function AccessoryExcelDrawer({ isOpen, onClose, brands, categories, defa
         isPreviewing={isPreviewing}
         counts={counts}
         duplicateRowCount={duplicateRowCount}
-        filterTab={filterTab}
-        onFilterTabChange={setFilterTab}
+        filterTab={pages.filterTab}
+        onFilterTabChange={pages.selectTab}
         onPickExcelFile={() => fileInputRef.current?.click()}
         onDownloadTemplate={() =>
           exportAccessoriesExcel({ templateOnly: true, brandId: defaultBrandId }).catch((err) => showErrorToast(err, 'Lỗi tải file mẫu'))
@@ -92,7 +91,7 @@ export function AccessoryExcelDrawer({ isOpen, onClose, brands, categories, defa
       ) : (
         <div className="flex-1 bg-white rounded-block border border-slate-200 overflow-hidden flex flex-col shadow-2xs">
           <AccessoryExcelTable
-            rows={filteredRows}
+            rows={pages.pageRows}
             brands={brands}
             categories={categories}
             uploadingRowIndices={uploadingRows}
@@ -100,6 +99,7 @@ export function AccessoryExcelDrawer({ isOpen, onClose, brands, categories, defa
             onUploadRowImage={handleUploadRowImage}
             onRemoveRow={handleRemoveRow}
           />
+          <ExcelPagination page={pages.page} pageCount={pages.pageCount} onPageChange={pages.setPage} />
         </div>
       )}
       </div>
@@ -120,8 +120,8 @@ export function AccessoryExcelDrawer({ isOpen, onClose, brands, categories, defa
               <Button variant="outline" size="sm" onClick={onClose} disabled={isSaving}>
                 Đóng
               </Button>
-              <Button variant="primary" size="sm" loading={isSaving} disabled={counts.valid === 0} onClick={handleConfirmSave}>
-                Xác nhận lưu ({counts.valid} dòng hợp lệ)
+              <Button variant="primary" size="sm" loading={isSaving} disabled={counts.valid === 0 || uploadingRows.size > 0} onClick={handleConfirmSave}>
+                {uploadingRows.size > 0 ? 'Đang tải ảnh...' : `Xác nhận lưu (${counts.valid} dòng hợp lệ)`}
               </Button>
             </div>
           </div>

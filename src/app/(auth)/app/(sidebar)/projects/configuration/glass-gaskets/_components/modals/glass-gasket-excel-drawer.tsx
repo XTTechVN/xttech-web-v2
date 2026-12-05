@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useCallback } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '@/components';
 import { Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components-remake';
@@ -11,6 +11,8 @@ import { showErrorToast } from '@/utils';
 import { exportGlassGasketsExcel, previewGlassGasketsExcel, bulkUpsertGlassGaskets } from '@/actions';
 import type { Glass, GlassCategory, GlassExcelItemData, GlassExcelPreviewRow } from '@/types';
 import { getCategoryMaterialType } from '../glass-category-sidebar';
+import { useExcelRowPages } from '@/hooks';
+import { ExcelPagination } from '@/components/excel-grid';
 import { GlassExcelTable } from './glass-gasket-excel-tables';
 import { validateGlassRow } from './glass-gasket-excel-utils';
 
@@ -21,19 +23,18 @@ interface GlassGasketExcelDrawerProps {
   existingGlasses: Glass[];
 }
 
-type FilterTab = 'ALL' | 'CREATE' | 'UPDATE' | 'ERROR';
-
 export function GlassGasketExcelDrawer({ isOpen, onClose, categories, existingGlasses }: GlassGasketExcelDrawerProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [glassRows, setGlassRows] = useState<GlassExcelPreviewRow[]>([]);
-  const [filterTab, setFilterTab] = useState<FilterTab>('ALL');
   const [fileName, setFileName] = useState<string>('');
+  const pages = useExcelRowPages(glassRows);
+  const { filterTab, selectTab } = pages;
 
   const { mutate: previewMutate, isPending: isPreviewing } = useMutation({
     mutationFn: (file: File) => previewGlassGasketsExcel(file),
     onSuccess: (res) => {
       setGlassRows(res.glasses || []);
-      setFilterTab('ALL');
+      pages.reset();
       toast.success(`Đã đọc ${res.totalRows} dòng dữ liệu từ file Excel`);
     },
     onError: (err) => showErrorToast(err, 'Không thể đọc file Excel'),
@@ -46,6 +47,7 @@ export function GlassGasketExcelDrawer({ isOpen, onClose, categories, existingGl
       toast.success(`Hoàn tất: Thêm mới ${res.createdCount}, Cập nhật ${res.updatedCount} mục!`);
       setGlassRows([]);
       setFileName('');
+      pages.reset();
       onClose();
     },
     onError: (err) => showErrorToast(err, 'Lỗi khi lưu dữ liệu Kính, Tấm & Lưới'),
@@ -63,8 +65,6 @@ export function GlassGasketExcelDrawer({ isOpen, onClose, categories, existingGl
     return { total: glassRows.length, create, update, error, valid: create + update };
   }, [glassRows]);
 
-  const filteredGlasses = useMemo(() => (filterTab === 'ALL' ? glassRows : glassRows.filter((r) => r.action === filterTab)), [glassRows, filterTab]);
-
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -76,23 +76,30 @@ export function GlassGasketExcelDrawer({ isOpen, onClose, categories, existingGl
   const handleClearAll = () => {
     setGlassRows([]);
     setFileName('');
-    setFilterTab('ALL');
+    pages.reset();
     toast.success('Đã xóa toàn bộ dữ liệu đang nhập');
   };
 
-  const handleUpdateGlassCell = (rowIndex: number, patch: Partial<GlassExcelItemData>) => {
-    setGlassRows((prev) =>
-      prev.map((r) => {
-        if (r.rowIndex !== rowIndex) return r;
-        const nextData: GlassExcelItemData = { ...r.data, ...patch };
-        if (patch.materialType && patch.materialType !== r.data.materialType) {
-          const firstCat = categories.find((c) => getCategoryMaterialType(c) === patch.materialType);
-          nextData.categoryId = firstCat ? firstCat.id : null;
-        }
-        return validateGlassRow(nextData, r.rowIndex, categories, existingGlasses, r.oldData);
-      }),
-    );
-  };
+  const handleUpdateGlassCell = useCallback(
+    (rowIndex: number, patch: Partial<GlassExcelItemData>) => {
+      setGlassRows((prev) =>
+        prev.map((r) => {
+          if (r.rowIndex !== rowIndex) return r;
+          const nextData: GlassExcelItemData = { ...r.data, ...patch };
+          if (patch.materialType && patch.materialType !== r.data.materialType) {
+            const firstCat = categories.find((c) => getCategoryMaterialType(c) === patch.materialType);
+            nextData.categoryId = firstCat ? firstCat.id : null;
+          }
+          return validateGlassRow(nextData, r.rowIndex, categories, existingGlasses, r.oldData);
+        }),
+      );
+    },
+    [categories, existingGlasses],
+  );
+
+  const handleRemoveRow = useCallback((rowIndex: number) => {
+    setGlassRows((prev) => prev.filter((r) => r.rowIndex !== rowIndex));
+  }, []);
 
   const handleAddRow = () => {
     const firstCat = categories[0] || null;
@@ -112,6 +119,7 @@ export function GlassGasketExcelDrawer({ isOpen, onClose, categories, existingGl
       isActive: true,
     };
     setGlassRows((prev) => [...prev, validateGlassRow(blank, nextIdx, categories, existingGlasses)]);
+    pages.showAppended();
   };
 
   const handleConfirmSave = () => {
@@ -182,28 +190,28 @@ export function GlassGasketExcelDrawer({ isOpen, onClose, categories, existingGl
           <div className="flex items-center gap-1.5 flex-wrap">
             <button
               type="button"
-              onClick={() => setFilterTab('ALL')}
+              onClick={() => selectTab('ALL')}
               className={`px-3 py-1.5 rounded-control text-xs font-semibold cursor-pointer ${filterTab === 'ALL' ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-700'}`}
             >
               Tất cả ({counts.total})
             </button>
             <button
               type="button"
-              onClick={() => setFilterTab('CREATE')}
+              onClick={() => selectTab('CREATE')}
               className={`px-3 py-1.5 rounded-control text-xs font-semibold flex items-center gap-1 cursor-pointer ${filterTab === 'CREATE' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700'}`}
             >
               <PlusCircle size={13} /> Thêm mới ({counts.create})
             </button>
             <button
               type="button"
-              onClick={() => setFilterTab('UPDATE')}
+              onClick={() => selectTab('UPDATE')}
               className={`px-3 py-1.5 rounded-control text-xs font-semibold flex items-center gap-1 cursor-pointer ${filterTab === 'UPDATE' ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-700'}`}
             >
               <RefreshCw size={13} /> Cập nhật ({counts.update})
             </button>
             <button
               type="button"
-              onClick={() => setFilterTab('ERROR')}
+              onClick={() => selectTab('ERROR')}
               className={`px-3 py-1.5 rounded-control text-xs font-semibold flex items-center gap-1 cursor-pointer ${filterTab === 'ERROR' ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700'}`}
             >
               <AlertTriangle size={13} /> Lỗi ({counts.error})
@@ -226,12 +234,12 @@ export function GlassGasketExcelDrawer({ isOpen, onClose, categories, existingGl
       ) : (
         <div className="flex-1 bg-white rounded-block border border-slate-200 overflow-hidden flex flex-col shadow-2xs">
           <GlassExcelTable
-            rows={filteredGlasses}
+            rows={pages.pageRows}
             categories={categories}
             onUpdateCell={handleUpdateGlassCell}
-            onRemoveRow={(idx) => setGlassRows((prev) => prev.filter((r) => r.rowIndex !== idx))}
+            onRemoveRow={handleRemoveRow}
           />
-
+          <ExcelPagination page={pages.page} pageCount={pages.pageCount} onPageChange={pages.setPage} />
         </div>
       )}
       </div>

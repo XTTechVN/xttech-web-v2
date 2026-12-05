@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback, useLayoutEffect, useRef } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import queryClient from '@/utils/query';
 import { showErrorToast } from '@/utils';
+import { useExcelRowPages } from '@/hooks';
 import {
   previewAccessoriesExcel,
   bulkUpsertAccessories,
@@ -13,16 +14,19 @@ import {
 } from '@/actions';
 import type {
   Brand,
+  Accessory,
   AccessoryCategory,
   AccessoryExcelItemData,
   AccessoryExcelPreviewRow,
 } from '@/types';
-import type { AccessoryExcelFilterTab } from './accessory-excel-header';
 import {
   autoDisambiguateAccessoryRows,
   countDuplicateCodeRows,
+  reuseUnchangedRows,
   revalidateAllAccessoryRows,
 } from './accessory-excel-utils';
+
+const NO_ACCESSORIES: Accessory[] = [];
 
 interface UseAccessoryExcelParams {
   isOpen: boolean;
@@ -46,11 +50,19 @@ export function useAccessoryExcel({
 }: UseAccessoryExcelParams) {
   const [rows, setRows] = useState<AccessoryExcelPreviewRow[]>([]);
   const [pinnedExistingIds, setPinnedExistingIds] = useState<Map<number, number>>(new Map());
-  const [filterTab, setFilterTab] = useState<AccessoryExcelFilterTab>('ALL');
   const [fileName, setFileName] = useState<string>('');
   const [uploadingRows, setUploadingRows] = useState<Set<number>>(new Set());
+  const pages = useExcelRowPages(rows);
+  // Tăng khi dữ liệu bị thay mới: kết quả tải ảnh của đợt cũ sẽ bị bỏ
+  const batchRef = useRef(0);
 
-  const { data: existingAccessories = [] } = useQuery({
+  const startNewBatch = () => {
+    batchRef.current += 1;
+    setUploadingRows(new Set());
+    pages.reset();
+  };
+
+  const { data: existingAccessories = NO_ACCESSORIES } = useQuery({
     queryKey: ['accessories', 'all-for-excel'],
     queryFn: async () =>
       (await getAccessories({ offset: 0, limit: 5000, allowDeleted: false })).items,
@@ -63,7 +75,7 @@ export function useAccessoryExcel({
       const nextRows = res.rows || [];
       setPinnedExistingIds(new Map());
       setRows(nextRows);
-      setFilterTab('ALL');
+      startNewBatch();
       const dupCnt = countDuplicateCodeRows(nextRows);
       if (dupCnt > 0) {
         toast.error(
@@ -110,6 +122,7 @@ export function useAccessoryExcel({
       setRows([]);
       setPinnedExistingIds(new Map());
       setFileName('');
+      startNewBatch();
       onClose();
     },
     onError: (err) => showErrorToast(err, 'Lỗi khi lưu danh sách phụ kiện'),
@@ -127,11 +140,6 @@ export function useAccessoryExcel({
 
   const duplicateRowCount = useMemo(() => countDuplicateCodeRows(rows), [rows]);
 
-  const filteredRows = useMemo(
-    () => (filterTab === 'ALL' ? rows : rows.filter((r) => r.action === filterTab)),
-    [rows, filterTab],
-  );
-
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -140,32 +148,64 @@ export function useAccessoryExcel({
     e.target.value = '';
   };
 
-  const handleUpdateCell = (rowIndex: number, patch: Partial<AccessoryExcelItemData>) => {
-    setRows((prev) =>
-      revalidateAllAccessoryRows(
-        prev.map((r) => (r.rowIndex === rowIndex ? { ...r, data: { ...r.data, ...patch } } : r)),
-        brands,
-        categories,
-        existingAccessories,
-        pinnedExistingIds,
-      ),
-    );
-  };
+  const applyRowPatches = useCallback(
+    (patches: ReadonlyMap<number, Partial<AccessoryExcelItemData>>) => {
+      setRows((prev) =>
+        reuseUnchangedRows(
+          prev,
+          revalidateAllAccessoryRows(
+            prev.map((r) => {
+              const patch = patches.get(r.rowIndex);
+              return patch ? { ...r, data: { ...r.data, ...patch } } : r;
+            }),
+            brands,
+            categories,
+            existingAccessories,
+            pinnedExistingIds,
+          ),
+        ),
+      );
+    },
+    [brands, categories, existingAccessories, pinnedExistingIds],
+  );
 
-  const handleRemoveRow = (rowIndex: number) => {
-    const nextPinned = new Map(pinnedExistingIds);
-    nextPinned.delete(rowIndex);
-    setPinnedExistingIds(nextPinned);
-    setRows((prev) =>
-      revalidateAllAccessoryRows(
-        prev.filter((r) => r.rowIndex !== rowIndex),
-        brands,
-        categories,
-        existingAccessories,
-        nextPinned,
-      ),
-    );
-  };
+  // Tải ảnh xong phải áp patch bằng danh mục và mã đã ghim mới nhất
+  const applyRowPatchesRef = useRef(applyRowPatches);
+  useLayoutEffect(() => {
+    applyRowPatchesRef.current = applyRowPatches;
+  }, [applyRowPatches]);
+
+  const handleUpdateCell = useCallback(
+    (rowIndex: number, patch: Partial<AccessoryExcelItemData>) => {
+      applyRowPatches(new Map([[rowIndex, patch]]));
+    },
+    [applyRowPatches],
+  );
+
+  const handleRemoveRow = useCallback(
+    (rowIndex: number) => {
+      let nextPinned = pinnedExistingIds;
+      if (pinnedExistingIds.has(rowIndex)) {
+        const copy = new Map(pinnedExistingIds);
+        copy.delete(rowIndex);
+        nextPinned = copy;
+        setPinnedExistingIds(copy);
+      }
+      setRows((prev) =>
+        reuseUnchangedRows(
+          prev,
+          revalidateAllAccessoryRows(
+            prev.filter((r) => r.rowIndex !== rowIndex),
+            brands,
+            categories,
+            existingAccessories,
+            nextPinned,
+          ),
+        ),
+      );
+    },
+    [brands, categories, existingAccessories, pinnedExistingIds],
+  );
 
   const handleDisambiguateDuplicates = () => {
     const { nextRows, nextPinnedIds, changedCount } = autoDisambiguateAccessoryRows(
@@ -176,27 +216,31 @@ export function useAccessoryExcel({
       pinnedExistingIds,
     );
     setPinnedExistingIds(nextPinnedIds);
-    setRows(nextRows);
-    if (filterTab === 'ERROR') setFilterTab('ALL');
+    setRows(reuseUnchangedRows(rows, nextRows));
+    if (pages.filterTab === 'ERROR') pages.selectTab('ALL');
     toast.success(`Đã tự động tách ${changedCount} dòng trùng mã thành các mã duy nhất!`);
   };
 
-  const handleUploadRowImage = async (rowIndex: number, file: File) => {
+  const handleUploadRowImage = useCallback(async (rowIndex: number, file: File) => {
+    const batch = batchRef.current;
     setUploadingRows((prev) => new Set(prev).add(rowIndex));
     try {
       const res = await uploadAccessoryExcelImage(file);
-      handleUpdateCell(rowIndex, { imagePath: res.imagePath });
+      if (batch !== batchRef.current) return;
+      applyRowPatchesRef.current(new Map([[rowIndex, { imagePath: res.imagePath }]]));
       toast.success('Đã tải ảnh phụ kiện lên');
     } catch (err: unknown) {
       showErrorToast(err, 'Lỗi tải ảnh phụ kiện');
     } finally {
-      setUploadingRows((prev) => {
-        const next = new Set(prev);
-        next.delete(rowIndex);
-        return next;
-      });
+      if (batch === batchRef.current) {
+        setUploadingRows((prev) => {
+          const next = new Set(prev);
+          next.delete(rowIndex);
+          return next;
+        });
+      }
     }
-  };
+  }, []);
 
   const handleBatchImageMatch = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -219,28 +263,20 @@ export function useAccessoryExcel({
       return;
     }
 
+    const batch = batchRef.current;
     setUploadingRows((prev) => new Set([...prev, ...tasks.map((t) => t.rowIndex)]));
     const results = await Promise.allSettled(
       tasks.map(async (t) => ({ rowIndex: t.rowIndex, res: await uploadAccessoryExcelImage(t.file) })),
     );
-    const imagePatchByRow = new Map<number, string>();
+    if (batch !== batchRef.current) return;
+    const imagePatchByRow = new Map<number, Partial<AccessoryExcelItemData>>();
     results.forEach((item) => {
-      if (item.status === 'fulfilled') imagePatchByRow.set(item.value.rowIndex, item.value.res.imagePath);
+      if (item.status === 'fulfilled') {
+        imagePatchByRow.set(item.value.rowIndex, { imagePath: item.value.res.imagePath });
+      }
     });
     if (imagePatchByRow.size > 0) {
-      setRows((prev) =>
-        revalidateAllAccessoryRows(
-          prev.map((r) =>
-            imagePatchByRow.has(r.rowIndex)
-              ? { ...r, data: { ...r.data, imagePath: imagePatchByRow.get(r.rowIndex)! } }
-              : r,
-          ),
-          brands,
-          categories,
-          existingAccessories,
-          pinnedExistingIds,
-        ),
-      );
+      applyRowPatchesRef.current(imagePatchByRow);
       toast.success(`Đã ghép thành công ${imagePatchByRow.size} ảnh theo Mã phụ kiện!`);
     } else {
       toast.error('Tải ảnh hàng loạt thất bại');
@@ -271,19 +307,24 @@ export function useAccessoryExcel({
       warnings: [],
     };
     setRows((prev) =>
-      revalidateAllAccessoryRows([...prev, blankRow], brands, categories, existingAccessories, pinnedExistingIds),
+      reuseUnchangedRows(
+        prev,
+        revalidateAllAccessoryRows([...prev, blankRow], brands, categories, existingAccessories, pinnedExistingIds),
+      ),
     );
+    pages.showAppended();
   };
 
   const handleClearAll = () => {
     setRows([]);
     setPinnedExistingIds(new Map());
     setFileName('');
-    setFilterTab('ALL');
+    startNewBatch();
     toast.success('Đã xóa toàn bộ dữ liệu đang nhập');
   };
 
   const handleConfirmSave = () => {
+    if (uploadingRows.size > 0) return toast.error('Đang tải ảnh, vui lòng chờ xong rồi lưu');
     const validRows = rows.filter((r) => r.action === 'CREATE' || r.action === 'UPDATE');
     if (validRows.length === 0) return toast.error('Không có dòng phụ kiện hợp lệ nào để lưu');
     upsertMutate({
@@ -299,9 +340,7 @@ export function useAccessoryExcel({
 
   return {
     rows,
-    filteredRows,
-    filterTab,
-    setFilterTab,
+    pages,
     fileName,
     uploadingRows,
     counts,
@@ -319,4 +358,3 @@ export function useAccessoryExcel({
     handleConfirmSave,
   };
 }
-

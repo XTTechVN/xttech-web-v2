@@ -2,6 +2,13 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-05 (Import Excel danh mục vật tư: bảng xem trước mượt hơn)
+
+### Changed
+- Drawer import Excel phụ kiện, thanh profile, kính/tấm/lưới: bảng xem trước phân trang 50 dòng; chỉ vẽ lại dòng vừa sửa.
+- Ô chữ/số chỉ ghi khi rời ô hoặc bấm Enter, trạng thái và lỗi cập nhật sau đó; dòng đã sửa ở lại tab lọc đến khi bấm lại tab.
+- Phụ kiện: khóa nút lưu khi ảnh còn đang tải; bỏ kết quả tải ảnh của file cũ.
+
 ## [Unreleased] - 2026-12-05 (Import Excel danh mục vật tư: thanh nút cố định đáy)
 
 ### Fixed
