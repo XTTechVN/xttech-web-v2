@@ -1,13 +1,14 @@
 'use client';
 
+import { usePathname, useRouter } from 'next/navigation';
 import { Pencil, Trash2 } from 'lucide-react';
-import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
-import { SUPPLIER_PRODUCT_TYPE_MAP } from '@/config';
+import { Button, Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
+import { getApplicableBases, PriceCoverageTag, shouldShowReferenceCost, useDoorPriceCoverage, useActivePriceCatalog } from '@/components/supplier-price';
+import { DOOR_PRICE_COVERAGE_MAP, SUPPLIER_PRODUCT_TYPE_MAP, getPositionDoorTypeLabel as getSupplierDoorTypeLabel } from '@/config';
+import { useCan } from '@/hooks';
 import type { SupplierDoor } from '@/types';
 import { getFileUrl } from '@/utils';
-import { getSupplierDoorTypeLabel } from '../_constants/supplier-doors.constants';
 import { costPerSqm } from './supplier-door-list';
-import { SupplierDoorPriceProducts } from './supplier-door-price-products';
 
 interface Props {
   door: SupplierDoor | null;
@@ -20,6 +21,15 @@ interface Props {
 
 // Xem nhanh một mẫu cửa NCC; Sửa mở drawer form riêng
 export function SupplierDoorDrawer({ door: d, canEdit, canDelete, onClose, onEdit, onDelete }: Props) {
+  const { can } = useCan();
+  const router = useRouter();
+  const pathname = usePathname();
+  const coverage = useDoorPriceCoverage(d ? [d] : []).get(d?.id ?? 0);
+  const catalog = useActivePriceCatalog(d?.supplierId).data;
+  const bases = d && catalog ? getApplicableBases(catalog.items, d) : [];
+  // Nhân bản bản nháp cần create, sửa nháp cần update, mở tab cần read (khớp route_map của Backend)
+  const canDeclarePrice = can('supplier_price:read') && can('supplier_price:update') && can('supplier_price:create');
+
   return (
     <Drawer isOpen={!!d} onClose={onClose} label="Chi tiết mẫu cửa nhà cung cấp">
       {d && (
@@ -55,8 +65,35 @@ export function SupplierDoorDrawer({ door: d, canEdit, canDelete, onClose, onEdi
                 <InfoRow label="Nhà cung cấp">{d.supplier?.name || '–'}</InfoRow>
                 <InfoRow label="Điện thoại">{d.supplier?.phone || '–'}</InfoRow>
                 <InfoRow label="Loại sản phẩm">{d.productType ? SUPPLIER_PRODUCT_TYPE_MAP[d.productType] : 'Chưa phân loại'}</InfoRow>
-                <SupplierDoorPriceProducts door={d} />
-                <InfoRow label="Đơn giá dự phòng">{costPerSqm(d.referenceCostPerSqm)}</InfoRow>
+                <InfoRow label="Tình trạng giá">
+                  <div className="flex flex-col items-start gap-1.5">
+                    {coverage && coverage !== 'unknown' ? (
+                      <>
+                        <PriceCoverageTag coverage={coverage} />
+                        <span className="text-xs text-slate-500">{DOOR_PRICE_COVERAGE_MAP[coverage].hint}</span>
+                      </>
+                    ) : (
+                      <span className="text-slate-500">Chưa xác định</span>
+                    )}
+                    {bases.length > 0 && (
+                      <ul className="flex flex-col gap-0.5 text-xs text-slate-700">
+                        {bases.map((b) => (
+                          <li key={b.code}>{b.name}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {canDeclarePrice ? (
+                      <Button variant="outline" onClick={() => router.push(`${pathname}?tab=supplier-price-lists&forDoor=${d.id}`)}>
+                        Khai báo giá cho mẫu này
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-slate-500">Nhờ bộ phận kỹ thuật khai báo giá cho mẫu này.</span>
+                    )}
+                  </div>
+                </InfoRow>
+                {shouldShowReferenceCost(coverage) && (
+                  <InfoRow label="Đơn giá theo m² (khi NCC chưa có bảng giá)">{costPerSqm(d.referenceCostPerSqm)}</InfoRow>
+                )}
                 <InfoRow label="Quy cách">{d.specification || '–'}</InfoRow>
               </DrawerSection>
               {d.images?.length > 0 && (

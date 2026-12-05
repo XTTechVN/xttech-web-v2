@@ -11,7 +11,7 @@ import { getAttendanceReport, getDepartments } from '@/actions';
 import type { AttendanceReportItem, Department } from '@/types';
 import { ReportDetailModal } from './detail-modal';
 import { useQueryParams, useQueryParam } from '@/hooks';
-import { getFileUrl } from '@/utils';
+import { excusedSummary, getFileUrl } from '@/utils';
 
 // Helper format date YYYY-MM-DD
 export const formatDateStr = (d: Date): string => {
@@ -158,10 +158,11 @@ export function ReportTable() {
         label: 'Đi muộn',
         minWidth: '110px',
         cell: (row) =>
-          row.lateDays && row.lateDays > 0 ? (
+          row.lateDays > 0 || row.excusedLateDays > 0 ? (
             <div className="flex flex-col items-center">
-              <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">{row.lateDays} ngày</span>
-              {row.lateMinutes ? <span className="text-[10px] text-amber-600 mt-0.5">({row.lateMinutes}p)</span> : null}
+              {row.lateDays > 0 && <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">{row.lateDays} ngày</span>}
+              {row.lateDays > 0 && row.lateMinutes ? <span className="text-[10px] text-amber-600 mt-0.5">({row.lateMinutes}p)</span> : null}
+              {row.excusedLateDays > 0 && <span className="text-xs text-emerald-700 mt-0.5">{excusedSummary(row.excusedLateDays, row.excusedLateMinutes)}</span>}
             </div>
           ) : (
             <span className="text-xs text-gray-400">—</span>
@@ -172,12 +173,15 @@ export function ReportTable() {
         label: 'Về sớm',
         minWidth: '110px',
         cell: (row) =>
-          row.earlyLeaveDays && row.earlyLeaveDays > 0 ? (
+          row.earlyLeaveDays > 0 || row.excusedEarlyLeaveDays > 0 ? (
             <div className="flex flex-col items-center">
-              <span className="text-xs font-bold text-orange-700 bg-orange-50 px-2 py-0.5 rounded border border-orange-200">
-                {row.earlyLeaveDays} ngày
-              </span>
-              {row.earlyLeaveMinutes ? <span className="text-[10px] text-orange-600 mt-0.5">({row.earlyLeaveMinutes}p)</span> : null}
+              {row.earlyLeaveDays > 0 && (
+                <span className="text-xs font-bold text-orange-700 bg-orange-50 px-2 py-0.5 rounded border border-orange-200">{row.earlyLeaveDays} ngày</span>
+              )}
+              {row.earlyLeaveDays > 0 && row.earlyLeaveMinutes ? <span className="text-[10px] text-orange-600 mt-0.5">({row.earlyLeaveMinutes}p)</span> : null}
+              {row.excusedEarlyLeaveDays > 0 && (
+                <span className="text-xs text-emerald-700 mt-0.5">{excusedSummary(row.excusedEarlyLeaveDays, row.excusedEarlyLeaveMinutes)}</span>
+              )}
             </div>
           ) : (
             <span className="text-xs text-gray-400">—</span>
@@ -278,8 +282,8 @@ export function ReportTable() {
           </div>
         </div>
 
-        {(row.lateDays ?? 0) > 0 || (row.earlyLeaveDays ?? 0) > 0 ? (
-          <div className="flex items-center gap-2 text-xs">
+        {row.lateDays > 0 || row.earlyLeaveDays > 0 || row.excusedLateDays > 0 || row.excusedEarlyLeaveDays > 0 ? (
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             {(row.lateDays ?? 0) > 0 ? (
               <span className="text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-semibold">
                 Muộn: {row.lateDays} ngày ({row.lateMinutes || 0}p)
@@ -290,6 +294,10 @@ export function ReportTable() {
                 Sớm: {row.earlyLeaveDays} ngày ({row.earlyLeaveMinutes || 0}p)
               </span>
             ) : null}
+            {row.excusedLateDays > 0 && <span className="text-emerald-700">Muộn · {excusedSummary(row.excusedLateDays, row.excusedLateMinutes)}</span>}
+            {row.excusedEarlyLeaveDays > 0 && (
+              <span className="text-emerald-700">Sớm · {excusedSummary(row.excusedEarlyLeaveDays, row.excusedEarlyLeaveMinutes)}</span>
+            )}
           </div>
         ) : null}
       </div>

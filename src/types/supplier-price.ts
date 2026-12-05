@@ -195,6 +195,9 @@ export interface SupplierPriceCatalog {
   items: SupplierPriceItemMeta[];
 }
 
+/** Tình trạng giá của một mẫu cửa NCC (suy ra ở FE từ catalog bảng giá đang hiệu lực, không phải mã từ Backend) */
+export type DoorPriceCoverage = 'table' | 'reference' | 'missing' | 'none' | 'unknown';
+
 // ---------- Tính giá ----------
 export interface PriceSelection {
   itemCode: string;

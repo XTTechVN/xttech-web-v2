@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useCallback } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from '@/components';
-import { Drawer, DrawerBody, DrawerHeader } from '@/components-remake';
+import { Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components-remake';
 import { Upload, AlertTriangle, PlusCircle, RefreshCw, Download, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import queryClient from '@/utils/query';
@@ -16,8 +16,15 @@ import {
   getProfileSections,
   getProfileBars,
 } from '@/actions';
-import type { Brand, DoorSeries, ProfileBar, ProfileBarExcelItemData, ProfileBarExcelPreviewRow, ExcelRowAction } from '@/types';
+import type { Brand, DoorSeries, ProfileBar, ProfileSection, ProfileBarExcelItemData, ProfileBarExcelPreviewRow } from '@/types';
+import { useExcelRowPages } from '@/hooks';
+import { ExcelPagination } from '@/components/excel-grid';
 import { ProfileBarExcelTable } from './profile-bar-excel-table';
+import { validateAndClassifyBarRow } from './profile-bar-excel-utils';
+
+const NO_SERIES: DoorSeries[] = [];
+const NO_SECTIONS: ProfileSection[] = [];
+const NO_BARS: ProfileBar[] = [];
 
 interface ProfileBarExcelDrawerProps {
   isOpen: boolean;
@@ -26,90 +33,26 @@ interface ProfileBarExcelDrawerProps {
   defaultBrandId?: number | null;
 }
 
-type FilterTab = 'ALL' | 'CREATE' | 'UPDATE' | 'ERROR';
-
-function validateAndClassifyBarRow(
-  data: ProfileBarExcelItemData,
-  rowIndex: number,
-  brands: Brand[],
-  seriesList: DoorSeries[],
-  existingBars: ProfileBar[],
-  fallbackOldData?: ProfileBarExcelItemData | null,
-): ProfileBarExcelPreviewRow {
-  const errors: string[] = [];
-  const code = (data.code || '').trim();
-  const name = (data.name || '').trim();
-  if (!code) errors.push('Thiếu mã thanh');
-  if (!name) errors.push('Thiếu tên thanh');
-
-  const brand = brands.find((b) => b.id === Number(data.brandId));
-  if (!brand) errors.push('Chưa chọn hãng nhôm hợp lệ');
-
-  const series = seriesList.find((s) => s.id === Number(data.seriesId));
-  if (!series || (brand && series.brandId !== brand.id)) {
-    errors.push('Hệ nhôm không thuộc hãng đã chọn');
-  }
-  if (!data.weightPerM || Number(data.weightPerM) <= 0) errors.push('Tỷ trọng phải > 0');
-
-  const matched = code && series ? existingBars.find((eb) => eb.seriesId === series.id && eb.code.trim().toUpperCase() === code.toUpperCase()) : null;
-
-  const oldData: ProfileBarExcelItemData | null = matched
-    ? {
-        code: matched.code,
-        name: matched.name,
-        brandId: matched.brandId ?? null,
-        seriesId: matched.seriesId,
-        barType: matched.barType,
-        weightPerM: matched.weightPerM,
-        barLengthMm: matched.barLengthMm ?? 6000,
-        sectionHeightMm: matched.sectionHeightMm ?? 0,
-        deductSashMm: matched.deductSashMm ?? 0,
-        deductBeadMm: matched.deductBeadMm ?? 0,
-        deductGlassMm: matched.deductGlassMm ?? 0,
-        deductMullionMm: matched.deductMullionMm ?? 0,
-        sectionLibraryId: matched.sectionLibraryId ?? null,
-        isActive: matched.isActive !== false,
-      }
-    : (fallbackOldData ?? null);
-
-  const action: ExcelRowAction = errors.length > 0 ? 'ERROR' : matched ? 'UPDATE' : 'CREATE';
-
-  return {
-    rowIndex,
-    action,
-    existingId: matched ? matched.id : null,
-    data: {
-      ...data,
-      brandCode: brand?.code ?? data.brandCode,
-      brandName: brand?.name ?? data.brandName,
-      seriesCode: series?.code ?? data.seriesCode,
-      seriesName: series?.name ?? data.seriesName,
-    },
-    oldData,
-    errors,
-    warnings: [],
-  };
-}
-
 export function ProfileBarExcelDrawer({ isOpen, onClose, brands, defaultBrandId }: ProfileBarExcelDrawerProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [rows, setRows] = useState<ProfileBarExcelPreviewRow[]>([]);
-  const [filterTab, setFilterTab] = useState<FilterTab>('ALL');
   const [fileName, setFileName] = useState<string>('');
+  const pages = useExcelRowPages(rows);
+  const { filterTab, selectTab } = pages;
 
-  const { data: seriesList = [] } = useQuery({
+  const { data: seriesList = NO_SERIES } = useQuery({
     queryKey: ['door-series', 'all-for-excel'],
     queryFn: async () => (await getDoorSeriesList({ offset: 0, limit: 9999 })).items,
     enabled: isOpen,
   });
 
-  const { data: sectionsList = [] } = useQuery({
+  const { data: sectionsList = NO_SECTIONS } = useQuery({
     queryKey: ['profile-sections', 'all-for-excel'],
     queryFn: async () => await getProfileSections({ limit: 500 }),
     enabled: isOpen,
   });
 
-  const { data: existingBars = [] } = useQuery({
+  const { data: existingBars = NO_BARS } = useQuery({
     queryKey: ['profile-bars', 'all-for-excel'],
     queryFn: async () => (await getProfileBars({ offset: 0, limit: 5000, allowDeleted: false })).items,
     enabled: isOpen,
@@ -119,7 +62,7 @@ export function ProfileBarExcelDrawer({ isOpen, onClose, brands, defaultBrandId 
     mutationFn: (file: File) => previewProfileBarsExcel(file, defaultBrandId),
     onSuccess: (res) => {
       setRows(res.rows || []);
-      setFilterTab('ALL');
+      pages.reset();
       toast.success(`Đã phân tích ${res.totalRows} dòng dữ liệu từ file Excel`);
     },
     onError: (err) => showErrorToast(err, 'Không thể đọc file Excel'),
@@ -132,6 +75,7 @@ export function ProfileBarExcelDrawer({ isOpen, onClose, brands, defaultBrandId 
       toast.success(`Hoàn tất nhập Excel: Thêm mới ${res.createdCount}, Cập nhật ${res.updatedCount} thanh profile!`);
       setRows([]);
       setFileName('');
+      pages.reset();
       onClose();
     },
     onError: (err) => showErrorToast(err, 'Lỗi khi lưu dữ liệu thanh profile'),
@@ -149,8 +93,6 @@ export function ProfileBarExcelDrawer({ isOpen, onClose, brands, defaultBrandId 
     return { total: rows.length, create, update, error, valid: create + update };
   }, [rows]);
 
-  const filteredRows = useMemo(() => (filterTab === 'ALL' ? rows : rows.filter((r) => r.action === filterTab)), [rows, filterTab]);
-
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -162,23 +104,30 @@ export function ProfileBarExcelDrawer({ isOpen, onClose, brands, defaultBrandId 
   const handleClearAll = () => {
     setRows([]);
     setFileName('');
-    setFilterTab('ALL');
+    pages.reset();
     toast.success('Đã xóa toàn bộ dữ liệu đang nhập');
   };
 
-  const handleUpdateCell = (rowIndex: number, patch: Partial<ProfileBarExcelItemData>) => {
-    setRows((prev) =>
-      prev.map((r) => {
-        if (r.rowIndex !== rowIndex) return r;
-        const nextData: ProfileBarExcelItemData = { ...r.data, ...patch };
-        if (patch.brandId !== undefined && patch.brandId !== r.data.brandId) {
-          const firstSeries = seriesList.find((s) => s.brandId === Number(patch.brandId));
-          nextData.seriesId = firstSeries ? firstSeries.id : null;
-        }
-        return validateAndClassifyBarRow(nextData, r.rowIndex, brands, seriesList, existingBars, r.oldData);
-      }),
-    );
-  };
+  const handleUpdateCell = useCallback(
+    (rowIndex: number, patch: Partial<ProfileBarExcelItemData>) => {
+      setRows((prev) =>
+        prev.map((r) => {
+          if (r.rowIndex !== rowIndex) return r;
+          const nextData: ProfileBarExcelItemData = { ...r.data, ...patch };
+          if (patch.brandId !== undefined && patch.brandId !== r.data.brandId) {
+            const firstSeries = seriesList.find((s) => s.brandId === Number(patch.brandId));
+            nextData.seriesId = firstSeries ? firstSeries.id : null;
+          }
+          return validateAndClassifyBarRow(nextData, r.rowIndex, brands, seriesList, existingBars, r.oldData);
+        }),
+      );
+    },
+    [brands, seriesList, existingBars],
+  );
+
+  const handleRemoveRow = useCallback((rowIndex: number) => {
+    setRows((prev) => prev.filter((r) => r.rowIndex !== rowIndex));
+  }, []);
 
   const handleAddBlankRow = () => {
     const defaultBrand = (defaultBrandId ? brands.find((b) => b.id === defaultBrandId) : null) || brands[0] || null;
@@ -201,6 +150,7 @@ export function ProfileBarExcelDrawer({ isOpen, onClose, brands, defaultBrandId 
       isActive: true,
     };
     setRows((prev) => [...prev, validateAndClassifyBarRow(blankData, nextIdx, brands, seriesList, existingBars)]);
+    pages.showAppended();
   };
 
   const handleConfirmSave = () => {
@@ -231,7 +181,7 @@ export function ProfileBarExcelDrawer({ isOpen, onClose, brands, defaultBrandId 
   };
 
   return (
-    <Drawer isOpen={isOpen} onClose={onClose} label="Nhập Excel thanh profile" width={1100}>
+    <Drawer isOpen={isOpen} onClose={onClose} label="Nhập Excel thanh profile" width={1880}>
       <DrawerHeader compact title="Nhập Excel thanh profile nhôm" onClose={onClose} />
       <DrawerBody>
       <div className="flex flex-col gap-4 py-4">
@@ -275,28 +225,28 @@ export function ProfileBarExcelDrawer({ isOpen, onClose, brands, defaultBrandId 
           <div className="flex items-center gap-1.5 flex-wrap">
             <button
               type="button"
-              onClick={() => setFilterTab('ALL')}
+              onClick={() => selectTab('ALL')}
               className={`px-3 py-1.5 rounded-control text-xs font-semibold cursor-pointer ${filterTab === 'ALL' ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-700'}`}
             >
               Tất cả ({counts.total})
             </button>
             <button
               type="button"
-              onClick={() => setFilterTab('CREATE')}
+              onClick={() => selectTab('CREATE')}
               className={`px-3 py-1.5 rounded-control text-xs font-semibold flex items-center gap-1 cursor-pointer ${filterTab === 'CREATE' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700'}`}
             >
               <PlusCircle size={13} /> Thêm mới ({counts.create})
             </button>
             <button
               type="button"
-              onClick={() => setFilterTab('UPDATE')}
+              onClick={() => selectTab('UPDATE')}
               className={`px-3 py-1.5 rounded-control text-xs font-semibold flex items-center gap-1 cursor-pointer ${filterTab === 'UPDATE' ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-700'}`}
             >
               <RefreshCw size={13} /> Cập nhật ({counts.update})
             </button>
             <button
               type="button"
-              onClick={() => setFilterTab('ERROR')}
+              onClick={() => selectTab('ERROR')}
               className={`px-3 py-1.5 rounded-control text-xs font-semibold flex items-center gap-1 cursor-pointer ${filterTab === 'ERROR' ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700'}`}
             >
               <AlertTriangle size={13} /> Lỗi ({counts.error})
@@ -320,14 +270,21 @@ export function ProfileBarExcelDrawer({ isOpen, onClose, brands, defaultBrandId 
       ) : (
         <div className="flex-1 bg-white rounded-block border border-slate-200 overflow-hidden flex flex-col shadow-2xs">
           <ProfileBarExcelTable
-            rows={filteredRows}
+            rows={pages.pageRows}
             brands={brands}
             seriesList={seriesList}
             sectionsList={sectionsList}
             onUpdateCell={handleUpdateCell}
-            onRemoveRow={(idx) => setRows((prev) => prev.filter((r) => r.rowIndex !== idx))}
+            onRemoveRow={handleRemoveRow}
           />
-          <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <ExcelPagination page={pages.page} pageCount={pages.pageCount} onPageChange={pages.setPage} />
+        </div>
+      )}
+      </div>
+      </DrawerBody>
+      {rows.length > 0 && (
+        <DrawerFooter>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="text-xs text-slate-600">
               Sẵn sàng lưu <strong className="text-emerald-600">{counts.create} thanh mới</strong> và{' '}
               <strong className="text-blue-600">{counts.update} thanh cập nhật</strong>.
@@ -342,10 +299,8 @@ export function ProfileBarExcelDrawer({ isOpen, onClose, brands, defaultBrandId 
               </Button>
             </div>
           </div>
-        </div>
+        </DrawerFooter>
       )}
-      </div>
-      </DrawerBody>
     </Drawer>
   );
 }

@@ -2,9 +2,10 @@
 
 import React, { useRef } from 'react';
 import { Button } from '@/components';
-import { Drawer, DrawerBody, DrawerHeader } from '@/components-remake';
+import { Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components-remake';
 import { Upload } from 'lucide-react';
 import { showErrorToast } from '@/utils';
+import { ExcelPagination } from '@/components/excel-grid';
 import { exportAccessoriesExcel } from '@/actions';
 import type { Brand, AccessoryCategory } from '@/types';
 import { AccessoryExcelHeader } from './accessory-excel-header';
@@ -26,9 +27,7 @@ export function AccessoryExcelDrawer({ isOpen, onClose, brands, categories, defa
 
   const {
     rows,
-    filteredRows,
-    filterTab,
-    setFilterTab,
+    pages,
     fileName,
     uploadingRows,
     counts,
@@ -54,7 +53,7 @@ export function AccessoryExcelDrawer({ isOpen, onClose, brands, categories, defa
   });
 
   return (
-    <Drawer isOpen={isOpen} onClose={onClose} label="Nhập Excel phụ kiện" width={1100}>
+    <Drawer isOpen={isOpen} onClose={onClose} label="Nhập Excel phụ kiện" width={1640}>
       <DrawerHeader compact title="Nhập Excel phụ kiện, roan và keo" onClose={onClose} />
       <DrawerBody>
       <div className="flex flex-col gap-4 py-4">
@@ -66,8 +65,8 @@ export function AccessoryExcelDrawer({ isOpen, onClose, brands, categories, defa
         isPreviewing={isPreviewing}
         counts={counts}
         duplicateRowCount={duplicateRowCount}
-        filterTab={filterTab}
-        onFilterTabChange={setFilterTab}
+        filterTab={pages.filterTab}
+        onFilterTabChange={pages.selectTab}
         onPickExcelFile={() => fileInputRef.current?.click()}
         onDownloadTemplate={() =>
           exportAccessoriesExcel({ templateOnly: true, brandId: defaultBrandId }).catch((err) => showErrorToast(err, 'Lỗi tải file mẫu'))
@@ -92,7 +91,7 @@ export function AccessoryExcelDrawer({ isOpen, onClose, brands, categories, defa
       ) : (
         <div className="flex-1 bg-white rounded-block border border-slate-200 overflow-hidden flex flex-col shadow-2xs">
           <AccessoryExcelTable
-            rows={filteredRows}
+            rows={pages.pageRows}
             brands={brands}
             categories={categories}
             uploadingRowIndices={uploadingRows}
@@ -100,7 +99,14 @@ export function AccessoryExcelDrawer({ isOpen, onClose, brands, categories, defa
             onUploadRowImage={handleUploadRowImage}
             onRemoveRow={handleRemoveRow}
           />
-          <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <ExcelPagination page={pages.page} pageCount={pages.pageCount} onPageChange={pages.setPage} />
+        </div>
+      )}
+      </div>
+      </DrawerBody>
+      {rows.length > 0 && (
+        <DrawerFooter>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="text-xs text-slate-600">
               Sẵn sàng lưu <strong className="text-emerald-600">{counts.create} phụ kiện mới</strong> và{' '}
               <strong className="text-blue-600">{counts.update} phụ kiện cập nhật</strong>.
@@ -114,15 +120,13 @@ export function AccessoryExcelDrawer({ isOpen, onClose, brands, categories, defa
               <Button variant="outline" size="sm" onClick={onClose} disabled={isSaving}>
                 Đóng
               </Button>
-              <Button variant="primary" size="sm" loading={isSaving} disabled={counts.valid === 0} onClick={handleConfirmSave}>
-                Xác nhận lưu ({counts.valid} dòng hợp lệ)
+              <Button variant="primary" size="sm" loading={isSaving} disabled={counts.valid === 0 || uploadingRows.size > 0} onClick={handleConfirmSave}>
+                {uploadingRows.size > 0 ? 'Đang tải ảnh...' : `Xác nhận lưu (${counts.valid} dòng hợp lệ)`}
               </Button>
             </div>
           </div>
-        </div>
+        </DrawerFooter>
       )}
-      </div>
-      </DrawerBody>
     </Drawer>
   );
 }

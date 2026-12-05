@@ -21,10 +21,9 @@ import { useCan, useDebounce } from '@/hooks';
 import { useAuthStore } from '@/stores';
 import { getRequestTypeLabel, type AdjustmentStatus, type AttendanceAdjustmentRequest, type RequestType } from '@/types';
 import { showErrorToast } from '@/utils';
-import queryClient from '@/utils/query';
 import AddAdjustmentDrawer from './add-drawer';
 import { AdjustmentDrawer } from './detail-drawer';
-import { STATUSES, TYPES, fmtDate, personName } from './format';
+import { STATUSES, TYPES, fmtDate, invalidateAdjustmentData, personName } from './format';
 import { AdjustmentList } from './list';
 
 const PAGE = 20;
@@ -91,7 +90,7 @@ export default function AdjustmentTable() {
   const { mutate: remove, isPending } = useMutation({
     mutationFn: (id: number) => deleteAdjustmentRequest(id),
     onSuccess: () => {
-      ['adjustments', 'adjustments-stats'].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
+      invalidateAdjustmentData();
       toast.success('Đã xóa khiếu nại');
       setDeleting(null);
       setSelectedId(null);

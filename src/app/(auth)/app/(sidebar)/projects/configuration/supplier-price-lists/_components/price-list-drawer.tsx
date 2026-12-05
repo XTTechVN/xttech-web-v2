@@ -19,7 +19,7 @@ import {
   TabState,
 } from '@/components-remake';
 import { PriceFlags, formatDate, formatRange } from '@/components/supplier-price';
-import { SUPPLIER_PRICE_STATUS_MAP } from '@/config';
+import { SUPPLIER_PRICE_ACTIVE_KEY, SUPPLIER_PRICE_STATUS_MAP } from '@/config';
 import { useCan } from '@/hooks';
 import type { SupplierPriceListDetail } from '@/types';
 import { showErrorToast } from '@/utils';
@@ -42,6 +42,8 @@ const invalidateAll = () => {
   queryClient.invalidateQueries({ queryKey: [PRICE_LIST_KEY] });
   queryClient.invalidateQueries({ queryKey: [PRICE_LIST_STATS_KEY] });
   queryClient.invalidateQueries({ queryKey: [PRICE_LIST_DETAIL_KEY] });
+  // Kích hoạt / lưu trữ đổi bảng giá hiệu lực của NCC. reset (không chỉ invalidate): refetch 404 sau khi lưu trữ sẽ giữ data cũ nên nhãn kẹt ở 'đã có giá'
+  queryClient.resetQueries({ queryKey: [SUPPLIER_PRICE_ACTIVE_KEY] });
 };
 
 // Xem một bảng giá; các nút hiện theo `_can` của Backend (và trạng thái cho Lưu trữ)

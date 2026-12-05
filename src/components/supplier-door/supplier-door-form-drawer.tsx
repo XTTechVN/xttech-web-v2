@@ -7,12 +7,17 @@ import toast from 'react-hot-toast';
 import { getWarehouseSuppliers } from '@/actions';
 import { Input, Switch } from '@/components';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, Select } from '@/components-remake';
+import { useActivePriceCatalog } from '@/components/supplier-price';
 import { SupplierFormModal } from '@/components/warehouse/modals/supplier-form-modal';
-import { SUPPLIER_PRODUCT_TYPE_OPTIONS } from '@/config';
+import {
+  SUPPLIER_DOOR_REFERENCE_COST_HINT,
+  SUPPLIER_DOOR_REFERENCE_COST_LABEL,
+  SUPPLIER_DOOR_TYPE_OPTIONS,
+  SUPPLIER_PRODUCT_TYPE_OPTIONS,
+} from '@/config';
 import type { SupplierDoor, SupplierDoorImage, SupplierProductType, WarehouseSupplier } from '@/types';
 import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
-import { SUPPLIER_DOOR_TYPE_OPTIONS } from '../_constants/supplier-doors.constants';
 import { type NewSupplierImagePreview, SupplierDoorImagesField } from './supplier-door-images-field';
 import { submitSupplierDoorForm } from './supplier-door-submit';
 
@@ -20,6 +25,11 @@ export interface SupplierDoorFormDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   initialData?: SupplierDoor | null;
+  /** Điền sẵn khi tạo mới (vd mã đang tìm trong popup chọn cửa) */
+  defaultCode?: string;
+  defaultSupplierId?: number | null;
+  /** Gọi sau khi tạo mới thành công, trước onClose */
+  onCreated?: (door: SupplierDoor) => void;
 }
 
 export function SupplierDoorFormDrawer(props: SupplierDoorFormDrawerProps) {
@@ -27,13 +37,15 @@ export function SupplierDoorFormDrawer(props: SupplierDoorFormDrawerProps) {
   return <SupplierDoorFormDrawerInner key={modalKey} {...props} />;
 }
 
-function SupplierDoorFormDrawerInner({ isOpen, onClose, initialData }: SupplierDoorFormDrawerProps) {
+function SupplierDoorFormDrawerInner({ isOpen, onClose, initialData, defaultCode, defaultSupplierId, onCreated }: SupplierDoorFormDrawerProps) {
   const isEdit = Boolean(initialData);
   const initialImages = initialData?.images ?? [];
   const defaultPrimary = initialImages.find((img) => img.isPrimary)?.id ?? initialImages[0]?.id ?? null;
 
-  const [supplierId, setSupplierId] = useState<string>(initialData?.supplierId ? String(initialData.supplierId) : '');
-  const [code, setCode] = useState(initialData?.code ?? '');
+  const [supplierId, setSupplierId] = useState<string>(
+    initialData?.supplierId ? String(initialData.supplierId) : defaultSupplierId ? String(defaultSupplierId) : '',
+  );
+  const [code, setCode] = useState(initialData?.code ?? defaultCode ?? '');
   const [name, setName] = useState(initialData?.name ?? '');
   const [doorType, setDoorType] = useState(initialData?.doorType ?? 'composite_wood');
   const [productType, setProductType] = useState<string>(initialData?.productType ?? '');
@@ -54,6 +66,8 @@ function SupplierDoorFormDrawerInner({ isOpen, onClose, initialData }: SupplierD
   });
 
   const suppliersList = suppliersData?.items ?? [];
+  // NCC đang chọn có bảng giá đang hiệu lực thì Backend không dùng đơn giá/m²: ẩn ô nhập (giá trị đã lưu vẫn được gửi lại)
+  const hasActiveList = !!useActivePriceCatalog(supplierId ? Number(supplierId) : null).data;
 
   const { mutate: saveMutation, isPending } = useMutation({
     mutationFn: () =>
@@ -73,10 +87,12 @@ function SupplierDoorFormDrawerInner({ isOpen, onClose, initialData }: SupplierD
         newFiles: newImages.map((item) => item.file),
         newPrimaryIdx,
       }),
-    onSuccess: () => {
+    onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ['supplier-doors'] });
+      queryClient.invalidateQueries({ queryKey: ['supplier-doors-picker'] });
       queryClient.invalidateQueries({ queryKey: ['supplier-doors-stats'] });
       toast.success(isEdit ? 'Cập nhật mẫu cửa NCC thành công' : 'Thêm mẫu cửa NCC thành công');
+      if (!isEdit) onCreated?.(saved);
       onClose();
     },
     onError: (err) => showErrorToast(err, 'Không thể lưu mẫu cửa NCC'),
@@ -168,8 +184,11 @@ function SupplierDoorFormDrawerInner({ isOpen, onClose, initialData }: SupplierD
               <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: Cửa nhựa gỗ Composite phào nổi" required />
             </div>
 
+            {hasActiveList ? (
+              <p className="self-end pb-2 text-[11px] text-slate-500">NCC này tính giá theo bảng giá, không cần đơn giá/m².</p>
+            ) : (
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Đơn giá dự phòng (VNĐ/m²)</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">{SUPPLIER_DOOR_REFERENCE_COST_LABEL}</label>
               <Input
                 type="number"
                 min={0}
@@ -178,7 +197,9 @@ function SupplierDoorFormDrawerInner({ isOpen, onClose, initialData }: SupplierD
                 placeholder="0"
                 className="tabular-nums text-right"
               />
+              <p className="mt-1 text-[11px] text-slate-500">{SUPPLIER_DOOR_REFERENCE_COST_HINT}</p>
             </div>
+            )}
 
             <div className="flex items-center justify-between rounded-control border border-slate-200 px-3 py-2 bg-slate-50/70">
               <div>

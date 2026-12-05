@@ -3,7 +3,7 @@
 import { Input } from '@/components';
 import { Chip, Select, Tag } from '@/components-remake';
 import { PRICE_ITEM_CATEGORY_MAP, PRICE_UNIT_MAP } from '@/config';
-import type { PriceItemCategory, PriceSelection, SupplierPriceItemMeta } from '@/types';
+import type { PriceItemCategory, PriceSelection, SupplierPriceItemMeta, SupplierProductType } from '@/types';
 
 interface Props {
   /** Mục của bảng giá (catalog `/active` hoặc nội dung bảng nháp) */
@@ -22,6 +22,17 @@ export function isItemApplicable(item: SupplierPriceItemMeta, doorCode?: string 
   if (prefixes.length === 0 || !doorCode) return true;
   const code = doorCode.toLowerCase();
   return prefixes.some((p) => code.startsWith(p.toLowerCase()));
+}
+
+/** Sản phẩm cơ bản của bảng giá áp được cho mẫu cửa (đúng loại sản phẩm và đúng tiền tố mã); một nguồn cho danh sách, drawer và popup chọn cửa */
+export function getApplicableBases(
+  items: SupplierPriceItemMeta[],
+  door: { code: string; productType: SupplierProductType | null } | null | undefined,
+): SupplierPriceItemMeta[] {
+  const productType = door?.productType ?? null;
+  return items.filter(
+    (i) => i.kind === 'base' && (!productType || !i.productType || i.productType === productType) && isItemApplicable(i, door?.code),
+  );
 }
 
 /** Thêm các mục bắt buộc kèm theo của sản phẩm cơ bản vào lựa chọn (không trùng, giữ lựa chọn cũ) */

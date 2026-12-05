@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCan, useMyTodayAttendance } from '@/hooks';
 import type { MyAttendanceToday } from '@/types';
+import { lateText } from '@/utils';
 import { AutoTimekeepingModal } from '@/components';
 import { Clock, CheckCircle2, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
 
@@ -101,8 +102,8 @@ export const QuickAttendanceCard: React.FC<QuickAttendanceCardProps> = ({ attend
                 <span>Chưa vào ca</span>
               </div>
             )}
-            {record?.isLate && (
-              <span className="text-xs text-amber-200">Muộn {record.lateMinutes}p</span>
+            {record && lateText(record) && (
+              <span className="text-xs text-amber-200">{lateText(record)}</span>
             )}
           </div>
 

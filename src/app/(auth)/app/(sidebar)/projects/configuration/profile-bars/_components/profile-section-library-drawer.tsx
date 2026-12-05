@@ -320,28 +320,6 @@ export function ProfileSectionLibraryDrawer({ isOpen, onClose, onSelect, selecte
           )}
         </div>
 
-        {deleteConfirmId && (
-          <div className="absolute inset-0 z-10 bg-black/40 flex items-center justify-center p-4">
-            <div className="bg-white rounded-block p-5 max-w-sm w-full shadow-2xl border border-slate-200 text-center flex flex-col gap-3">
-              <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
-                <Trash2 className="w-5 h-5" />
-              </div>
-              <h4 className="font-bold text-base text-slate-800">Xóa mặt cắt khỏi thư viện?</h4>
-              <p className="text-xs text-slate-500">
-                Mẫu của doanh nghiệp sẽ bị xóa khỏi danh sách; mẫu mặc định của hệ thống sẽ được ẩn khỏi doanh nghiệp (có thể khôi phục lại).
-              </p>
-              <div className="flex gap-2 justify-center mt-2">
-                <Button variant="outline" size="sm" onClick={() => setDeleteConfirmId(null)} disabled={isDeleting}>
-                  Hủy
-                </Button>
-                <Button variant="danger" size="sm" onClick={() => deleteSectionMutate(deleteConfirmId)} loading={isDeleting}>
-                  Xác nhận xóa
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
-
         <div className="flex justify-end pt-3 border-t border-slate-200">
           <Button variant="outline" size="sm" onClick={onClose} className="px-6">
             Đóng
@@ -349,6 +327,27 @@ export function ProfileSectionLibraryDrawer({ isOpen, onClose, onSelect, selecte
         </div>
       </div>
       </DrawerBody>
+      {deleteConfirmId && (
+        <div className="absolute inset-0 z-10 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-block p-5 max-w-sm w-full shadow-2xl border border-slate-200 text-center flex flex-col gap-3">
+            <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+              <Trash2 className="w-5 h-5" />
+            </div>
+            <h4 className="font-bold text-base text-slate-800">Xóa mặt cắt khỏi thư viện?</h4>
+            <p className="text-xs text-slate-500">
+              Mẫu của doanh nghiệp sẽ bị xóa khỏi danh sách; mẫu mặc định của hệ thống sẽ được ẩn khỏi doanh nghiệp (có thể khôi phục lại).
+            </p>
+            <div className="flex gap-2 justify-center mt-2">
+              <Button variant="outline" size="sm" onClick={() => setDeleteConfirmId(null)} disabled={isDeleting}>
+                Hủy
+              </Button>
+              <Button variant="danger" size="sm" onClick={() => deleteSectionMutate(deleteConfirmId)} loading={isDeleting}>
+                Xác nhận xóa
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </SideDrawer>
   );
 }

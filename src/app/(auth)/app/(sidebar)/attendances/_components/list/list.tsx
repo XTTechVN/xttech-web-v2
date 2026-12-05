@@ -4,7 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import { Avatar } from '@/components';
 import { Tag } from '@/components-remake';
 import { getAttendanceStatusLabel, type Attendance } from '@/types';
-import { getFileUrl } from '@/utils';
+import { earlyText, getFileUrl, lateText } from '@/utils';
 import { fmtDate, hhmm, personName, statusTone } from './format';
 
 const TH = 'px-4 py-3 text-left text-xs font-medium text-slate-500';
@@ -23,15 +23,12 @@ function Person({ row }: { row: Attendance }) {
 
 function Time({ value, note }: { value?: string | null; note?: string | null }) {
   return (
-    <div className="whitespace-nowrap tabular-nums">
+    <div className="tabular-nums">
       <span className="text-sm text-slate-900">{hhmm(value)}</span>
       {note && <span className="block text-xs text-amber-700">{note}</span>}
     </div>
   );
 }
-
-const late = (r: Attendance) => (r.isLate ? `Muộn ${r.lateMinutes ?? 0} phút` : null);
-const early = (r: Attendance) => (r.isEarlyLeave ? `Sớm ${r.earlyLeaveMinutes ?? 0} phút` : null);
 
 interface Props {
   rows: Attendance[];
@@ -90,10 +87,10 @@ export function AttendanceList({ rows, showUser, onOpen }: Props) {
                 </td>
               )}
               <td className="px-4 py-3">
-                <Time value={r.checkIn} note={late(r)} />
+                <Time value={r.checkIn} note={lateText(r)} />
               </td>
               <td className="px-4 py-3">
-                <Time value={r.checkOut} note={early(r)} />
+                <Time value={r.checkOut} note={earlyText(r)} />
               </td>
               <td className="hidden whitespace-nowrap px-4 py-3 text-sm tabular-nums text-slate-900 xl:table-cell">{r.totalHours ?? 0} giờ</td>
               <td className="hidden max-w-0 px-4 py-3 text-sm text-slate-600 xl:table-cell">
@@ -129,7 +126,7 @@ export function AttendanceList({ rows, showUser, onOpen }: Props) {
               <p className="text-xs tabular-nums text-slate-500">
                 {showUser && `${fmtDate(r.workDate)} · `}
                 {r.checkIn || r.checkOut ? `${hhmm(r.checkIn)} – ${hhmm(r.checkOut)} · ${r.totalHours ?? 0} giờ` : 'Chưa chấm công'}
-                {(late(r) || early(r)) && <span className="text-amber-700"> · {[late(r), early(r)].filter(Boolean).join(', ')}</span>}
+                {(lateText(r) || earlyText(r)) && <span className="text-amber-700"> · {[lateText(r), earlyText(r)].filter(Boolean).join(', ')}</span>}
               </p>
             </button>
           </li>

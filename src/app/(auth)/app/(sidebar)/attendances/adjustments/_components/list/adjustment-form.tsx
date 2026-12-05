@@ -9,19 +9,20 @@ import { DateTimeField, Select } from '@/components-remake';
 import { useCan } from '@/hooks';
 import { useAuthStore } from '@/stores';
 import type { Attendance, AttendanceAdjustmentRequest, RequestType } from '@/types';
-import { showErrorToast } from '@/utils';
-import queryClient from '@/utils/query';
-import { fmtDate, hhmm, personName, TYPES, touchesIn, touchesOut } from './format';
+import { isLateEarlyType, showErrorToast } from '@/utils';
+import { fmtDate, hhmm, invalidateAdjustmentData, personName, TYPES, touchesIn, touchesOut } from './format';
 
 export const ADJUSTMENT_FORM_ID = 'adjustment-form';
 
-const FROM_ATTENDANCE = [
-  { value: 'check_in', label: 'Bổ sung check-in' },
-  { value: 'check_out', label: 'Bổ sung check-out' },
-];
+const LATE_EARLY = TYPES.filter((t) => isLateEarlyType(t.value));
 
-// Khi sửa: đổi được loại khiếu nại (tăng ca chỉ hiện nếu đơn đang là tăng ca)
-const editTypeOptions = (current?: string) => TYPES.filter((t) => t.value !== 'overtime' || current === 'overtime');
+const FROM_ATTENDANCE = [{ value: 'check_in', label: 'Bổ sung check-in' }, { value: 'check_out', label: 'Bổ sung check-out' }, ...LATE_EARLY];
+
+const FREE_CREATE = [{ value: 'forgot_attendance', label: 'Quên chấm công' }, ...LATE_EARLY];
+
+// Khi sửa: đơn muộn/sớm và khiếu nại sửa giờ không đổi qua lại; tăng ca chỉ hiện nếu đơn đang là tăng ca
+const editTypeOptions = (current: string) =>
+  isLateEarlyType(current) ? LATE_EARLY : TYPES.filter((t) => !isLateEarlyType(t.value) && (t.value !== 'overtime' || current === 'overtime'));
 
 interface Props {
   /** Có = sửa khiếu nại */
@@ -52,7 +53,12 @@ export function AdjustmentForm({ initial, attendance, onDone, onPendingChange }:
 
   const needIn = touchesIn(type);
   const needOut = touchesOut(type);
-  const fixedDate = !!attendance;
+  const lateEarly = isLateEarlyType(type);
+  // Đơn muộn/sớm cho sửa ngày: ca qua đêm phải ghi ngày bắt đầu ca
+  const fixedDate = !!attendance && !lateEarly;
+  const date = fixedDate ? (attendance?.workDate.slice(0, 10) ?? '') : workDate;
+  const inLabel = lateEarly ? 'Giờ dự kiến đến' : 'Giờ vào đề nghị';
+  const outLabel = lateEarly ? 'Giờ dự kiến về' : 'Giờ ra đề nghị';
 
   const touch = (k: string) => setErrors((e) => (e[k] ? { ...e, [k]: '' } : e));
 
@@ -60,14 +66,14 @@ export function AdjustmentForm({ initial, attendance, onDone, onPendingChange }:
     mutationFn: async () => {
       const times = { requestedCheckIn: needIn ? reqIn || undefined : undefined, requestedCheckOut: needOut ? reqOut || undefined : undefined };
       if (initial) {
-        await updateAdjustmentRequest(initial.id, { requestType: type, workDate, reason: reason.trim(), ...times });
+        await updateAdjustmentRequest(initial.id, { requestType: type, workDate: date, reason: reason.trim(), ...times });
         return;
       }
       await createAdjustmentRequest({
         userId,
         requestType: type,
-        workDate,
-        attendanceId: attendance ? Number(attendance.id) : undefined,
+        workDate: date,
+        attendanceId: attendance && !lateEarly ? Number(attendance.id) : undefined,
         oldCheckIn: attendance && type === 'check_in' ? hhmm(attendance.checkIn) || undefined : undefined,
         oldCheckOut: attendance && type === 'check_out' ? hhmm(attendance.checkOut) || undefined : undefined,
         reason: reason.trim(),
@@ -76,7 +82,7 @@ export function AdjustmentForm({ initial, attendance, onDone, onPendingChange }:
       });
     },
     onSuccess: () => {
-      ['adjustment-requests', 'adjustments', 'adjustments-stats', 'attendances', 'attendances-stats'].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
+      invalidateAdjustmentData();
       toast.success(initial ? 'Cập nhật khiếu nại thành công' : 'Gửi khiếu nại thành công');
       onDone();
     },
@@ -87,9 +93,9 @@ export function AdjustmentForm({ initial, attendance, onDone, onPendingChange }:
     e.preventDefault();
     const next: Record<string, string> = {};
     if (!userId) next.userId = 'Vui lòng chọn nhân sự';
-    if (!workDate) next.workDate = 'Vui lòng chọn ngày làm việc';
-    if (needIn && !reqIn) next.reqIn = 'Vui lòng nhập giờ vào đề nghị';
-    if (needOut && !reqOut) next.reqOut = 'Vui lòng nhập giờ ra đề nghị';
+    if (!date) next.workDate = 'Vui lòng chọn ngày làm việc';
+    if (needIn && !reqIn) next.reqIn = `Vui lòng nhập ${inLabel.toLowerCase()}`;
+    if (needOut && !reqOut) next.reqOut = `Vui lòng nhập ${outLabel.toLowerCase()}`;
     if (!reason.trim()) next.reason = 'Vui lòng nhập lý do';
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -97,7 +103,7 @@ export function AdjustmentForm({ initial, attendance, onDone, onPendingChange }:
     save.mutate(undefined, { onSettled: () => onPendingChange(false) });
   };
 
-  const old = attendance && (type === 'check_in' ? hhmm(attendance.checkIn) : hhmm(attendance.checkOut));
+  const old = attendance && !lateEarly && (type === 'check_in' ? hhmm(attendance.checkIn) : hhmm(attendance.checkOut));
 
   return (
     <form id={ADJUSTMENT_FORM_ID} onSubmit={submit} className="flex flex-col gap-4">
@@ -119,10 +125,11 @@ export function AdjustmentForm({ initial, attendance, onDone, onPendingChange }:
       )}
       {attendance && <p className="text-sm text-slate-600">Chấm công ngày {fmtDate(attendance.workDate)}</p>}
       {attendance && <Select label="Loại khiếu nại" value={type} options={FROM_ATTENDANCE} onChange={(v) => setType(v as RequestType)} />}
+      {!initial && !attendance && <Select label="Loại khiếu nại" value={type} options={FREE_CREATE} onChange={(v) => setType(v as RequestType)} />}
       {initial && <Select label="Loại khiếu nại" value={type} options={editTypeOptions(initial.requestType)} onChange={(v) => setType(v as RequestType)} />}
       {!fixedDate && (
         <DateTimeField
-          label="Ngày làm việc *"
+          label={lateEarly ? 'Ngày bắt đầu ca *' : 'Ngày làm việc *'}
           value={workDate}
           onChange={(v) => {
             setWorkDate(v);
@@ -135,7 +142,7 @@ export function AdjustmentForm({ initial, attendance, onDone, onPendingChange }:
         {needIn && (
           <div className={needOut ? undefined : 'col-span-2'}>
             <DateTimeField
-              label="Giờ vào đề nghị *"
+              label={`${inLabel} *`}
               mode="time"
               value={reqIn}
               onChange={(v) => {
@@ -149,7 +156,7 @@ export function AdjustmentForm({ initial, attendance, onDone, onPendingChange }:
         {needOut && (
           <div className={needIn ? undefined : 'col-span-2'}>
             <DateTimeField
-              label="Giờ ra đề nghị *"
+              label={`${outLabel} *`}
               mode="time"
               value={reqOut}
               onChange={(v) => {

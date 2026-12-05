@@ -22,6 +22,8 @@ interface Props {
   onClose: () => void;
   /** Có giá trị = sửa đầu bảng giá nháp; null = tạo mới */
   initialData: SupplierPriceListDetail | null;
+  /** Chọn sẵn NCC khi tạo mới */
+  defaultSupplierId?: number | null;
   onSaved: (detail: SupplierPriceListDetail) => void;
 }
 
@@ -60,12 +62,15 @@ const toHeader = (f: PriceListFormState): SupplierPriceListHeader => ({
 });
 
 export function PriceListFormDrawer(props: Props) {
-  return <PriceListFormDrawerInner key={`${props.initialData?.id ?? 'new'}-${props.initialData?.revision ?? 0}-${props.isOpen ? 'open' : 'closed'}`} {...props} />;
+  return <PriceListFormDrawerInner key={`${props.initialData?.id ?? `new${props.defaultSupplierId ?? ''}`}-${props.initialData?.revision ?? 0}-${props.isOpen ? 'open' : 'closed'}`} {...props} />;
 }
 
-function PriceListFormDrawerInner({ isOpen, onClose, initialData, onSaved }: Props) {
+function PriceListFormDrawerInner({ isOpen, onClose, initialData, defaultSupplierId, onSaved }: Props) {
   const isEdit = !!initialData;
-  const [form, setForm] = useState<PriceListFormState>(() => toForm(initialData));
+  const [form, setForm] = useState<PriceListFormState>(() => ({
+    ...toForm(initialData),
+    ...(!initialData && defaultSupplierId ? { supplierId: String(defaultSupplierId) } : {}),
+  }));
   const set = <K extends keyof PriceListFormState>(key: K, value: PriceListFormState[K]) => setForm((f) => ({ ...f, [key]: value }));
 
   const suppliersQuery = useQuery({

@@ -9,6 +9,7 @@ import { getAttendances } from '@/actions';
 import { useCan } from '@/hooks';
 import { useAuthStore } from '@/stores';
 import { getAttendanceStatusInfo, Attendance } from '@/types';
+import { lateText } from '@/utils';
 import {
   CalendarCheck2,
   Clock,
@@ -132,9 +133,9 @@ export const PersonalAttendanceHistory: React.FC = () => {
                       <span className="text-xs font-bold text-gray-800 capitalize">
                         {formattedDate}
                       </span>
-                      {item.isLate && (
+                      {lateText(item) && (
                         <span className="text-xs text-amber-600 font-medium flex items-center gap-0.5">
-                          <AlertTriangle size={10} /> +{item.lateMinutes || 0}p
+                          <AlertTriangle size={10} /> {lateText(item)}
                         </span>
                       )}
                     </div>

@@ -11,7 +11,7 @@ import { RoutePlaybackModal } from '@/components/map-modal';
 import { Button, FilterDrawer, SearchField, Select, StatGrid, type FilterGroup } from '@/components-remake';
 import { useCan, useDebounce } from '@/hooks';
 import type { Attendance, AttendanceStatus, Department } from '@/types';
-import { localDay, showErrorToast } from '@/utils';
+import { isUnexcusedLateOrEarly, localDay, showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
 import AddAdjustmentDrawer from '../../adjustments/_components/list/add-drawer';
 import { DeleteAttendanceModal } from './delete-modal';
@@ -43,8 +43,6 @@ const isoDay = (offset = 0) => {
   return localDay(d);
 };
 const isAbsent = (r: Attendance) => r.status?.toLowerCase() === 'absent';
-const isLateOrEarly = (r: Attendance) =>
-  !!r.isLate || !!r.isEarlyLeave || ['late', 'early_leave', 'late_and_early_leave'].includes(r.status?.toLowerCase() ?? '');
 
 const Table = () => {
   const router = useRouter();
@@ -152,11 +150,11 @@ const Table = () => {
     const on = (day: string, f: (r: Attendance) => boolean) => all.filter((r) => r.workDate === day && f(r)).length;
     const present = on(today, (r) => !!r.status && !isAbsent(r));
     const absent = on(today, isAbsent);
-    const late = on(today, isLateOrEarly);
+    const late = on(today, isUnexcusedLateOrEarly);
     return [
       { label: 'Có mặt', value: present, icon: UserCheck },
       { label: 'Vắng mặt', value: absent, icon: UserX, diff: absent - on(yesterday, isAbsent) },
-      { label: 'Muộn / về sớm', value: late, icon: Clock, diff: late - on(yesterday, isLateOrEarly) },
+      { label: 'Muộn / về sớm', value: late, icon: Clock, diff: late - on(yesterday, isUnexcusedLateOrEarly) },
       {
         label: 'Khiếu nại chờ',
         value: (pending.data?.items ?? []).filter((i) => i.status === 'pending').length,

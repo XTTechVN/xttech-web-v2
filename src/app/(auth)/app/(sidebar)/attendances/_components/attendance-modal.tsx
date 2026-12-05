@@ -2,7 +2,7 @@
 
 import { Modal, Button, Badge, Avatar } from '@/components';
 import { Attendance, getAttendanceStatusInfo } from '@/types';
-import { getFileUrl } from '@/utils';
+import { earlySplit, earlyText, getFileUrl, lateSplit, lateText } from '@/utils';
 import { LogIn, LogOut, Camera, Mail } from 'lucide-react';
 
 interface Props {
@@ -74,8 +74,8 @@ export default function AttendanceDetailModal({ open, data, onClose }: Props) {
                 <LogIn size={16} className="text-primary shrink-0" />
                 <div className="flex flex-col min-w-0">
                   <h4 className="font-bold text-sm text-primary">Check in</h4>
-                  {data.isLate ? (
-                    <span className="text-xs font-semibold text-rose-600">Muộn {data.lateMinutes ?? 0} phút</span>
+                  {lateText(data) ? (
+                    <span className={`text-xs font-semibold ${lateSplit(data).counted ? 'text-rose-600' : 'text-emerald-600'}`}>{lateText(data)}</span>
                   ) : (
                     <span className="text-xs text-black">{data.checkIn ? 'Đúng giờ' : 'Chưa vào ca'}</span>
                   )}
@@ -123,8 +123,8 @@ export default function AttendanceDetailModal({ open, data, onClose }: Props) {
                 <LogOut size={16} className="text-primary shrink-0" />
                 <div className="flex flex-col min-w-0">
                   <h4 className="font-bold text-sm text-primary">Check out</h4>
-                  {data.isEarlyLeave ? (
-                    <span className="text-xs font-semibold text-amber-600">Về sớm {data.earlyLeaveMinutes ?? 0} phút</span>
+                  {earlyText(data) ? (
+                    <span className={`text-xs font-semibold ${earlySplit(data).counted ? 'text-amber-600' : 'text-emerald-600'}`}>{earlyText(data)}</span>
                   ) : (
                     <span className="text-xs text-slate-500">{data.checkOut ? 'Đúng giờ' : 'Chưa ra ca'}</span>
                   )}
