@@ -80,6 +80,10 @@ export const CellSeriesProfileOverrideSection: React.FC<CellSeriesProfileOverrid
   const effectiveUnitSeriesId = unitNode.seriesIdOverride ?? globalSeriesId;
   const effectiveLeafSeriesId = selectedCell.seriesIdOverride ?? unitNode.seriesIdOverride ?? globalSeriesId;
   const isOperableLeaf = Boolean(selectedCell.sashType && selectedCell.sashType !== 'fixed');
+  // Khối khung chỉ gồm đúng ô đang chọn: 2 cấp cùng ghi vào một node
+  const isSameNode = isCoupledUnit && unitNode.id === selectedCell.id;
+  // Ô vách trong khối ghép chỉ còn nẹp kính => gộp vào khối trên (giữ khối riêng nếu ô đã có hệ nhôm khác khối)
+  const isLeafMerged = isCoupledUnit && !isOperableLeaf && (isSameNode || !selectedCell.seriesIdOverride);
 
   const seriesOptions = useMemo(
     () => [{ value: '', label: 'Mặc định theo cửa chính' }, ...availableSeries.map((s) => ({ value: String(s.id), label: `${s.code} — ${s.name}` }))],
@@ -101,27 +105,41 @@ export const CellSeriesProfileOverrideSection: React.FC<CellSeriesProfileOverrid
   const hasUnitOverride = Boolean(
     unitNode.seriesIdOverride || unitNode.frameProfileIdOverride || unitNode.frameTopProfileIdOverride || unitNode.frameBottomProfileIdOverride ||
       unitNode.frameLeftProfileIdOverride || unitNode.frameRightProfileIdOverride || unitNode.mullionProfileIdOverride || unitNode.frameCornerJointOverride ||
-      unitBottomValue !== 'inherit'
+      unitBottomValue !== 'inherit' || (isSameNode && isLeafMerged && unitNode.beadProfileIdOverride)
   );
   const hasLeafOverride = Boolean(
-    selectedCell.seriesIdOverride || selectedCell.sashProfileIdOverride || selectedCell.sashTopProfileIdOverride || selectedCell.sashBottomProfileIdOverride ||
+    (!isSameNode && selectedCell.seriesIdOverride) || selectedCell.sashProfileIdOverride || selectedCell.sashTopProfileIdOverride || selectedCell.sashBottomProfileIdOverride ||
       selectedCell.sashLeftProfileIdOverride || selectedCell.sashRightProfileIdOverride || selectedCell.sashCornerJointOverride || selectedCell.beadProfileIdOverride
   );
+
+  const clearedLeafProfiles: Partial<SceneCellNode> = {
+    sashProfileIdOverride: undefined, sashTopProfileIdOverride: undefined, sashBottomProfileIdOverride: undefined,
+    sashLeftProfileIdOverride: undefined, sashRightProfileIdOverride: undefined, beadProfileIdOverride: undefined,
+  };
 
   const handleResetUnitOverride = () =>
     onUpdateFrameUnit?.({
       seriesIdOverride: undefined, frameProfileIdOverride: undefined, frameTopProfileIdOverride: undefined, frameBottomProfileIdOverride: undefined,
       frameLeftProfileIdOverride: undefined, frameRightProfileIdOverride: undefined, mullionProfileIdOverride: undefined, frameCornerJointOverride: undefined,
       openBottomOverride: undefined, hasBottomFrameOverride: undefined,
+      ...(isSameNode && isLeafMerged ? { beadProfileIdOverride: undefined } : {}),
     });
 
   const handleResetLeafOverride = () =>
     onUpdateCell({
-      seriesIdOverride: undefined, sashProfileIdOverride: undefined, sashTopProfileIdOverride: undefined, sashBottomProfileIdOverride: undefined,
-      sashLeftProfileIdOverride: undefined, sashRightProfileIdOverride: undefined, sashCornerJointOverride: undefined, beadProfileIdOverride: undefined,
+      ...clearedLeafProfiles,
+      sashCornerJointOverride: undefined,
+      ...(isSameNode ? {} : { seriesIdOverride: undefined }),
     });
 
   if (availableSeries.length <= 1 && allBrandProfiles.length === 0) return null;
+
+  const beadField = (
+    <div>
+      <label className="text-[11px] text-slate-600 font-medium block mb-1">Cây nẹp kính riêng của ô</label>
+      <Select searchable fullWidth value={selectedCell.beadProfileIdOverride ? String(selectedCell.beadProfileIdOverride) : ''} onChange={(e) => onUpdateCell({ beadProfileIdOverride: parseStudioProfileId(e.target.value) })} options={buildProfileSelectOptions(leafBeadProfiles)} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
+    </div>
+  );
 
   return (
     <div className="space-y-2.5">
@@ -149,6 +167,7 @@ export const CellSeriesProfileOverrideSection: React.FC<CellSeriesProfileOverrid
                   seriesIdOverride: e.target.value ? Number(e.target.value) : undefined,
                   frameProfileIdOverride: undefined, frameTopProfileIdOverride: undefined, frameBottomProfileIdOverride: undefined,
                   frameLeftProfileIdOverride: undefined, frameRightProfileIdOverride: undefined, mullionProfileIdOverride: undefined,
+                  ...(isSameNode ? clearedLeafProfiles : {}),
                 })
               }
               options={seriesOptions}
@@ -173,7 +192,7 @@ export const CellSeriesProfileOverrideSection: React.FC<CellSeriesProfileOverrid
           </div>
           <button type="button" onClick={() => setShowUnitAdvanced((p) => !p)} className="flex items-center gap-1 text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 cursor-pointer pt-0.5">
             {showUnitAdvanced ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-            <span>Tùy chỉnh cây khung bao / đố / góc ghép của khối</span>
+            <span>{isLeafMerged ? 'Tùy chỉnh cây khung bao / đố / góc ghép / nẹp kính' : 'Tùy chỉnh cây khung bao / đố / góc ghép của khối'}</span>
           </button>
           {showUnitAdvanced && (
             <div className="space-y-2 pt-1 border-t border-indigo-200/60">
@@ -189,69 +208,71 @@ export const CellSeriesProfileOverrideSection: React.FC<CellSeriesProfileOverrid
                 <label className="text-[11px] text-slate-600 font-medium block mb-1">Kiểu ghép góc khung bao</label>
                 <Select fullWidth value={normalizeJointSelectValue(unitNode.frameCornerJointOverride)} onChange={(e) => onUpdateFrameUnit({ frameCornerJointOverride: (e.target.value || undefined) as FrameCornerJoint | undefined })} options={frameJointOptions} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
               </div>
+              {isLeafMerged && beadField}
             </div>
           )}
         </div>
       )}
 
-      <div className="p-2.5 rounded-xl bg-teal-50/70 border border-teal-200/80 space-y-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-teal-950 font-semibold text-xs">
-            <Layers size={13} className="text-teal-700" />
-            <span>Hệ nhôm & Thanh nhôm riêng ô này</span>
+      {!isLeafMerged && (
+        <div className="p-2.5 rounded-xl bg-teal-50/70 border border-teal-200/80 space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 text-teal-950 font-semibold text-xs">
+              <Layers size={13} className="text-teal-700" />
+              <span>{isSameNode ? 'Thanh cánh & nẹp riêng ô này' : 'Hệ nhôm & Thanh nhôm riêng ô này'}</span>
+            </div>
+            {hasLeafOverride && (
+              <button type="button" onClick={handleResetLeafOverride} className="flex items-center gap-1 text-[10px] font-semibold text-teal-700 hover:text-teal-900 cursor-pointer">
+                <RotateCcw size={11} />
+                <span>Mặc định</span>
+              </button>
+            )}
           </div>
-          {hasLeafOverride && (
-            <button type="button" onClick={handleResetLeafOverride} className="flex items-center gap-1 text-[10px] font-semibold text-teal-700 hover:text-teal-900 cursor-pointer">
-              <RotateCcw size={11} />
-              <span>Mặc định</span>
-            </button>
+          {!isSameNode && (
+            <div>
+              <label className="text-[11px] text-slate-600 font-medium block mb-1">Hệ nhôm riêng của ô</label>
+              <Select
+                fullWidth
+                value={selectedCell.seriesIdOverride ? String(selectedCell.seriesIdOverride) : ''}
+                onChange={(e) =>
+                  onUpdateCell({
+                    seriesIdOverride: e.target.value ? Number(e.target.value) : undefined,
+                    sashProfileIdOverride: undefined, sashTopProfileIdOverride: undefined, sashBottomProfileIdOverride: undefined,
+                    sashLeftProfileIdOverride: undefined, sashRightProfileIdOverride: undefined, beadProfileIdOverride: undefined,
+                  })
+                }
+                options={seriesOptions}
+                className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-teal-200 font-medium"
+              />
+            </div>
+          )}
+          <button type="button" onClick={() => setShowLeafAdvanced((p) => !p)} className="flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:text-teal-900 cursor-pointer pt-0.5">
+            {showLeafAdvanced ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+            <span>{isOperableLeaf ? 'Tùy chỉnh thanh cánh / góc cánh / nẹp kính' : 'Tùy chỉnh thanh nẹp kính riêng cho ô'}</span>
+          </button>
+          {showLeafAdvanced && (
+            <div className="space-y-2 pt-1 border-t border-teal-200/60">
+              {isOperableLeaf && (
+                <>
+                  <div>
+                    <label className="text-[11px] text-slate-600 font-medium block mb-1">Cây cánh chính của ô</label>
+                    <Select searchable fullWidth value={selectedCell.sashProfileIdOverride ? String(selectedCell.sashProfileIdOverride) : ''} onChange={(e) => onUpdateCell({ sashProfileIdOverride: parseStudioProfileId(e.target.value) })} options={buildProfileSelectOptions(leafSashProfiles)} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-slate-600 font-medium block mb-1">Cây cánh dưới (Chân cánh)</label>
+                    <Select searchable fullWidth value={selectedCell.sashBottomProfileIdOverride ? String(selectedCell.sashBottomProfileIdOverride) : ''} onChange={(e) => onUpdateCell({ sashBottomProfileIdOverride: parseStudioProfileId(e.target.value) })} options={buildProfileSelectOptions(leafSashProfiles, 'Giống cây cánh chính')} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-slate-600 font-medium block mb-1">Kiểu ghép góc cánh</label>
+                    <Select fullWidth value={normalizeJointSelectValue(selectedCell.sashCornerJointOverride)} onChange={(e) => onUpdateCell({ sashCornerJointOverride: (e.target.value || undefined) as SashCornerJoint | undefined })} options={sashJointOptions} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
+                  </div>
+                </>
+              )}
+              {beadField}
+            </div>
           )}
         </div>
-        <div>
-          <label className="text-[11px] text-slate-600 font-medium block mb-1">Hệ nhôm riêng của ô</label>
-          <Select
-            fullWidth
-            value={selectedCell.seriesIdOverride ? String(selectedCell.seriesIdOverride) : ''}
-            onChange={(e) =>
-              onUpdateCell({
-                seriesIdOverride: e.target.value ? Number(e.target.value) : undefined,
-                sashProfileIdOverride: undefined, sashTopProfileIdOverride: undefined, sashBottomProfileIdOverride: undefined,
-                sashLeftProfileIdOverride: undefined, sashRightProfileIdOverride: undefined, beadProfileIdOverride: undefined,
-              })
-            }
-            options={seriesOptions}
-            className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-teal-200 font-medium"
-          />
-        </div>
-        <button type="button" onClick={() => setShowLeafAdvanced((p) => !p)} className="flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:text-teal-900 cursor-pointer pt-0.5">
-          {showLeafAdvanced ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-          <span>{isOperableLeaf ? 'Tùy chỉnh thanh cánh / góc cánh / nẹp kính' : 'Tùy chỉnh thanh nẹp kính riêng cho ô'}</span>
-        </button>
-        {showLeafAdvanced && (
-          <div className="space-y-2 pt-1 border-t border-teal-200/60">
-            {isOperableLeaf && (
-              <>
-                <div>
-                  <label className="text-[11px] text-slate-600 font-medium block mb-1">Cây cánh chính của ô</label>
-                  <Select searchable fullWidth value={selectedCell.sashProfileIdOverride ? String(selectedCell.sashProfileIdOverride) : ''} onChange={(e) => onUpdateCell({ sashProfileIdOverride: parseStudioProfileId(e.target.value) })} options={buildProfileSelectOptions(leafSashProfiles)} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
-                </div>
-                <div>
-                  <label className="text-[11px] text-slate-600 font-medium block mb-1">Cây cánh dưới (Chân cánh)</label>
-                  <Select searchable fullWidth value={selectedCell.sashBottomProfileIdOverride ? String(selectedCell.sashBottomProfileIdOverride) : ''} onChange={(e) => onUpdateCell({ sashBottomProfileIdOverride: parseStudioProfileId(e.target.value) })} options={buildProfileSelectOptions(leafSashProfiles, 'Giống cây cánh chính')} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
-                </div>
-                <div>
-                  <label className="text-[11px] text-slate-600 font-medium block mb-1">Kiểu ghép góc cánh</label>
-                  <Select fullWidth value={normalizeJointSelectValue(selectedCell.sashCornerJointOverride)} onChange={(e) => onUpdateCell({ sashCornerJointOverride: (e.target.value || undefined) as SashCornerJoint | undefined })} options={sashJointOptions} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
-                </div>
-              </>
-            )}
-            <div>
-              <label className="text-[11px] text-slate-600 font-medium block mb-1">Cây nẹp kính riêng của ô</label>
-              <Select searchable fullWidth value={selectedCell.beadProfileIdOverride ? String(selectedCell.beadProfileIdOverride) : ''} onChange={(e) => onUpdateCell({ beadProfileIdOverride: parseStudioProfileId(e.target.value) })} options={buildProfileSelectOptions(leafBeadProfiles)} className="h-8 py-0 text-xs md:text-xs bg-white rounded-lg border-gray-300" />
-            </div>
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 };

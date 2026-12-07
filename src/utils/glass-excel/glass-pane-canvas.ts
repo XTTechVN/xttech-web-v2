@@ -76,12 +76,13 @@ function traceRoundedShape(
   const [minMm, minPx] = [Math.min(wMm, hMm), Math.min(box.w, box.h)];
   const rMm = Math.min(minMm * 0.45, archConfig?.radiusMm || Math.round(minMm * 0.2));
   const rPx = Math.min(minPx * 0.42, Math.max(8, (rMm / Math.max(1, minMm)) * minPx));
-  const [rTL, rBottom] = [shape === 'round_top_right' ? 0 : rPx, shape === 'round_4_corner' ? rPx : 0];
+  const [rTL, rTR] = [shape === 'round_top_right' ? 0 : rPx, shape === 'round_top_left' ? 0 : rPx];
+  const rBottom = shape === 'round_4_corner' ? rPx : 0;
 
   ctx.beginPath();
   ctx.moveTo(box.x + rTL, box.y);
-  ctx.lineTo(box.x + box.w - rPx, box.y);
-  ctx.quadraticCurveTo(box.x + box.w, box.y, box.x + box.w, box.y + rPx);
+  ctx.lineTo(box.x + box.w - rTR, box.y);
+  if (rTR > 0) ctx.quadraticCurveTo(box.x + box.w, box.y, box.x + box.w, box.y + rTR);
   ctx.lineTo(box.x + box.w, box.y + box.h - rBottom);
   if (rBottom > 0) ctx.quadraticCurveTo(box.x + box.w, box.y + box.h, box.x + box.w - rBottom, box.y + box.h);
   ctx.lineTo(box.x + rBottom, box.y + box.h);

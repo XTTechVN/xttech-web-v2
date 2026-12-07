@@ -67,7 +67,7 @@ export function CustomerForm({ initial, onDone, onPendingChange }: Props) {
     staleTime: STALE,
   });
   const providers = useQuery({
-    queryKey: ['customer-providers', 'all'],
+    queryKey: ['customer-providers', 'options', 'all'],
     queryFn: () => getCustomerProviders({ limit: 1000 }),
     enabled: can('customer_provider:read'),
     staleTime: STALE,

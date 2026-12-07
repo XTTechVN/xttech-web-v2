@@ -50,7 +50,7 @@ export default function DoorTemplatesTab() {
 
   const seriesQuery = useQuery({
     queryKey: ['door-series', brandId],
-    queryFn: () => getDoorSeriesList({ brandId: brandId || undefined, limit: 9999, offset: 0 }),
+    queryFn: async () => (await getDoorSeriesList({ brandId: brandId || undefined, limit: 9999, offset: 0 })).items,
     enabled: brandId !== null,
   });
   const doorsQuery = useQuery({
@@ -59,7 +59,7 @@ export default function DoorTemplatesTab() {
     enabled: brandId !== null,
   });
   const all = useMemo(() => doorsQuery.data?.items ?? [], [doorsQuery.data]);
-  const seriesOptions = useMemo(() => (seriesQuery.data?.items ?? []).map((s) => ({ value: String(s.id), label: s.name })), [seriesQuery.data]);
+  const seriesOptions = useMemo(() => (seriesQuery.data ?? []).map((s) => ({ value: String(s.id), label: s.name })), [seriesQuery.data]);
 
   const kw = search.trim();
   const rows = useMemo(

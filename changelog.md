@@ -2,6 +2,34 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-07 (Kho: trang Kiểm tra tồn kho)
+
+### Added
+- Trang `/app/warehouse/stock-report`: xem trước Nhập - Xuất - Tồn kèm giá trị theo giá bình quân gia quyền, nút Xuất Excel nằm trong trang.
+- Bảng báo cáo có dòng tổng ngay dưới tiêu đề; nút "+" trước mã hàng xem các phiếu nhập, xuất trong kỳ của mặt hàng.
+
+### Changed
+- Nút "Xuất Excel" ở tab Tồn kho đổi thành "Kiểm tra tồn kho"; bỏ ngăn chọn bộ lọc cũ.
+
+## [Unreleased] - 2026-12-07 (Sửa lỗi trang thỉnh thoảng hỏng, tải lại thì hết)
+
+### Fixed
+- Nhiều màn hình dùng chung khóa cache React Query nhưng lưu khác kiểu dữ liệu: hệ nhôm (mẫu cửa với thanh profile, form dự án), màu hãng (form dự án với Door Studio, trang hãng), danh mục phụ kiện (danh sách với form), nhà cung cấp (form khách hàng với danh sách).
+
+## [Unreleased] - 2026-12-07 (Door Studio: thêm kiểu khung bo góc trên trái)
+
+### Added
+- Kiểu khung "Bo góc trên trái" (`round_top_left`) trong Door Studio, kèm ảnh kính trong Excel và file DXF đặt kính.
+
+### Changed
+- Nhãn kho của `round_top_right`: "Bo 1 góc trên" thành "Bo góc trên phải".
+
+## [Unreleased] - 2026-12-07 (Door Studio: gộp khối chỉnh nhôm bị trùng trong khung ghép)
+
+### Changed
+- Ô vách nằm trong khối khung ghép: bỏ khối "Hệ nhôm & Thanh nhôm riêng ô này", chọn nẹp kính chuyển vào mục tùy chỉnh của khối khung. Khối riêng vẫn hiện nếu ô đã có hệ nhôm khác khối.
+- Ô cánh trùng với cả khối khung: ẩn ô chọn hệ nhôm thứ hai, chỉ còn thanh cánh và nẹp.
+
 ## [Unreleased] - 2026-12-07 (Báo giá: quyền duyệt không còn xem giá vốn)
 
 ### Changed

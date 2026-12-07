@@ -430,6 +430,15 @@ export const getCurvedContourPath = (
       return `M ${x + d} ${yInBot} L ${x + d} ${y + r} A ${rIn} ${rIn} 0 0 1 ${x + d + rIn} ${y + d} L ${x + w - d - rIn} ${y + d} A ${rIn} ${rIn} 0 0 1 ${x + w - d} ${y + r} L ${x + w - d} ${yInBot} L ${x + d} ${yInBot} Z`;
     }
 
+    case 'round_top_left': {
+      const r = Math.min(Math.round(w * 0.4), Math.round(h * 0.4), 50);
+      if (d === 0) {
+        return `M ${x} ${yBot} L ${x} ${y + r} A ${r} ${r} 0 0 1 ${x + r} ${y} L ${x + w} ${y} L ${x + w} ${yBot} ${effectiveOpenBottom ? '' : `L ${x} ${yBot}`} Z`;
+      }
+      const rIn = Math.max(2, r - d);
+      return `M ${x + d} ${yInBot} L ${x + d} ${y + r} A ${rIn} ${rIn} 0 0 1 ${x + d + rIn} ${y + d} L ${x + w - d} ${y + d} L ${x + w - d} ${yInBot} L ${x + d} ${yInBot} Z`;
+    }
+
     case 'round_top_right': {
       const r = Math.min(Math.round(w * 0.4), Math.round(h * 0.4), 50);
       if (d === 0) {

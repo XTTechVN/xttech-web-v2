@@ -65,7 +65,7 @@ export function ProjectForm({ initial, onDone, onPendingChange }: Props) {
     staleTime: STALE,
   });
   const colors = useQuery({
-    queryKey: ['brand-colors', brand],
+    queryKey: ['brand-colors', brand, 'options'],
     queryFn: async () => (await getBrandColors({ limit: 100, brandId: brand })).items,
     staleTime: STALE,
   });
