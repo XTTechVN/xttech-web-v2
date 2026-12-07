@@ -39,7 +39,7 @@ export default function PublicSigningPage({ params }: { params: Promise<{ token:
   return (
     <div className="min-h-screen bg-primary/5"><main className="mx-auto max-w-3xl space-y-5 p-4 pb-28 sm:p-6 sm:pb-28">
       <SignHeader view={view} />
-      <SignParties partyA={view.parties?.partyA} />
+      <SignParties partyA={view.parties?.partyA} partyB={view.parties?.partyB} />
       <SignDoorList items={view.items} subjectType={view.subjectType} />
       {view.pricing && <SignPricingSummary pricing={view.pricing} />}
       <SignMilestones milestones={view.milestones} />
@@ -52,7 +52,7 @@ export default function PublicSigningPage({ params }: { params: Promise<{ token:
         </div>
       ) : isUnavailable ? (
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-900">
-          Liên kết ký không còn hiệu lực. Vui lòng liên hệ XT-Tech để nhận liên kết mới.
+          Liên kết ký không còn hiệu lực. Vui lòng liên hệ đơn vị đã gửi liên kết để nhận liên kết mới.
         </div>
       ) : (
         <SignForm id={FORM_ID} subjectType={view.subjectType} isSubmitting={isSubmitting} onSubmit={submit} />

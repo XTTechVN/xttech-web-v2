@@ -1,5 +1,6 @@
 // Nội dung cố định của mẫu "Hợp đồng kinh tế" (theo file MẪU HỢP ĐỒNG KINH TẾ MỚI NHẤT.doc).
 // Các trường dạng $ten_truong được thay bằng dữ liệu thật khi xem trước và in.
+// Thông tin Bên B lấy từ `sellerInfo` của hợp đồng (utils/company-letterhead.ts), không ghi cứng ở đây.
 
 export const CONTRACT_TEMPLATE = {
   nationalTitle: 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM',
@@ -16,7 +17,7 @@ export const CONTRACT_TEMPLATE = {
     'Căn cứ nhu cầu của bên A và khả năng cung ứng của bên B',
   ],
   meetingLine:
-    'Hôm nay, ngày $ngay tháng $thang năm $nam, tại văn phòng Công Ty TNHH TM Và XD Cơ Sở Hạ Tầng Xuân Tiệp, chúng tôi gồm:',
+    'Hôm nay, ngày $ngay tháng $thang năm $nam, tại văn phòng $ten_ben_B, chúng tôi gồm:',
   partyA: {
     heading: 'BÊN A :',
     lines: [
@@ -29,16 +30,6 @@ export const CONTRACT_TEMPLATE = {
   },
   partyB: {
     heading: 'BÊN B:',
-    name: 'CÔNG TY TNHH THƯƠNG MẠI VÀ XD CƠ SỞ HẠ TẦNG XUÂN TIỆP',
-    lines: [
-      'Địa chỉ: TDP Quý Kim 2 (tại nhà ông Bùi Đức Tiệp), P.Nam Đồ Sơn, Hải Phòng.',
-      'Mã số thuế: 0201263785',
-      'Tài khoản NH số: 119000090101 tại Ngân Hàng Thương mại cổ phần Công Thương Việt Nam (Vietinbank), Chi nhánh Đông Hải Phòng.',
-      'Điện thoại: 02253.646.886          DĐ: 0569 669 669',
-      'Đại diện bởi: Ông: Bùi Đức Tiệp          Chức vụ: Giám đốc công ty',
-      'Kỹ thuật: Hoàng Văn Tuấn          Chức vụ: Kỹ thuật trưởng',
-      'Điện thoại: 0339.398.669',
-    ],
   },
   agreementLine: 'Hai bên cùng nhau thống nhất ký hợp đồng theo những điều khoản và điều kiện sau đây:',
   article1: {
@@ -62,15 +53,15 @@ export const CONTRACT_TEMPLATE = {
   paymentNotice: {
     heading: 'CHÚ Ý: Khách hàng ứng tiền hoặc thanh toán tiền chuyển khoản vào đúng tài khoản của công ty:',
     lines: [
-      'STK: 119000090101 tại Ngân hàng TMCP Công Thương Việt Nam (Vietinbank) - Chi nhánh Đông Hải Phòng.',
-      'Tên tài khoản: CÔNG TY TNHH TM VÀ XD CƠ SỞ HẠ TẦNG XUÂN TIỆP',
+      'STK: $stk_B tại $ngan_hang_B - Chi nhánh $chi_nhanh_B.',
+      'Tên tài khoản: $chu_tk_B',
       'Nội dung chuyển khoản: Tạm ứng tiền hàng theo hợp đồng số $so_hop_dong',
       '- Nếu khách hàng thanh toán bằng tiền mặt thì phải nhận được hóa đơn thanh toán có dấu của công ty.',
       '- Các khoản thanh toán chỉ được xem là hợp lệ khi được chuyển đúng tài khoản công ty hoặc có phiếu thu xác nhận hợp lệ do công ty phát hành.',
     ],
   },
   signing: {
-    placeLine: 'Hải Phòng, $ngay_thang_nam',
+    placeLine: '$noi_ky, $ngay_thang_nam',
     partyALabel: 'Đại diện bên A',
     partyBLabel: 'Đại diện bên B',
     signHint: '(ký tên và đóng dấu)',

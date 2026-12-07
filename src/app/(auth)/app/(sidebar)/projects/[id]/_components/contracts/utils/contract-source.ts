@@ -1,4 +1,4 @@
-import type { ContractMilestoneInput, ContractPartyA, ProjectContractItem, ProjectDetail } from '@/types';
+import type { CompanyInfo, ContractMilestoneInput, ContractPartyA, ProjectContractItem, ProjectDetail } from '@/types';
 import { buildDefaultPartyA, readPartyA } from './contract-party';
 import type { ContractDocumentSource } from './contract-values';
 
@@ -23,6 +23,7 @@ export const buildSourceFromContract = (
     dueDate: payment.dueDate,
   })),
   partyA: readPartyA(contract.partySnapshot, buildDefaultPartyAFromProject(project)),
+  seller: contract.sellerInfo,
 });
 
 interface DraftSourceInput {
@@ -31,6 +32,7 @@ interface DraftSourceInput {
   project?: ProjectDetail | null;
   milestones: ContractMilestoneInput[];
   partyA: ContractPartyA;
+  seller: CompanyInfo | null;
 }
 
 // Nguồn dữ liệu từ bản nháp đang soạn trong form (chưa có số hợp đồng)
@@ -40,6 +42,7 @@ export const buildSourceFromDraft = ({
   project,
   milestones,
   partyA,
+  seller,
 }: DraftSourceInput): ContractDocumentSource => ({
   totalAmount,
   quotationCode,
@@ -51,4 +54,5 @@ export const buildSourceFromDraft = ({
     dueDate: milestone.dueDate,
   })),
   partyA,
+  seller,
 });

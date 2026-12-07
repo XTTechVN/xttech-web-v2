@@ -29,6 +29,7 @@ import {
   FileSpreadsheet,
   Settings,
   Package,
+  Building,
 } from 'lucide-react';
 import { SidebarItemProps as SidebarItemType, SidebarSectionProps as SidebarSectionType } from '@/components';
 
@@ -169,6 +170,13 @@ export const rawSidebarSections: SidebarSectionWithAccess[] = [
         href: '/app/employees',
         permissions: ['user:read'],
         wide: true,
+      },
+      {
+        id: 'organization',
+        label: 'Thông tin doanh nghiệp',
+        icon: React.createElement(Building, { size: 18 }),
+        href: '/app/organization',
+        permissions: ['org_profile:read'],
       },
       {
         id: 'departments',

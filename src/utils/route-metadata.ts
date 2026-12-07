@@ -127,6 +127,11 @@ export const ROUTE_METADATA_MAP: Record<string, RouteMeta> = {
     subtitle: 'Tạo vai trò và chọn quyền cho vai trò',
     iconName: 'ShieldCheck',
   },
+  '/app/organization': {
+    title: 'Thông tin doanh nghiệp',
+    subtitle: 'Thông tin in trên báo giá, hợp đồng, phiếu sản xuất',
+    iconName: 'Building2',
+  },
   '/app/subscription': {
     title: 'Gói dịch vụ',
     subtitle: 'Gói đăng ký, hạn mức và gói lẻ của doanh nghiệp',

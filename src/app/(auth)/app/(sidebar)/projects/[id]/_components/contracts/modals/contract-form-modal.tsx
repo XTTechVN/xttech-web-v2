@@ -1,9 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, RefreshCw } from 'lucide-react';
+import { getContractSellerInfo } from '@/actions';
 import { Button, Input, Modal } from '@/components';
+import { SellerProfileWarning } from '@/components/organization-profile';
 import { DEFAULT_CONTRACT_TERMS_HTML } from '@/config';
+import { useCan } from '@/hooks';
 import type {
   ContractCreatePayload,
   ContractMilestoneInput,
@@ -36,6 +40,7 @@ const pickEditableTerms = (terms?: ContractTerms | null): ContractTerms =>
 
 interface ContractFormModalProps {
   isOpen: boolean;
+  projectId: number;
   quotation: ProjectQuotationDetail | null;
   project?: ProjectDetail | null;
   liveContract?: ProjectContractItem;
@@ -80,6 +85,7 @@ export function ContractFormModal({ isOpen, ...formProps }: ContractFormModalPro
 
 // State nằm ở component con, chỉ mount khi modal mở nên luôn bắt đầu từ giá trị mặc định
 function ContractForm({
+  projectId,
   quotation,
   project,
   liveContract,
@@ -95,6 +101,16 @@ function ContractForm({
   // Chỉ lưu các trường Bên A người dùng đã sửa; phần còn lại luôn lấy theo khách hàng / dự án
   const [partyAEdits, setPartyAEdits] = useState<Partial<ContractPartyA>>({});
 
+  const { can } = useCan();
+  const sellerQuery = useQuery({
+    queryKey: ['contract_seller_info', projectId],
+    queryFn: () => getContractSellerInfo(projectId),
+    enabled: can('contract:read'),
+  });
+  const seller = sellerQuery.data ?? null;
+  // Backend chặn lập hợp đồng khi chưa có tên pháp nhân (409)
+  const isSellerIncomplete = !!seller && !seller.legalName;
+
   const defaultPartyA = buildDefaultPartyAFromProject(project);
   const partyA: ContractPartyA = { ...defaultPartyA, ...partyAEdits };
 
@@ -106,7 +122,8 @@ function ContractForm({
   const isAmountValid = !!quotation && Math.abs(totalExpectedAmount - quotation.totalAmount) <= 1000;
   const isValidTotal = isPercentageValid || isAmountValid;
 
-  const canSubmit = !!quotation && !isOutdated && !!contractName.trim() && isValidTotal && !hasEmptyName;
+  const canSubmit =
+    !!quotation && !isOutdated && !isSellerIncomplete && !!contractName.trim() && isValidTotal && !hasEmptyName;
 
   const partyAOverride = toPartyAOverride(partyA, defaultPartyA);
   const draftSource = buildSourceFromDraft({
@@ -115,6 +132,7 @@ function ContractForm({
     project,
     milestones,
     partyA,
+    seller,
   });
 
   const handleSubmit = () =>
@@ -146,6 +164,17 @@ function ContractForm({
               <RefreshCw size={14} className="text-amber-600" /> Báo giá đã cũ so với danh sách cửa
             </div>
             <p className="text-xs text-amber-700">Hãy đóng cửa sổ này, đồng bộ lại báo giá ở tab Báo giá rồi lập hợp đồng.</p>
+          </div>
+        )}
+
+        {isSellerIncomplete && <SellerProfileWarning message="Cần bổ sung trước khi lập hợp đồng." />}
+
+        {sellerQuery.isError && (
+          <div className="flex items-center justify-between gap-2 rounded-control border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+            <span>Không tải được thông tin Bên B cho bản xem trước.</span>
+            <Button variant="outline" size="sm" onClick={() => void sellerQuery.refetch()}>
+              Thử lại
+            </Button>
           </div>
         )}
 
@@ -197,7 +226,7 @@ function ContractForm({
       </div>
 
       <div className="hidden lg:block h-full min-h-0">
-        <ContractPreview source={draftSource} terms={terms} printTitle="Hop-dong-nhap" />
+        <ContractPreview source={draftSource} terms={terms} printTitle="Hop-dong-nhap" isPrintDisabled={!seller} />
       </div>
     </div>
   );

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { FileSpreadsheet, Printer } from 'lucide-react';
 import { Button, Skeleton } from '@/components';
+import { SellerProfileWarning } from '@/components/organization-profile';
 import { useFitPaperScale } from '@/hooks/use-fit-paper-scale';
 import type { QuotationAccessoryMode } from '@/types';
 import { printHtmlDocument } from '@/utils';
@@ -95,6 +96,8 @@ export function QuotationPreviewTab({ projectId, quotationId, initialMode }: Quo
           </Button>
         </div>
       </div>
+
+      {!sheet.seller.legalName && <SellerProfileWarning message="Các chỗ trống trên báo giá sẽ in dấu chấm." />}
 
       <div ref={paneRef} className="overflow-auto no-scrollbar rounded-control bg-slate-200 p-3">
         <style>{QUOTATION_DOCUMENT_CSS}</style>

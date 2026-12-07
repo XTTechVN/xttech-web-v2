@@ -2,6 +2,20 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-07 (Thông tin doanh nghiệp, bỏ thông tin bên bán ghi cứng)
+
+### Added
+- Trang `/app/organization` "Thông tin doanh nghiệp" (nhóm Tổ chức): thông tin pháp nhân, liên hệ, đại diện, kỹ thuật, ngân hàng, tiêu đề báo giá; tải/xóa logo, mã QR, con dấu (PNG/JPG, tối đa 5MB); xem trước. Xem cần `org_profile:read`, sửa cần `org_profile:update`.
+- Cảnh báo ở màn xem trước báo giá, hợp đồng khi chưa có tên pháp nhân; form lập hợp đồng khóa nút lập và xử lý lỗi `ORG_PROFILE_INCOMPLETE`.
+
+### Changed
+- Báo giá, phiếu sản xuất, hợp đồng, trang ký công khai lấy bên bán từ dữ liệu chứng từ (`seller`, `sellerInfo`, `parties.partyB`); chỗ chưa nhập in dấu chấm. Dòng chữ dựng tại `src/utils/company-letterhead.ts`.
+- Trang ký: câu báo liên kết hết hiệu lực hướng khách liên hệ đơn vị đã gửi liên kết.
+
+### Removed
+- Thông tin Xuân Tiệp ghi cứng trong mẫu báo giá, mẫu hợp đồng, phiếu sản xuất (kể cả khẩu hiệu) và `public/image-xttech/logo-xtwindow.jpg`.
+- `public/contracts/vietinbank-qr.png`: mã QR nhận tiền của Xuân Tiệp không còn được dùng nhưng vẫn được phục vụ công khai.
+
 ## [Unreleased] - 2026-12-05 (Import Excel danh mục vật tư: bảng xem trước mượt hơn)
 
 ### Changed

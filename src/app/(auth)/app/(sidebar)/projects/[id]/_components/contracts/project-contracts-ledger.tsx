@@ -155,6 +155,7 @@ export function ProjectContractsLedger({ projectId }: ProjectContractsLedgerProp
 
       <ContractFormModal
         isOpen={isContractModalOpen}
+        projectId={projectId}
         quotation={quotation}
         project={project}
         liveContract={liveContract}

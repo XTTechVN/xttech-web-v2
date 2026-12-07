@@ -141,6 +141,8 @@ export const PERSONAS: Persona[] = [
       { code: 'news:interact', scope: 'org' },
       { code: 'offcut:create', scope: 'org' },
       { code: 'offcut:read', scope: 'org' },
+      { code: 'org_profile:read', scope: 'org' },
+      { code: 'org_profile:update', scope: 'org' },
       { code: 'payment:create', scope: 'org' },
       { code: 'payment:read', scope: 'org' },
       { code: 'payment:reverse', scope: 'org' },

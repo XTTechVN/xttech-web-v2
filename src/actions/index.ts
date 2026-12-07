@@ -99,6 +99,9 @@ export * from './me';
 // Quản trị phân quyền
 export * from './access';
 
+// Hồ sơ doanh nghiệp
+export * from './organization-profile';
+
 // Quản trị nền tảng (xem chéo doanh nghiệp)
 export * from './platform';
 export * from './pricing';

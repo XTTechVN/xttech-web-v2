@@ -15,9 +15,9 @@ import {
   reversePaymentTransaction,
   signProjectContract,
 } from '@/actions';
-import { SIGNED_CONTRACT_STATUSES } from '@/config';
+import { ORG_PROFILE_INCOMPLETE_CODE, SIGNED_CONTRACT_STATUSES } from '@/config';
 import queryClient from '@/utils/query';
-import { showErrorToast } from '@/utils';
+import { getErrorCode, showErrorToast } from '@/utils';
 import type {
   ContractCreatePayload,
   ContractUpdatePayload,
@@ -92,7 +92,13 @@ export function useProjectContracts(projectId: number) {
           : `Đã lập hợp đồng ${res.contractCode}`,
       );
     },
-    onError: (err) => showErrorToast(err, 'Lỗi khi lập hợp đồng'),
+    onError: (err) => {
+      // Tải lại thông tin Bên B để form hiện cảnh báo và liên kết thiết lập
+      if (getErrorCode(err) === ORG_PROFILE_INCOMPLETE_CODE) {
+        queryClient.invalidateQueries({ queryKey: ['contract_seller_info', projectId] });
+      }
+      showErrorToast(err, 'Lỗi khi lập hợp đồng');
+    },
   });
 
   const signContract = useMutation({

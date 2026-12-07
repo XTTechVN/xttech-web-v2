@@ -1,5 +1,5 @@
-import type { ContractPartyA } from '@/types';
-import { escapeHtml, formatCurrency, readVietnameseNumber } from '@/utils';
+import type { CompanyInfo, ContractPartyA } from '@/types';
+import { buildSellerContractValues, escapeHtml, formatCurrency, readVietnameseNumber } from '@/utils';
 
 export const BLANK_VALUE = '……………';
 
@@ -19,6 +19,8 @@ export interface ContractDocumentSource {
   projectName?: string | null;
   installments: ContractInstallment[];
   partyA: ContractPartyA;
+  /** Bên B; null khi bản nháp chưa tải xong thông tin */
+  seller: CompanyInfo | null;
 }
 
 export type ContractVariableValues = Record<string, string>;
@@ -80,6 +82,7 @@ export function buildContractValues(source: ContractDocumentSource): ContractVar
   const { day, month, year } = resolveDateParts(source.contractDate);
 
   return {
+    ...buildSellerContractValues(source.seller),
     so_hop_dong: source.contractCode ?? '',
     ten_khach_hang: partyA.name,
     cccd_A: partyA.identityCard,

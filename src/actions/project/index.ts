@@ -580,6 +580,17 @@ export const getProjectTechnicalSheets = async (
 
 // --- Module 004: Hợp đồng & Sổ cái thanh toán ---
 
+// Thông tin Bên B cho bản xem trước khi đang lập hợp đồng
+export const getContractSellerInfo = async (projectId: number): Promise<import('@/types').CompanyInfo> => {
+  try {
+    const response = await api.get(`/api/v1/projects/${projectId}/contracts/seller-info`);
+    return response.data;
+  } catch (error) {
+    console.warn('API error getContractSellerInfo', error);
+    throw error;
+  }
+};
+
 export const getProjectContracts = async (
   projectId: number,
   params?: { kind?: 'main' | 'appendix'; status?: string; limit?: number },

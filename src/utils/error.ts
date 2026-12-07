@@ -78,6 +78,13 @@ export async function parseBlobError(err: unknown): Promise<unknown> {
   return err;
 }
 
+/** Mã lỗi nghiệp vụ trong `{ details: { code, message } }` */
+export function getErrorCode(err: unknown): string | undefined {
+  const data = (err as { response?: { data?: { details?: { code?: unknown } } } } | null)?.response?.data;
+  const code = data?.details?.code;
+  return typeof code === 'string' ? code : undefined;
+}
+
 export function showSuccessToast(message: string): void {
   toast.success(message);
 }
