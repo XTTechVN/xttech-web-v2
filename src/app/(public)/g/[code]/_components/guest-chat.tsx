@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Lock } from 'lucide-react';
 import { Composer, MessageBubble } from '@/components/chat';
 import { Button } from '@/components-remake';
@@ -9,8 +9,9 @@ import { getFileUrl } from '@/utils/string';
 import type { GuestRoom } from '../_hooks/use-guest-room';
 
 export function GuestChat({ room }: { room: GuestRoom }) {
-  const { info, messages, people, hasMore, loadError, loadOlder, send } = room;
+  const { info, messages, people, hasMore, loadError, loadOlder, send, loadAttachment } = room;
   const listRef = useRef<HTMLDivElement>(null);
+  const stickRef = useRef(true);
   const lastId = messages[messages.length - 1]?.id ?? 0;
   const peopleById = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
   const meSender = info ? `g:${info.guestId}` : '';
@@ -19,6 +20,17 @@ export function GuestChat({ room }: { room: GuestRoom }) {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [lastId]);
+
+  // Ảnh giải mã xong mới có chiều cao thật: đang ở đáy thì giữ ở đáy
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const onLoad = () => {
+      if (stickRef.current) el.scrollTop = el.scrollHeight;
+    };
+    el.addEventListener('load', onLoad, true);
+    return () => el.removeEventListener('load', onLoad, true);
+  }, [info]);
 
   if (!info) return null;
   return (
@@ -39,7 +51,13 @@ export function GuestChat({ room }: { room: GuestRoom }) {
             </p>
           </div>
         </header>
-        <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-3 md:px-6 md:py-5">
+        <div
+          ref={listRef}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+          }}
+          className="min-h-0 flex-1 overflow-y-auto px-3 py-3 md:px-6 md:py-5">
           {loadError && (
             <p role="alert" className="mb-2 text-center text-sm text-red-600">
               Không tải được tin nhắn.{' '}
@@ -74,6 +92,7 @@ export function GuestChat({ room }: { room: GuestRoom }) {
                   senderTag={otherGuest ? 'Khách' : undefined}
                   avatar={{ name: person?.name ?? (otherGuest ? 'Khách' : 'Nhân viên'), src: person?.avatar ? getFileUrl(person.avatar) : undefined }}
                   showAvatar={endsRun(messages, index)}
+                  loadAttachment={loadAttachment}
                 />
               </div>
             );

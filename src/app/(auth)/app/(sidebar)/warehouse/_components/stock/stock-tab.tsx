@@ -1,8 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
-import { AlertTriangle, FileSpreadsheet, Plus } from 'lucide-react';
+import { AlertTriangle, ClipboardList, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { deleteWarehouseItem } from '@/actions';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, type FilterGroup } from '@/components-remake';
@@ -17,7 +18,6 @@ import { ItemDrawer } from './item-drawer';
 import ItemFormDrawer from './item-form-drawer';
 import ShortageDrawer from './shortage-drawer';
 import { StockList, isLow } from './stock-list';
-import { StockReportDrawer } from './stock-report-drawer';
 
 const GROUPS: FilterGroup[] = [
   { key: 'type', label: 'Phân loại', options: Object.entries(WAREHOUSE_ITEM_TYPE_MAP).map(([value, label]) => ({ value, label })) },
@@ -37,12 +37,12 @@ interface Props {
 
 export function StockTab({ items, loading, error, onRetry, onCreateReceipt }: Props) {
   const { can } = useCan();
+  const router = useRouter();
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState<WarehouseItem | null>(null);
   const [visible, setVisible] = useState(PAGE_SIZE);
 
@@ -83,8 +83,8 @@ export function StockTab({ items, loading, error, onRetry, onCreateReceipt }: Pr
             </Button>
           )}
           {can('warehouse_receipt:read') && (
-            <Button variant="outline" icon={<FileSpreadsheet size={18} />} iconOnly="mobile" onClick={() => setExporting(true)}>
-              Xuất Excel
+            <Button variant="outline" icon={<ClipboardList size={18} />} iconOnly="mobile" onClick={() => router.push('/app/warehouse/stock-report')}>
+              Kiểm tra tồn kho
             </Button>
           )}
           {can('warehouse_item:create') && (
@@ -128,7 +128,6 @@ export function StockTab({ items, loading, error, onRetry, onCreateReceipt }: Pr
         onDelete={setDeleting}
       />
       <ItemFormDrawer isOpen={adding} onClose={() => setAdding(false)} />
-      <StockReportDrawer isOpen={exporting} onClose={() => setExporting(false)} />
       <ShortageDrawer
         isOpen={checking}
         onClose={() => setChecking(false)}

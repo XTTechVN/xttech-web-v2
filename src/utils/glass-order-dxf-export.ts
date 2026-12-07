@@ -224,13 +224,14 @@ function renderRoundedCornerPane(x0: number, y0: number, w: number, h: number, s
   const rBL = isAll4 ? r : 0;
   const rBR = isAll4 ? r : 0;
   const effTL = isRightOnly ? 0 : r;
+  const effTR = shape === 'round_top_left' ? 0 : r;
   const entities: string[] = [
     dxfLine('GLASS_CUT', x0 + rBL, y0, x0 + w - rBR, y0),
-    dxfLine('GLASS_CUT', x0 + w, y0 + rBR, x0 + w, y0 + h - r),
-    dxfLine('GLASS_CUT', x0 + w - r, y0 + h, x0 + effTL, y0 + h),
+    dxfLine('GLASS_CUT', x0 + w, y0 + rBR, x0 + w, y0 + h - effTR),
+    dxfLine('GLASS_CUT', x0 + w - effTR, y0 + h, x0 + effTL, y0 + h),
     dxfLine('GLASS_CUT', x0, y0 + h - effTL, x0, y0 + rBL),
   ];
-  if (r > 0) entities.push(dxfArc('GLASS_CUT', x0 + w - r, y0 + h - r, r, 0, 90));
+  if (effTR > 0) entities.push(dxfArc('GLASS_CUT', x0 + w - effTR, y0 + h - effTR, effTR, 0, 90));
   if (effTL > 0) entities.push(dxfArc('GLASS_CUT', x0 + effTL, y0 + h - effTL, effTL, 90, 180));
   if (rBL > 0) entities.push(dxfArc('GLASS_CUT', x0 + rBL, y0 + rBL, rBL, 180, 270));
   if (rBR > 0) entities.push(dxfArc('GLASS_CUT', x0 + w - rBR, y0 + rBR, rBR, 270, 360));

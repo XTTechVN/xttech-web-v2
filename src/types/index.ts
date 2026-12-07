@@ -19,6 +19,9 @@ export * from './employee';
 // Customer
 export * from './customer';
 
+// Hồ sơ doanh nghiệp
+export * from './organization-profile';
+
 // Project
 export * from './project';
 export * from './cutting-plan';

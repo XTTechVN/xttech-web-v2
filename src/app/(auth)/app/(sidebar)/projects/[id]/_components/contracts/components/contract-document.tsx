@@ -3,7 +3,7 @@
 import type { Ref } from 'react';
 import { CONTRACT_BODY_START_ARTICLE, CONTRACT_TEMPLATE } from '@/config';
 import type { ContractTerms } from '@/types';
-import { sanitizeRichHtml } from '@/utils';
+import { buildContractPartyB, sanitizeRichHtml } from '@/utils';
 import { readTermsContent } from '../utils/contract-terms';
 import { buildContractValues, fillContractVariables, type ContractDocumentSource } from '../utils/contract-values';
 import { buildPaymentSectionHtml, ContractPaymentSection } from './contract-payment-section';
@@ -48,7 +48,8 @@ export function ContractDocument({ source, terms, ref }: ContractDocumentProps) 
   }
 
   const bodyHtml = fillContractVariables(contentWithPayment, values, 'html');
-  const { partyA: partyATemplate, partyB, article1, paymentNotice, signing } = CONTRACT_TEMPLATE;
+  const { partyA: partyATemplate, partyB: partyBTemplate, article1, paymentNotice, signing } = CONTRACT_TEMPLATE;
+  const partyB = buildContractPartyB(source.seller);
   const customerName = source.partyA.name.trim().toUpperCase() || fillText('$ten_khach_hang');
 
   return (
@@ -74,10 +75,10 @@ export function ContractDocument({ source, terms, ref }: ContractDocumentProps) 
       ))}
 
       <p className="ct-heading">
-        {partyB.heading} {partyB.name}
+        {partyBTemplate.heading} {partyB.name}
       </p>
-      {partyB.lines.map((line) => (
-        <ContractLine key={line} text={line} />
+      {partyB.lines.map((line, index) => (
+        <ContractLine key={index} text={line} />
       ))}
       <p className="ct-line">{CONTRACT_TEMPLATE.agreementLine}</p>
 

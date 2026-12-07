@@ -2,8 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQueries, useQuery } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
-import { BarChart3, Clock, MessageSquareWarning, Plus, UserCheck, UserX } from 'lucide-react';
+import { Clock, MessageSquareWarning, Plus, UserCheck, UserX } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { deleteAttendance, getAdjustmentRequests, getAttendances, getDepartments } from '@/actions';
 import { Skeleton } from '@/components';
@@ -14,6 +13,7 @@ import type { Attendance, AttendanceStatus, Department } from '@/types';
 import { isUnexcusedLateOrEarly, localDay, showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
 import AddAdjustmentDrawer from '../../adjustments/_components/list/add-drawer';
+import { OvertimeDrawer } from '../overtime-drawer';
 import { DeleteAttendanceModal } from './delete-modal';
 import { AttendanceDrawer } from './detail-drawer';
 import AttendanceFormDrawer from './form-modal';
@@ -21,6 +21,7 @@ import { DepartmentSections } from './department-sections';
 import { personName } from './format';
 import { defaultPeriod, isDefaultPeriod, PeriodBar, periodRange, type Period } from './period-bar';
 import { AttendanceList } from './list';
+import type { HeaderRender, PageAction } from '../attendance-view';
 
 const PAGE = 30;
 
@@ -44,12 +45,9 @@ const isoDay = (offset = 0) => {
 };
 const isAbsent = (r: Attendance) => r.status?.toLowerCase() === 'absent';
 
-const Table = () => {
-  const router = useRouter();
-  const { can, scopeOf } = useCan();
-  // Phạm vi đọc rộng (dept/org) = chế độ quản lý: hiện tên người và lọc phòng ban; own = "của tôi"
-  const readScope = scopeOf('attendance:read');
-  const wide = readScope === 'dept' || readScope === 'org';
+// Tab "Tất cả": chế độ quản lý cho người đọc phạm vi dept/org (hiện tên người, lọc và tách theo phòng ban, báo cáo)
+const Table = ({ header }: { header: HeaderRender }) => {
+  const { can, isWide } = useCan();
 
   // Giữ chữ đang gõ trong state cục bộ, trễ 300ms mới gọi API (tránh mất dấu tiếng Việt và gọi dồn dập)
   const [search, setSearch] = useState('');
@@ -65,11 +63,12 @@ const Table = () => {
   const [deleting, setDeleting] = useState<Attendance | null>(null);
   const [complaint, setComplaint] = useState<Attendance | null>(null);
   const [route, setRoute] = useState<Attendance | null>(null);
+  const [overtime, setOvertime] = useState(false);
 
   const departments = useQuery({
     queryKey: ['departments', 'all'],
     queryFn: () => getDepartments({ limit: 100 }),
-    enabled: wide && can('department:read'),
+    enabled: can('department:read'),
   });
   const groups = useMemo<FilterGroup[]>(() => {
     const dept = {
@@ -82,7 +81,7 @@ const Table = () => {
 
   const deptList = useMemo(() => (departments.data?.items ?? []) as Department[], [departments.data]);
   // Chỉ gom nhóm khi có quyền xem phòng ban (cần tên để làm tiêu đề khối)
-  const grouped = wide && groupBy === 'dept' && deptList.length > 0;
+  const grouped = groupBy === 'dept' && deptList.length > 0;
   const sectionDepts = useMemo(() => (filters.dept ? deptList.filter((d) => String(d.id) === filters.dept) : deptList), [deptList, filters.dept]);
   const sectionQueries = useQueries({
     queries: sectionDepts.map((d) => {
@@ -210,7 +209,7 @@ const Table = () => {
   } else {
     body = (
       <>
-        <AttendanceList rows={rows} showUser={wide} onOpen={(a) => setSelectedId(a.id)} />
+        <AttendanceList rows={rows} showUser onOpen={(a) => setSelectedId(a.id)} />
         <div className="flex flex-col items-center gap-2">
           <p className="text-xs text-slate-500">
             Đang hiện {rows.length} / {total} bản ghi
@@ -225,14 +224,23 @@ const Table = () => {
     );
   }
 
+  const primary: PageAction | undefined = can('attendance:create')
+    ? { key: 'add', label: 'Thêm chấm công', icon: <Plus size={18} />, onClick: () => setAdding(true) }
+    : undefined;
+  const secondary: PageAction[] =
+    can('attendance_request:create') && isWide('attendance_request:create')
+      ? [{ key: 'overtime', label: 'Thêm tăng ca', icon: <Clock size={18} />, onClick: () => setOvertime(true) }]
+      : [];
+
   return (
     <div className="flex flex-col gap-3 md:gap-4">
+      {header({ primary, secondary })}
+
       {!list.isError && <StatGrid items={stats} />}
 
       <div className="flex items-center gap-2">
-        <SearchField value={search} onChange={setSearch} label="Tìm chấm công" placeholder={wide ? 'Tìm theo tên, email...' : 'Tìm chấm công...'} />
-        <div className="ml-auto flex flex-none items-center gap-2">
-          <FilterDrawer
+        <SearchField className="md:max-w-none" value={search} onChange={setSearch} label="Tìm chấm công" placeholder="Tìm theo tên, email..." />
+        <FilterDrawer
             groups={groups}
             value={filters}
             onChange={setFilters}
@@ -248,7 +256,7 @@ const Table = () => {
                     <span className="text-xs font-medium text-slate-500">Kỳ xem</span>
                     <PeriodBar value={period} onChange={setPeriod} />
                   </div>
-                  {wide && deptList.length > 0 && (
+                  {deptList.length > 0 && (
                     <Select
                       side
                       label="Hiển thị"
@@ -263,29 +271,19 @@ const Table = () => {
               ),
             }}
           />
-          {can('attendance_report:read') && (
-            <Button variant="outline" icon={<BarChart3 size={18} />} iconOnly="mobile" onClick={() => router.push('/app/attendances/reports')}>
-              Báo cáo
-            </Button>
-          )}
-          {can('attendance:create') && (
-            <Button icon={<Plus size={18} />} iconOnly="mobile" onClick={() => setAdding(true)}>
-              Thêm chấm công
-            </Button>
-          )}
-        </div>
       </div>
 
       {body}
 
       <AttendanceDrawer
         attendance={selected}
-        showUser={wide}
+        showUser
         onClose={() => setSelectedId(null)}
         onDelete={(a) => setDeleting(a)}
         onComplain={(a) => setComplaint(a)}
         onRoute={(a) => setRoute(a)}
       />
+      <OvertimeDrawer open={overtime} pickUser onClose={() => setOvertime(false)} onSuccess={() => queryClient.invalidateQueries({ queryKey: ['adjustment-requests'] })} />
       <AttendanceFormDrawer isOpen={adding} onClose={() => setAdding(false)} />
       <DeleteAttendanceModal
         attendance={deleting}

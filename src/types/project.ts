@@ -1,3 +1,4 @@
+import type { CompanyInfo, Letterhead } from './organization-profile';
 import type { ProgressStepCode } from './cutting-plan';
 import type { SupplierPriceSnapshot, SupplierPricingInput } from './supplier-price';
 import type { ESignature } from './handover';
@@ -567,6 +568,8 @@ export interface ProjectContractItem {
   signatures?: ESignature[];
   contractTerms?: ContractTerms | null;
   partySnapshot?: ContractPartySnapshot | null;
+  /** Bên B: chốt lúc lập; hợp đồng cũ lấy theo hồ sơ doanh nghiệp hiện hành */
+  sellerInfo: CompanyInfo;
   contractFileUrl?: string | null;
   note?: string | null;
   createdAt: string;
@@ -791,6 +794,7 @@ export interface ProductionSheet {
   systemConfig?: Record<string, unknown> | null;
   qrUrl?: string | null;
   qrImage?: string | null;
+  seller: Letterhead;
 }
 
 export interface ProjectTechnicalSheetsParams {

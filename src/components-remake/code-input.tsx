@@ -1,17 +1,27 @@
 'use client';
 
 import { useRef } from 'react';
+import { motion } from 'motion/react';
 import { cn } from '@/utils';
 
 interface Props {
   value: string;
   onChange: (value: string) => void;
+  /** Nhãn cho trình đọc màn hình của cả nhóm ô */
+  label: string;
   length?: number;
   disabled?: boolean;
+  /** Che số (mã bí mật nhập lại nhiều lần) */
+  masked?: boolean;
+  /** Tô xanh khi mã đúng; đỏ và rung khi sai */
+  status?: 'success' | 'error';
+  autoFocus?: boolean;
+  /** 'one-time-code' để trình duyệt tự điền OTP từ tin nhắn */
+  autoComplete?: string;
 }
 
-/** Nhập mã số: mỗi chữ số một ô; hỗ trợ dán cả mã, Backspace lùi ô, mũi tên, và tự điền từ tin nhắn OTP */
-export function OtpInput({ value, onChange, length = 6, disabled }: Props) {
+/** Nhập mã số: mỗi chữ số một ô, nhập xong tự sang ô kế; hỗ trợ dán cả mã, Backspace lùi ô, mũi tên */
+export function CodeInput({ value, onChange, label, length = 6, disabled, masked, status, autoFocus, autoComplete = 'off' }: Props) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const focus = (i: number) => refs.current[Math.max(0, Math.min(length - 1, i))]?.focus();
 
@@ -26,18 +36,28 @@ export function OtpInput({ value, onChange, length = 6, disabled }: Props) {
   };
 
   return (
-    <div className="flex justify-between gap-2" role="group" aria-label="Mã xác thực 6 số">
+    <motion.div
+      className="flex justify-between gap-2"
+      role="group"
+      aria-label={label}
+      initial={false}
+      animate={status === 'error' ? { x: [0, -10, 10, -8, 8, -4, 4, 0] } : { x: 0 }}
+      transition={{ duration: 0.5, ease: 'easeOut' }}
+    >
       {Array.from({ length }, (_, i) => (
         <input
           key={i}
           ref={(el) => {
             refs.current[i] = el;
           }}
+          type={masked ? 'password' : 'text'}
           value={value[i] ?? ''}
           disabled={disabled}
+          autoFocus={autoFocus && i === 0}
           inputMode="numeric"
-          autoComplete={i === 0 ? 'one-time-code' : 'off'}
+          autoComplete={i === 0 ? autoComplete : 'off'}
           aria-label={`Số thứ ${i + 1}`}
+          aria-invalid={status === 'error' || undefined}
           maxLength={length}
           onChange={(e) => setAt(i, e.target.value)}
           onFocus={(e) => e.target.select()}
@@ -53,11 +73,13 @@ export function OtpInput({ value, onChange, length = 6, disabled }: Props) {
             else if (e.key === 'ArrowRight') focus(i + 1);
           }}
           className={cn(
-            'h-12 w-full min-w-0 rounded-control border border-slate-300 bg-white text-center text-xl font-semibold tabular-nums text-slate-900',
+            'h-14 w-full min-w-0 rounded-control border bg-white text-center text-2xl font-semibold tabular-nums text-slate-900',
             'focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:bg-slate-50',
+            'transition-colors duration-200',
+            status === 'error' ? 'border-red-500 text-red-600' : status === 'success' ? 'border-emerald-500 bg-emerald-50 text-emerald-700 disabled:bg-emerald-50' : 'border-slate-300',
           )}
         />
       ))}
-    </div>
+    </motion.div>
   );
 }

@@ -47,11 +47,38 @@ export const leaveChatGroup = async (conversationId: number): Promise<void> => {
   await api.post(`${BASE}/groups/${conversationId}/leave`);
 };
 
+/** Id người có chung cuộc trò chuyện với mình đang online */
+export const getChatPresence = async (): Promise<{ online: string[] }> => (await api.get<{ online: string[] }>(`${BASE}/presence`)).data;
+
 export const getChatMessages = async (conversationId: number, before?: number, limit = 30): Promise<ChatMessagePage> =>
   (await api.get<ChatMessagePage>(`${BASE}/conversations/${conversationId}/messages`, { params: { before, limit } })).data;
 
-export const sendChatMessage = async (conversationId: number, data: { keyVersion: number; nonce: string; ciphertext: string }): Promise<ChatMessage> =>
-  (await api.post<ChatMessage>(`${BASE}/conversations/${conversationId}/messages`, data)).data;
+export const sendChatMessage = async (
+  conversationId: number,
+  data: { keyVersion: number; nonce: string; ciphertext: string; attachmentId?: number },
+): Promise<ChatMessage> => (await api.post<ChatMessage>(`${BASE}/conversations/${conversationId}/messages`, data)).data;
+
+/** Tải bản mã của tệp lên (đã mã hóa ở máy); trả id để gắn vào tin */
+export const uploadChatAttachment = async (
+  conversationId: number,
+  blob: ArrayBuffer,
+  options: { onProgress?: (percent: number) => void; signal?: AbortSignal } = {},
+): Promise<{ id: number; size: number }> => {
+  const formData = new FormData();
+  formData.append('file', new Blob([blob], { type: 'application/octet-stream' }), 'file.bin');
+  const res = await api.post<{ id: number; size: number }>(`${BASE}/conversations/${conversationId}/attachments`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    signal: options.signal,
+    onUploadProgress: (e) => e.total && options.onProgress?.(Math.round((e.loaded / e.total) * 100)),
+  });
+  return res.data;
+};
+
+export const getChatAttachment = async (attachmentId: number): Promise<ArrayBuffer> =>
+  (await api.get<ArrayBuffer>(`${BASE}/attachments/${attachmentId}`, { responseType: 'arraybuffer' })).data;
+
+/** Mã lỗi máy chủ trả về (details.code), rỗng nếu không có */
+export const chatErrorCode = (error: unknown): string => (isAxiosError(error) ? (error.response?.data?.details?.code ?? '') : '');
 
 export const markChatRead = async (conversationId: number, lastMessageId: number): Promise<void> => {
   await api.post(`${BASE}/conversations/${conversationId}/read`, { lastMessageId });

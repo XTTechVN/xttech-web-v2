@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Modal } from '@/components';
+import { Drawer, DrawerHeader } from '@/components-remake';
 import { AutoTimekeepingSession } from './auto-timekeeping-session';
 
 export interface AutoTimekeepingModalProps {
@@ -29,25 +29,14 @@ export default function AutoTimekeepingModal({
     }
   }
 
+  const close = () => {
+    if (!isSubmitting) onClose();
+  };
+  const title = hasCheckedIn ? 'Chấm công tan ca' : 'Chấm công vào ca';
+
   return (
-    <Modal
-      isOpen={open}
-      disabled={isSubmitting}
-      onClose={() => {
-        if (!isSubmitting) onClose();
-      }}
-      title={
-        <div className="flex items-center gap-2">
-          <div className="w-2.5 h-2.5 rounded-full bg-primary" />
-          <span className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-            {hasCheckedIn ? 'Chấm công Tan ca' : 'Chấm công Vào ca'}
-          </span>
-        </div>
-      }
-      size="md"
-      className="md:max-w-lg"
-      bodyClassName="!p-0 flex flex-col overflow-hidden"
-    >
+    <Drawer isOpen={open} onClose={close} label={title}>
+      <DrawerHeader compact title={title} onClose={close} />
       <AutoTimekeepingSession
         key={sessionKey}
         isOpen={open}
@@ -56,6 +45,6 @@ export default function AutoTimekeepingModal({
         onSuccess={onSuccess}
         onSubmittingChange={setIsSubmitting}
       />
-    </Modal>
+    </Drawer>
   );
 }

@@ -2,7 +2,6 @@ import React from 'react';
 import {
   LayoutDashboard,
   CalendarCheck,
-  History,
   FileText,
   Compass,
   MessageCircle,
@@ -29,6 +28,7 @@ import {
   FileSpreadsheet,
   Settings,
   Package,
+  Building,
 } from 'lucide-react';
 import { SidebarItemProps as SidebarItemType, SidebarSectionProps as SidebarSectionType } from '@/components';
 
@@ -130,13 +130,6 @@ export const rawSidebarSections: SidebarSectionWithAccess[] = [
         permissions: ['attendance:read'],
       },
       {
-        id: 'attendances-payroll',
-        label: 'Lịch sử chấm công',
-        icon: React.createElement(History, { size: 18 }),
-        href: '/app/attendances/payroll',
-        permissions: ['attendance:read'],
-      },
-      {
         id: 'attendances-roster',
         label: 'Lịch làm việc',
         icon: React.createElement(CalendarDays, { size: 18 }),
@@ -169,6 +162,13 @@ export const rawSidebarSections: SidebarSectionWithAccess[] = [
         href: '/app/employees',
         permissions: ['user:read'],
         wide: true,
+      },
+      {
+        id: 'organization',
+        label: 'Thông tin doanh nghiệp',
+        icon: React.createElement(Building, { size: 18 }),
+        href: '/app/organization',
+        permissions: ['org_profile:read'],
       },
       {
         id: 'departments',

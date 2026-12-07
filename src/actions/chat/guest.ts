@@ -26,6 +26,9 @@ export const getGuestMessages = async (token: string, before?: number): Promise<
 export const sendGuestMessage = async (token: string, data: { keyVersion: number; nonce: string; ciphertext: string }): Promise<ChatMessage> =>
   (await client.post<ChatMessage>(`${BASE}/messages`, data, session(token))).data;
 
+export const getGuestAttachment = async (token: string, attachmentId: number): Promise<ArrayBuffer> =>
+  (await client.get<ArrayBuffer>(`${BASE}/attachments/${attachmentId}`, { ...session(token), responseType: 'arraybuffer' })).data;
+
 /** Mã lỗi máy chủ trả về (details.code), rỗng nếu không có */
 export const guestErrorCode = (error: unknown): string => (axios.isAxiosError(error) ? (error.response?.data?.details?.code ?? '') : '');
 export const guestErrorStatus = (error: unknown): number => (axios.isAxiosError(error) ? (error.response?.status ?? 0) : 0);

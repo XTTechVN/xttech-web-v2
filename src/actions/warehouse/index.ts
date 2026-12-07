@@ -19,6 +19,10 @@ import {
   WarehouseItemHistoryParams,
   WarehouseItemHistoryResponse,
   WarehouseStockReportParams,
+  WarehouseStockReportQueryParams,
+  WarehouseStockReportResponse,
+  WarehouseStockReportLinesParams,
+  WarehouseStockReportLinesResponse,
 } from '@/types';
 
 // =========================================================================
@@ -125,6 +129,24 @@ export async function getWarehouseItemHistory(
   params?: WarehouseItemHistoryParams
 ): Promise<WarehouseItemHistoryResponse> {
   const response = await api.get<WarehouseItemHistoryResponse>(`/api/v1/warehouse/items/${itemId}/history`, { params });
+  return response.data;
+}
+
+export async function getWarehouseStockReport(
+  params: WarehouseStockReportQueryParams
+): Promise<WarehouseStockReportResponse> {
+  const response = await api.get<WarehouseStockReportResponse>('/api/v1/warehouse/items/stock-report', { params });
+  return response.data;
+}
+
+// Các phiếu nhập, xuất trong kỳ của một mặt hàng
+export async function getWarehouseStockReportLines(
+  itemId: number,
+  params: WarehouseStockReportLinesParams
+): Promise<WarehouseStockReportLinesResponse> {
+  const response = await api.get<WarehouseStockReportLinesResponse>(`/api/v1/warehouse/items/${itemId}/stock-report-lines`, {
+    params,
+  });
   return response.data;
 }
 

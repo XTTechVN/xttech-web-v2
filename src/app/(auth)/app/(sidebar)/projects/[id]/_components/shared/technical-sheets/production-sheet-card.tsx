@@ -3,9 +3,8 @@
 import React, { useId, useMemo } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { DoorCadRenderer } from '@/components';
-import { QUOTATION_TEMPLATE } from '@/config/quotation-template';
 import type { ProductionSheet } from '@/types';
-import { cn, resolvePositionVisual } from '@/utils';
+import { buildProductionLetterhead, cn, getFileUrl, resolvePositionVisual } from '@/utils';
 import { OutsourcedSheetSpecPanel } from './outsourced-sheet-spec-panel';
 import {
   ProductionSheetLeftTables,
@@ -37,6 +36,7 @@ export function ProductionSheetCard({
   const qty = Math.max(1, Number(sheet.quantity) || 1);
   const qtyText = String(qty).padStart(2, '0');
   const doorIndexText = String(index + 1).padStart(2, '0');
+  const letterhead = buildProductionLetterhead(sheet.seller);
 
   const visual = resolvePositionVisual({
     visualMode: sheet.visualMode ?? 'cad',
@@ -70,23 +70,22 @@ export function ProductionSheetCard({
           compactHeader ? 'hidden print:flex' : 'flex',
         )}
       >
-        <img
-          src={QUOTATION_TEMPLATE.logoUrl}
-          alt="Xuân Tiệp Logo"
-          loading="eager"
-          className="h-14 w-28 shrink-0 object-contain"
-        />
-        <div className="flex-1 border-l border-slate-300 pl-4 text-[11px] leading-tight text-slate-700">
-          <h2 className="text-sm font-extrabold tracking-wide text-slate-900">
-            XUÂN TIỆP WINDOW
-          </h2>
-          <p className="mt-0.5">
-            Trụ sở: TDP Quý Kim 2, (tại nhà ông Bùi Đức Tiệp), phường Nam Đồ Sơn, Hải Phòng.
-          </p>
-          <p>Nhà máy sx: Số 507 TDP Nghĩa Sơn, phường Nam Đồ Sơn, Hải Phòng.</p>
-          <p className="font-medium text-slate-800">
-            ĐT: 0569669669 | Email: xuantiepwindow@gmail.com | MST: 0201263785
-          </p>
+        {sheet.seller.logoPath && (
+          <img
+            src={getFileUrl(sheet.seller.logoPath)}
+            alt="Logo"
+            loading="eager"
+            className="h-14 w-28 shrink-0 border-r border-slate-300 object-contain pr-4"
+          />
+        )}
+        <div className="min-w-0 flex-1 text-[11px] leading-tight text-slate-700">
+          <h2 className="text-sm font-extrabold tracking-wide text-slate-900">{letterhead.name}</h2>
+          {letterhead.addressLines.map((line, lineIndex) => (
+            <p key={lineIndex} className={lineIndex === 0 ? 'mt-0.5' : undefined}>
+              {line}
+            </p>
+          ))}
+          <p className="font-medium text-slate-800">{letterhead.contactLine}</p>
         </div>
       </div>
 
@@ -269,11 +268,10 @@ export function ProductionSheetCard({
 
       <div
         className={cn(
-          'production-sheet-footer mt-8 items-center justify-between border-t border-slate-200 pt-3 text-[11px] text-slate-400',
+          'production-sheet-footer mt-8 items-center justify-end border-t border-slate-200 pt-3 text-[11px] text-slate-400',
           compactHeader ? 'hidden print:flex' : 'flex',
         )}
       >
-        <span className="italic font-medium text-slate-600">Thương hiệu cửa số 2 miền bắc</span>
         <span>Ngày xuất: {printDate}</span>
       </div>
     </div>

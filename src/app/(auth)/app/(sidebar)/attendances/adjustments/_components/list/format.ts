@@ -49,7 +49,6 @@ export const invalidateAdjustmentData = () =>
     'attendances-stats',
     'attendance-report',
     'employee-attendance-detail',
-    'payroll-daily-logs',
     'personal-recent-attendances',
     'my-today-attendance',
     'dashboard-summary',

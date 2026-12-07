@@ -16,9 +16,10 @@ interface ContractPreviewProps {
   printTitle: string;
   // Tỉ lệ thu nhỏ trang A4; bỏ trống thì tự co theo bề rộng khung xem trước
   scale?: number;
+  isPrintDisabled?: boolean;
 }
 
-export function ContractPreview({ source, terms, printTitle, scale }: ContractPreviewProps) {
+export function ContractPreview({ source, terms, printTitle, scale, isPrintDisabled }: ContractPreviewProps) {
   const paperRef = useRef<HTMLDivElement>(null);
   const { paneRef, fitScale } = useFitPaperScale(scale === undefined);
 
@@ -31,7 +32,7 @@ export function ContractPreview({ source, terms, printTitle, scale }: ContractPr
     <div className="flex flex-col h-full min-h-0 gap-2">
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold text-slate-600">Xem trước hợp đồng (A4)</span>
-        <Button variant="outline" size="sm" onClick={handlePrint}>
+        <Button variant="outline" size="sm" disabled={isPrintDisabled} onClick={handlePrint}>
           <Printer size={14} className="mr-1.5" /> In hợp đồng
         </Button>
       </div>

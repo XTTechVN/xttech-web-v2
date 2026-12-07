@@ -8,14 +8,13 @@ import {
   useRef,
   useSyncExternalStore,
 } from 'react';
-import { Camera, CheckCircle2, Navigation, RefreshCw } from 'lucide-react';
-import { Button } from '@/components';
-import type { HybridLocationFix } from '@/types';
+import { Camera, RefreshCw } from 'lucide-react';
+import { Button } from '@/components-remake';
 
 export type TimekeepingStep = 'camera' | 'preview';
 
 export const UNSUPPORTED_CAMERA_MESSAGE =
-  'Thiết bị đang tắt luồng video trực tiếp. Hãy bấm nút "Mở Camera máy" bên dưới để chụp ảnh chấm công.';
+  'Thiết bị không hỗ trợ xem camera trực tiếp. Bấm "Mở camera máy" để chụp ảnh.';
 
 type LegacyGetUserMediaFn = (
   constraints: MediaStreamConstraints,
@@ -75,24 +74,17 @@ function mapCameraErrorMessage(err: unknown): string {
   const error = err as { name?: string; message?: string } | null;
   const errName = error?.name || '';
 
-  if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
-    return 'Quyền truy cập Camera bị từ chối (NotAllowedError). Nếu bạn đang mở bằng App XTTECH, vui lòng vào "Cài đặt iPhone > XTTECH > Bật Camera". Nếu mở bằng Web, vui lòng cấp quyền cho trang web trong Safari/Chrome.';
+  if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError' || errName === 'SecurityError') {
+    return 'Chưa có quyền dùng camera. Hãy cho phép camera trong cài đặt trình duyệt hoặc ứng dụng.';
   }
   if (errName === 'NotReadableError' || errName === 'TrackStartError') {
-    return 'Camera đang bị ứng dụng khác chiếm dụng hoặc bị kẹt luồng (NotReadableError). Vui lòng đóng các ứng dụng chạy ngầm hoặc khởi động lại iPhone.';
+    return 'Camera đang được ứng dụng khác sử dụng. Hãy đóng ứng dụng đó rồi thử lại.';
   }
-  if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
-    return 'Không tìm thấy camera khả dụng trên thiết bị (NotFoundError).';
+  if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError' || errName === 'OverconstrainedError') {
+    return 'Không tìm thấy camera phù hợp trên thiết bị.';
   }
-  if (errName === 'OverconstrainedError') {
-    return 'Phần cứng không đáp ứng thông số camera yêu cầu (OverconstrainedError).';
-  }
-  if (errName === 'SecurityError') {
-    return 'Hệ điều hành iOS chặn quyền truy cập Camera do chính sách bảo mật (SecurityError).';
-  }
-  return `Không thể mở camera [${errName || 'Lỗi'}]: ${
-    error?.message || 'Vui lòng kiểm tra quyền camera và thử lại.'
-  }`;
+  console.warn('[TimekeepingCamera]', errName, error?.message);
+  return 'Không mở được camera. Hãy kiểm tra quyền camera và thử lại.';
 }
 
 export interface TimekeepingCameraBoxHandle {
@@ -106,8 +98,6 @@ export interface TimekeepingCameraBoxProps {
   previewUrl: string | null;
   isWebRtcSupported: boolean;
   cameraError: string | null;
-  location: HybridLocationFix | null;
-  isLocating: boolean;
   onCameraErrorChange: (message: string | null) => void;
   onCaptured: (file: File, previewUrl: string) => void;
   onCameraSettled: () => void;
@@ -125,8 +115,6 @@ export const TimekeepingCameraBox = forwardRef<
     previewUrl,
     isWebRtcSupported,
     cameraError,
-    location,
-    isLocating,
     onCameraErrorChange,
     onCaptured,
     onCameraSettled,
@@ -285,98 +273,27 @@ export const TimekeepingCameraBox = forwardRef<
 
   return (
     <>
-      <div className="relative overflow-hidden rounded-2xl bg-slate-950 shadow-sm aspect-[4/3] w-full shrink-0 border border-slate-800">
+      {/* Khung ảnh tối giản: không nhãn, không khung ngắm; lỗi camera hiện gọn trên nền sáng */}
+      <div className="relative aspect-square w-full flex-none overflow-hidden rounded-block bg-slate-100 md:aspect-[4/3]">
         {step === 'camera' && !cameraError && (
-          <video
-            ref={videoRef}
-            autoPlay
-            playsInline
-            muted
-            className="h-full w-full object-cover"
-            style={{ transform: 'scaleX(-1)' }}
-          />
+          <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover" style={{ transform: 'scaleX(-1)' }} />
         )}
-        {step === 'preview' && previewUrl && (
-          <img src={previewUrl} alt="Ảnh chụp chấm công" className="h-full w-full object-cover" />
-        )}
+        {step === 'preview' && previewUrl && <img src={previewUrl} alt="Ảnh chụp chấm công" className="h-full w-full object-cover" />}
 
         {step === 'camera' && cameraError && (
-          <div className="flex h-full flex-col items-center justify-center gap-2.5 p-4 text-center">
-            <div className="rounded-full bg-teal-500/20 p-3.5 border border-teal-500/30">
-              <Camera size={26} className="text-teal-400" />
-            </div>
-            <div className="space-y-1 max-w-xs">
-              <p className="text-sm font-semibold text-white">Chế độ Camera máy (Native)</p>
-              <p className="text-xs text-slate-300 leading-relaxed">{cameraError}</p>
-            </div>
-            <div className="flex items-center gap-2 mt-1">
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleOpenNativeCamera}
-                leftIcon={<Camera size={15} />}
-                className="bg-teal-600 hover:bg-teal-500 text-white font-bold rounded-xl shadow-md cursor-pointer active:scale-95"
-              >
-                Mở Camera máy
+          <div className="flex h-full flex-col items-center justify-center gap-3 p-5 text-center">
+            <Camera size={24} strokeWidth={1.5} className="text-slate-400" />
+            <p className="max-w-xs text-sm leading-relaxed text-slate-600">{cameraError}</p>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" icon={<Camera size={16} />} onClick={handleOpenNativeCamera}>
+                Mở camera máy
               </Button>
               {isWebRtcSupported && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleRetryCamera}
-                  leftIcon={<RefreshCw size={12} />}
-                  className="text-slate-300 border-white/20 hover:bg-white/10 rounded-xl cursor-pointer"
-                >
+                <Button variant="ghost" icon={<RefreshCw size={16} />} onClick={handleRetryCamera}>
                   Thử lại
                 </Button>
               )}
             </div>
-          </div>
-        )}
-
-        {step === 'camera' && !cameraError && (
-          <>
-            <div className="absolute left-3 top-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white border border-white/10 shadow-xs">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
-              </span>
-              <span className="text-[11px] font-medium tracking-wide">Trực tiếp</span>
-            </div>
-
-            <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white/90 border border-white/10 shadow-xs text-[11px] font-mono">
-              <Navigation
-                size={11}
-                className={
-                  location
-                    ? location.isCoarseWarning
-                      ? 'text-amber-300'
-                      : 'text-teal-300'
-                    : 'text-amber-400'
-                }
-              />
-              <span>
-                {location ? `±${location.accuracy}m` : isLocating ? 'GPS...' : 'Mất GPS'}
-              </span>
-            </div>
-
-            <div className="absolute inset-7 pointer-events-none border border-white/15 rounded-2xl flex flex-col justify-between p-2">
-              <div className="flex justify-between">
-                <div className="w-4 h-4 border-t-2 border-l-2 border-white/60 rounded-tl" />
-                <div className="w-4 h-4 border-t-2 border-r-2 border-white/60 rounded-tr" />
-              </div>
-              <div className="flex justify-between">
-                <div className="w-4 h-4 border-b-2 border-l-2 border-white/60 rounded-bl" />
-                <div className="w-4 h-4 border-b-2 border-r-2 border-white/60 rounded-br" />
-              </div>
-            </div>
-          </>
-        )}
-
-        {step === 'preview' && (
-          <div className="absolute left-3 top-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-teal-300 border border-white/10 shadow-xs">
-            <CheckCircle2 size={12} className="text-teal-400" />
-            <span className="text-[11px] font-medium tracking-wide text-white">Ảnh đã sẵn sàng</span>
           </div>
         )}
       </div>

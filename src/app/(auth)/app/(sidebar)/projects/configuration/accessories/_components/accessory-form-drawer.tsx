@@ -11,7 +11,7 @@ import queryClient from '@/utils/query';
 import toast from 'react-hot-toast';
 import { showErrorToast } from '@/utils';
 import { createAccessory, updateAccessory, getAccessoryCategories } from '@/actions';
-import type { Accessory, AccessoryCreate, AccessoryUpdate, Brand, AccessoryCategory } from '@/types';
+import type { Accessory, AccessoryCreate, AccessoryUpdate, Brand } from '@/types';
 import { BASE_MINIO_URL } from '@/config';
 import { ImagePlus, X } from 'lucide-react';
 
@@ -75,16 +75,11 @@ export function AccessoryFormDrawer({ isOpen, onClose, accessory, brands, defaul
 
   const { data: categoriesData } = useQuery({
     queryKey: ['accessory-categories'],
-    queryFn: async () => await getAccessoryCategories({ limit: 9999, offset: 0, allowDeleted: false }),
+    queryFn: async () => (await getAccessoryCategories({ limit: 9999, offset: 0, allowDeleted: false })).items,
     enabled: isOpen,
   });
 
-  const categories = React.useMemo(() => {
-    if (!categoriesData) return [];
-    if (Array.isArray(categoriesData)) return categoriesData;
-    const items = (categoriesData as { items?: AccessoryCategory[] }).items;
-    return Array.isArray(items) ? items : [];
-  }, [categoriesData]);
+  const categories = React.useMemo(() => categoriesData ?? [], [categoriesData]);
 
   useEffect(() => {
     if (!isOpen) return;

@@ -433,3 +433,57 @@ export interface WarehouseStockReportParams {
   dateTo: string;
   itemType?: WarehouseItemType;
 }
+
+export interface WarehouseStockReportQueryParams extends WarehouseStockReportParams {
+  limit?: number;
+  offset?: number;
+}
+
+/** 8 số liệu Nhập - Xuất - Tồn; tiền là VND nguyên */
+export interface WarehouseStockReportFigures {
+  openingQty: number;
+  openingValue: number;
+  inQty: number;
+  inValue: number;
+  outQty: number;
+  outValue: number;
+  closingQty: number;
+  closingValue: number;
+}
+
+export interface WarehouseStockReportRow extends WarehouseStockReportFigures {
+  itemId: number;
+  itemCode: string;
+  itemName: string;
+  itemType: WarehouseItemType;
+  unit: string;
+  /** Đơn giá bình quân tại cuối kỳ */
+  avgPrice: number;
+}
+
+export interface WarehouseStockReportResponse {
+  meta: { next: boolean; total: number; offset: number; limit: number };
+  /** Tổng của toàn bộ vật tư khớp bộ lọc, không chỉ trang đang xem */
+  summary: WarehouseStockReportFigures;
+  items: WarehouseStockReportRow[];
+}
+
+export interface WarehouseStockReportLinesParams {
+  dateFrom: string;
+  dateTo: string;
+  limit?: number;
+  offset?: number;
+}
+
+/** Một phiếu trong kỳ của một mặt hàng */
+export interface WarehouseStockReportLine extends WarehouseStockReportFigures {
+  receiptId: number;
+  receiptCode: string;
+  receiptType: ReceiptType;
+  occurredAt: string;
+}
+
+export interface WarehouseStockReportLinesResponse {
+  meta: { next: boolean; total: number; offset: number; limit: number };
+  items: WarehouseStockReportLine[];
+}

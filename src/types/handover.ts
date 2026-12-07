@@ -54,6 +54,7 @@ export interface PublicParty {
 
 export interface PublicParties {
   partyA?: PublicParty | null;
+  partyB?: PublicParty | null;
 }
 
 export interface PublicMilestone {

@@ -182,6 +182,8 @@ export interface Attendance {
     status: string | null;
     note: string | null;
     totalHours: number | null;
+    /** Công của ca do server tính (chỉ có ở API danh sách) */
+    workValue?: number | null;
     user: UserResponse | null;
     createdAt: string;
     updatedAt: string;

@@ -45,6 +45,12 @@ export const ROUTE_METADATA_MAP: Record<string, RouteMeta> = {
     subtitle: 'Tiến độ & Nhiệm vụ công việc',
     iconName: 'FolderKanban',
   },
+  // Route con phải đứng trước '/app/warehouse' (khớp tiền tố)
+  '/app/warehouse/stock-report': {
+    title: 'Kiểm tra tồn kho',
+    subtitle: 'Nhập - xuất - tồn & giá trị kho',
+    iconName: 'Warehouse',
+  },
   '/app/warehouse': {
     title: 'Quản lý kho',
     subtitle: 'Vật tư, tồn kho & xuất nhập',
@@ -126,6 +132,11 @@ export const ROUTE_METADATA_MAP: Record<string, RouteMeta> = {
     title: 'Vai trò & quyền',
     subtitle: 'Tạo vai trò và chọn quyền cho vai trò',
     iconName: 'ShieldCheck',
+  },
+  '/app/organization': {
+    title: 'Thông tin doanh nghiệp',
+    subtitle: 'Thông tin in trên báo giá, hợp đồng, phiếu sản xuất',
+    iconName: 'Building2',
   },
   '/app/subscription': {
     title: 'Gói dịch vụ',

@@ -2,6 +2,53 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-07 (Kho: trang Kiểm tra tồn kho)
+
+### Added
+- Trang `/app/warehouse/stock-report`: xem trước Nhập - Xuất - Tồn kèm giá trị theo giá bình quân gia quyền, nút Xuất Excel nằm trong trang.
+- Bảng báo cáo có dòng tổng ngay dưới tiêu đề; nút "+" trước mã hàng xem các phiếu nhập, xuất trong kỳ của mặt hàng.
+
+### Changed
+- Nút "Xuất Excel" ở tab Tồn kho đổi thành "Kiểm tra tồn kho"; bỏ ngăn chọn bộ lọc cũ.
+
+## [Unreleased] - 2026-12-07 (Sửa lỗi trang thỉnh thoảng hỏng, tải lại thì hết)
+
+### Fixed
+- Nhiều màn hình dùng chung khóa cache React Query nhưng lưu khác kiểu dữ liệu: hệ nhôm (mẫu cửa với thanh profile, form dự án), màu hãng (form dự án với Door Studio, trang hãng), danh mục phụ kiện (danh sách với form), nhà cung cấp (form khách hàng với danh sách).
+
+## [Unreleased] - 2026-12-07 (Door Studio: thêm kiểu khung bo góc trên trái)
+
+### Added
+- Kiểu khung "Bo góc trên trái" (`round_top_left`) trong Door Studio, kèm ảnh kính trong Excel và file DXF đặt kính.
+
+### Changed
+- Nhãn kho của `round_top_right`: "Bo 1 góc trên" thành "Bo góc trên phải".
+
+## [Unreleased] - 2026-12-07 (Door Studio: gộp khối chỉnh nhôm bị trùng trong khung ghép)
+
+### Changed
+- Ô vách nằm trong khối khung ghép: bỏ khối "Hệ nhôm & Thanh nhôm riêng ô này", chọn nẹp kính chuyển vào mục tùy chỉnh của khối khung. Khối riêng vẫn hiện nếu ô đã có hệ nhôm khác khối.
+- Ô cánh trùng với cả khối khung: ẩn ô chọn hệ nhôm thứ hai, chỉ còn thanh cánh và nẹp.
+
+## [Unreleased] - 2026-12-07 (Báo giá: quyền duyệt không còn xem giá vốn)
+
+### Changed
+- Người chỉ có `quotation:approve` không còn thấy giá vốn, lãi và bóc tách vật tư của báo giá; cần `quotation:create` hoặc `quotation:update`. Điều kiện gom vào hook `useCanViewQuotationCost`.
+
+## [Unreleased] - 2026-12-07 (Thông tin doanh nghiệp, bỏ thông tin bên bán ghi cứng)
+
+### Added
+- Trang `/app/organization` "Thông tin doanh nghiệp" (nhóm Tổ chức): thông tin pháp nhân, liên hệ, đại diện, kỹ thuật, ngân hàng, tiêu đề báo giá; tải/xóa logo, mã QR, con dấu (PNG/JPG, tối đa 5MB); xem trước. Xem cần `org_profile:read`, sửa cần `org_profile:update`.
+- Cảnh báo ở màn xem trước báo giá, hợp đồng khi chưa có tên pháp nhân; form lập hợp đồng khóa nút lập và xử lý lỗi `ORG_PROFILE_INCOMPLETE`.
+
+### Changed
+- Báo giá, phiếu sản xuất, hợp đồng, trang ký công khai lấy bên bán từ dữ liệu chứng từ (`seller`, `sellerInfo`, `parties.partyB`); chỗ chưa nhập in dấu chấm. Dòng chữ dựng tại `src/utils/company-letterhead.ts`.
+- Trang ký: câu báo liên kết hết hiệu lực hướng khách liên hệ đơn vị đã gửi liên kết.
+
+### Removed
+- Thông tin Xuân Tiệp ghi cứng trong mẫu báo giá, mẫu hợp đồng, phiếu sản xuất (kể cả khẩu hiệu) và `public/image-xttech/logo-xtwindow.jpg`.
+- `public/contracts/vietinbank-qr.png`: mã QR nhận tiền của Xuân Tiệp không còn được dùng nhưng vẫn được phục vụ công khai.
+
 ## [Unreleased] - 2026-12-05 (Import Excel danh mục vật tư: bảng xem trước mượt hơn)
 
 ### Changed

@@ -17,6 +17,8 @@ interface Props {
   onRetry: () => void;
   selectedId: number | null;
   onSelect: (id: number) => void;
+  /** Người đang online: chấm xanh ở ảnh của cuộc 1-1 */
+  onlineIds: Set<string>;
 }
 
 const previewOf = (conv: ChatConversationView) => {
@@ -24,7 +26,7 @@ const previewOf = (conv: ChatConversationView) => {
   return conv.preview ?? 'Không đọc được tin nhắn';
 };
 
-export function ConversationList({ conversations, loading, error, onRetry, selectedId, onSelect }: Props) {
+export function ConversationList({ conversations, loading, error, onRetry, selectedId, onSelect, onlineIds }: Props) {
   const [search, setSearch] = useState('');
   const term = useDebounce(search, 250).trim().toLowerCase();
   const items = useMemo(
@@ -50,6 +52,7 @@ export function ConversationList({ conversations, loading, error, onRetry, selec
               const name = titleOf(conv);
               const avatar = avatarOf(conv);
               const unread = conv.unreadCount > 0;
+              const online = conv.kind === 'direct' && !!conv.peer && onlineIds.has(conv.peer.id);
               return (
                 <li key={conv.id}>
                   <button
@@ -61,8 +64,9 @@ export function ConversationList({ conversations, loading, error, onRetry, selec
                       conv.id === selectedId && 'bg-primary/10 md:hover:bg-primary/10',
                     )}
                   >
-                    <Avatar src={avatar ? getFileUrl(avatar) : undefined} name={name} size="lg" />
+                    <Avatar src={avatar ? getFileUrl(avatar) : undefined} name={name} size="lg" status={online ? 'online' : undefined} />
                     <span className="min-w-0 flex-1">
+                      {online && <span className="sr-only">Đang hoạt động. </span>}
                       <span className="flex items-baseline gap-2">
                         <span className={cn('min-w-0 flex-1 truncate text-sm text-slate-900', unread ? 'font-semibold' : 'font-medium')}>{name}</span>
                         <span className="flex-none text-xs tabular-nums text-slate-500">{listTime(conv.lastMessageAt)}</span>

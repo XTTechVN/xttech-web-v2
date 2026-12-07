@@ -14,6 +14,7 @@ export type FrameShape =
   | 'arch_pointed_leg'
   | 'round_top_2'
   | 'round_top_2_open'
+  | 'round_top_left'
   | 'round_top_right'
   | 'round_top_open'
   | 'round_top_rw'
@@ -316,6 +317,12 @@ export const FRAME_SHAPE_ITEMS: FrameShapeItem[] = [
     name: 'Bo trên hở chân',
     category: 'corner',
     svgPath: 'M 4 36 V 14 Q 4 4 14 4 H 26 Q 36 4 36 14 V 36',
+  },
+  {
+    id: 'round_top_left',
+    name: 'Bo góc trên trái',
+    category: 'corner',
+    svgPath: 'M 4 36 V 16 Q 4 4 16 4 H 36 V 36 Z',
   },
   {
     id: 'round_top_right',

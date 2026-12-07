@@ -6,6 +6,7 @@ import {
   getGuestInvite,
   getGuestMessages,
   getGuestPeople,
+  getGuestAttachment,
   getGuestRoom,
   guestErrorStatus,
   sendGuestMessage,
@@ -13,6 +14,7 @@ import {
   verifyGuestOtp,
 } from '@/actions/chat/guest';
 import { decryptText, encryptText, unwrapRoomKeyWithLink } from '@/utils/chat-crypto';
+import { withFile } from '@/utils/chat-file';
 import { clearGuestRecord, loadGuestRecord, saveGuestRecord, type GuestRecord } from '@/utils/chat-guest-storage';
 import type { ChatMessage, ChatMessageView, GuestInviteView, GuestPerson, ChatSocketEvent } from '@/types';
 
@@ -28,7 +30,7 @@ const toView = async (record: GuestRecord, message: ChatMessage): Promise<ChatMe
     senderId: message.senderId,
     keyVersion: message.keyVersion,
   });
-  return { ...message, text };
+  return withFile(message, text);
 };
 
 const merge = (list: ChatMessageView[], incoming: ChatMessageView[]) => {
@@ -209,6 +211,7 @@ export function useGuestRoom(code: string) {
     loadError,
     loadOlder,
     send,
+    loadAttachment: (attachmentId: number) => getGuestAttachment(record?.sessionToken ?? '', attachmentId),
     sendOtp: () => sendGuestOtp(code),
     verify,
   };

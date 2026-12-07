@@ -10,7 +10,7 @@ import { PermissionRows, type PermissionMap } from './permission-rows';
 
 const STORAGE_KEY = 'xt-dev-permission-panel';
 const DEMO_ORG = 'demo';
-const DEMO_PASSWORD = 'demo1234';
+const DEMO_PASSWORD = 'demodemo';
 const ALL_CODES = (Object.keys(PERMISSION_LABELS) as PermissionCode[]).filter((c) => !PLATFORM_ONLY_CODES.includes(c));
 const widest = (code: PermissionCode) => PERMISSION_SCOPES[code][PERMISSION_SCOPES[code].length - 1];
 

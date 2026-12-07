@@ -1,6 +1,7 @@
 import { forwardRef } from 'react';
 import type { QuotationSheet } from '@/types';
 import { QUOTATION_TEMPLATE } from '@/config';
+import { buildCompanySignName, buildQuotationLetterhead, getFileUrl } from '@/utils';
 import { formatLongDate, formatSheetDate } from '../utils/quotation-sheet-format';
 import { QuotationSheetTable } from './quotation-sheet-table';
 
@@ -15,23 +16,28 @@ export const QuotationDocument = forwardRef<HTMLDivElement, QuotationDocumentPro
   function QuotationDocument({ sheet }, ref) {
     const noteLines = (sheet.quotationNote ?? '').split('\n').filter((line) => line.trim());
 
+    const { seller } = sheet;
+    const letterhead = buildQuotationLetterhead(seller);
+
     return (
       <div ref={ref} className="qt-page">
         <div className="qt-header">
-          <img className="qt-logo" src={QUOTATION_TEMPLATE.logoUrl} alt="Logo" />
+          {seller.logoPath && (
+            <img className="qt-logo" src={getFileUrl(seller.logoPath)} alt="Logo" loading="eager" />
+          )}
           <div className="qt-company">
-            <p className="qt-company-name">{QUOTATION_TEMPLATE.companyName}</p>
-            {QUOTATION_TEMPLATE.companyLines.map((line) => (
-              <p key={line}>{line}</p>
+            <p className="qt-company-name">{letterhead.name}</p>
+            {letterhead.lines.map((line, index) => (
+              <p key={index}>{line}</p>
             ))}
           </div>
         </div>
 
         <p className="qt-date">
-          {QUOTATION_TEMPLATE.city}, {formatLongDate(sheet.sheetDate)}
+          {seller.city || blankText}, {formatLongDate(sheet.sheetDate)}
         </p>
         <p className="qt-doc-title">{QUOTATION_TEMPLATE.documentTitle}</p>
-        <p className="qt-title">{QUOTATION_TEMPLATE.title}</p>
+        <p className="qt-title">{seller.quotationTitle || QUOTATION_TEMPLATE.defaultTitle}</p>
         <p className="qt-code">Số: {sheet.quotationCode}</p>
         <p className="qt-contract-ref">
           (Đính kèm theo hợp đồng số: {sheet.contractCode || blankText})
@@ -66,7 +72,7 @@ export const QuotationDocument = forwardRef<HTMLDivElement, QuotationDocumentPro
           <tbody>
             <tr>
               <td>{QUOTATION_TEMPLATE.customerSignLabel}</td>
-              <td>{QUOTATION_TEMPLATE.companySignLabel}</td>
+              <td>{buildCompanySignName(seller)}</td>
             </tr>
             <tr>
               <td className="qt-sign-space" colSpan={2} />

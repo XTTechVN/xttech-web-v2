@@ -1,4 +1,3 @@
-import { CONTACT_INFO } from '@/config';
 import type { PublicParty } from '@/types';
 
 interface PartyCardProps {
@@ -22,29 +21,26 @@ function PartyCard({ title, name, lines }: PartyCardProps) {
   );
 }
 
-export function SignParties({ partyA }: { partyA?: PublicParty | null }) {
-  const representative = partyA?.representative
-    ? `Đại diện: ${partyA.representative}${partyA.representativeRole ? ` (${partyA.representativeRole})` : ''}`
-    : null;
+const toPartyLines = (party?: PublicParty | null) => [
+  party?.representative
+    ? `Đại diện: ${party.representative}${party.representativeRole ? ` (${party.representativeRole})` : ''}`
+    : null,
+  party?.phone ? `ĐT: ${party.phone}` : null,
+  party?.email ? `Email: ${party.email}` : null,
+  party?.address ? `Địa chỉ: ${party.address}` : null,
+  party?.taxCode ? `MST: ${party.taxCode}` : null,
+];
 
+interface SignPartiesProps {
+  partyA?: PublicParty | null;
+  partyB?: PublicParty | null;
+}
+
+export function SignParties({ partyA, partyB }: SignPartiesProps) {
   return (
     <section aria-label="Các bên" className="grid gap-3 sm:grid-cols-2">
-      <PartyCard
-        title="Bên A · Khách hàng"
-        name={partyA?.name}
-        lines={[
-          representative,
-          partyA?.phone ? `ĐT: ${partyA.phone}` : null,
-          partyA?.email ? `Email: ${partyA.email}` : null,
-          partyA?.address ? `Địa chỉ: ${partyA.address}` : null,
-          partyA?.taxCode ? `MST: ${partyA.taxCode}` : null,
-        ]}
-      />
-      <PartyCard
-        title="Bên B · Đơn vị cung cấp"
-        name="XT-Tech"
-        lines={[`ĐT: ${CONTACT_INFO.phoneDisplay}`, `Email: ${CONTACT_INFO.email}`]}
-      />
+      <PartyCard title="Bên A · Khách hàng" name={partyA?.name} lines={toPartyLines(partyA)} />
+      {partyB && <PartyCard title="Bên B · Đơn vị cung cấp" name={partyB.name} lines={toPartyLines(partyB)} />}
     </section>
   );
 }

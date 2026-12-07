@@ -1,4 +1,5 @@
 // Module 003: Step 2 Live Pricing Engine & Quotation
+import type { CompanyInfo } from './organization-profile';
 import type { DoorFulfillmentType, PositionCostStatus } from './supplier-door';
 
 /**
@@ -87,7 +88,7 @@ export interface QuotationDoorItemSnapshot {
   height: number;
   areaM2: number;
   aluminumKg: number;
-  /** Nhóm giá vốn: BE lược bỏ khi người dùng thiếu quyền xem đủ (create/update/approve) */
+  /** Nhóm giá vốn: BE lược bỏ khi người dùng thiếu quyền xem đủ (create/update) */
   materialCost?: number;
   laborCost?: number;
   aluminumWasteCost?: number;
@@ -296,6 +297,7 @@ export interface QuotationSheet {
   payableInWords: string;
   /** Số cửa CAD chưa có ảnh xem trước trong Excel (BE cũ chưa trả thì undefined) */
   missingPreviewCount?: number;
+  seller: CompanyInfo;
 }
 
 // ---------- Duyệt báo giá ----------

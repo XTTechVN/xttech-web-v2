@@ -27,7 +27,7 @@ export function useQuotationForm(
   quotation: ProjectQuotationDetail | null,
   designOptionId: number | null = null,
   manualOverrides?: ProjectQuotationUpdatePayload,
-  /** false: không gọi preview (BE trả 403 khi thiếu quyền create/update/approve) */
+  /** false: không gọi preview (BE trả 403 khi thiếu quyền create/update) */
   isPreviewAllowed = true,
 ) {
   const [config, setConfig] = useState<ProjectQuotationPreviewRequest>(DEFAULT_PRICING_CONFIG);
