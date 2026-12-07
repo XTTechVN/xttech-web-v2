@@ -16,3 +16,4 @@ export * from './data-table';
 export * from './tab-state';
 export * from './confirm-discard';
 export * from './month-stepper';
+export * from './code-input';

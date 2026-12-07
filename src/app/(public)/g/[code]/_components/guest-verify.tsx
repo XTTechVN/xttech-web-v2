@@ -2,10 +2,9 @@
 
 import { useState } from 'react';
 import { KeyRound } from 'lucide-react';
-import { Button } from '@/components-remake';
+import { Button, CodeInput } from '@/components-remake';
 import { guestErrorCode } from '@/actions/chat/guest';
 import type { GuestInviteView } from '@/types';
-import { OtpInput } from './otp-input';
 
 interface Props {
   invite: GuestInviteView;
@@ -85,7 +84,7 @@ export function GuestVerify({ invite, hasSecret, onSendOtp, onVerify }: Props) {
           <p className="text-sm text-slate-700">
             Nhập mã 6 số gửi tới số <span className="font-medium tabular-nums">{invite.phoneMasked}</span>.
           </p>
-          <OtpInput value={otp} onChange={setOtp} disabled={busy} />
+          <CodeInput value={otp} onChange={setOtp} disabled={busy} label="Mã xác thực 6 số" autoComplete="one-time-code" />
           <Button type="submit" className="w-full" disabled={otp.length !== 6 || !hasSecret} loading={busy}>
             Vào phòng
           </Button>

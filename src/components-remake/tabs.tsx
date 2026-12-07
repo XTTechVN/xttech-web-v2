@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { cn } from '@/utils/cn';
 
 interface TabsProps<T extends string> {
-  tabs: { value: T; label: string }[];
+  tabs: { value: T; label: string; icon?: ReactNode }[];
   value: T;
   onChange: (value: T) => void;
   label: string;
@@ -43,10 +43,11 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, className
             aria-selected={on}
             onClick={() => onChange(t.value)}
             className={cn(
-              '-mb-px min-h-11 flex-none cursor-pointer whitespace-nowrap border-b-2 text-sm transition active:scale-95 md:min-h-10',
+              '-mb-px flex min-h-11 flex-none cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 text-sm transition active:scale-95 md:min-h-10',
               on ? 'border-primary font-medium text-primary' : 'border-transparent text-slate-500 md:hover:text-slate-900',
             )}
           >
+            {t.icon}
             {t.label}
           </button>
         );

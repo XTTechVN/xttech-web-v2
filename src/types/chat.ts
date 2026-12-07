@@ -22,12 +22,25 @@ export interface ChatMessage {
   keyVersion: number;
   nonce: string;
   ciphertext: string;
+  /** Tệp đính kèm (bản mã lưu trên máy chủ); tên, loại và khóa giải nằm trong nội dung tin đã mã hóa */
+  attachmentId: number | null;
   createdAt: string;
+}
+
+/** Thông tin tệp nằm trong nội dung tin (đã mã hóa): mỗi tệp một khóa AES riêng */
+export interface ChatFileMeta {
+  name: string;
+  mime: string;
+  size: number;
+  key: string;
+  iv: string;
 }
 
 /** Tin đã giải mã ở máy; `text` rỗng khi không giải được (khóa cũ, bản mã bị sửa) */
 export interface ChatMessageView extends ChatMessage {
   text: string | null;
+  /** Có khi tin là tệp đính kèm; khi đó `text` là nhãn ngắn để xem trước */
+  file?: ChatFileMeta | null;
 }
 
 export interface ChatConversation {

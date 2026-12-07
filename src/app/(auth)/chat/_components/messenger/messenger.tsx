@@ -24,6 +24,7 @@ import { useChatKeysStore } from '@/stores/useChatKeysStore';
 import { cn } from '@/utils/cn';
 import { createConversationKeys, createGroupKeys, createRoomKeyForMe, newLinkSecret, shareGroupKey, wrapRoomKeyForLink } from '@/utils/chat-crypto';
 import type { ChatContact, ChatConversationView, ChatGuest, ChatGuestInvited, ChatSocketEvent } from '@/types';
+import { useChatPresence } from '../../_hooks/use-chat-presence';
 import { useChatSocket } from '../../_hooks/use-chat-socket';
 import { applyMessage, CONVERSATIONS_KEY } from '../../_utils/chat-cache';
 import { toConversationView, toMessageView } from '../../_utils/chat-decrypt';
@@ -69,6 +70,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
     queryFn: async () => Promise.all((await getChatConversations()).map(toConversationView)),
   });
   const conversations = conversationsQuery.data ?? NO_CONVERSATIONS;
+  const onlineIds = useChatPresence();
   const selected = conversations.find((c) => c.id === selectedId) ?? null;
 
   const refreshAll = () => {
@@ -283,6 +285,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
           onRetry={() => conversationsQuery.refetch()}
           selectedId={selectedId}
           onSelect={setSelectedId}
+          onlineIds={onlineIds}
         />
       </aside>
 
@@ -294,6 +297,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
             conversation={selected}
             meId={meId}
             canSend={can('chat:create')}
+            onlineIds={onlineIds}
             onBack={() => setSelectedId(null)}
             infoOpen={showInfo}
             onToggleInfo={() => setInfoOpen((open) => !open)}

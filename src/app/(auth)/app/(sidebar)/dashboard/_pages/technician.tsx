@@ -34,13 +34,13 @@ export const TechnicianDashboard = () => {
       title: 'Trạng thái ca kỹ thuật',
       value: isCheckedIn ? 'Đang thực địa' : 'Chưa điểm danh',
       icon: <Clock size={18} />,
-      onClick: () => router.push('/app/attendances/payroll'),
+      onClick: () => router.push('/app/attendances'),
     },
     {
       title: 'Giờ check-in hôm nay',
       value: checkInText,
       icon: <CheckCircle2 size={18} />,
-      onClick: () => router.push('/app/attendances/payroll'),
+      onClick: () => router.push('/app/attendances'),
     },
     {
       title: 'Đồng nghiệp online GPS',

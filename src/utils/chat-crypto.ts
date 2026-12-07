@@ -211,3 +211,17 @@ export const decryptText = async (key: CryptoKey, nonce: string, ciphertext: str
     return null;
   }
 };
+
+/** Mã hóa tệp bằng một khóa AES-GCM mới (chỉ dùng cho tệp này); khóa và iv đi trong nội dung tin đã mã hóa */
+export const encryptFile = async (data: ArrayBuffer): Promise<{ blob: ArrayBuffer; key: string; iv: string }> => {
+  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+  const iv = randomBytes(IV_BYTES);
+  const blob = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: buffer(iv) }, key, data);
+  return { blob, key: toB64(await crypto.subtle.exportKey('raw', key)), iv: toB64(iv) };
+};
+
+/** Ném lỗi khi khóa sai hoặc bản mã bị sửa */
+export const decryptFile = async (data: ArrayBuffer, key: string, iv: string): Promise<ArrayBuffer> => {
+  const aesKey = await crypto.subtle.importKey('raw', buffer(fromB64(key)), 'AES-GCM', false, ['decrypt']);
+  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: buffer(fromB64(iv)) }, aesKey, data);
+};
