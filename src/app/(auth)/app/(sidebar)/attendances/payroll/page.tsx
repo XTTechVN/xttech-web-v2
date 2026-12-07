@@ -153,27 +153,30 @@ export default function PayrollDataPage() {
   };
 
   const payrollStats = useMemo(() => {
-    let workingShifts = 0;
+    let workingDays = 0;
+    const countedShifts = new Set<string>();
     let leaveDays = 0;
     let absenceDays = 0;
     let overtimeCount = 0;
     let lateCount = 0;
 
     for (const a of myMonthlyAttendances) {
-      if (a.status !== 'absent' && a.status !== 'leave') workingShifts++;
+      // Cùng quy tắc với báo cáo: mỗi ca trong ngày chỉ tính 1 lần
+      const shiftKey = a.workShiftId != null ? `${a.workDate}:${a.workShiftId}` : null;
+      if (a.workValue && !(shiftKey && countedShifts.has(shiftKey))) {
+        workingDays += a.workValue;
+        if (shiftKey) countedShifts.add(shiftKey);
+      }
       if (a.status === 'leave') leaveDays++;
       if (a.status === 'absent') absenceDays++;
       if (a.status === 'overtime') overtimeCount++;
       if (isUnexcusedLateOrEarly(a)) lateCount++;
     }
 
-    // 1 ca làm việc = 0.5 công; không tính ca vắng mặt (absent) và nghỉ phép (leave)
-    const workingDays = workingShifts * 0.5;
-
     return [
       {
         title: 'Tổng ngày công',
-        value: workingDays,
+        value: Math.round(workingDays * 100) / 100,
         icon: <Calendar />,
       },
       {
