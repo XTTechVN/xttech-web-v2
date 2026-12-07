@@ -62,7 +62,7 @@ export function ChatApp() {
     if (!can('chat:create')) return <Message text="Bạn chưa được phép nhắn tin." />;
     return <SetupCode userId={userId} />;
   }
-  if (resetting) return <SetupCode userId={userId} reset onCancel={() => setResetting(false)} />;
+  if (resetting) return <SetupCode userId={userId} reset onCancel={() => setResetting(false)} onDone={() => setResetting(false)} />;
   if (!privateKey || storedPublicKey !== keys.publicKey) return <UnlockCode userId={userId} keys={keys} onForgot={can('chat:create') ? () => setResetting(true) : undefined} />;
   return <Messenger myPublicKey={keys.publicKey} meId={userId} />;
 }

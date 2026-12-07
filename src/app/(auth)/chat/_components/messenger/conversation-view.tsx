@@ -3,10 +3,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowLeft, PanelRight } from 'lucide-react';
-import { getChatMessages, markChatRead, sendChatMessage } from '@/actions/chat';
+import { chatErrorCode, getChatAttachment, getChatMessages, markChatRead, sendChatMessage, uploadChatAttachment } from '@/actions/chat';
 import { Avatar } from '@/components';
 import { Button, IconAction, TabState } from '@/components-remake';
 import { getFileUrl } from '@/utils/string';
+import { encryptFile } from '@/utils/chat-crypto';
+import { fileErrorText, fileMessageText, withFile } from '@/utils/chat-file';
 import type { ChatConversationView, ChatMessageView } from '@/types';
 import { applyMessage, clearUnread, messagesKey, type MessagePageView } from '../../_utils/chat-cache';
 import { encryptForSend, toMessageView } from '../../_utils/chat-decrypt';
@@ -18,6 +20,8 @@ interface Props {
   conversation: ChatConversationView;
   meId: string;
   canSend: boolean;
+  /** Người đang online (chấm xanh, dòng trạng thái ở đầu khung) */
+  onlineIds: Set<string>;
   onBack: () => void;
   /** Chỉ dùng cho nhóm và phòng khách: bật/tắt cột thông tin */
   infoOpen?: boolean;
@@ -26,7 +30,7 @@ interface Props {
 
 const NEAR_BOTTOM_PX = 80;
 
-export function ConversationView({ conversation, meId, canSend, onBack, infoOpen, onToggleInfo }: Props) {
+export function ConversationView({ conversation, meId, canSend, onlineIds, onBack, infoOpen, onToggleInfo }: Props) {
   const queryClient = useQueryClient();
   const listRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true);
@@ -52,6 +56,8 @@ export function ConversationView({ conversation, meId, canSend, onBack, infoOpen
     [conversation.members, conversation.peer, conversation.guests],
   );
   const readable = !!conversation.wrappedConvKey;
+  const peerOnline = !isGroup && !!conversation.peer && onlineIds.has(conversation.peer.id);
+  const onlineMembers = isGroup ? conversation.members.filter((m) => onlineIds.has(m.id)).length : 0;
 
   const messagesQuery = useInfiniteQuery({
     queryKey: messagesKey(conversation),
@@ -74,6 +80,17 @@ export function ConversationView({ conversation, meId, canSend, onBack, infoOpen
     if (el && stickRef.current) el.scrollTop = el.scrollHeight;
   }, [lastId]);
 
+  // Ảnh giải mã xong mới có chiều cao thật: đang ở đáy thì giữ ở đáy (sự kiện load không nổi bọt, nghe ở pha bắt)
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const onLoad = () => {
+      if (stickRef.current) el.scrollTop = el.scrollHeight;
+    };
+    el.addEventListener('load', onLoad, true);
+    return () => el.removeEventListener('load', onLoad, true);
+  }, []);
+
   // Đánh dấu đã đọc khi đang mở cuộc trò chuyện và có tin mới từ người kia
   useEffect(() => {
     if (!lastIncomingId || lastIncomingId <= markedRef.current) return;
@@ -93,20 +110,39 @@ export function ConversationView({ conversation, meId, canSend, onBack, infoOpen
     if (nearBottom) setSeenId(lastId);
   };
 
+  const onSent = (message: ChatMessageView) => {
+    setSendError('');
+    stickRef.current = true;
+    setAtBottom(true);
+    applyMessage(queryClient, conversation, message, meId, true);
+  };
+
   const send = useMutation({
     mutationFn: async (text: string): Promise<ChatMessageView> => {
       const payload = await encryptForSend(conversation, meId, text);
       const saved = await sendChatMessage(conversation.id, payload);
       return { ...saved, text };
     },
-    onSuccess: (message) => {
-      setSendError('');
-      stickRef.current = true;
-      setAtBottom(true);
-      applyMessage(queryClient, conversation, message, meId, true);
-    },
+    onSuccess: onSent,
     onError: () => setSendError('Gửi lỗi, bấm Gửi để thử lại'),
   });
+
+  // Tệp: mã hóa ở máy bằng khóa riêng của tệp -> tải bản mã lên -> gửi tin (đã mã hóa) chứa tên, loại và khóa của tệp
+  const sendFile = async (file: File, { onProgress, signal }: { onProgress: (percent: number) => void; signal: AbortSignal }) => {
+    setSendError('');
+    try {
+      const { blob, key, iv } = await encryptFile(await file.arrayBuffer());
+      signal.throwIfAborted();
+      const uploaded = await uploadChatAttachment(conversation.id, blob, { onProgress, signal });
+      const text = fileMessageText({ name: file.name.slice(0, 200), mime: file.type, size: file.size, key, iv });
+      const saved = await sendChatMessage(conversation.id, { ...(await encryptForSend(conversation, meId, text)), attachmentId: uploaded.id });
+      onSent(withFile(saved, text));
+    } catch (error) {
+      if (signal.aborted) return; // người dùng bấm hủy; tệp đã lên mà chưa gửi sẽ được job dọn
+      setSendError(fileErrorText(chatErrorCode(error)));
+      throw error;
+    }
+  };
 
   const jumpToBottom = () => {
     const el = listRef.current;
@@ -130,13 +166,16 @@ export function ConversationView({ conversation, meId, canSend, onBack, infoOpen
         >
           <ArrowLeft size={20} />
         </button>
-        <Avatar src={avatar ? getFileUrl(avatar) : undefined} name={name} size="md" />
+        <Avatar src={avatar ? getFileUrl(avatar) : undefined} name={name} size="md" status={peerOnline ? 'online' : undefined} />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-base font-semibold text-slate-900">{name}</h2>
-          {isGroup && (
+          {isGroup ? (
             <p className="truncate text-xs text-slate-500">
               {memberCountOf(conversation)} thành viên{isGuestRoom && ` · ${conversation.guests.length} khách`}
+              {onlineMembers > 0 && ` · ${onlineMembers} đang hoạt động`}
             </p>
+          ) : (
+            peerOnline && <p className="truncate text-xs text-emerald-700">Đang hoạt động</p>
           )}
         </div>
         {isGroup && onToggleInfo && (
@@ -184,6 +223,7 @@ export function ConversationView({ conversation, meId, canSend, onBack, infoOpen
                     senderTag={message.senderId.startsWith('g:') ? 'Khách' : undefined}
                     avatar={senderAvatars.get(message.senderId) ?? { name: message.senderId.startsWith('g:') ? 'Khách' : 'Người dùng' }}
                     showAvatar={endsRun(messages, index)}
+                    loadAttachment={getChatAttachment}
                   />
                 </div>
               );
@@ -209,6 +249,7 @@ export function ConversationView({ conversation, meId, canSend, onBack, infoOpen
           setSendError('');
           await send.mutateAsync(text);
         }}
+        onAttach={canSend && readable ? sendFile : undefined}
       />
     </div>
   );

@@ -1,5 +1,6 @@
 import { getConversationKey } from '@/stores/useChatKeysStore';
 import { decryptText, encryptText } from '@/utils/chat-crypto';
+import { withFile } from '@/utils/chat-file';
 import type { ChatConversation, ChatConversationView, ChatMessage, ChatMessageView } from '@/types';
 
 type ConvKeyInfo = Pick<ChatConversation, 'id' | 'keyVersion' | 'wrappedConvKey'>;
@@ -14,7 +15,7 @@ export const toMessageView = async (conv: ConvKeyInfo, message: ChatMessage): Pr
     senderId: message.senderId,
     keyVersion: message.keyVersion,
   });
-  return { ...message, text };
+  return withFile(message, text);
 };
 
 export const toConversationView = async (conv: ChatConversation): Promise<ChatConversationView> => ({
