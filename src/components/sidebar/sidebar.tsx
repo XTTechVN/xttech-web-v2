@@ -48,6 +48,8 @@ export interface SidebarProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Khối cố định ở đáy sidebar (ví dụ menu người dùng) */
   footer?: React.ReactNode;
   variant?: 'light' | 'dark';
+  /** Thu gọn thành thanh icon (chỉ logo và biểu tượng mục) */
+  rail?: boolean;
   onUserClick?: () => void;
 }
 
@@ -69,7 +71,7 @@ function readCollapsed(): string[] {
 
 // Giao diện sidebar theo /remake: nền trắng, viền mảnh, mục đang chọn nền primary-soft. Menu phẳng, không lồng nhau.
 const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
-  ({ sections = [], activeId, onItemSelect, brand, user, footer, className, onUserClick, ...props }, ref) => {
+  ({ sections = [], activeId, onItemSelect, brand, user, footer, className, onUserClick, rail = false, ...props }, ref) => {
     const baseId = React.useId();
     const [collapsed, setCollapsed] = React.useState<string[]>([]);
     const [loaded, setLoaded] = React.useState(false);
@@ -101,14 +103,14 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     return (
       <div
         ref={ref}
-        className={cn('flex w-rm-sidebar select-none flex-col border-r border-rm-line bg-rm-surface font-body text-rm-text', className)}
+        className={cn('flex select-none flex-col overflow-hidden border-r border-rm-line bg-rm-surface font-body text-rm-text transition-[width] duration-(--rm-dur) ease-rm', rail ? 'w-14' : 'w-rm-sidebar', className)}
         {...props}
       >
         {(brand || user) && (
           <button
             type="button"
             onClick={() => (brand?.onClick ? brand.onClick() : onUserClick?.())}
-            className="flex h-16 flex-none cursor-pointer items-center gap-3 border-b border-rm-line px-4 text-left"
+            className={cn('flex h-12 flex-none cursor-pointer items-center gap-3 text-left transition-[padding] duration-(--rm-dur) ease-rm', rail ? 'px-3' : 'px-4')}
           >
             {brand ? (
               <>
@@ -117,7 +119,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
                 ) : (
                   <span className="flex size-8 flex-none items-center justify-center">{brand.logo}</span>
                 )}
-                <span className="min-w-0">
+                <span className={cn('min-w-0 transition-opacity duration-(--rm-dur) ease-rm', rail && 'opacity-0')}>
                   <span className="block truncate font-heading text-base font-semibold leading-5 text-rm-primary">{brand.name || 'XTTECH'}</span>
                   {brand.subtitle && <span className="block truncate text-xs leading-4 text-rm-muted">{brand.subtitle}</span>}
                 </span>
@@ -136,14 +138,15 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
           </button>
         )}
 
-        <nav aria-label="Điều hướng chính" className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 py-4">
+        <nav aria-label="Điều hướng chính" className={cn('no-scrollbar min-h-0 flex-1 overflow-y-auto pb-4 transition-[padding] duration-(--rm-dur) ease-rm', rail ? 'px-2' : 'px-3')}>
           {sections.map((section, sIdx) => {
             const title = section.title;
-            const isOpen = !title || !collapsed.includes(title);
+            const isOpen = rail || !title || !collapsed.includes(title);
             const listId = `${baseId}-${sIdx}`;
             return (
               <div key={title ?? sIdx} className={cn(sIdx > 0 && 'mt-3')}>
-                {title && (
+                {title && rail && sIdx > 0 && <div className="mx-2 mb-2 border-t border-rm-line" />}
+                {title && !rail && (
                   <div className="mb-1 flex items-center justify-between">
                     <button
                       type="button"
@@ -178,7 +181,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
                 >
                   <ul id={listId} inert={!isOpen} className="flex min-h-0 flex-col overflow-hidden">
                     {section.items.map((item) => {
-                      if (item.customRender) return <li key={item.id}>{item.customRender(false, activeId)}</li>;
+                      if (item.customRender) return <li key={item.id}>{item.customRender(rail, activeId)}</li>;
                       const active = activeId === item.id;
                       return (
                         <li key={item.id}>
@@ -188,10 +191,11 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
                             title={item.label}
                             aria-current={active ? 'page' : undefined}
                             onClick={() => onItemSelect?.(item)}
+                            aria-label={item.label}
                             className={cn(ROW, active ? 'bg-rm-primary-soft font-medium text-rm-primary' : 'text-rm-text hover:bg-rm-bg')}
                           >
                             {item.icon && <span className="flex-none">{item.icon}</span>}
-                            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                            <span className={cn('min-w-0 flex-1 truncate transition-opacity duration-(--rm-dur) ease-rm', rail && 'opacity-0')}>{item.label}</span>
                           </button>
                         </li>
                       );

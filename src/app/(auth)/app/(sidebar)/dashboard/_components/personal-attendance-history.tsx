@@ -63,7 +63,7 @@ export const PersonalAttendanceHistory: React.FC = () => {
     <div className="bg-white border border-gray-100 rounded-block p-4 sm:p-5 shadow-xs flex flex-col gap-3.5">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <Link href="/app/attendances/payroll" className="flex items-center gap-2 group cursor-pointer">
+        <Link href="/app/attendances" className="flex items-center gap-2 group cursor-pointer">
           <div className="p-2 rounded-block bg-blue-50 text-blue-600 group-hover:bg-blue-100 transition">
             <CalendarCheck2 size={18} />
           </div>
@@ -115,7 +115,7 @@ export const PersonalAttendanceHistory: React.FC = () => {
             return (
               <Link
                 key={item.id}
-                href="/app/attendances/payroll"
+                href="/app/attendances"
                 className="flex items-center justify-between p-2.5 rounded-block bg-gray-50/70 hover:bg-gray-100/70 border border-gray-100/80 transition cursor-pointer"
               >
                 <div className="flex items-center gap-3">
@@ -173,7 +173,7 @@ export const PersonalAttendanceHistory: React.FC = () => {
 
       {/* Footer Link */}
       <Link
-        href="/app/attendances/payroll"
+        href="/app/attendances"
         className="flex items-center justify-center gap-1.5 text-xs font-semibold text-primary hover:text-primary/80 transition py-2 bg-primary/5 hover:bg-primary/10 rounded-block mt-0.5 active:scale-98 cursor-pointer"
       >
         <span>Xem toàn bộ lịch sử chấm công</span>

@@ -9,9 +9,9 @@ export function SidebarMenuButton({ onClick }: { onClick: () => void }) {
       type="button"
       aria-label="Mở menu"
       onClick={onClick}
-      className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-control text-slate-600 transition active:scale-95 active:bg-slate-100 md:hidden"
+      className="flex size-9 flex-none cursor-pointer items-center justify-center rounded-control text-slate-600 transition active:scale-95 active:bg-slate-100 md:hidden"
     >
-      <Menu size={22} />
+      <Menu size={20} />
     </button>
   );
 }

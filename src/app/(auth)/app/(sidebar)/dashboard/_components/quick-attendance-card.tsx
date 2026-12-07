@@ -132,7 +132,7 @@ export const QuickAttendanceCard: React.FC<QuickAttendanceCardProps> = ({ attend
             </span>
             <button
               type="button"
-              onClick={() => router.push('/app/attendances/payroll')}
+              onClick={() => router.push('/app/attendances')}
               className="text-white/80 hover:text-white underline underline-offset-2 transition cursor-pointer"
             >
               Xem bảng công

@@ -71,8 +71,8 @@ export const QUICK_ACTIONS_REGISTRY: QuickActionConfig[] = [
   {
     id: 'payroll',
     permissions: ['attendance:read'],
-    title: 'Bảng công',
-    href: '/app/attendances/payroll',
+    title: 'Chấm công',
+    href: '/app/attendances',
     icon: CalendarCheck,
   },
   {
@@ -107,7 +107,7 @@ export const QUICK_ACTIONS_REGISTRY: QuickActionConfig[] = [
     id: 'reports',
     permissions: ['attendance:update'],
     title: 'Báo cáo',
-    href: '/app/attendances/reports',
+    href: '/app/attendances?tab=stats',
     icon: BarChart3,
   },
 ];
