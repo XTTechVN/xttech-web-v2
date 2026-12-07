@@ -2,6 +2,11 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-07 (Báo giá: quyền duyệt không còn xem giá vốn)
+
+### Changed
+- Người chỉ có `quotation:approve` không còn thấy giá vốn, lãi và bóc tách vật tư của báo giá; cần `quotation:create` hoặc `quotation:update`. Điều kiện gom vào hook `useCanViewQuotationCost`.
+
 ## [Unreleased] - 2026-12-07 (Thông tin doanh nghiệp, bỏ thông tin bên bán ghi cứng)
 
 ### Added

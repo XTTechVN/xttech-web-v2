@@ -88,7 +88,7 @@ export interface QuotationDoorItemSnapshot {
   height: number;
   areaM2: number;
   aluminumKg: number;
-  /** Nhóm giá vốn: BE lược bỏ khi người dùng thiếu quyền xem đủ (create/update/approve) */
+  /** Nhóm giá vốn: BE lược bỏ khi người dùng thiếu quyền xem đủ (create/update) */
   materialCost?: number;
   laborCost?: number;
   aluminumWasteCost?: number;

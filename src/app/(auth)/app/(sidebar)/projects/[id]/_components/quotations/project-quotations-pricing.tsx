@@ -16,6 +16,7 @@ import { QuotationPreviewTab } from './components/quotation-preview-tab';
 import { QuotationStatusBanner } from './components/quotation-status-banner';
 import { QuotationSummaryCards } from './components/quotation-summary-cards';
 import { QuotationTechnicalSheetsTab } from './components/quotation-technical-sheets-tab';
+import { useCanViewQuotationCost } from './hooks/use-can-view-quotation-cost';
 import { useProjectQuotation } from './hooks/use-project-quotation';
 import { useQuotationForm } from './hooks/use-quotation-form';
 import { useQuotationPriceDrafts } from './hooks/use-quotation-price-drafts';
@@ -45,8 +46,7 @@ export function ProjectQuotationsPricing({ projectId }: ProjectQuotationsPricing
   const canEditPrice = can('quotation:edit_price');
   const canCreate = can('quotation:create');
   const canRead = can('quotation:read');
-  // Khớp điều kiện BE: chỉ nhóm này được trả giá vốn và cấu thành sản xuất
-  const canViewFullCost = canCreate || canUpdate || can('quotation:approve');
+  const canViewFullCost = useCanViewQuotationCost();
   // Quyền xem từng tab (khớp ma trận quyền; BE vẫn là chốt chặn cuối)
   const tabVisible: Record<PricingTabKey, boolean> = {
     config: canCreate || canUpdate,
