@@ -10,6 +10,7 @@ import {
   WarehouseOffcutCreatePayload,
   WarehouseReceipt,
   WarehouseReceiptCreatePayload,
+  SupplierReturnCreatePayload,
   ShortageCheckResponse,
   GlassOrder,
   GlassOrderGeneratePayload,
@@ -217,6 +218,15 @@ export async function createWarehouseReceipt(
   payload: WarehouseReceiptCreatePayload
 ): Promise<WarehouseReceipt> {
   const response = await api.post('/api/v1/warehouse/receipts', payload);
+  return response.data;
+}
+
+// Trả hàng theo phiếu nhập đã duyệt; máy chủ tự lấy nhà cung cấp, vật tư và đơn giá từ phiếu gốc
+export async function createSupplierReturn(
+  receiptId: number,
+  payload: SupplierReturnCreatePayload
+): Promise<WarehouseReceipt> {
+  const response = await api.post<WarehouseReceipt>(`/api/v1/warehouse/receipts/${receiptId}/supplier-returns`, payload);
   return response.data;
 }
 

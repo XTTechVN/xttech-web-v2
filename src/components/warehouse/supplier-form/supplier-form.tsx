@@ -21,13 +21,15 @@ const TYPE_OPTIONS = Object.entries(SUPPLIER_TYPE_MAP)
 interface Props {
   /** Có = sửa; không có = thêm mới */
   initial?: WarehouseSupplier;
+  /** Thêm nhanh từ màn khác: cố định phân loại, không cho đổi */
+  lockedType?: SupplierType;
   onDone: (supplier: WarehouseSupplier) => void;
   onPendingChange: (pending: boolean) => void;
 }
 
-export function SupplierForm({ initial, onDone, onPendingChange }: Props) {
+export function SupplierForm({ initial, lockedType, onDone, onPendingChange }: Props) {
   const [name, setName] = useState(initial?.name ?? '');
-  const [type, setType] = useState<string>(initial?.supplierType ?? 'aluminum');
+  const [type, setType] = useState<string>(initial?.supplierType ?? lockedType ?? 'aluminum');
   const [phone, setPhone] = useState(initial?.phone ?? '');
   const [contactName, setContactName] = useState(initial?.contactName ?? '');
   const [taxCode, setTaxCode] = useState(initial?.taxCode ?? '');
@@ -86,13 +88,17 @@ export function SupplierForm({ initial, onDone, onPendingChange }: Props) {
           touch('name');
         }}
       />
-      <Select
-        side
-        label="Phân loại"
-        value={type}
-        options={initial?.supplierType === 'glass' ? [{ value: 'glass', label: SUPPLIER_TYPE_MAP.glass }, ...TYPE_OPTIONS] : TYPE_OPTIONS}
-        onChange={setType}
-      />
+      {lockedType ? (
+        <Input label="Phân loại" fullWidth value={SUPPLIER_TYPE_MAP[lockedType]} disabled readOnly />
+      ) : (
+        <Select
+          side
+          label="Phân loại"
+          value={type}
+          options={initial?.supplierType === 'glass' ? [{ value: 'glass', label: SUPPLIER_TYPE_MAP.glass }, ...TYPE_OPTIONS] : TYPE_OPTIONS}
+          onChange={setType}
+        />
+      )}
       <Input
         label="Số điện thoại *"
         type="tel"

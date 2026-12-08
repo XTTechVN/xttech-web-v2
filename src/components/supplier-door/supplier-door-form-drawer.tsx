@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import { getWarehouseSuppliers } from '@/actions';
 import { Input, Switch } from '@/components';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, Select } from '@/components-remake';
-import { useActivePriceCatalog } from '@/components/supplier-price';
+import { useActivePriceCatalog, useCanViewSupplierPrice } from '@/components/supplier-price';
 import { SupplierFormModal } from '@/components/warehouse/modals/supplier-form-modal';
 import {
   SUPPLIER_DOOR_REFERENCE_COST_HINT,
@@ -68,6 +68,8 @@ function SupplierDoorFormDrawerInner({ isOpen, onClose, initialData, defaultCode
   const suppliersList = suppliersData?.items ?? [];
   // NCC đang chọn có bảng giá đang hiệu lực thì Backend không dùng đơn giá/m²: ẩn ô nhập (giá trị đã lưu vẫn được gửi lại)
   const hasActiveList = !!useActivePriceCatalog(supplierId ? Number(supplierId) : null).data;
+  // Không đủ quyền xem giá vốn (hoặc Backend đã che bằng null): ẩn ô đơn giá và không gửi trường này
+  const canEditCost = useCanViewSupplierPrice() && initialData?.referenceCostPerSqm !== null;
 
   const { mutate: saveMutation, isPending } = useMutation({
     mutationFn: () =>
@@ -79,7 +81,7 @@ function SupplierDoorFormDrawerInner({ isOpen, onClose, initialData, defaultCode
         doorType,
         productType: (productType || null) as SupplierProductType | null,
         specification,
-        referenceCostPerSqm,
+        referenceCostPerSqm: canEditCost ? referenceCostPerSqm : null,
         isActive,
         existingImages,
         deletedImageIds,
@@ -184,7 +186,7 @@ function SupplierDoorFormDrawerInner({ isOpen, onClose, initialData, defaultCode
               <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: Cửa nhựa gỗ Composite phào nổi" required />
             </div>
 
-            {hasActiveList ? (
+            {!canEditCost ? null : hasActiveList ? (
               <p className="self-end pb-2 text-[11px] text-slate-500">NCC này tính giá theo bảng giá, không cần đơn giá/m².</p>
             ) : (
             <div>

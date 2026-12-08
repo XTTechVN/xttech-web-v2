@@ -2,6 +2,23 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-08 (Kho: Trả hàng nhà cung cấp, đợt 1)
+
+### Added
+- Nút "Trả hàng" (`_can.return`) trong ngăn chi tiết phiếu kho cho phiếu nhập mua đã duyệt và modal lập phiếu trả hàng theo từng dòng (`SupplierReturnModal`), bảng hiển thị một dòng mỗi mặt hàng trên màn hình rộng, kiểm tra hạn mức còn được trả và tồn khả dụng theo vật tư.
+- Hiển thị liên kết hai chiều `ReceiptRelations` (phiếu trả trỏ về phiếu nhập gốc; phiếu gốc liệt kê các phiếu trả liên quan, kể cả phiếu đã hủy), trạng thái trả hàng (`Đã trả một phần` / `Đã trả toàn bộ`), số lượng đã trả / chờ duyệt trả trên từng dòng vật tư và cột `Đã trả` ở chi tiết nhà cung cấp.
+- Hỗ trợ lý do `supplier_return` ("Trả hàng nhà cung cấp") trong form lập phiếu xuất kho không gắn phiếu: chỉ chọn vật tư có trong kho, khóa mã/tên/đơn vị, hiển thị đơn giá theo giá vốn hiện tại (cảnh báo nếu chưa có giá vốn).
+
+### Changed
+- Cập nhật bản in và xuất Excel phiếu kho (`receipt-export.ts`) với nhãn "Xuất trả nhà cung cấp", chữ ký "Nhà cung cấp nhận hàng", dòng "Chứng từ gốc" và `escapeHtml` cho toàn bộ trường văn bản trên bản in.
+- Đổi nhãn tab "Phiếu nhập" thành "Phiếu kho" trong chi tiết nhà cung cấp và hiển thị lý do phiếu.
+
+## [Unreleased] - 2026-12-08 (Giá vốn cửa NCC, đợt 0: đọc ảnh chụp kiểu mới, che đơn giá/m²)
+
+### Changed
+- Ẩn / thay bằng "–" các chỗ hiển thị `referenceCostPerSqm` khi giá trị là `null` (người dùng thiếu quyền xem giá vốn); ẩn ô nhập đơn giá và không gửi `referenceCostPerSqm` khi cập nhật mẫu cửa nếu không đủ quyền; `getDoorPriceCoverage` trả `'unknown'` khi giá bị che và chưa có bảng giá.
+- `PriceLine.unit`, `PriceWarning.code` chấp nhận chuỗi mở rộng với fallback `getPriceUnitLabel` / `getPriceWarningMeta`, định dạng số lượng thập phân qua `formatQuantity`.
+
 ## [Unreleased] - 2026-12-07 (Kho: trang Kiểm tra tồn kho)
 
 ### Added

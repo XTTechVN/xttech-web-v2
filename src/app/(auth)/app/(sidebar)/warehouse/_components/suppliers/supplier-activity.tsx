@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getWarehouseSupplierAnalytics } from '@/actions';
 import { Skeleton } from '@/components';
 import { Button, Tabs, Tag, type TagTone } from '@/components-remake';
-import { GLASS_ORDER_STATUS_MAP } from '@/config';
+import { GLASS_ORDER_STATUS_MAP, RECEIPT_REASON_MAP } from '@/config';
 import type { WarehouseSupplier } from '@/types';
 import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 import { RECEIPT_STATUS, fmtDate, money, num } from '../format';
@@ -17,7 +17,7 @@ const Empty = ({ children }: { children: string }) => (
   <p className="rounded-block border border-slate-200/80 py-8 text-center text-sm text-slate-500">{children}</p>
 );
 
-// Hai danh sách của một nhà cung cấp: mặt hàng đã nhập (hoặc đơn kính) và lịch sử phiếu nhập
+// Hai danh sách của một nhà cung cấp: mặt hàng đã nhập (hoặc đơn kính) và lịch sử phiếu kho
 export function SupplierActivity({ supplier }: { supplier: WarehouseSupplier }) {
   const glass = supplier.supplierType === 'glass';
   const [tab, setTab] = useState<'main' | 'receipts'>('main');
@@ -58,6 +58,7 @@ export function SupplierActivity({ supplier }: { supplier: WarehouseSupplier }) 
               <Tag tone="blue">{r.code}</Tag>
               <Tag tone={RECEIPT_STATUS[r.status]?.tone}>{RECEIPT_STATUS[r.status]?.label ?? r.status}</Tag>
             </div>
+            <p className="text-sm font-medium text-slate-900">{RECEIPT_REASON_MAP[r.receiptReason] ?? r.receiptReason}</p>
             <p className="text-xs text-slate-500">
               {fmtDate(r.createdAt)} · {r.totalItemsCount || r.items?.length || 0} mặt hàng ·{' '}
               <strong className="font-semibold text-slate-900">{money(r.totalAmount)}</strong>
@@ -67,7 +68,7 @@ export function SupplierActivity({ supplier }: { supplier: WarehouseSupplier }) 
         ))}
       </ul>
     ) : (
-      <Empty>Chưa có phiếu nhập từ nhà cung cấp này.</Empty>
+      <Empty>Chưa có phiếu kho với nhà cung cấp này.</Empty>
     );
   } else if (glass) {
     body = orders.length ? (
@@ -98,8 +99,9 @@ export function SupplierActivity({ supplier }: { supplier: WarehouseSupplier }) 
               <Tag tone="blue">{it.itemCode}</Tag>
             </p>
             <p className="text-xs text-slate-500">
-              Đã nhập {num(it.totalImportedQty)} {toDisplayUnit(it.unit)} · Giá gần nhất {money(it.lastUnitPrice)} ({fmtDate(it.lastImportDate)}) ·
-              Tồn {num(it.currentStock)}
+              Đã nhập {num(it.totalImportedQty)} {toDisplayUnit(it.unit)}
+              {it.totalReturnedQty > 0 && ` · Đã trả ${num(it.totalReturnedQty)}`} · Giá gần nhất {money(it.lastUnitPrice)} (
+              {fmtDate(it.lastImportDate)}) · Tồn {num(it.currentStock)}
             </p>
           </li>
         ))}
@@ -118,7 +120,7 @@ export function SupplierActivity({ supplier }: { supplier: WarehouseSupplier }) 
         className="px-0"
         tabs={[
           { value: 'main', label: glass ? `Đơn đặt kính (${orders.length})` : `Mặt hàng đã nhập (${mainCount})` },
-          { value: 'receipts', label: `Phiếu nhập (${receipts.length})` },
+          { value: 'receipts', label: `Phiếu kho (${receipts.length})` },
         ]}
       />
       {body}

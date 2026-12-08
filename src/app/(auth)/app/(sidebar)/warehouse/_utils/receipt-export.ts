@@ -1,8 +1,13 @@
 import toast from 'react-hot-toast';
 import { WarehouseReceipt } from '@/types';
 import { RECEIPT_REASON_MAP, RECEIPT_STATUS_MAP } from '@/config';
-import { printHtmlDocument, showErrorToast } from '@/utils';
+import { escapeHtml, printHtmlDocument, showErrorToast } from '@/utils';
 import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
+
+const isSupplierReturn = (receipt: WarehouseReceipt) => receipt.receiptReason === 'supplier_return';
+
+// Mọi chuỗi do người dùng nhập phải qua đây trước khi ghép vào HTML của bản in
+const esc = (value: string | null | undefined) => escapeHtml(value ?? '');
 
 /**
  * Xuất dữ liệu phiếu xuất/nhập kho thành file Excel (.xlsx) chuẩn
@@ -25,10 +30,14 @@ export async function exportReceiptToExcel(receipt: WarehouseReceipt): Promise<v
     const rows: (string | number)[][] = [
       [typeTitle],
       [`Mã phiếu: ${receipt.code}`, `Trạng thái: ${statusLabel}`],
-      [`Loại giao dịch: ${isImport ? 'Nhập kho' : 'Xuất kho'}`, `Lý do: ${reasonLabel}`],
+      [`Loại giao dịch: ${isSupplierReturn(receipt) ? 'Xuất trả nhà cung cấp' : isImport ? 'Nhập kho' : 'Xuất kho'}`, `Lý do: ${reasonLabel}`],
       [`Công trình: ${receipt.projectName || 'Kho xưởng tổng'}`, `Lệnh sản xuất: ${receipt.productionOrderCode || '-'}`],
       [`Nhà cung cấp: ${receipt.supplierName || '-'}`, `Thời gian tạo: ${createdDateStr}`],
     ];
+
+    if (receipt.sourceReceiptCode) {
+      rows.push([`Chứng từ gốc: ${receipt.sourceReceiptCode}`]);
+    }
 
     if (receipt.note) {
       rows.push([`Ghi chú: ${receipt.note}`]);
@@ -93,15 +102,20 @@ export async function printReceiptDocument(receipt: WarehouseReceipt): Promise<v
     const typeTitle = isImport ? 'PHIẾU NHẬP KHO' : 'PHIẾU XUẤT KHO';
     const reasonLabel = RECEIPT_REASON_MAP[receipt.receiptReason] || receipt.receiptReason;
     const createdDateStr = new Date(receipt.createdAt).toLocaleString('vi-VN');
+    const isReturn = isSupplierReturn(receipt);
+    // Chỉ xuất theo lệnh mới ghi "sản xuất"; lý do xuất khác in theo nhãn lý do
+    const exportLabel = receipt.receiptReason === 'production_issue' ? 'Xuất kho sản xuất' : reasonLabel;
+    const transactionLabel = isReturn ? 'Xuất trả nhà cung cấp' : isImport ? 'Nhập kho vật tư' : exportLabel;
+    const receiverLabel = isReturn ? 'Nhà cung cấp nhận hàng' : isImport ? 'Người giao hàng' : 'Người nhận vật tư';
 
     const itemsRowsHtml = items
       .map(
         (it, idx) => `
         <tr>
           <td style="text-align: center;">${idx + 1}</td>
-          <td style="font-family: monospace; font-weight: 600;">${it.itemCode}</td>
+          <td style="font-family: monospace; font-weight: 600;">${esc(it.itemCode)}</td>
           <td>
-            <div style="font-weight: 500;">${it.itemName}</div>
+            <div style="font-weight: 500;">${esc(it.itemName)}</div>
             ${
               it.offcutLengthMm
                 ? `<div style="font-size: 10px; color: #6b21a8; font-family: monospace;">(Thanh thừa: ${it.offcutLengthMm}mm)</div>`
@@ -109,7 +123,7 @@ export async function printReceiptDocument(receipt: WarehouseReceipt): Promise<v
             }
           </td>
           <td style="text-align: right; font-weight: 700;">${it.quantity.toLocaleString('vi-VN')}</td>
-          <td style="text-align: center;">${toDisplayUnit(it.unit)}</td>
+          <td style="text-align: center;">${esc(toDisplayUnit(it.unit))}</td>
           <td style="text-align: right;">${(it.unitPrice || 0).toLocaleString('vi-VN')} đ</td>
           <td style="text-align: right; font-weight: 700;">${(it.totalPrice || 0).toLocaleString('vi-VN')} đ</td>
         </tr>`,
@@ -123,20 +137,21 @@ export async function printReceiptDocument(receipt: WarehouseReceipt): Promise<v
       </div>
       <div class="receipt-title">
         <h2>${typeTitle}</h2>
-        <div class="receipt-code">Số phiếu: <b>${receipt.code}</b></div>
+        <div class="receipt-code">Số phiếu: <b>${esc(receipt.code)}</b></div>
         <div class="receipt-date">Ngày lập: ${createdDateStr}</div>
       </div>
       <div class="meta-box">
         <div class="meta-row">
-          <div><b>Loại giao dịch:</b> ${isImport ? 'Nhập kho vật tư' : 'Xuất kho sản xuất'}</div>
-          <div><b>Lý do nghiệp vụ:</b> ${reasonLabel}</div>
+          <div><b>Loại giao dịch:</b> ${esc(transactionLabel)}</div>
+          <div><b>Lý do nghiệp vụ:</b> ${esc(reasonLabel)}</div>
         </div>
         <div class="meta-row">
-          <div><b>Công trình:</b> ${receipt.projectName || 'Kho xưởng tổng'}</div>
-          <div><b>Lệnh sản xuất:</b> ${receipt.productionOrderCode || 'Không'}</div>
+          <div><b>Công trình:</b> ${esc(receipt.projectName || 'Kho xưởng tổng')}</div>
+          <div><b>Lệnh sản xuất:</b> ${esc(receipt.productionOrderCode || 'Không')}</div>
         </div>
-        ${receipt.supplierName ? `<div class="meta-row"><div><b>Nhà cung cấp:</b> ${receipt.supplierName}</div></div>` : ''}
-        ${receipt.note ? `<div class="meta-row"><div><b>Ghi chú:</b> ${receipt.note}</div></div>` : ''}
+        ${receipt.supplierName ? `<div class="meta-row"><div><b>Nhà cung cấp:</b> ${esc(receipt.supplierName)}</div></div>` : ''}
+        ${receipt.sourceReceiptCode ? `<div class="meta-row"><div><b>Chứng từ gốc:</b> ${esc(receipt.sourceReceiptCode)}</div></div>` : ''}
+        ${receipt.note ? `<div class="meta-row"><div><b>Ghi chú:</b> ${esc(receipt.note)}</div></div>` : ''}
       </div>
       <table class="items-table">
         <thead>
@@ -164,7 +179,7 @@ export async function printReceiptDocument(receipt: WarehouseReceipt): Promise<v
           <div class="sig-note">(Ký, họ tên)</div>
         </div>
         <div class="sig-col">
-          <b>${isImport ? 'Người giao hàng' : 'Người nhận vật tư'}</b>
+          <b>${receiverLabel}</b>
           <div class="sig-note">(Ký, họ tên)</div>
         </div>
         <div class="sig-col">

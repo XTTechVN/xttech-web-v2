@@ -1,5 +1,5 @@
 import { Tag } from '@/components-remake';
-import { PRICE_WARNING_MAP } from '@/config';
+import { getPriceWarningMeta } from '@/config';
 import type { PriceWarning } from '@/types';
 import { cn } from '@/utils/cn';
 
@@ -9,7 +9,7 @@ export function PriceWarningList({ warnings }: { warnings: PriceWarning[] }) {
   return (
     <ul className="flex flex-col gap-1.5" aria-label="Cảnh báo tính giá">
       {warnings.map((w, i) => {
-        const meta = PRICE_WARNING_MAP[w.code];
+        const meta = getPriceWarningMeta(w.code);
         const strong = w.severity === 'warning';
         return (
           <li
@@ -20,7 +20,7 @@ export function PriceWarningList({ warnings }: { warnings: PriceWarning[] }) {
             )}
           >
             <span className="flex-none">
-              <Tag tone={meta?.tone ?? 'slate'}>{meta?.label ?? w.code}</Tag>
+              <Tag tone={meta.tone}>{meta.label}</Tag>
             </span>
             <span className="min-w-0 [overflow-wrap:anywhere]">
               {w.itemCode && <span className="mr-1 font-mono text-xs">{w.itemCode}</span>}

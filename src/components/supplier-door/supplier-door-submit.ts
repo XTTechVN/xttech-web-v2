@@ -13,7 +13,8 @@ export interface SubmitSupplierDoorParams {
   doorType: string;
   productType: SupplierProductType | null;
   specification: string;
-  referenceCostPerSqm: string;
+  /** null = không đủ quyền xem giá vốn: không gửi trường này, Backend giữ nguyên đơn giá đang có */
+  referenceCostPerSqm: string | null;
   isActive: boolean;
   existingImages: SupplierDoorImage[];
   deletedImageIds: number[];
@@ -24,7 +25,9 @@ export interface SubmitSupplierDoorParams {
 
 export async function submitSupplierDoorForm(params: SubmitSupplierDoorParams) {
   const parsedSupplierId = Number(params.supplierId);
-  const parsedCost = Number(params.referenceCostPerSqm.replace(/[^\d.]/g, '')) || 0;
+  // undefined bị JSON.stringify bỏ qua khi gửi
+  const parsedCost =
+    params.referenceCostPerSqm === null ? undefined : Number(params.referenceCostPerSqm.replace(/[^\d.]/g, '')) || 0;
   const shouldPromoteNewFile =
     params.newFiles.length > 0 &&
     (params.existingImages.length === 0 || params.primaryImageId === null);

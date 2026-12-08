@@ -1,30 +1,34 @@
 'use client';
 
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { CheckCircle2, FileSpreadsheet, Printer, XCircle } from 'lucide-react';
+import { FileSpreadsheet, Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { approveWarehouseReceipt, getWarehouseReceiptDetail } from '@/actions';
-import { Skeleton } from '@/components';
-import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, TabState, Tag } from '@/components-remake';
+import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, TabState, Tag } from '@/components-remake';
 import { RECEIPT_REASON_MAP } from '@/config';
 import type { WarehouseReceipt } from '@/types';
 import { showErrorToast } from '@/utils';
-import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 import { exportReceiptToExcel, printReceiptDocument } from '../../_utils';
-import { RECEIPT_STATUS, fmtDateTime, money, num, refreshWarehouse } from '../format';
+import { RECEIPT_STATUS, RETURN_STATUS, fmtDateTime, money, refreshWarehouse } from '../format';
+import { ReceiptFooter } from './receipt-footer';
+import { ReceiptItems } from './receipt-items';
+import { ReceiptRelations } from './receipt-relations';
 
 interface Props {
   receiptId: number | null;
   /** Dữ liệu có sẵn từ danh sách để hiện ngay trong lúc tải chi tiết */
   initial?: WarehouseReceipt | null;
-  /** Chỉ xem: ẩn toàn bộ nút duyệt / hủy */
+  /** Chỉ xem: ẩn toàn bộ nút duyệt / hủy / trả hàng */
   readOnly?: boolean;
   onClose: () => void;
   onCancel?: (r: WarehouseReceipt) => void;
+  onReturn?: (r: WarehouseReceipt) => void;
+  /** Chuyển sang phiếu gốc hoặc phiếu liên quan */
+  onOpenReceipt?: (receiptId: number) => void;
 }
 
-// Xem một phiếu kho kèm danh sách vật tư; duyệt hoặc hủy khi phiếu còn chờ duyệt
-export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel }: Props) {
+// Xem một phiếu kho kèm danh sách vật tư; duyệt, hủy hoặc trả hàng theo quyền trên phiếu
+export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel, onReturn, onOpenReceipt }: Props) {
   const detail = useQuery({
     queryKey: ['warehouse', 'receipt', receiptId],
     queryFn: () => getWarehouseReceiptDetail(receiptId!),
@@ -42,9 +46,10 @@ export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel 
     onError: (e) => showErrorToast(e, 'Không thể duyệt phiếu kho'),
   });
 
-  const items = r?.items ?? [];
+  const returnStatus = r?.returnStatus ? RETURN_STATUS[r.returnStatus] : undefined;
   const canApprove = r?.status === 'draft' && r._can?.approve;
   const canCancel = !!onCancel && r?.status === 'draft' && r._can?.cancel;
+  const canReturn = !!onReturn && r?._can?.return;
 
   return (
     <Drawer isOpen={receiptId != null} onClose={onClose} label="Chi tiết phiếu kho" width={560}>
@@ -76,12 +81,14 @@ export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel 
               </>
             }
           />
-          <DrawerBody>
+          {/* key theo phiếu để chuyển sang phiếu liên quan thì cuộn lại từ đầu */}
+          <DrawerBody key={r.id}>
             <div className="pt-4">
               <h3 className="text-base font-semibold text-slate-900">{r.code}</h3>
               <p className="mb-4 mt-2 flex flex-wrap items-center gap-1.5">
                 {r.receiptType === 'import' ? <Tag tone="green">Nhập kho</Tag> : <Tag tone="amber">Xuất kho</Tag>}
                 <Tag tone={RECEIPT_STATUS[r.status]?.tone}>{RECEIPT_STATUS[r.status]?.label ?? r.status}</Tag>
+                {returnStatus && <Tag tone={returnStatus.tone}>{returnStatus.label}</Tag>}
               </p>
               <DrawerSection title="Thông tin">
                 <InfoRow label="Lý do">{RECEIPT_REASON_MAP[r.receiptReason] ?? r.receiptReason}</InfoRow>
@@ -95,61 +102,18 @@ export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel 
                 {r.approvedAt && <InfoRow label="Ngày duyệt">{fmtDateTime(r.approvedAt)}</InfoRow>}
                 {r.note && <InfoRow label="Ghi chú">{r.note}</InfoRow>}
               </DrawerSection>
-              <DrawerSection title={`Vật tư (${items.length})`}>
-                {detail.isLoading && !items.length ? (
-                  <div className="flex flex-col gap-2" aria-busy="true">
-                    {[0, 1, 2].map((i) => (
-                      <Skeleton key={i} className="h-14 w-full rounded-block" />
-                    ))}
-                  </div>
-                ) : detail.isError && !items.length ? (
-                  <div className="flex flex-col items-center gap-2 py-4">
-                    <p className="text-sm text-slate-500">Không tải được danh sách vật tư.</p>
-                    <Button variant="outline" onClick={() => detail.refetch()}>
-                      Thử lại
-                    </Button>
-                  </div>
-                ) : items.length === 0 ? (
-                  <p className="py-4 text-center text-sm text-slate-500">Phiếu không có mặt hàng.</p>
-                ) : (
-                  <ul className="divide-y divide-slate-100 rounded-block border border-slate-200/80">
-                    {items.map((it, idx) => (
-                      <li key={it.id ?? idx} className="flex flex-col gap-1 p-3">
-                        <p className="text-sm font-semibold text-slate-900 [overflow-wrap:anywhere]">{it.itemName}</p>
-                        <p className="flex flex-wrap items-center gap-1.5">
-                          <Tag tone="blue">{it.itemCode}</Tag>
-                          {!!it.offcutLengthMm && <Tag tone="violet">{`Nhôm thừa ${it.offcutLengthMm} mm`}</Tag>}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          {num(it.quantity)} {toDisplayUnit(it.unit)} × {money(it.unitPrice)} ={' '}
-                          <strong className="font-semibold text-slate-900">{money(it.totalPrice)}</strong>
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </DrawerSection>
+              <ReceiptRelations receipt={r} onOpen={onOpenReceipt} />
+              <ReceiptItems items={r.items ?? []} loading={detail.isLoading} error={detail.isError} onRetry={() => detail.refetch()} />
             </div>
           </DrawerBody>
-          {!readOnly && r.status === 'draft' && (
-            <DrawerFooter>
-              {canApprove || canCancel ? (
-                <div className="flex flex-col-reverse gap-2 md:flex-row md:justify-end">
-                  {canCancel && (
-                    <Button variant="outline" icon={<XCircle size={18} />} disabled={approve.isPending} onClick={() => onCancel?.(r)}>
-                      Hủy phiếu
-                    </Button>
-                  )}
-                  {canApprove && (
-                    <Button icon={<CheckCircle2 size={18} />} loading={approve.isPending} onClick={() => approve.mutate(r.id)}>
-                      Duyệt phiếu
-                    </Button>
-                  )}
-                </div>
-              ) : (
-                <p className="text-center text-sm text-slate-500">Bạn không duyệt hay hủy được phiếu này (thiếu quyền hoặc là người lập phiếu).</p>
-              )}
-            </DrawerFooter>
+          {!readOnly && (
+            <ReceiptFooter
+              status={r.status}
+              approving={approve.isPending}
+              onApprove={canApprove ? () => approve.mutate(r.id) : undefined}
+              onCancel={canCancel ? () => onCancel?.(r) : undefined}
+              onReturn={canReturn ? () => onReturn?.(r) : undefined}
+            />
           )}
         </>
       )}

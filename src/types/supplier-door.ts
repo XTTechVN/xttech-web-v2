@@ -21,7 +21,8 @@ export interface SupplierDoorBrief {
   doorType: string;
   specification: string | null;
   imagePath: string | null;
-  referenceCostPerSqm: number;
+  /** null = người xem không đủ quyền xem giá vốn */
+  referenceCostPerSqm: number | null;
   productType: SupplierProductType | null;
 }
 
@@ -43,7 +44,8 @@ export interface SupplierDoor {
   specification: string | null;
   imagePath: string | null;
   images: SupplierDoorImage[];
-  referenceCostPerSqm: number;
+  /** null = người xem không đủ quyền xem giá vốn */
+  referenceCostPerSqm: number | null;
   productType: SupplierProductType | null;
   isActive: boolean;
   createdAt: string;

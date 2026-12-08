@@ -2,11 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { createWarehouseReceipt } from '@/actions';
 import { Input } from '@/components';
-import { IconAction, Select } from '@/components-remake';
+import { Select } from '@/components-remake';
 import { getReceiptReasonOptions } from '@/config';
 import type { ReceiptReason, ReceiptType, WarehouseItem, WarehouseReceiptItemCreatePayload, WarehouseSupplier } from '@/types';
 import { showErrorToast } from '@/utils';
@@ -14,7 +13,8 @@ import { SupplierFormDrawer } from '../supplier-form';
 import { refreshWarehouse } from '../utils/format';
 import { toBackendUnit, toDisplayUnit } from '../utils/unit-mapping';
 import { ReceiptLines } from './receipt-lines';
-import { newRow, type FormRow } from './receipt-rows';
+import { newRow, toReturnRows, type FormRow } from './receipt-rows';
+import { ReceiptSupplierField } from './receipt-supplier-field';
 import { RECEIPT_FORM_ID, RECEIPT_REASONS, RECEIPT_TYPE_OPTIONS } from './receipt.constants';
 
 interface Props {
@@ -38,7 +38,7 @@ const blockEnterSubmit = (e: React.KeyboardEvent) => {
   if (e.key === 'Enter' && (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) e.preventDefault();
 };
 
-// Lập phiếu nhập hoặc xuất kho; nhập bắt buộc chọn nhà cung cấp
+// Lập phiếu nhập hoặc xuất kho; nhập và xuất trả hàng bắt buộc chọn nhà cung cấp
 export function ReceiptForm({ type, onTypeChange, items, suppliers, initialItems, approveRef, onSaved, onDone, onPendingChange }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   const [reason, setReason] = useState<ReceiptReason>('purchase');
@@ -79,9 +79,18 @@ export function ReceiptForm({ type, onTypeChange, items, suppliers, initialItems
 
   const touch = (k: string) => setErrors((e) => (e[k] ? { ...e, [k]: '' } : e));
 
+  const returnMode = reason === 'supplier_return';
+  const needsSupplier = type === 'import' || returnMode;
+
   const changeType = (t: ReceiptType) => {
     onTypeChange(t);
     if (!RECEIPT_REASONS[t].includes(reason)) setReason(RECEIPT_REASONS[t][0]);
+  };
+
+  const changeReason = (next: ReceiptReason) => {
+    setReason(next);
+    if (next === 'supplier_return') setRows((r) => toReturnRows(r, items));
+    setErrors({});
   };
 
   const valid = rows.filter((r) => r.itemCode.trim() && r.itemName.trim());
@@ -91,7 +100,7 @@ export function ReceiptForm({ type, onTypeChange, items, suppliers, initialItems
       createWarehouseReceipt({
         receiptType: type,
         receiptReason: reason,
-        supplierId: type === 'import' ? Number(supplierId) : undefined,
+        supplierId: needsSupplier ? Number(supplierId) : undefined,
         note: note.trim() || undefined,
         approveImmediately: approve,
         items: valid.map((r) => ({
@@ -104,7 +113,8 @@ export function ReceiptForm({ type, onTypeChange, items, suppliers, initialItems
           colorId: r.colorId || undefined,
           colorName: r.colorName?.trim() || undefined,
           quantity: Number(r.quantity) || 1,
-          unitPrice: Number(r.unitPrice) || 0,
+          // Trả hàng NCC: máy chủ tự ghi giá vốn
+          unitPrice: returnMode ? undefined : Number(r.unitPrice) || 0,
           note: r.note?.trim() || undefined,
         })),
       }),
@@ -122,9 +132,11 @@ export function ReceiptForm({ type, onTypeChange, items, suppliers, initialItems
     e.preventDefault();
     e.stopPropagation();
     const next: Record<string, string> = {};
-    if (type === 'import' && !supplierId) next.supplier = 'Vui lòng chọn nhà cung cấp';
+    if (needsSupplier && !supplierId) next.supplier = 'Vui lòng chọn nhà cung cấp';
     if (valid.length === 0) next.rows = 'Cần ít nhất một dòng có mã và tên vật tư';
     else if (valid.some((r) => !(Number(r.quantity) > 0))) next.rows = 'Số lượng mỗi dòng phải lớn hơn 0';
+    else if (returnMode && valid.some((r) => !items.some((i) => i.id === r.itemId && i.costPrice > 0)))
+      next.rows = 'Có vật tư chưa có giá vốn nên chưa trả được';
     setErrors(next);
     if (Object.keys(next).length) return;
     onPendingChange(true);
@@ -159,36 +171,20 @@ export function ReceiptForm({ type, onTypeChange, items, suppliers, initialItems
             label={type === 'import' ? 'Lý do nhập kho *' : 'Lý do xuất kho *'}
             value={reason}
             options={getReceiptReasonOptions(type)}
-            onChange={(v) => setReason(v as ReceiptReason)}
+            onChange={(v) => changeReason(v as ReceiptReason)}
           />
-          {type === 'import' ? (
+          {needsSupplier ? (
             <>
-              <div className="flex flex-col gap-1">
-                <div className="flex items-end gap-2">
-                  <div className="min-w-0 flex-1">
-                    <Select
-                      label="Nhà cung cấp *"
-                      value={supplierId}
-                      options={suppliers
-                        .filter((s) => s.supplierType !== 'door_set' && s.isActive)
-                        .map((s) => ({ value: String(s.id), label: s.name, hint: s.phone }))}
-                      onChange={(v) => {
-                        setSupplierId(v);
-                        touch('supplier');
-                      }}
-                      placeholder="Chọn nhà cung cấp"
-                    />
-                  </div>
-                  <IconAction label="Thêm nhà cung cấp mới" className="border border-slate-200" onClick={() => setAddingSupplier(true)}>
-                    <Plus size={18} />
-                  </IconAction>
-                </div>
-                {errors.supplier && (
-                  <p role="alert" className="text-xs text-red-600">
-                    {errors.supplier}
-                  </p>
-                )}
-              </div>
+              <ReceiptSupplierField
+                value={supplierId}
+                suppliers={suppliers}
+                error={errors.supplier}
+                onChange={(v) => {
+                  setSupplierId(v);
+                  touch('supplier');
+                }}
+                onAdd={() => setAddingSupplier(true)}
+              />
               <div className="md:col-span-3">{noteField}</div>
             </>
           ) : (
@@ -200,6 +196,7 @@ export function ReceiptForm({ type, onTypeChange, items, suppliers, initialItems
           rows={rows}
           items={items}
           receiptType={type}
+          returnMode={returnMode}
           errors={errors.rows}
           onChange={(r) => {
             setRows(r);

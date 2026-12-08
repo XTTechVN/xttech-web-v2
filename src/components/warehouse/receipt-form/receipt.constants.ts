@@ -10,7 +10,7 @@ export const RECEIPT_TYPE_OPTIONS: { value: ReceiptType; label: string }[] = [
 
 export const RECEIPT_REASONS: Record<ReceiptType, ReceiptReason[]> = {
   import: ['purchase', 'offcut_return', 'adjustment'],
-  export: ['production_issue', 'rework_issue', 'adjustment', 'scrap'],
+  export: ['production_issue', 'rework_issue', 'adjustment', 'scrap', 'supplier_return'],
 };
 
 // Trong bảng, nút chọn chỉ hiện tên đơn vị; phần mô tả nằm ở dòng phụ trong menu

@@ -220,7 +220,9 @@ export interface PriceLine {
   kind: PriceItemKind;
   itemCode: string;
   name: string;
-  unit: PriceUnit;
+  /** Ảnh chụp / kết quả giá có thể mang đơn vị mới hơn FE: tra nhãn qua `getPriceUnitLabel` */
+  unit: PriceUnit | (string & {});
+  /** Có thể là số thập phân */
   quantity: number;
   variantKey: string | null;
   variantLabel: string | null;
@@ -233,7 +235,8 @@ export interface PriceLine {
 }
 
 export interface PriceWarning {
-  code: PriceWarningCode;
+  /** Có thể là mã mới hơn FE: tra nhãn qua `getPriceWarningMeta` */
+  code: PriceWarningCode | (string & {});
   severity: PriceWarningSeverity;
   itemCode: string | null;
   message: string;

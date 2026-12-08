@@ -1,13 +1,14 @@
 import { Mail, MessageCircle, PhoneCall, type LucideIcon } from 'lucide-react';
 import { CONTACT_INFO } from '@/config/contact';
 import { FacebookIcon } from './facebook-icon';
+import { TiktokIcon } from './tiktok-icon';
 
 export interface ContactAction {
   key: string;
   href: string;
   title: string;
   tooltip: string;
-  icon: LucideIcon | typeof FacebookIcon;
+  icon: LucideIcon | typeof FacebookIcon | typeof TiktokIcon;
   iconClassName: string;
   buttonClassName: string;
   tooltipClassName: string;
@@ -37,6 +38,17 @@ export const CONTACT_ACTIONS: ContactAction[] = [
     icon: FacebookIcon,
     iconClassName: 'h-5 w-5 fill-current',
     buttonClassName: 'bg-[#1877F2] shadow-blue-600/35',
+    tooltipClassName: TOOLTIP_DEFAULT_CLASS,
+    external: true,
+  },
+  {
+    key: 'tiktok',
+    href: CONTACT_INFO.tiktokUrl,
+    title: 'TikTok XTTech',
+    tooltip: 'Kênh TikTok',
+    icon: TiktokIcon,
+    iconClassName: 'h-5 w-5 fill-current',
+    buttonClassName: 'bg-black shadow-black/35',
     tooltipClassName: TOOLTIP_DEFAULT_CLASS,
     external: true,
   },

@@ -12,6 +12,12 @@ export const RECEIPT_STATUS: Record<string, { label: string; tone: TagTone }> = 
   cancelled: { label: 'Đã hủy', tone: 'slate' },
 };
 
+// Mức đã trả của phiếu nhập; `none` không hiện nhãn
+export const RETURN_STATUS: Record<string, { label: string; tone: TagTone }> = {
+  partial: { label: 'Đã trả một phần', tone: 'orange' },
+  full: { label: 'Đã trả toàn bộ', tone: 'violet' },
+};
+
 export const OFFCUT_STATUS: Record<string, { label: string; tone: TagTone }> = {
   available: { label: 'Sẵn sàng', tone: 'green' },
   reserved: { label: 'Đã giữ chỗ', tone: 'amber' },

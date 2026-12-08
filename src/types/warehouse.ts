@@ -15,12 +15,15 @@ export type ReceiptReason =
   | 'production_issue'
   | 'rework_issue'
   | 'adjustment'
-  | 'scrap';
+  | 'scrap'
+  | 'supplier_return';
 
 export type ImportReceiptReason = 'purchase' | 'offcut_return' | 'adjustment';
-export type ExportReceiptReason = 'production_issue' | 'rework_issue' | 'adjustment' | 'scrap';
+export type ExportReceiptReason = 'production_issue' | 'rework_issue' | 'adjustment' | 'scrap' | 'supplier_return';
 
 export type ReceiptStatus = 'draft' | 'approved' | 'cancelled';
+
+export type ReturnStatus = 'none' | 'partial' | 'full';
 
 export type GlassOrderStatus =
   | 'draft'
@@ -67,6 +70,7 @@ export interface SuppliedItemSummary {
   itemType: WarehouseItemType | string;
   unit: string;
   totalImportedQty: number;
+  totalReturnedQty: number;
   lastUnitPrice: number;
   lastImportDate: string;
   currentStock: number;
@@ -193,6 +197,15 @@ export interface WarehouseReceiptItem {
   unitPrice: number;
   totalPrice: number;
   note?: string | null;
+  /** Dòng của phiếu nhập gốc (chỉ có trên phiếu trả) */
+  sourceLineId: number | null;
+  /** Đã trả, tính từ phiếu trả đã duyệt */
+  returnedQuantity: number;
+  /** Đang nằm trong phiếu trả chờ duyệt */
+  pendingReturnQuantity: number;
+  returnableQuantity: number;
+  /** Chỉ có trên phiếu nhập gốc trả hàng được */
+  availableStock: number | null;
 }
 
 export interface WarehouseReceiptItemCreatePayload {
@@ -211,8 +224,25 @@ export interface WarehouseReceiptItemCreatePayload {
   note?: string;
 }
 
+/** Phiếu trả hàng lập từ một phiếu nhập, kể cả phiếu đã hủy */
+export interface RelatedReceiptSummary {
+  id: number;
+  code: string;
+  receiptReason: ReceiptReason;
+  status: ReceiptStatus;
+  totalAmount: number;
+  createdAt: string;
+  approvedAt: string | null;
+}
+
 export interface WarehouseReceipt {
-  _can?: Partial<Record<'approve' | 'cancel', boolean>>;
+  _can?: Partial<Record<'approve' | 'cancel' | 'return', boolean>> | null;
+  sourceReceiptId: number | null;
+  sourceReceiptCode: string | null;
+  /** null nếu không phải phiếu nhập mua đã duyệt */
+  returnStatus: ReturnStatus | null;
+  /** Chỉ có ở API chi tiết */
+  relatedReceipts?: RelatedReceiptSummary[];
   id: number;
   code: string;
   receiptType: ReceiptType;
@@ -243,6 +273,11 @@ export interface WarehouseReceiptCreatePayload {
   note?: string;
   approveImmediately?: boolean;
   items: WarehouseReceiptItemCreatePayload[];
+}
+
+export interface SupplierReturnCreatePayload {
+  reason: string;
+  lines: Array<{ sourceLineId: number; quantity: number }>;
 }
 
 // Shortage Check

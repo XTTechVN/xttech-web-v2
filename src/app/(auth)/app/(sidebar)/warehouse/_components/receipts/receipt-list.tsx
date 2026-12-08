@@ -4,13 +4,17 @@ import { Tag } from '@/components-remake';
 import { RECEIPT_REASON_MAP } from '@/config';
 import type { WarehouseReceipt } from '@/types';
 import { DataTable, type Column } from '@/components-remake';
-import { RECEIPT_STATUS, fmtDate, money } from '../format';
+import { RECEIPT_STATUS, RETURN_STATUS, fmtDate, money } from '../format';
 
 const status = (r: WarehouseReceipt) => <Tag tone={RECEIPT_STATUS[r.status]?.tone}>{RECEIPT_STATUS[r.status]?.label ?? r.status}</Tag>;
 const kind = (r: WarehouseReceipt) => (r.receiptType === 'import' ? <Tag tone="green">Nhập kho</Tag> : <Tag tone="amber">Xuất kho</Tag>);
 const reason = (r: WarehouseReceipt) => RECEIPT_REASON_MAP[r.receiptReason] ?? r.receiptReason;
 const partner = (r: WarehouseReceipt) => r.supplierName || r.projectName || '';
 const count = (r: WarehouseReceipt) => r.totalItemsCount || r.items?.length || 0;
+const returned = (r: WarehouseReceipt) => {
+  const s = r.returnStatus ? RETURN_STATUS[r.returnStatus] : undefined;
+  return s ? <Tag tone={s.tone}>{s.label}</Tag> : null;
+};
 
 const COLUMNS: Column<WarehouseReceipt>[] = [
   {
@@ -34,7 +38,17 @@ const COLUMNS: Column<WarehouseReceipt>[] = [
     render: (r) => money(r.totalAmount),
   },
   { key: 'date', header: 'Ngày lập', className: 'w-28 tabular-nums', wide: true, render: (r) => fmtDate(r.createdAt) },
-  { key: 'status', header: 'Trạng thái', className: 'w-32', render: status },
+  {
+    key: 'status',
+    header: 'Trạng thái',
+    className: 'w-36',
+    render: (r) => (
+      <span className="flex flex-col items-start gap-1">
+        {status(r)}
+        {returned(r)}
+      </span>
+    ),
+  },
 ];
 
 interface Props {
@@ -64,6 +78,7 @@ export function ReceiptList({ rows, onOpen }: Props) {
             {partner(r) && `${reason(r)} · `}
             {count(r)} mặt hàng · <strong className="font-semibold text-slate-900">{money(r.totalAmount)}</strong> · {fmtDate(r.createdAt)}
           </p>
+          {returned(r) && <p>{returned(r)}</p>}
         </div>
       )}
     />

@@ -88,6 +88,9 @@ export const PRICE_UNIT_MAP: Record<PriceUnit, string> = {
   pcs: 'Cái',
 };
 
+/** Dữ liệu giá có thể mang đơn vị FE chưa biết: hiện nguyên mã */
+export const getPriceUnitLabel = (unit: string): string => (PRICE_UNIT_MAP as Record<string, string | undefined>)[unit] ?? unit;
+
 export const PRICE_UNIT_OPTIONS = (Object.keys(PRICE_UNIT_MAP) as PriceUnit[]).map((value) => ({
   value,
   label: PRICE_UNIT_MAP[value],
@@ -106,6 +109,10 @@ export const PRICE_WARNING_MAP: Record<PriceWarningCode, { label: string; tone: 
   ITEM_NOT_FOUND_IN_NEW_LIST: { label: 'Không có trong bảng giá mới', tone: 'amber' },
   RECALC_FAILED: { label: 'Không tính lại được, giữ giá cũ', tone: 'red' },
 };
+
+/** Mã cảnh báo FE chưa biết: hiện nguyên mã, màu trung tính */
+export const getPriceWarningMeta = (code: string): { label: string; tone: TagTone } =>
+  (PRICE_WARNING_MAP as Record<string, { label: string; tone: TagTone } | undefined>)[code] ?? { label: code, tone: 'slate' };
 
 /** Mã lỗi API của bảng giá NCC (`details.code`) → thông báo cho người dùng */
 export const PRICE_LIST_ERROR_MAP: Record<string, string> = {

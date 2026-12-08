@@ -7,4 +7,5 @@ export const CONTACT_INFO = {
   email: 'contact@xttech.vn',
   zaloUrl: 'https://zalo.me/0776710766',
   facebookUrl: 'https://www.facebook.com/xttech.vn',
+  tiktokUrl: 'https://www.tiktok.com/@xttech.vn',
 } as const;

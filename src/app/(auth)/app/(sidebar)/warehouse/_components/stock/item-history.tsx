@@ -138,7 +138,7 @@ export function ItemHistory({ itemId, unit }: { itemId: number; unit: string }) 
         </div>
       </TabState>
 
-      <ReceiptDrawer receiptId={receiptId} readOnly onClose={() => setReceiptId(null)} />
+      <ReceiptDrawer receiptId={receiptId} readOnly onClose={() => setReceiptId(null)} onOpenReceipt={setReceiptId} />
     </div>
   );
 }

@@ -6,9 +6,8 @@ import { IconAction, Select } from '@/components-remake';
 import type { WarehouseItem } from '@/types';
 import { cn } from '@/utils/cn';
 import { money } from '../utils/format';
-import { toDisplayUnit } from '../utils/unit-mapping';
 import { ItemPicker } from './item-picker';
-import { rowTotal, type FormRow } from './receipt-rows';
+import { itemPatch, rowTotal, type FormRow } from './receipt-rows';
 import { RECEIPT_UNIT_OPTIONS } from './receipt.constants';
 
 interface Props {
@@ -18,6 +17,8 @@ interface Props {
   items: WarehouseItem[];
   colorListId: string;
   removable: boolean;
+  /** Trả hàng NCC: chỉ chọn vật tư trong kho; mã, tên, đơn vị, đơn giá chỉ đọc */
+  returnMode?: boolean;
   onPatch: (patch: Partial<FormRow>) => void;
   onRemove: () => void;
 }
@@ -28,19 +29,12 @@ const NUMBER = 'px-2 text-right tabular-nums [appearance:textfield] [&::-webkit-
 const numberInput = { type: 'number', inputMode: 'decimal', min: 0, step: 'any', fullWidth: true } as const;
 
 // Một dòng vật tư: từ 1024px là hàng của bảng, nhỏ hơn xếp thành thẻ 2 cột
-export function ReceiptRow({ row, index, items, colorListId, removable, onPatch, onRemove }: Props) {
+export function ReceiptRow({ row, index, items, colorListId, removable, returnMode, onPatch, onRemove }: Props) {
   const pickItem = (i: WarehouseItem) =>
     onPatch({
-      itemId: i.id,
-      itemCode: i.itemCode,
-      itemName: i.itemName,
-      itemType: i.itemType,
-      profileBarId: i.profileBarId || undefined,
-      unit: toDisplayUnit(i.unit),
-      colorId: i.colorId || undefined,
+      ...itemPatch(i),
       colorName: i.colorName || row.colorName || '',
       unitPrice: i.costPrice > 0 ? i.costPrice : row.unitPrice,
-      manual: false,
     });
 
   // Đơn vị lạ (từ file Excel hoặc dữ liệu cũ) vẫn phải hiện đúng trên nút
@@ -49,7 +43,8 @@ export function ReceiptRow({ row, index, items, colorListId, removable, onPatch,
     : [{ value: row.unit, label: row.unit }, ...RECEIPT_UNIT_OPTIONS];
 
   // Vật tư lấy từ kho thì khóa mã và tên; gõ vào dòng chưa chọn nghĩa là nhập tay vật tư mới
-  const locked = !row.manual && !!row.itemId;
+  const locked = returnMode || (!row.manual && !!row.itemId);
+  const missingCost = returnMode && !!row.itemId && !(Number(row.unitPrice) > 0);
 
   const textCell = (key: 'itemCode' | 'itemName', label: string, placeholder: string) => (
     <td className={cn(CELL, 'col-span-2')}>
@@ -78,6 +73,7 @@ export function ReceiptRow({ row, index, items, colorListId, removable, onPatch,
           items={items}
           selectedId={row.itemId}
           manual={row.manual}
+          allowManual={!returnMode}
           onPick={pickItem}
           onManual={() => onPatch({ manual: true, itemId: undefined })}
         />
@@ -107,6 +103,7 @@ export function ReceiptRow({ row, index, items, colorListId, removable, onPatch,
           labelClassName="lg:sr-only"
           menuMinWidth={240}
           value={row.unit}
+          disabled={returnMode}
           options={units}
           onChange={(unit) => onPatch({ unit })}
         />
@@ -124,8 +121,19 @@ export function ReceiptRow({ row, index, items, colorListId, removable, onPatch,
           <span className={LABEL}>
             Đơn giá (đ)<span className="sr-only"> dòng {index}</span>
           </span>
-          <Input {...numberInput} className={NUMBER} value={row.unitPrice} onChange={(e) => onPatch({ unitPrice: e.target.value })} />
+          <Input
+            {...numberInput}
+            className={cn(NUMBER, returnMode && 'bg-slate-50 text-slate-600')}
+            readOnly={returnMode}
+            value={row.unitPrice}
+            onChange={(e) => onPatch({ unitPrice: e.target.value })}
+          />
         </label>
+        {missingCost && (
+          <p role="alert" className="mt-1 text-xs text-red-600">
+            Chưa có giá vốn
+          </p>
+        )}
       </td>
       <td className={cn(CELL, 'self-center lg:text-right')}>
         <span className={LABEL}>Thành tiền</span>
