@@ -2,6 +2,14 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-08 (Cách tính tiền phụ kiện, đợt 2)
+
+### Added
+- Chọn "Cách tính tiền" cho nhóm phụ kiện (ngay trên dòng và trong form, kèm số nhóm chưa khai) và cho từng phụ kiện (mặc định "Theo nhóm"); nhãn tại `src/config/hardware-pricing-group.ts`.
+
+### Changed
+- Màn thiết kế cửa và bảng bóc tách mẫu cửa chia "Tính vào giá cửa" / "Phụ kiện tính riêng", tổng lấy từ `/doors/calculate`; chân tab phụ kiện bỏ "Tạm tính" tự cộng ở FE.
+
 ## [Unreleased] - 2026-12-08 (Kho: Trả hàng nhà cung cấp, đợt 1)
 
 ### Added

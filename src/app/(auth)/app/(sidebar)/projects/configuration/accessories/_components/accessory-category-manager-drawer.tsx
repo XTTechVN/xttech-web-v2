@@ -6,6 +6,7 @@ import { CatalogOriginTags, RestoreToDefault, isItemCustomized } from '@/compone
 import { Drawer, DrawerBody, DrawerHeader, SearchField, SectionAdd, Tag } from '@/components-remake';
 import type { AccessoryCategory } from '@/types';
 import { includesSearchText } from '@/utils';
+import { CategoryPricingGroupField } from './category-pricing-group-field';
 
 interface Props {
   isOpen: boolean;
@@ -25,6 +26,7 @@ const ROW_BTN = 'flex size-11 flex-none cursor-pointer items-center justify-cent
 export function AccessoryCategoryManagerDrawer({ isOpen, onClose, categories, canCreate, canUpdate, canDelete, onAdd, onEdit, onDelete }: Props) {
   const [search, setSearch] = useState('');
   const kw = search.trim();
+  const undeclared = categories.filter((c) => !c.pricingGroup).length;
   const rows = useMemo(
     () =>
       [...categories]
@@ -33,15 +35,21 @@ export function AccessoryCategoryManagerDrawer({ isOpen, onClose, categories, ca
     [categories, kw],
   );
   return (
-    <Drawer isOpen={isOpen} onClose={onClose} label="Quản lý danh mục phụ kiện" width={520}>
+    <Drawer isOpen={isOpen} onClose={onClose} label="Quản lý danh mục phụ kiện" width={640}>
       <DrawerHeader compact title="Danh mục phụ kiện" onClose={onClose} />
       <DrawerBody>
         <div className="py-3">
           <div className="mb-3 flex">
             <SearchField value={search} onChange={setSearch} label="Tìm danh mục" placeholder="Tìm theo mã, tên hoặc mô tả..." />
           </div>
+          <p className="mb-3 rounded-control border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            Đổi cách tính tiền có thể làm giá bán thay đổi khi cửa được tính lại.
+          </p>
           <div className="mb-1 flex items-center justify-between gap-2">
-            <p className="text-xs text-slate-500">{rows.length} danh mục</p>
+            <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+              {rows.length} danh mục
+              {undeclared > 0 && <Tag tone="amber">{`${undeclared} nhóm chưa khai`}</Tag>}
+            </p>
             {canCreate && <SectionAdd label="Thêm danh mục" onClick={onAdd} />}
           </div>
           {rows.length === 0 ? (
@@ -49,8 +57,8 @@ export function AccessoryCategoryManagerDrawer({ isOpen, onClose, categories, ca
           ) : (
             <ul className="divide-y divide-slate-100">
               {rows.map((c) => (
-                <li key={c.id} className="flex items-center gap-2 py-2">
-                  <div className="min-w-0 flex-1">
+                <li key={c.id} className="flex flex-wrap items-center gap-2 py-2">
+                  <div className="min-w-0 flex-1 basis-40">
                     <p className="truncate text-sm font-semibold text-slate-900" title={c.name}>
                       {c.name}
                     </p>
@@ -61,6 +69,7 @@ export function AccessoryCategoryManagerDrawer({ isOpen, onClose, categories, ca
                     </p>
                     {c.description && <p className="mt-1 line-clamp-2 text-xs text-slate-500">{c.description}</p>}
                   </div>
+                  <CategoryPricingGroupField category={c} canUpdate={canUpdate} />
                   {canUpdate && (
                     <RestoreToDefault
                       kind="accessory-category"

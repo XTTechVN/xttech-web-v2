@@ -84,6 +84,10 @@ export interface QuotationDoorItemSnapshot {
   doorType?: string;
   floorId: number;
   floorName: string;
+  /** Hãng nhôm */
+  brandId?: number | null;
+  /** Hệ nhôm */
+  doorSeriesId?: number | null;
   width: number;
   height: number;
   areaM2: number;

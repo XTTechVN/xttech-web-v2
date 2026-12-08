@@ -7,7 +7,7 @@ export * from './panels/toolbox-left';
 export * from './panels/canvas-cad-view';
 export * from './panels/cell-inspector';
 export * from './panels/accessories/modals';
-export { HardwareWarningsBanner } from './panels/results';
+export { HardwareWarningsBanner, HardwarePricingTotals } from './panels/results';
 export * from './bom-sidebar';
 export * from './studio-modal';
 export type { StudioDesignSnapshot } from './studio-modal-types';

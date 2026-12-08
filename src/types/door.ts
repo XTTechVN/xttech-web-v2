@@ -1,3 +1,4 @@
+import type { PricingGroup } from './accessory-category';
 import type { SharedCatalogFields } from './catalog';
 import { DOOR_TYPE_MAP } from './formula';
 import { DoorSeries } from './door-series';
@@ -284,6 +285,9 @@ export interface CornerJointBOM {
   totalPrice: number;
   isConfigured: boolean;
   note?: string | null;
+  pricingGroup?: PricingGroup | null;
+  /** Cách tính đang áp dụng, do /doors/calculate suy ra */
+  effectivePricingGroup: PricingGroup;
 }
 
 export interface SelectedAccessoryItem {
@@ -323,6 +327,9 @@ export interface AccessoryBOMItem {
   unitPrice: number;
   totalPrice: number;
   note?: string | null;
+  pricingGroup?: PricingGroup | null;
+  /** Cách tính đang áp dụng, do /doors/calculate suy ra */
+  effectivePricingGroup: PricingGroup;
 }
 
 export interface GasketBOMItem {
@@ -384,6 +391,10 @@ export interface DoorCalculateResponse {
   totalGrillePrice?: number;
   totalAccessoryQty?: number;
   totalAccessoryPrice?: number;
+  /** Tổng ke / phụ kiện tính vào giá cửa */
+  totalDoorHardwarePrice: number;
+  /** Tổng phụ kiện tính riêng */
+  totalSeparateAccessoryPrice: number;
   totalGasketLengthM?: number;
   totalGasketPrice?: number;
   hasUnconfiguredJoints?: boolean;

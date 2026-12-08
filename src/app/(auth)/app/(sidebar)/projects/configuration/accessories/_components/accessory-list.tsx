@@ -4,7 +4,7 @@ import { CatalogOriginTags } from '@/components/catalog';
 import { DataTable, Tag, type Column, type RowSelection } from '@/components-remake';
 import { ACCESSORY_COLOR_MAP, formatAccessoryUnit, type Accessory } from '@/types';
 import { formatCurrency } from '@/utils';
-import { BASE_MINIO_URL } from '@/config';
+import { BASE_MINIO_URL, formatPricingGroup } from '@/config';
 
 export const accessoryImage = (a: Accessory) =>
   a.imagePath ? (a.imagePath.startsWith('http') ? a.imagePath : `${BASE_MINIO_URL}/${a.imagePath.replace(/^\//, '')}`) : null;
@@ -45,6 +45,7 @@ const COLUMNS: Column<Accessory>[] = [
   { key: 'unit', header: 'ĐVT', className: 'w-24 whitespace-nowrap', render: (a) => formatAccessoryUnit(a.unit) || '–' },
   { key: 'color', header: 'Màu', className: 'w-32 whitespace-nowrap', wide: true, render: colorLabel },
   { key: 'price', header: 'Giá nhập', className: 'w-36 whitespace-nowrap text-right tabular-nums', render: (a) => formatCurrency(a.costPrice || 0) },
+  { key: 'pricing', header: 'Cách tính tiền', className: 'w-44', wide: true, render: (a) => formatPricingGroup(a.resolvedPricingGroup) },
   { key: 'status', header: 'Trạng thái', className: 'w-32', render: status },
 ];
 

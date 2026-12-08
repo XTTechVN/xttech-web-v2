@@ -2,12 +2,12 @@
 
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Zap } from 'lucide-react';
-import { POSITION_DOOR_TYPE_LABEL_MAP } from '@/config';
 import type { QuotationDoorItemSnapshot } from '@/types';
 import { formatMoneyInput, onlyDigits } from '@/utils';
 import { PriceBlock } from './quotation-primitives';
 import { QuotationDoorRow } from './quotation-door-row';
 import { groupItemsByFloor } from '../utils/quotation-form-utils';
+import { useQuotationDoorFilters } from '../hooks/use-quotation-door-filters';
 import type { useQuotationPriceDrafts } from '../hooks/use-quotation-price-drafts';
 
 type PriceDrafts = ReturnType<typeof useQuotationPriceDrafts>;
@@ -26,13 +26,8 @@ interface QuotationDoorsTableProps {
 const HEADER_CELL = 'py-2.5 px-2 whitespace-nowrap';
 const FILTER_SELECT =
   'text-xs border border-slate-200 rounded px-2 py-1 bg-white outline-none focus:border-primary cursor-pointer';
-const ALL = 'all';
-const NO_TYPE = 'other';
 
 const isSelectable = (item: QuotationDoorItemSnapshot) => item.fulfillmentType !== 'outsourced';
-const typeKey = (item: QuotationDoorItemSnapshot) => item.doorType || NO_TYPE;
-const typeLabel = (key: string) =>
-  key === NO_TYPE ? 'Khác' : (POSITION_DOOR_TYPE_LABEL_MAP[key] ?? key);
 
 export function QuotationDoorsTable({
   items,
@@ -45,25 +40,13 @@ export function QuotationDoorsTable({
 }: QuotationDoorsTableProps) {
   const [batchUnitPrice, setBatchUnitPrice] = useState<string>('');
   const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set());
-  const [floorFilter, setFloorFilter] = useState<string>(ALL);
-  const [typeFilter, setTypeFilter] = useState<string>(ALL);
+  const { filters, setFilter, visibleItems, allValue } = useQuotationDoorFilters(items);
   const canSelect = !isLocked;
   const baseColumnCount = isSeparated ? 7 : 6;
   const columnCount = (hideCost ? baseColumnCount - 1 : baseColumnCount) + (canSelect ? 1 : 0);
   const inHouseItems = items.filter(isSelectable);
   const outsourcedCount = items.length - inHouseItems.length;
 
-  const floorOptions = useMemo(() => Array.from(new Set(items.map((i) => i.floorName))), [items]);
-  const typeOptions = useMemo(() => Array.from(new Set(items.map(typeKey))), [items]);
-  const visibleItems = useMemo(
-    () =>
-      items.filter(
-        (i) =>
-          (floorFilter === ALL || i.floorName === floorFilter) &&
-          (typeFilter === ALL || typeKey(i) === typeFilter),
-      ),
-    [items, floorFilter, typeFilter],
-  );
   // Chỉ tính các cửa còn tồn tại trong báo giá (đồng bộ lại có thể làm mất cửa)
   const selectedItems = useMemo(
     () => inHouseItems.filter((i) => selectedIds.has(i.positionId)),
@@ -177,32 +160,22 @@ export function QuotationDoorsTable({
           {canSelect && (
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="font-semibold text-slate-700">Lọc để chọn nhanh:</span>
-              <select
-                value={floorFilter}
-                onChange={(e) => setFloorFilter(e.target.value)}
-                className={FILTER_SELECT}
-                aria-label="Lọc theo tầng"
-              >
-                <option value={ALL}>Tất cả tầng</option>
-                {floorOptions.map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-                className={FILTER_SELECT}
-                aria-label="Lọc theo loại cửa"
-              >
-                <option value={ALL}>Tất cả loại cửa</option>
-                {typeOptions.map((t) => (
-                  <option key={t} value={t}>
-                    {typeLabel(t)}
-                  </option>
-                ))}
-              </select>
+              {filters.map((filter) => (
+                <select
+                  key={filter.key}
+                  value={filter.value}
+                  onChange={(e) => setFilter(filter.key, e.target.value)}
+                  className={FILTER_SELECT}
+                  aria-label={filter.ariaLabel}
+                >
+                  <option value={allValue}>{filter.allLabel}</option>
+                  {filter.options.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              ))}
               <button
                 type="button"
                 onClick={() => setChecked(visibleItems, true)}

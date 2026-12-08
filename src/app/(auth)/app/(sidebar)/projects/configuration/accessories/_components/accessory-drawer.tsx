@@ -5,6 +5,7 @@ import { CatalogOriginTags, RestoreToDefault, isItemCustomized } from '@/compone
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
 import { formatAccessoryUnit, type Accessory, type Brand } from '@/types';
 import { formatCurrency } from '@/utils';
+import { PRICING_GROUP_INHERIT_LABEL, formatPricingGroup } from '@/config';
 import { accessoryImage, colorLabel } from './accessory-list';
 
 interface Props {
@@ -68,6 +69,10 @@ export function AccessoryDrawer({ accessory: a, brands, canEdit, canDelete, onCl
                 <InfoRow label="Đơn vị tính">{formatAccessoryUnit(a.unit) || '–'}</InfoRow>
                 <InfoRow label="Màu sắc">{colorLabel(a)}</InfoRow>
                 <InfoRow label="Giá nhập">{formatCurrency(a.costPrice || 0)}</InfoRow>
+                <InfoRow label="Cách tính tiền">
+                  {formatPricingGroup(a.resolvedPricingGroup)}
+                  {!a.pricingGroup && a.resolvedPricingGroup && ` (${PRICING_GROUP_INHERIT_LABEL.toLowerCase()})`}
+                </InfoRow>
               </DrawerSection>
             </div>
           </DrawerBody>

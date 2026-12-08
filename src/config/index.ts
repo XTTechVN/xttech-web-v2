@@ -18,6 +18,7 @@ export * from './task';
 export * from './seo';
 export * from './supplier-price';
 export * from './supplier-door';
+export * from './hardware-pricing-group';
 
 
 

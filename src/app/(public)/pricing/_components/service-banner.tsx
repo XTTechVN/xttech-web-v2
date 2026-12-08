@@ -25,7 +25,7 @@ const PREVIEW_CARDS = [
   { price: '29.9tr', sub: 'Platinum - Bạch kim', tag: '1TB • ∞', isLabel: true },
 ];
 
-const ServiceBanner = ({ activeMainTab = 'bang-gia', onMainTabChange }: ServiceBannerProps) => {
+const ServiceBanner = ({ activeMainTab = 'trien_khai', onMainTabChange }: ServiceBannerProps) => {
   return (
     // Cùng padding + max-width với tab / bảng giá để thẳng lề
     <div className="w-full bg-white px-4 py-6 font-sans sm:px-8 lg:px-16 xl:px-24">
