@@ -738,6 +738,11 @@ export const ResultsTabView: React.FC<ResultsTabViewProps> = ({
                                       Bổ sung
                                     </span>
                                   )}
+                                  {cell.isExtra && cell.isFullDoorArea && (
+                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20">
+                                      Phủ bì cửa (W×H)
+                                    </span>
+                                  )}
                                 </div>
                                 {halfArchCaption && (
                                   <div className="mt-0.5 text-[10px] font-medium text-primary">{halfArchCaption}</div>
@@ -788,6 +793,11 @@ export const ResultsTabView: React.FC<ResultsTabViewProps> = ({
                                     Bổ sung
                                   </span>
                                 )}
+                                {selectedCell.isExtra && selectedCell.isFullDoorArea && (
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20">
+                                    Phủ bì cửa (W×H)
+                                  </span>
+                                )}
                               </span>
                             </div>
                             <div className="text-right">
@@ -832,6 +842,11 @@ export const ResultsTabView: React.FC<ResultsTabViewProps> = ({
                                   {cell.isExtra && (
                                     <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
                                       Bổ sung
+                                    </span>
+                                  )}
+                                  {cell.isExtra && cell.isFullDoorArea && (
+                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20">
+                                      Phủ bì cửa (W×H)
                                     </span>
                                   )}
                                 </span>

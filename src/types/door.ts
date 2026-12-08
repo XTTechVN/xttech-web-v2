@@ -239,6 +239,7 @@ export interface GlassCellBOM extends GlassPaneArchFields {
   glassName?: string | null;
   glassPrice?: number | null;
   isExtra?: boolean;
+  isFullDoorArea?: boolean;
   layerIndex?: number;
   calcSteps?: CalculationStep[];
   calcNote?: string | null;
@@ -263,6 +264,7 @@ export interface GroupedGlassCellBOM extends GlassPaneArchFields {
   qty: number;
   glassPrice?: number;
   isExtra?: boolean;
+  isFullDoorArea?: boolean;
 }
 
 export type CornerJointPosition = 'frame' | 'sash' | 'safety_frame';
