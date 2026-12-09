@@ -3,6 +3,7 @@ export * from './dev-tools';
 export * from './ui';
 export * from './sidebar';
 export * from './project';
+export * from './combo-target';
 export * from './position-group';
 export * from './door-position-history';
 export * from './warehouse';
@@ -18,6 +19,7 @@ export * from './task';
 export * from './seo';
 export * from './supplier-price';
 export * from './supplier-door';
+export * from './hardware-pricing-group';
 
 
 

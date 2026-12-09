@@ -176,6 +176,11 @@ export const BomSidebar: React.FC<BomSidebarProps> = ({ calcData, isLoading }) =
                               Bổ sung
                             </span>
                           )}
+                          {glass.isExtra && glass.isFullDoorArea && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20 shrink-0">
+                              Phủ bì cửa (W×H)
+                            </span>
+                          )}
                         </div>
                         <div className="text-[10px] text-gray-500 font-mono mt-0.5">
                           Diện tích: {glass.areaM2.toFixed(3)} m²

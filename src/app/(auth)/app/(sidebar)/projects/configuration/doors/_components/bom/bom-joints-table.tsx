@@ -1,6 +1,6 @@
 import React from 'react';
 import { DoorCalculateResponse, formatAccessoryUnit, type HardwareWarningItem } from '@/types';
-import { CORNER_JOINT_POSITION_MAP, CORNER_JOINT_TYPE_MAP } from '@/config';
+import { CORNER_JOINT_POSITION_MAP, CORNER_JOINT_TYPE_MAP, PRICING_GROUP_MAP } from '@/config';
 import { HardwareWarningsBanner } from '@/components/door-studio';
 
 interface BomJointsTableProps {
@@ -60,6 +60,7 @@ export const BomJointsTable: React.FC<BomJointsTableProps> = ({ joints = [], war
                         </span>
                       )}
                       {j.comboName && <span className="text-slate-400">· {j.comboName}</span>}
+                      <span className="text-slate-500">· {PRICING_GROUP_MAP[j.effectivePricingGroup]}</span>
                     </div>
                   </td>
                   <td className="py-2.5 px-2 hidden sm:table-cell text-slate-600">

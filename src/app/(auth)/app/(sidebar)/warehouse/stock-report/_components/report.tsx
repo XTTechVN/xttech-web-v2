@@ -4,11 +4,13 @@ import { useMemo, useState } from 'react';
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { exportWarehouseStockReport, getWarehouseStockReport } from '@/actions';
-import { Button, DateTimeField, Select, TabState } from '@/components-remake';
+import { Button, DateTimeField, SearchField, Select, TabState } from '@/components-remake';
 import { WAREHOUSE_ITEM_TYPE_MAP } from '@/config';
+import { useDebounce } from '@/hooks';
 import type { WarehouseItemType, WarehouseStockReportParams } from '@/types';
 import { showErrorToast } from '@/utils';
 import { StockReportList } from './list';
+import { PartnerFilters } from './partner-filters';
 
 const PAGE_SIZE = 50;
 const TYPE_OPTIONS = Object.entries(WAREHOUSE_ITEM_TYPE_MAP).map(([value, label]) => ({ value, label }));
@@ -23,12 +25,20 @@ const currentMonthRange = () => {
 export function StockReport() {
   const [range, setRange] = useState(currentMonthRange);
   const [itemType, setItemType] = useState('');
+  const [brandId, setBrandId] = useState('');
+  const [supplierId, setSupplierId] = useState('');
+  const [search, setSearch] = useState('');
+  const keyword = useDebounce(search.trim(), 300);
   const valid = !!range.from && !!range.to && range.from <= range.to;
   const params: WarehouseStockReportParams = {
     dateFrom: range.from,
     dateTo: range.to,
     itemType: (itemType || undefined) as WarehouseItemType | undefined,
+    search: keyword || undefined,
+    brandId: brandId ? Number(brandId) : undefined,
+    supplierId: supplierId ? Number(supplierId) : undefined,
   };
+  const filtered = !!(itemType || keyword || brandId || supplierId);
 
   const list = useInfiniteQuery({
     queryKey: ['warehouse', 'stock-report', params],
@@ -50,22 +60,26 @@ export function StockReport() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 items-start gap-2 rounded-block border border-slate-200/80 bg-white p-3 md:grid-cols-[repeat(3,minmax(0,1fr))_auto] md:gap-3 md:p-4">
-        <DateTimeField label="Từ ngày" value={range.from} max={range.to || undefined} onChange={(from) => setRange((r) => ({ ...r, from }))} />
-        <DateTimeField label="Đến ngày" value={range.to} min={range.from || undefined} onChange={(to) => setRange((r) => ({ ...r, to }))} />
-        <div className="col-span-2 md:col-span-1">
+      <div className="flex flex-col gap-3 rounded-block border border-slate-200/80 bg-white p-3 md:p-4">
+        <div className="grid grid-cols-2 items-start gap-2 md:grid-cols-3 md:gap-3 xl:grid-cols-5">
+          <DateTimeField label="Từ ngày" value={range.from} max={range.to || undefined} onChange={(from) => setRange((r) => ({ ...r, from }))} />
+          <DateTimeField label="Đến ngày" value={range.to} min={range.from || undefined} onChange={(to) => setRange((r) => ({ ...r, to }))} />
           <Select label="Phân loại" value={itemType} options={TYPE_OPTIONS} onChange={setItemType} placeholder="Tất cả" clearLabel="Tất cả" />
+          <PartnerFilters brandId={brandId} supplierId={supplierId} onBrandChange={setBrandId} onSupplierChange={setSupplierId} />
         </div>
-        {/* mt: ngang hàng với ô nhập, bỏ qua chiều cao nhãn */}
-        <Button
-          icon={<Download size={18} />}
-          className="col-span-2 md:col-span-1 md:mt-[22px]"
-          disabled={!valid}
-          loading={download.isPending}
-          onClick={() => download.mutate(params)}
-        >
-          Xuất Excel
-        </Button>
+        <div className="flex items-center gap-2">
+          <SearchField value={search} onChange={setSearch} label="Tìm mặt hàng" placeholder="Tìm theo mã hoặc tên hàng..." />
+          <Button
+            icon={<Download size={18} />}
+            iconOnly="mobile"
+            className="ml-auto flex-none"
+            disabled={!valid}
+            loading={download.isPending}
+            onClick={() => download.mutate(params)}
+          >
+            Xuất Excel
+          </Button>
+        </div>
       </div>
 
       <TabState
@@ -73,12 +87,18 @@ export function StockReport() {
         error={list.isLoadingError}
         onRetry={() => list.refetch()}
         empty={rows.length === 0}
-        emptyText={valid ? 'Không có vật tư trong kỳ đã chọn.' : 'Chọn Từ ngày và Đến ngày hợp lệ để xem báo cáo.'}
+        emptyText={
+          !valid
+            ? 'Chọn Từ ngày và Đến ngày hợp lệ để xem báo cáo.'
+            : filtered
+              ? 'Không có vật tư khớp bộ lọc.'
+              : 'Không có vật tư trong kỳ đã chọn.'
+        }
       >
         {summary && (
           // key: đổi bộ lọc thì đóng hết dòng đang mở
           <StockReportList
-            key={`${params.dateFrom}|${params.dateTo}|${params.itemType ?? ''}`}
+            key={JSON.stringify(params)}
             rows={rows}
             summary={summary}
             total={total}

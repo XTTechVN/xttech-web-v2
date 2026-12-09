@@ -15,18 +15,12 @@ import {
 } from '@/actions';
 import { Input } from '@/components';
 import { Chip, Select } from '@/components-remake';
+import { accessoryToCandidate, normalizeWarehouseCode, profileToCandidate } from '@/components/warehouse/utils/library-candidates';
 import { STANDARD_UNIT_OPTIONS, toBackendUnit, toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 import type { WarehouseItem, WarehouseItemType } from '@/types';
 import { showErrorToast } from '@/utils';
 import { refreshWarehouse } from '../format';
-import {
-  WAREHOUSE_FORM_TYPES,
-  accessoryToCandidate,
-  buildBatchPayloads,
-  normalizeWarehouseCode,
-  pickLibItem,
-  profileToCandidate,
-} from './library-batch-utils';
+import { WAREHOUSE_FORM_TYPES, buildBatchPayloads, pickLibItem } from './library-batch-utils';
 import { LibraryItemPicker } from './library-item-picker';
 
 export const ITEM_FORM_ID = 'item-form';

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, ShoppingCart } from 'lucide-react';
-import { getWarehouseItems, getWarehouseSuppliers } from '@/actions';
+import { getAllWarehouseItems, getWarehouseSuppliers } from '@/actions';
 import { Button } from '@/components';
 import queryClient from '@/utils/query';
 import type { ShortageItemDetail } from '@/types';
@@ -35,7 +35,7 @@ export function CuttingShortagePanel({
 
   const { data: itemsData, isPending: itemsPending } = useQuery({
     queryKey: ['warehouse', 'items-for-receipt'],
-    queryFn: () => getWarehouseItems({ limit: 200 }),
+    queryFn: getAllWarehouseItems,
     enabled: isReceiptOpen,
   });
   const { data: suppliersData, isPending: suppliersPending } = useQuery({

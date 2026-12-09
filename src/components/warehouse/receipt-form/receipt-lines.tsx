@@ -7,26 +7,33 @@ import { Button } from '@/components-remake';
 import type { ReceiptType, WarehouseItem } from '@/types';
 import { cn } from '@/utils/cn';
 import { downloadReceiptTemplateExcel, parseReceiptExcelFile } from '../utils/excel-template';
+import type { ReceiptParty } from '../utils/receipt-excel-builder';
 import { money } from '../utils/format';
 import { toDisplayUnit } from '../utils/unit-mapping';
 import { ReceiptRow } from './receipt-row';
-import { newRow, rowTotal, type FormRow } from './receipt-rows';
+import { newRow, rowTotal, toReturnRows, withCostPrice, type FormRow } from './receipt-rows';
 import { RECEIPT_COLOR_SUGGESTIONS, RECEIPT_COLUMNS } from './receipt.constants';
+import { useReceiptCatalog } from './use-receipt-catalog';
 
 interface Props {
   rows: FormRow[];
   items: WarehouseItem[];
   receiptType: ReceiptType;
+  /** Trả hàng NCC: chỉ vật tư trong kho, đơn giá theo giá vốn */
+  returnMode?: boolean;
+  /** Dự án và khách hàng ghi vào đầu file mẫu phiếu xuất */
+  party?: ReceiptParty;
   onChange: (rows: FormRow[]) => void;
   errors?: string;
 }
 
 const COLOR_LIST_ID = 'receipt-color-suggestions';
 
-// Danh sách vật tư của phiếu dạng bảng, mỗi món một dòng; chọn từ kho hoặc nhập tay; có tải mẫu và nhập file Excel
-export function ReceiptLines({ rows, items, receiptType, onChange, errors }: Props) {
+// Danh sách vật tư của phiếu dạng bảng, mỗi món một dòng; chọn từ kho, thư viện (phiếu nhập) hoặc nhập tay; có tải mẫu và nhập file Excel
+export function ReceiptLines({ rows, items, receiptType, returnMode, party, onChange, errors }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const catalog = useReceiptCatalog(receiptType === 'import', items);
 
   const addRow = () => {
     onChange([...rows, newRow()]);
@@ -54,31 +61,37 @@ export function ReceiptLines({ rows, items, receiptType, onChange, errors }: Pro
           toast.error(`Vượt tồn khả dụng: ${text}`);
         }
       }
-      onChange(
-        parsed.map((p) =>
-          newRow({
-            itemId: p.itemId,
-            itemCode: p.itemCode,
-            itemName: p.itemName,
-            itemType: p.itemType,
-            profileBarId: p.profileBarId,
-            colorId: p.colorId,
-            colorName: p.colorName || '',
-            unit: toDisplayUnit(p.unit),
-            quantity: p.quantity,
-            unitPrice: p.unitPrice ?? 0,
-            note: p.note,
-            manual: !p.itemId,
-          }),
-        ),
+      const accepted = returnMode ? parsed.filter((p) => p.itemId) : parsed;
+      if (accepted.length === 0) {
+        toast.error('Không có dòng nào khớp vật tư trong kho.');
+        return;
+      }
+      if (accepted.length < parsed.length) toast.error(`Đã bỏ ${parsed.length - accepted.length} dòng không khớp vật tư trong kho`);
+      const loaded = accepted.map((p) =>
+        newRow({
+          itemId: p.itemId,
+          itemCode: p.itemCode,
+          itemName: p.itemName,
+          itemType: p.itemType,
+          profileBarId: p.profileBarId,
+          colorId: p.colorId,
+          colorName: p.colorName || '',
+          unit: toDisplayUnit(p.unit),
+          quantity: p.quantity,
+          unitPrice: p.unitPrice ?? 0,
+          note: p.note,
+          manual: !p.itemId,
+        }),
       );
-      toast.success(`Đã nạp ${parsed.length} mặt hàng từ file`);
+      onChange(returnMode ? toReturnRows(loaded, items) : loaded);
+      toast.success(`Đã nạp ${accepted.length} mặt hàng từ file`);
     } catch {
       toast.error('Không đọc được file. Hãy dùng đúng biểu mẫu Excel (.xlsx).');
     }
   };
 
-  const total = rows.reduce((s, r) => s + rowTotal(r), 0);
+  const shown = returnMode ? withCostPrice(rows, items) : rows;
+  const total = shown.reduce((s, r) => s + rowTotal(r), 0);
 
   return (
     <section className="flex flex-col gap-3 lg:min-h-0 lg:flex-1" aria-label="Danh sách vật tư">
@@ -86,7 +99,7 @@ export function ReceiptLines({ rows, items, receiptType, onChange, errors }: Pro
         <h4 className="font-heading text-sm font-semibold text-slate-900">Danh sách vật tư ({rows.length})</h4>
         <div className="flex items-center gap-2">
           <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" onChange={importFile} className="hidden" />
-          <Button variant="outline" icon={<Download size={16} />} iconOnly="mobile" onClick={() => downloadReceiptTemplateExcel(receiptType, items)}>
+          <Button variant="outline" icon={<Download size={16} />} iconOnly="mobile" onClick={() => downloadReceiptTemplateExcel(receiptType, items, party)}>
             Tải mẫu Excel
           </Button>
           <Button variant="outline" icon={<Upload size={16} />} iconOnly="mobile" onClick={() => fileRef.current?.click()}>
@@ -97,6 +110,20 @@ export function ReceiptLines({ rows, items, receiptType, onChange, errors }: Pro
           </Button>
         </div>
       </div>
+
+      {catalog.loading && (
+        <p role="status" className="text-xs text-slate-500">
+          Đang tải thư viện vật tư...
+        </p>
+      )}
+      {catalog.error && (
+        <p role="alert" className="text-xs text-amber-700">
+          Không tải được thư viện vật tư.{' '}
+          <button type="button" className="cursor-pointer font-semibold underline" onClick={catalog.retry}>
+            Thử lại
+          </button>
+        </p>
+      )}
 
       <datalist id={COLOR_LIST_ID}>
         {RECEIPT_COLOR_SUGGESTIONS.map((c) => (
@@ -121,14 +148,16 @@ export function ReceiptLines({ rows, items, receiptType, onChange, errors }: Pro
             </tr>
           </thead>
           <tbody className="flex flex-col gap-3 lg:table-row-group">
-            {rows.map((r, idx) => (
+            {shown.map((r, idx) => (
               <ReceiptRow
                 key={r.id}
                 row={r}
                 index={idx + 1}
                 items={items}
+                library={catalog.library}
                 colorListId={COLOR_LIST_ID}
                 removable={rows.length > 1}
+                returnMode={returnMode}
                 onPatch={(p) => onChange(rows.map((x) => (x.id === r.id ? { ...x, ...p } : x)))}
                 onRemove={() => onChange(rows.filter((x) => x.id !== r.id))}
               />

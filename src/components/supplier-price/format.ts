@@ -6,6 +6,11 @@ export const formatPrice = (value: number | null | undefined): string =>
 
 export const formatNumber = (value: number): string => NUMBER.format(value);
 
+const QUANTITY = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 });
+
+/** Số lượng dòng giá, có thể thập phân (diện tích, mét dài) */
+export const formatQuantity = (value: number): string => QUANTITY.format(value);
+
 /** yyyy-mm-dd → dd/mm/yyyy; rỗng → '–' */
 export const formatDate = (iso: string | null | undefined): string => {
   if (!iso) return '–';

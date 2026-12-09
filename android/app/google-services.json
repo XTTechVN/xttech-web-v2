@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "204106597246",
+    "project_id": "xttech-2026a",
+    "storage_bucket": "xttech-2026a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:204106597246:android:d74e30e79000a4aa21692f",
+        "android_client_info": {
+          "package_name": "com.xttech.app2"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC3ZOKCuvbcqEA0v3YaLLUJ3oZQaogn8Xg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

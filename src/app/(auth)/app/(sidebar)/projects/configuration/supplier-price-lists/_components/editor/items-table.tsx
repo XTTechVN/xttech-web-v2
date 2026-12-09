@@ -2,7 +2,7 @@
 
 import { Plus } from 'lucide-react';
 import { Button, DataTable, Tag, TabState, type Column } from '@/components-remake';
-import { PRICE_ITEM_CATEGORY_MAP, PRICE_UNIT_MAP, SUPPLIER_PRODUCT_TYPE_MAP } from '@/config';
+import { getPriceUnitLabel, PRICE_ITEM_CATEGORY_MAP, SUPPLIER_PRODUCT_TYPE_MAP } from '@/config';
 import type { PriceItemKind, SupplierPriceItem } from '@/types';
 
 interface Row {
@@ -47,7 +47,7 @@ const COLUMNS: Column<Row>[] = [
       </div>
     ),
   },
-  { key: 'unit', header: 'ĐVT', className: 'w-24', render: ({ item }) => PRICE_UNIT_MAP[item.unit] },
+  { key: 'unit', header: 'ĐVT', className: 'w-24', render: ({ item }) => getPriceUnitLabel(item.unit) },
   { key: 'variants', header: 'Biến thể', className: 'w-24 text-right font-mono tabular-nums', wide: true, render: ({ item }) => item.variants.length || '–' },
   { key: 'tiers', header: 'Ô giá', className: 'w-24 text-right font-mono tabular-nums', render: ({ item }) => item.tiers.length },
   {
@@ -88,7 +88,7 @@ export function ItemsTable({ items, kind, canAdd, onOpen, onAdd }: Props) {
                 <Tag tone="violet">{typeLabel(item)}</Tag>
               </p>
               <p className="text-xs text-slate-500">
-                {PRICE_UNIT_MAP[item.unit]} · {item.tiers.length} ô giá
+                {getPriceUnitLabel(item.unit)} · {item.tiers.length} ô giá
                 {quoteCount(item) > 0 ? ` · ${quoteCount(item)} ô báo giá riêng` : ''}
               </p>
             </div>

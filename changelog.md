@@ -2,6 +2,119 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-09 (Nút "Từ chối" trên thông báo cuộc gọi báo ngược cho người gọi, Android)
+
+### Fixed
+- Bấm "Từ chối" trên thông báo cuộc gọi khi app tắt: trước đây native chỉ tắt chuông và lưu hành động cho JS nên người gọi vẫn đổ chuông 45 giây. Nay `CallActionReceiver` tắt chuông ngay, rồi (luồng nền, `goAsync()`, timeout kết nối/đọc 4 giây, không theo chuyển hướng) gửi `POST {apiBase}/api/v1/chat/calls/decline` với `{callId, token}`; không cần đăng nhập.
+- 2xx hoặc 400 (mã sai/hết hạn) là xong, không lưu hành động chờ. Không mạng/timeout/5xx/429/thiếu token hoặc địa chỉ API: giữ hành vi cũ (phát `callAction` hoặc lưu hành động `decline` chờ để JS báo `reject` lúc mở app).
+
+### Added
+- Push CALL mang thêm `declineToken` (JWT do backend ký); native chỉ chuyển nguyên văn vào nút "Từ chối", không đọc, không ghi log, không đưa vào nút Trả lời hay dữ liệu gửi cho JS.
+- Plugin `NativeCall.configure({ apiBaseUrl })` (Android: lưu vào SharedPreferences `xttech_native_call`, chỉ nhận http/https, bỏ dấu `/` cuối); `NativeCall.configure()` trong `src/utils/native-call.ts` (no-op ngoài Android/APK cũ); `ChatCallProvider` gọi một lần với `BASE_API_URL`.
+- Cần backend cùng đợt (`declineToken` trong push, `POST /api/v1/chat/calls/decline`) và build lại APK. `usesCleartextTraffic` không đổi: địa chỉ `http://` bị Android chặn (targetSdk 36) nên rơi về hành vi cũ; dùng `https://`.
+
+## [Unreleased] - 2026-12-09 (Cuộc gọi đến toàn cục + nhận từ chế độ tắt, Android)
+
+### Added
+- Chuông và màn hình cuộc gọi đến hiện ở **mọi trang** đã đăng nhập (trước đây chỉ ở `/chat`). `ChatCallProvider` (`src/components/chat-call/`, gắn trong `AuthClientLayout`) giữ MỘT WebSocket chat + `useCall` + `CallOverlay`; `Messenger` đăng ký nhận tin/biên nhận qua `useChatSocketEvents` và ghi cuộc gọi đi vào cuộc trò chuyện qua `useCallFinished`. Chỉ nối khi đã đăng nhập và có `chat:read`; nhận/gọi cần `chat:call` + `chat:create`.
+- Người gọi hiện theo `fromName`/`fromAvatar` trong sự kiện `invite` (không còn tra danh sách chat); gọi đi vẫn do trang chat truyền người đối diện.
+- Chuông chỉ phát khi trang đang nhìn thấy; ở nền thì giữ trạng thái, hiện lại + reo khi trang visible trở lại nếu chưa quá hạn 45 giây; quá hạn thì coi là nhỡ.
+- Khởi động / quay lại app / socket nối lại: hỏi `GET /api/v1/chat/calls/pending` (action `getPendingChatCall`) và plugin native `NativeCall.getPendingAction()`. Bấm Trả lời trên thông báo → tự nhận máy sau khi WebSocket đã mở (hiện "Đang kết nối…"); Từ chối khi app tắt → gửi `reject`; chạm thông báo → hiện màn cuộc gọi đến. Cuộc đã hết hạn thì bỏ qua êm.
+- `src/utils/native-call.ts`: wrapper plugin Android `NativeCall` (`getPendingAction`, `cancelCall`, `canUseFullScreenIntent`, `openFullScreenIntentSettings`, listener `callAction`); mọi hàm là no-op trên web/iOS và khi APK chưa có plugin. JS nhận lời mời lúc đang nhìn thấy thì gọi `cancelCall` để thông báo native không reo đôi.
+- Android 14+: nhắc MỘT lần (cờ `xt-call-fsi-hint` trong localStorage) bật "Hiển thị toàn màn hình khi có cuộc gọi", kèm nút mở cài đặt; không chặn gì.
+- iOS: thêm `NSMicrophoneUsageDescription` vào `Info.plist` (gọi thoại/video cần micro).
+
+### Changed
+- Cuộc gọi KHÔNG còn bị cúp khi rời trang `/chat`; chỉ cúp khi đăng xuất. Nếu trang chat không mở lúc cuộc gọi đi kết thúc thì không ghi dòng "Cuộc gọi…" vào cuộc trò chuyện.
+- Chuyển `use-call`, `use-chat-socket` lên `src/hooks/` (export qua index) và `call-overlay` lên `src/components/chat-call/`. `ChatSocketEvent` (call) thêm `fromName?`, `fromAvatar?`; thêm kiểu `ChatPendingCall`, `NativeCallAction`.
+- Người dùng có `chat:read` nay hiện "đang online" trong toàn bộ app (không chỉ khi mở `/chat`) vì socket chat nối từ lúc đăng nhập.
+- Cần backend cùng đợt (`fromName`/`fromAvatar` ở `invite`, `GET /chat/calls/pending`) và plugin/APK Android mới có `NativeCall`; thiếu thì phần cuộc gọi trong app vẫn chạy như cũ.
+
+## [Unreleased] - 2026-12-09 (Thông báo đẩy tin nhắn trên app Android/iOS)
+
+### Added
+- App Android/iOS nhận thông báo đẩy khi có tin nhắn mới (kể cả lúc app tắt hoặc chạy nền); chạm vào thông báo mở đúng cuộc trò chuyện (`/chat?c=...`). Đang mở app thì không hiện banner, tin vẫn tới qua WebSocket như cũ. Thông báo chung, không có nội dung tin (tin mã hóa đầu-cuối).
+- Gói `@capacitor/push-notifications` 8.1.3; hook `usePushNotifications` (mount trong `AuthClientLayout`, chỉ chạy trên app native, đã đăng nhập, có quyền `chat:read`, từ chối quyền thì bỏ qua êm); action `registerPushDevice`/`unregisterPushDevice` (`POST`/`DELETE /api/v1/chat/push-devices`).
+- Android: icon thông báo trắng đơn sắc (logo XTTech), màu nhấn và kênh mặc định `chat` trong `AndroidManifest.xml`; kênh `chat` được tạo từ JS.
+- iOS: không dùng Firebase; backend gửi thẳng APNs. `AppDelegate.swift` chỉ chuyển token APNs thô cho plugin (đã bỏ toàn bộ nhánh Firebase). Thêm `ios/App/App/App.entitlements` (`aps-environment = production`), workflow `build-ios-signed.yml` truyền `CODE_SIGN_ENTITLEMENTS` khi archive. Các bước cấu hình (App ID, provisioning profile, khóa APNs) ở `ios/PUSH_SETUP.md`.
+- `?c=<id>` trên `/chat` chọn sẵn cuộc trò chuyện (suy ra khi render, người dùng vẫn chọn cuộc khác được).
+
+### Changed
+- Đăng xuất (và khi phiên hết hạn) huỷ token thông báo đẩy của máy này, không chặn đăng xuất nếu mất mạng.
+- `npx cap sync` cập nhật `android/app/capacitor.build.gradle`, `android/capacitor.settings.gradle`, `ios/App/CapApp-SPM/Package.swift` (do Capacitor CLI sinh).
+- Cần backend cùng đợt (2 route `push-devices`), file `google-services.json` (Android), khóa APNs `.p8` + biến `APNS_*` trên backend và provisioning profile `XTTech_AppStore` tạo lại có Push Notifications (iOS), và build lại APK/IPA ký số mới có hiệu lực (IPA unsigned không nhận push).
+
+## [Unreleased] - 2026-12-09 (App Android/iOS: Back quay lại trang trước)
+
+### Fixed
+- Android: nút/cử chỉ Back quay lại trang trước trong app, chỉ thoát app khi đã ở trang đầu (`MainActivity.java`).
+- iOS: vuốt từ mép màn hình để quay lại trang trước (`MainViewController.swift`).
+- Cần build và phát hành lại app (APK/IPA); không cần đổi backend hay web.
+
+### Fixed (iOS)
+- Header không còn bị tai thỏ/Dynamic Island che chữ: nội dung bắt đầu dưới vùng an toàn (`capacitor.config.ts`: `ios.contentInset = 'always'`, nền lề trắng). Vẫn giữ ẩn thanh trạng thái như trước. Cần `npx cap sync ios` rồi build lại IPA.
+
+### Added
+- Back (nút Android, vuốt back iOS, Back trình duyệt) đóng Drawer / Modal đang mở trước, không đổi trang. Modal đang `disabled` (vd đang lưu) thì Back không đóng. Làm một lần trong `components-remake/layers.ts`, áp dụng cho `Drawer`, `SideDrawer` và `Modal` chung; menu thả xuống (Select, DateTimeField) và Modal của antd (xem video/ảnh) giữ nguyên.
+
+## [Unreleased] - 2026-12-09 (Kho: phiếu nhập/xuất và Kiểm tra tồn kho)
+
+### Added
+- Phiếu nhập: tìm được thanh nhôm, phụ kiện trong thư viện chưa có trong kho; vật tư được tạo khi duyệt phiếu.
+- Phiếu nhập/xuất: cột "Tồn kho" hiện tại.
+- Phiếu xuất: chọn dự án (xuất sản xuất, xuất bù) hoặc gõ "Khách hàng / người nhận"; tên ghi vào file mẫu Excel, chi tiết phiếu, danh sách và tìm kiếm.
+- Kiểm tra tồn kho: ô tìm mã/tên hàng, lọc hãng và nhà cung cấp; Excel theo đúng bộ lọc.
+
+### Changed
+- Ô "Nhà cung cấp" chỉ hiện ở "Mua hàng" và "Trả nhà cung cấp"; kiểm kê và nhập lại đề-xê không còn bắt buộc.
+- Cần backend cùng đợt (migration `d2f8b5c3a1e9`, `e3a9c6d4b2f0`).
+
+## [Unreleased] - 2026-12-09 (Combo phụ kiện: khai "1 bộ dùng cho mấy cánh")
+
+### Added
+- Form tạo / sửa combo (màn danh mục và Door Studio) có ô "1 bộ dùng cho mấy cánh" (1 đến 12, để trống được); chi tiết combo hiện giá trị hoặc "Chưa khai". Cần backend cùng đợt.
+
+## [Unreleased] - 2026-12-09 (Combo phụ kiện: tự điền số bộ và ghi đè số lượng từng món)
+
+### Added
+- Thiết kế cửa: mỗi combo đã chọn có "Dùng cho", "Số bộ" (tự điền cho combo mới chọn, gõ trực tiếp được) và bảng món với "SL gốc", ô ghi đè, "Đơn giá" (trong combo) và "Thành tiền".
+- Lịch sử cửa hiển thị "Tự động" và ghi đè số lượng.
+
+### Changed
+- Tiền và số lượng trên thẻ combo lấy từ `/doors/calculate` (`comboSets`), không tự nhân ở giao diện.
+- Ô "Số bộ" nhập không hợp lệ trả về số đang dùng; tính lỗi thì thẻ combo báo "Không tính được" thay vì tiền cũ.
+- Cần backend cùng đợt.
+
+## [Unreleased] - 2026-12-09 (Phụ kiện chưa khai cách tính tiền)
+
+### Added
+- Màn phụ kiện: đếm món chưa khai của mọi hãng và nút chỉ xem các món đó.
+
+## [Unreleased] - 2026-12-08 (Cách tính tiền phụ kiện, đợt 2)
+
+### Added
+- Chọn "Cách tính tiền" cho nhóm phụ kiện (ngay trên dòng và trong form, kèm số nhóm chưa khai) và cho từng phụ kiện (mặc định "Theo nhóm"); nhãn tại `src/config/hardware-pricing-group.ts`.
+
+### Changed
+- Màn thiết kế cửa và bảng bóc tách mẫu cửa chia "Tính vào giá cửa" / "Phụ kiện tính riêng", tổng lấy từ `/doors/calculate`; chân tab phụ kiện bỏ "Tạm tính" tự cộng ở FE.
+
+## [Unreleased] - 2026-12-08 (Kho: Trả hàng nhà cung cấp, đợt 1)
+
+### Added
+- Nút "Trả hàng" (`_can.return`) trong ngăn chi tiết phiếu kho cho phiếu nhập mua đã duyệt và modal lập phiếu trả hàng theo từng dòng (`SupplierReturnModal`), bảng hiển thị một dòng mỗi mặt hàng trên màn hình rộng, kiểm tra hạn mức còn được trả và tồn khả dụng theo vật tư.
+- Hiển thị liên kết hai chiều `ReceiptRelations` (phiếu trả trỏ về phiếu nhập gốc; phiếu gốc liệt kê các phiếu trả liên quan, kể cả phiếu đã hủy), trạng thái trả hàng (`Đã trả một phần` / `Đã trả toàn bộ`), số lượng đã trả / chờ duyệt trả trên từng dòng vật tư và cột `Đã trả` ở chi tiết nhà cung cấp.
+- Hỗ trợ lý do `supplier_return` ("Trả hàng nhà cung cấp") trong form lập phiếu xuất kho không gắn phiếu: chỉ chọn vật tư có trong kho, khóa mã/tên/đơn vị, hiển thị đơn giá theo giá vốn hiện tại (cảnh báo nếu chưa có giá vốn).
+
+### Changed
+- Cập nhật bản in và xuất Excel phiếu kho (`receipt-export.ts`) với nhãn "Xuất trả nhà cung cấp", chữ ký "Nhà cung cấp nhận hàng", dòng "Chứng từ gốc" và `escapeHtml` cho toàn bộ trường văn bản trên bản in.
+- Đổi nhãn tab "Phiếu nhập" thành "Phiếu kho" trong chi tiết nhà cung cấp và hiển thị lý do phiếu.
+
+## [Unreleased] - 2026-12-08 (Giá vốn cửa NCC, đợt 0: đọc ảnh chụp kiểu mới, che đơn giá/m²)
+
+### Changed
+- Ẩn / thay bằng "–" các chỗ hiển thị `referenceCostPerSqm` khi giá trị là `null` (người dùng thiếu quyền xem giá vốn); ẩn ô nhập đơn giá và không gửi `referenceCostPerSqm` khi cập nhật mẫu cửa nếu không đủ quyền; `getDoorPriceCoverage` trả `'unknown'` khi giá bị che và chưa có bảng giá.
+- `PriceLine.unit`, `PriceWarning.code` chấp nhận chuỗi mở rộng với fallback `getPriceUnitLabel` / `getPriceWarningMeta`, định dạng số lượng thập phân qua `formatQuantity`.
+
 ## [Unreleased] - 2026-12-07 (Kho: trang Kiểm tra tồn kho)
 
 ### Added

@@ -2,8 +2,9 @@
 'use client';
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Door, DoorCreate, DoorUpdate, DoorCalculateRequest, DoorCalculateResponse, DoorSeries, SelectedAccessoryItem, normalizeDoorType } from '@/types';
+import { BrandColor, Door, DoorCreate, DoorUpdate, DoorCalculateRequest, DoorCalculateResponse, DoorSeries, SelectedAccessoryItem, normalizeDoorType } from '@/types';
 import { calculateDoor, createDoor, updateDoor, getDoorSeriesList, getProfileBars, getAccessoryCombos, getAccessories, getGlasses, getBrandColors, getBrands, } from '@/actions';
+import type { DoorStudioModalSaveData } from '../studio-modal-types';
 import { FrameShape, SashOpenType, SceneCellNode, StudioMainTab, FrameConfig, SashConfig, FrameCornerJoint, SashCornerJoint, BeadCornerJoint, SlidingSashRole, SashOffsetScope, SashOffsetValues, SashVariantProfiles, DoorCustomExtraItem, DoorSystemFamily, DEFAULT_FRAME_CONFIG, DEFAULT_SASH_CONFIG, MullionInfo, MullionCutType, ColorSwatch, ALUMINUM_PALETTE, GlassGrilleConfig, } from '../studio-types';
 import { ResizeSplitParams } from '../cad-engine/door-cad-renderer';
 import { syncClusterReversalUpdate } from '../cad-engine/cad-reversal-utils';
@@ -28,6 +29,7 @@ import toast from 'react-hot-toast';
 import { applyAlignedMullionMove } from '../utils/aligned-mullion-utils';
 import { showErrorToast } from '@/utils';
 import { clampComboQty } from '../panels/accessories/types';
+import { syncAutoQuantities, toComboSettingsPayload, useComboSettings } from './use-combo-settings';
 
 function pickNumber(sources: Array<Record<string, unknown> | undefined>, keys: string[], fallback: number): number {
   for (const src of sources) {
@@ -623,6 +625,24 @@ function normalizeInitialSashConfig(sc: Record<string, unknown>, doorType?: stri
   };
 }
 
+function resolveStudioColorId(
+  aluminumColor: string,
+  availableBrandColors: BrandColor[],
+  preferredColorId?: number | null,
+): number | null {
+  const cleanHex = aluminumColor.trim().toLowerCase();
+  if (!cleanHex || availableBrandColors.length === 0) return null;
+  const matches = availableBrandColors.filter(
+    (c) => (c.colorHex || '').trim().toLowerCase() === cleanHex
+  );
+  if (matches.length === 0) return null;
+  if (preferredColorId != null) {
+    const preferred = matches.find((c) => c.id === preferredColorId);
+    if (preferred) return preferred.id;
+  }
+  return matches[0].id;
+}
+
 interface UseDoorStudioStateProps {
   isOpen: boolean;
   onClose: () => void;
@@ -633,16 +653,7 @@ interface UseDoorStudioStateProps {
   /** Cửa đang mở có nội dung lịch sử thì hiện thêm tab Lịch sử */
   hasHistory?: boolean;
   onSaveSuccess?: (savedDoor: Door) => void;
-  onCustomSave?: (data: {
-    name: string;
-    code: string;
-    type: string;
-    doorSeriesId?: number | null;
-    width: number;
-    height: number;
-    systemConfig: Record<string, unknown>;
-    imageB64?: string;
-  }) => Promise<void>;
+  onCustomSave?: (data: DoorStudioModalSaveData) => Promise<void>;
 }
 
 export function useDoorStudioState({
@@ -683,7 +694,7 @@ export function useDoorStudioState({
   const [name, setName] = useState<string>('Vách kính cố định');
   const [code, setCode] = useState<string>('');
   const [type, setType] = useState<string>('ck');
-  const [aluminumColor, setAluminumColor] = useState<string>('#955F20');
+  const [aluminumColor, setAluminumColor] = useState<string>('');
   const [hardwareColor, setHardwareColor] = useState<string>('#1E293B');
   const [frameShape, setFrameShape] = useState<FrameShape>('rect');
   const [seriesId, setSeriesId] = useState<number | undefined>(() => {
@@ -696,6 +707,7 @@ export function useDoorStudioState({
   const wasOpenRef = useRef<boolean>(false);
   const [selectedComboIds, setSelectedComboIds] = useState<number[]>([]);
   const [selectedComboQuantities, setSelectedComboQuantities] = useState<Record<string, number>>({});
+  const comboSettings = useComboSettings();
   const [selectedAccessories, setSelectedAccessories] = useState<SelectedAccessoryItem[]>([]);
 
   // Flexible Configurations (Frame & Sash)
@@ -727,6 +739,7 @@ export function useDoorStudioState({
   const [historyIdx, setHistoryIdx] = useState<number>(-1);
   const [calcData, setCalcData] = useState<DoorCalculateResponse | null>(null);
   const [isCalculating, setIsCalculating] = useState<boolean>(false);
+  const [calcFailed, setCalcFailed] = useState<boolean>(false);
   // Đang tính chia đố cân bằng kính: khóa sửa cây, hoàn tác, làm lại
   const [isBalancing, setIsBalancing] = useState<boolean>(false);
   const balancingRef = useRef<boolean>(false);
@@ -740,7 +753,7 @@ export function useDoorStudioState({
   const allAvailableSeries = useMemo(() => (sketchMode ? [] : seriesData?.items || []), [seriesData, sketchMode]);
 
   // Fetch Brands (Lấy toàn bộ hãng đang hoạt động để tách hãng nhôm & hãng phụ kiện)
-  const { data: brandsData } = useQuery({
+  const { data: brandsData, isFetched: isBrandsFetched } = useQuery({
     queryKey: ['brands-list', 'all'],
     queryFn: () => getBrands({ limit: 9999, isActive: true }),
     enabled: isOpen && !sketchMode,
@@ -942,12 +955,43 @@ export function useDoorStudioState({
   const brandId = effectiveBrandId;
 
   // Fetch danh sách màu thực tế của Hãng từ Database
-  const { data: brandColorsData } = useQuery({
+  const { data: brandColorsData, isFetched: isBrandColorsFetched } = useQuery({
     queryKey: ['brand-colors', brandId],
     queryFn: () => getBrandColors({ brandId: brandId || undefined, limit: 100, isActive: true }),
     enabled: isOpen && !sketchMode && !!brandId,
   });
   const availableBrandColors = useMemo(() => brandColorsData?.items || [], [brandColorsData]);
+
+  // Tự động chọn màu mặc định của hãng khi chưa có màu, hoặc fallback bảng màu chuẩn khi sketch / chưa có màu hãng
+  useEffect(() => {
+    if (!isOpen || aluminumColor) return;
+    if (!sketchMode && availableBrandColors.length > 0) {
+      const defaultColor =
+        availableBrandColors.find((c) => c.isDefault) || availableBrandColors[0];
+      const hex = (defaultColor?.colorHex || '').trim();
+      if (hex) {
+        setAluminumColor(hex);
+        return;
+      }
+    }
+    if (
+      sketchMode ||
+      (isBrandColorsFetched && availableBrandColors.length === 0) ||
+      (isBrandsFetched && !brandId)
+    ) {
+      setAluminumColor(ALUMINUM_PALETTE[0].colorHex);
+    }
+  }, [
+    isOpen,
+    sketchMode,
+    brandId,
+    isBrandsFetched,
+    isBrandColorsFetched,
+    availableBrandColors,
+    aluminumColor,
+  ]);
+
+  const resolvedAluminumColor = (aluminumColor || '').trim() || ALUMINUM_PALETTE[0].colorHex;
 
   // Bảng màu nhôm động
   const dynamicAluminumColors: ColorSwatch[] =
@@ -1256,8 +1300,8 @@ export function useDoorStudioState({
       if (sc.w) setW(sc.w);
       if (sc.h) setH(sc.h);
       if (sc.frameShape) setFrameShape(sc.frameShape);
-      const rawColor = (sc.aluminumColor || sc.surface_color || '').trim();
-      if (rawColor) setAluminumColor(rawColor);
+      const rawColor = String(sc.aluminumColor || sc.surface_color || '').trim();
+      setAluminumColor(rawColor);
       const rawHwColor = (sc.hardwareColor || '').trim();
       if (rawHwColor) setHardwareColor(rawHwColor);
       if (sketchMode) {
@@ -1302,6 +1346,7 @@ export function useDoorStudioState({
         }
       }
       setSelectedComboQuantities(loadedComboQtys);
+      comboSettings.load(sc as Record<string, unknown>);
       if (sc.selectedAccessories && Array.isArray(sc.selectedAccessories)) {
         const cleanAccs = (sc.selectedAccessories as Array<Record<string, unknown>>)
           .filter((a) => Boolean(a && a.accessoryId))
@@ -1353,7 +1398,7 @@ export function useDoorStudioState({
       setW(defaultW);
       setH(defaultH);
       setFrameShape('rect');
-      setAluminumColor('#955F20');
+      setAluminumColor('');
       setHardwareColor('#1E293B');
       if (sketchMode) {
         setSelectedBrandId(null);
@@ -1370,6 +1415,8 @@ export function useDoorStudioState({
         prevSeriesIdRef.current = initialSeriesId;
       }
       setSelectedComboIds([]);
+      setSelectedComboQuantities({});
+      comboSettings.reset();
       setSelectedAccessories([]);
       setFrameConfig(DEFAULT_FRAME_CONFIG);
       setSashConfig({ ...DEFAULT_SASH_CONFIG, family: 'Cửa đi mở quay' });
@@ -2155,6 +2202,11 @@ export function useDoorStudioState({
     [door?.systemConfig]
   );
 
+  const comboSettingsPayload = useMemo(
+    () => toComboSettingsPayload(comboSettings.settings, validSelectedComboIds),
+    [comboSettings.settings, validSelectedComboIds]
+  );
+
   // Một nguồn dựng payload calculate: dùng chung cho BOM realtime và dò độ trừ khi chia đố cân bằng kính
   const buildCalculatePayload = useCallback(
     (rootOverride?: SceneCellNode, options?: { glassProbe?: boolean }): DoorCalculateRequest => {
@@ -2186,19 +2238,20 @@ export function useDoorStudioState({
           w,
           h,
           frameShape,
-          aluminumColor,
+          aluminumColor: resolvedAluminumColor,
           rootCell: rootOverride ?? rootCell,
           frameConfig,
           sashConfig,
           seriesId: effectiveSeriesId,
           selectedComboIds: validSelectedComboIds,
           selectedComboQuantities: validSelectedComboQuantities,
+          ...comboSettingsPayload,
           selectedComboId: validSelectedComboIds[0] || null,
           selectedAccessories,
         },
       };
     },
-    [door?.id, initialSystemConfig, w, h, frameShape, aluminumColor, rootCell, frameConfig, sashConfig, effectiveSeriesId, validSelectedComboIds, validSelectedComboQuantities, selectedAccessories]
+    [door?.id, initialSystemConfig, w, h, frameShape, resolvedAluminumColor, rootCell, frameConfig, sashConfig, effectiveSeriesId, validSelectedComboIds, validSelectedComboQuantities, comboSettingsPayload, selectedAccessories]
   );
 
   const balancedSplit = useBalancedSplit({
@@ -2233,10 +2286,17 @@ export function useDoorStudioState({
 
     const timer = setTimeout(async () => {
       try {
-        const res = await calculateDoor(buildCalculatePayload());
-        if (isMounted) setCalcData(res);
+        const payload = buildCalculatePayload();
+        const res = await calculateDoor(payload);
+        if (isMounted) {
+          setCalcData(res);
+          setCalcFailed(false);
+          const autoIds = (payload.systemConfig?.autoComboIds ?? []) as number[];
+          setSelectedComboQuantities((prev) => syncAutoQuantities(prev, res.comboSets, autoIds));
+        }
       } catch (err) {
         console.warn('Calc error', err);
+        if (isMounted) setCalcFailed(true);
       } finally {
         if (isMounted) setIsCalculating(false);
       }
@@ -2249,6 +2309,8 @@ export function useDoorStudioState({
   }, [isOpen, sketchMode, buildCalculatePayload]);
 
   const handleToggleCombo = (comboId: number) => {
+    // Combo vừa chọn thì tự điền số bộ; bỏ chọn thì xóa luôn đích và ghi đè
+    comboSettings.resetCombo(comboId, !selectedComboIds.includes(comboId));
     setSelectedComboIds((prev) =>
       prev.includes(comboId) ? prev.filter((id) => id !== comboId) : [...prev, comboId]
     );
@@ -2261,10 +2323,12 @@ export function useDoorStudioState({
   };
 
   const handleSetComboQty = (comboId: number, qty: number) => {
+    comboSettings.setAuto(comboId, false);
     setSelectedComboQuantities((prev) => ({ ...prev, [String(comboId)]: clampComboQty(qty) }));
   };
 
   const handleUpdateComboQty = (comboId: number, delta: number) => {
+    comboSettings.setAuto(comboId, false);
     setSelectedComboQuantities((prev) => ({
       ...prev,
       [String(comboId)]: clampComboQty(clampComboQty(prev[String(comboId)]) + delta),
@@ -2304,12 +2368,16 @@ export function useDoorStudioState({
   const handleClearAllAccessories = () => {
     setSelectedComboIds([]);
     setSelectedComboQuantities({});
+    comboSettings.reset();
     setSelectedAccessories([]);
   };
 
   // Save Mutation
   const { mutate: saveMutation, isPending: isSaving } = useMutation({
     mutationFn: async () => {
+      if (isCalculating && comboSettingsPayload.autoComboIds.length > 0) {
+        throw new Error('Đang tính số bộ combo, vui lòng bấm lưu lại sau giây lát');
+      }
       let imageB64: string | undefined = undefined;
       try {
         const svgEl = document.getElementById('studio-export-cad-svg') || document.getElementById('door-cad-svg');
@@ -2335,6 +2403,13 @@ export function useDoorStudioState({
         ...canonicalInitialConfig
       } = initialSystemConfig;
 
+      const preferredColorId =
+        door?.colorId ??
+        (typeof initialSystemConfig.colorId === 'number' ? initialSystemConfig.colorId : null);
+      const matchedColorId = sketchMode
+        ? null
+        : resolveStudioColorId(resolvedAluminumColor, availableBrandColors, preferredColorId);
+
       const sysConfig = {
         ...canonicalInitialConfig,
         ...(initialSystemConfig.curtain_wall !== undefined
@@ -2346,7 +2421,7 @@ export function useDoorStudioState({
         w,
         h,
         frameShape,
-        aluminumColor: (aluminumColor || '').trim(),
+        aluminumColor: resolvedAluminumColor,
         hardwareColor: (hardwareColor || '').trim(),
         rootCell,
         frameConfig,
@@ -2354,6 +2429,7 @@ export function useDoorStudioState({
         seriesId: effectiveSeriesId,
         selectedComboIds: validSelectedComboIds,
         selectedComboQuantities: validSelectedComboQuantities,
+        ...comboSettingsPayload,
         selectedComboId: validSelectedComboIds[0] || null,
         selectedAccessories,
       };
@@ -2364,6 +2440,7 @@ export function useDoorStudioState({
           code,
           type,
           doorSeriesId: effectiveSeriesId || null,
+          colorId: matchedColorId,
           width: w,
           height: h,
           systemConfig: sysConfig,
@@ -2448,7 +2525,7 @@ export function useDoorStudioState({
     setCode,
     type,
     setType,
-    aluminumColor,
+    aluminumColor: resolvedAluminumColor,
     setAluminumColor,
     hardwareColor,
     setHardwareColor,
@@ -2459,6 +2536,7 @@ export function useDoorStudioState({
     setSeriesId,
     selectedComboIds: validSelectedComboIds,
     selectedComboQuantities: validSelectedComboQuantities,
+    comboSettings,
     selectedAccessories,
     frameConfig,
     setFrameConfig,
@@ -2486,6 +2564,7 @@ export function useDoorStudioState({
     historyIdx,
     calcData,
     isCalculating,
+    calcFailed,
     isBalancing,
     availableSeries,
     allAvailableSeries,

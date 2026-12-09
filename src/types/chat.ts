@@ -25,6 +25,32 @@ export interface ChatMessage {
   /** Tệp đính kèm (bản mã lưu trên máy chủ); tên, loại và khóa giải nằm trong nội dung tin đã mã hóa */
   attachmentId: number | null;
   createdAt: string;
+  /** Có giá trị: tin đã được sửa (bản cũ xem qua `getChatMessageEdits`) */
+  editedAt: string | null;
+  /** Có giá trị: tin đã thu hồi, bản mã rỗng */
+  recalledAt: string | null;
+  /** Cảm xúc của các thành viên (API thành viên); vắng khi chưa ai thả */
+  reactions?: ChatReaction[];
+}
+
+export interface ChatReaction {
+  userId: string;
+  emoji: string;
+}
+
+/** Tin mới nhất đã nhận / đã xem của một thành viên khác */
+export interface ChatReceipt {
+  userId: string;
+  deliveredId: number | null;
+  readId: number | null;
+}
+
+/** Một bản cũ của tin đã sửa (bản mã) */
+export interface ChatMessageEdit {
+  keyVersion: number;
+  nonce: string;
+  ciphertext: string;
+  createdAt: string;
 }
 
 /** Thông tin tệp nằm trong nội dung tin (đã mã hóa): mỗi tệp một khóa AES riêng */
@@ -34,6 +60,38 @@ export interface ChatFileMeta {
   size: number;
   key: string;
   iv: string;
+  /** Tin thoại: độ dài (giây) */
+  duration?: number;
+  /** Tin thoại: độ lớn từng đoạn (0-100) để vẽ sóng âm */
+  peaks?: number[];
+}
+
+/** Tin được trả lời: ảnh chụp nhanh tên người gửi và đoạn đầu nội dung lúc trả lời */
+export interface ChatReplyRef {
+  id: number;
+  name: string;
+  text: string;
+}
+
+/** Người được tag trong tin (`@Tên` có trong nội dung) */
+export interface ChatMention {
+  id: string;
+  name: string;
+}
+
+/** Dự án đính kèm: ảnh chụp mã, tên, trạng thái lúc gửi (không phải dữ liệu sống) */
+export interface ChatProjectRef {
+  id: number;
+  code: string;
+  name: string;
+  status: string;
+}
+
+/** Phần mở rộng nằm trong nội dung đã mã hóa của tin */
+export interface ChatRich {
+  reply?: ChatReplyRef;
+  mentions?: ChatMention[];
+  project?: ChatProjectRef;
 }
 
 /** Tin đã giải mã ở máy; `text` rỗng khi không giải được (khóa cũ, bản mã bị sửa) */
@@ -41,6 +99,32 @@ export interface ChatMessageView extends ChatMessage {
   text: string | null;
   /** Có khi tin là tệp đính kèm; khi đó `text` là nhãn ngắn để xem trước */
   file?: ChatFileMeta | null;
+  /** Có khi tin là bản ghi cuộc gọi; khi đó `text` là nhãn ngắn ("Cuộc gọi video · 03:12") */
+  call?: ChatCallMeta | null;
+  reply?: ChatReplyRef | null;
+  mentions?: ChatMention[];
+  project?: ChatProjectRef | null;
+}
+
+/** Bản ghi cuộc gọi nằm trong nội dung tin (đã mã hóa như tin thường) */
+export interface ChatCallMeta {
+  video: boolean;
+  result: 'ended' | 'missed' | 'declined';
+  seconds: number;
+}
+
+export type ChatCallKind = 'invite' | 'accept' | 'reject' | 'end' | 'offer' | 'answer' | 'ice';
+
+export interface ChatCallData {
+  sdp?: RTCSessionDescriptionInit;
+  candidate?: RTCIceCandidateInit;
+  /** `busy`: người nhận đang trong cuộc gọi khác */
+  reason?: string;
+}
+
+export interface ChatIceServers {
+  iceServers: { urls: string[]; username?: string | null; credential?: string | null }[];
+  expiresIn: number;
 }
 
 export interface ChatConversation {
@@ -63,6 +147,7 @@ export interface ChatConversation {
   wrappedConvKey: string | null;
   lastMessage: ChatMessage | null;
   unreadCount: number;
+  receipts: ChatReceipt[];
   lastMessageAt: string | null;
 }
 
@@ -90,7 +175,36 @@ export interface ChatMessagePage {
 export type ChatSocketEvent =
   | { type: 'message'; conversationId: number; message: ChatMessage }
   /** Nhóm mới hoặc đổi thành viên: tải lại danh sách cuộc trò chuyện */
-  | { type: 'conversation'; conversationId: number };
+  | { type: 'conversation'; conversationId: number }
+  /** Tin đã được sửa hoặc thu hồi */
+  | { type: 'message_update'; conversationId: number; message: ChatMessage }
+  /** Một thành viên đã nhận hoặc đã xem tới tin `deliveredId` / `readId` */
+  | { type: 'receipt'; conversationId: number; userId: string; deliveredId: number | null; readId: number | null }
+  /** Tín hiệu cuộc gọi 1-1 (chuyển tiếp nguyên trạng từ người kia, hoặc từ tab khác của mình) */
+  | {
+      type: 'call';
+      conversationId: number;
+      callId: string;
+      from: string;
+      kind: ChatCallKind;
+      video: boolean;
+      data: ChatCallData | null;
+      /** Chỉ có ở `invite` đến: tên và ảnh người gọi, để hiện màn cuộc gọi đến mà không cần tải danh sách chat */
+      fromName?: string;
+      fromAvatar?: string | null;
+    };
+
+/** Cuộc gọi đang đổ chuông tới mình (`GET /chat/calls/pending`), dùng khi mở/quay lại app giữa lúc có người gọi */
+export interface ChatPendingCall {
+  callId: string;
+  conversationId: number;
+  fromId: string;
+  fromName: string;
+  fromAvatar: string | null;
+  video: boolean;
+  /** ISO: quá hạn thì không còn đổ chuông */
+  expiresAt: string;
+}
 
 export interface ChatGuest {
   id: number;
@@ -136,4 +250,13 @@ export interface GuestPerson {
 
 export interface GuestVerified extends GuestRoomInfo {
   sessionToken: string;
+}
+
+export type ChatPushPlatform = 'android' | 'ios';
+
+/** Thiết bị đăng ký nhận thông báo đẩy (token FCM ở Android, APNs/FCM ở iOS) */
+export interface ChatPushDeviceInput {
+  token: string;
+  platform: ChatPushPlatform;
+  appVersion: string;
 }

@@ -112,12 +112,12 @@ export function SupplierDoorInfoStep({
             </p>
             <p className="text-[11px] text-slate-600 truncate">
               {selectedDoor.supplier?.name || 'NCC'}
-              {shouldShowReferenceCost(coverage) && (
+              {selectedDoor.referenceCostPerSqm !== null && shouldShowReferenceCost(coverage) && (
                 <>
                   {' '}
                   • Dự phòng:{' '}
                   <span className="tabular-nums font-semibold">
-                    {new Intl.NumberFormat('vi-VN').format(selectedDoor.referenceCostPerSqm || 0)} VNĐ/m²
+                    {new Intl.NumberFormat('vi-VN').format(selectedDoor.referenceCostPerSqm)} VNĐ/m²
                   </span>
                 </>
               )}

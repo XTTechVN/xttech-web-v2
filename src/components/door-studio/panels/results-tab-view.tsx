@@ -296,7 +296,7 @@ export const ResultsTabView: React.FC<ResultsTabViewProps> = ({
         {/* Sub-tab Navigation */}
         {!calcData ? (
           <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center text-slate-500 space-y-2 shadow-2xs">
-            <p className="font-bold text-sm text-slate-700">Chưa có kết quả bóc tách vật tư</p>
+            <p className="font-bold text-sm text-slate-700">{isCalculating ? 'Đang tính…' : 'Chưa có kết quả bóc tách vật tư'}</p>
             <p className="text-xs text-slate-400 max-w-md mx-auto">
               Vui lòng hoàn tất cấu hình thanh profile ở tab Cấu hình để hệ thống tự động bóc tách cắt nhôm, nẹp kính và kính.
             </p>
@@ -738,6 +738,11 @@ export const ResultsTabView: React.FC<ResultsTabViewProps> = ({
                                       Bổ sung
                                     </span>
                                   )}
+                                  {cell.isExtra && cell.isFullDoorArea && (
+                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20">
+                                      Phủ bì cửa (W×H)
+                                    </span>
+                                  )}
                                 </div>
                                 {halfArchCaption && (
                                   <div className="mt-0.5 text-[10px] font-medium text-primary">{halfArchCaption}</div>
@@ -788,6 +793,11 @@ export const ResultsTabView: React.FC<ResultsTabViewProps> = ({
                                     Bổ sung
                                   </span>
                                 )}
+                                {selectedCell.isExtra && selectedCell.isFullDoorArea && (
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20">
+                                    Phủ bì cửa (W×H)
+                                  </span>
+                                )}
                               </span>
                             </div>
                             <div className="text-right">
@@ -832,6 +842,11 @@ export const ResultsTabView: React.FC<ResultsTabViewProps> = ({
                                   {cell.isExtra && (
                                     <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
                                       Bổ sung
+                                    </span>
+                                  )}
+                                  {cell.isExtra && cell.isFullDoorArea && (
+                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20">
+                                      Phủ bì cửa (W×H)
                                     </span>
                                   )}
                                 </span>
@@ -1013,7 +1028,7 @@ export const ResultsTabView: React.FC<ResultsTabViewProps> = ({
                 );
               })()}
 
-              {activeSubTab === 'hardware' && <ResultsHardwareSection calcData={calcData} />}
+              {activeSubTab === 'hardware' && <ResultsHardwareSection calcData={calcData} isCalculating={isCalculating} />}
             </div>
           </div>
         )}

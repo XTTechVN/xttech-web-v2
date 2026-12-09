@@ -48,6 +48,7 @@ export const PERSONAS: Persona[] = [
       { code: 'catalog:import', scope: 'org' },
       { code: 'catalog:read', scope: 'org' },
       { code: 'catalog:update', scope: 'org' },
+      { code: 'chat:call', scope: 'org' },
       { code: 'chat:create', scope: 'org' },
       { code: 'chat:create_group', scope: 'org' },
       { code: 'chat:invite_guest', scope: 'org' },

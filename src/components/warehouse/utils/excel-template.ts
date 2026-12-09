@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import { ReceiptType, WarehouseItem, WarehouseReceiptItemCreatePayload } from '@/types';
-import { buildReceiptTemplateXlsxBuffer } from './receipt-excel-builder';
+import { buildReceiptTemplateXlsxBuffer, type ReceiptParty } from './receipt-excel-builder';
 import { toDisplayUnit } from './unit-mapping';
 
 export interface ParsedReceiptImportResult {
@@ -27,8 +27,12 @@ interface ColumnMap {
 /**
  * Tải xuống biểu mẫu Excel (.xlsx) 2 Sheet chuẩn XTTECH ERP cho Phiếu Nhập / Xuất Kho
  */
-export function downloadReceiptTemplateExcel(receiptType: ReceiptType = 'import', existingItems: WarehouseItem[] = []): void {
-  const bytes = buildReceiptTemplateXlsxBuffer(receiptType, existingItems);
+export function downloadReceiptTemplateExcel(
+  receiptType: ReceiptType = 'import',
+  existingItems: WarehouseItem[] = [],
+  party?: ReceiptParty,
+): void {
+  const bytes = buildReceiptTemplateXlsxBuffer(receiptType, existingItems, party);
   const blobBuffer = new Uint8Array(bytes).buffer;
   const blob = new Blob([blobBuffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

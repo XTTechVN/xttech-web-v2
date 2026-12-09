@@ -11,8 +11,8 @@ import queryClient from '@/utils/query';
 import toast from 'react-hot-toast';
 import { showErrorToast } from '@/utils';
 import { createAccessory, updateAccessory, getAccessoryCategories } from '@/actions';
-import type { Accessory, AccessoryCreate, AccessoryUpdate, Brand } from '@/types';
-import { BASE_MINIO_URL } from '@/config';
+import type { Accessory, AccessoryCreate, AccessoryUpdate, Brand, PricingGroup } from '@/types';
+import { BASE_MINIO_URL, PRICING_GROUP_INHERIT_LABEL, PRICING_GROUP_OPTIONS } from '@/config';
 import { ImagePlus, X } from 'lucide-react';
 
 const ACCESSORY_FORM_ID = 'accessory-form';
@@ -58,6 +58,7 @@ const DEFAULT_VALUES: AccessoryCreate = {
   color: '',
   costPrice: 0,
   isActive: true,
+  pricingGroup: null,
 };
 
 export function AccessoryFormDrawer({ isOpen, onClose, accessory, brands, defaultBrandId }: AccessoryFormDrawerProps) {
@@ -97,6 +98,7 @@ export function AccessoryFormDrawer({ isOpen, onClose, accessory, brands, defaul
         color: accessory.color || '',
         costPrice: accessory.costPrice ?? 0,
         isActive: accessory.isActive,
+        pricingGroup: accessory.pricingGroup,
       });
     } else {
       reset({
@@ -259,6 +261,16 @@ export function AccessoryFormDrawer({ isOpen, onClose, accessory, brands, defaul
         </div>
 
         <Input type="number" label="Giá nhập (VNĐ)" placeholder="VD: 65000" {...register('costPrice')} />
+
+        <Select
+          side
+          label="Cách tính tiền"
+          value={watch('pricingGroup') ?? ''}
+          options={PRICING_GROUP_OPTIONS}
+          onChange={(v) => setValue('pricingGroup', (v || null) as PricingGroup | null)}
+          placeholder={PRICING_GROUP_INHERIT_LABEL}
+          clearLabel={PRICING_GROUP_INHERIT_LABEL}
+        />
 
         <label className="flex cursor-pointer select-none items-center gap-2 text-sm text-slate-700">
           <input type="checkbox" {...register('isActive')} className="size-4 rounded border-slate-300 accent-primary" />

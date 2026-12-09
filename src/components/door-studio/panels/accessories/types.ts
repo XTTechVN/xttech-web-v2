@@ -1,4 +1,5 @@
 import { AccessoryCombo, Brand } from '@/types';
+import type { ComboSettingsControl } from '../../hooks/use-combo-settings';
 
 export type ComboCategoryTab = 'frame' | 'sash' | 'opening' | 'all' | 'individual';
 
@@ -27,6 +28,10 @@ export interface ComboQuantityControl {
   quantities: Record<string, number>;
   onSet: (comboId: number, qty: number) => void;
   onUpdate: (comboId: number, delta: number) => void;
+  /** "Dùng cho", chế độ tự điền và ghi đè từng món */
+  advanced: ComboSettingsControl;
+  /** Lượt tính gần nhất bị lỗi nên số tiền đang có không còn đúng */
+  calcFailed: boolean;
 }
 
 /**

@@ -1,0 +1,61 @@
+import type { ChatMention, ChatMessageView, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
+
+const REPLY_PREVIEW_CHARS = 120;
+
+/** Bỏ dấu và hạ chữ thường để lọc tên tiếng Việt */
+export const fold = (value: string): string =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase();
+
+export const projectLabel = (project: ChatProjectRef): string => `Dự án ${project.code}`;
+
+/** Chỉ giữ người còn được nhắc trong nội dung (người dùng có thể đã xóa `@Tên` sau khi chọn) */
+export const mentionsIn = (text: string, mentions: ChatMention[]): ChatMention[] => mentions.filter((m) => text.includes(`@${m.name}`));
+
+/** Nội dung tin (sẽ được mã hóa): tin chữ thường giữ nguyên chuỗi, có trả lời / tag / dự án thì gói thành JSON */
+export const richMessageText = (text: string, rich: ChatRich): string => {
+  const mentions = rich.mentions && rich.mentions.length ? mentionsIn(text, rich.mentions) : undefined;
+  const extras: ChatRich = { ...(rich.reply ? { reply: rich.reply } : {}), ...(mentions && mentions.length ? { mentions } : {}), ...(rich.project ? { project: rich.project } : {}) };
+  return Object.keys(extras).length === 0 ? text : JSON.stringify({ t: 'msg', text, ...extras });
+};
+
+const isReply = (v: unknown): v is ChatReplyRef => !!v && typeof v === 'object' && typeof (v as ChatReplyRef).id === 'number' && typeof (v as ChatReplyRef).name === 'string' && typeof (v as ChatReplyRef).text === 'string';
+const isMention = (v: unknown): v is ChatMention => !!v && typeof v === 'object' && typeof (v as ChatMention).id === 'string' && typeof (v as ChatMention).name === 'string';
+const isProject = (v: unknown): v is ChatProjectRef =>
+  !!v && typeof v === 'object' && typeof (v as ChatProjectRef).id === 'number' && typeof (v as ChatProjectRef).code === 'string' && typeof (v as ChatProjectRef).name === 'string' && typeof (v as ChatProjectRef).status === 'string';
+
+/** Tách nội dung chữ khỏi gói mở rộng; chuỗi không phải gói thì trả nguyên */
+export const parseRich = (raw: string): { text: string } & ChatRich => {
+  if (!raw.startsWith('{"t":"msg"')) return { text: raw };
+  try {
+    const v = JSON.parse(raw) as Record<string, unknown>;
+    if (v.t !== 'msg' || typeof v.text !== 'string') return { text: raw };
+    return {
+      text: v.text,
+      reply: isReply(v.reply) ? v.reply : undefined,
+      mentions: Array.isArray(v.mentions) ? v.mentions.filter(isMention) : undefined,
+      project: isProject(v.project) ? v.project : undefined,
+    };
+  } catch {
+    return { text: raw };
+  }
+};
+
+/** Tin giải mã được là gói mở rộng thì tách ra. `text` là chữ; tin chỉ có dự án thì `text` là nhãn ngắn để xem trước */
+export const withRich = (view: ChatMessageView): ChatMessageView => {
+  if (view.text === null || view.file || view.call) return view;
+  const { text, reply, mentions, project } = parseRich(view.text);
+  if (text === view.text) return view;
+  return { ...view, text: text || (project ? projectLabel(project) : ''), reply, mentions, project };
+};
+
+/** Đoạn đầu của tin để trích dẫn khi trả lời */
+export const replyRefOf = (message: ChatMessageView, name: string): ChatReplyRef => ({
+  id: message.id,
+  name,
+  text: (message.text ?? '').replace(/\s+/g, ' ').slice(0, REPLY_PREVIEW_CHARS),
+});

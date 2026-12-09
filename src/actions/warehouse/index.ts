@@ -10,6 +10,8 @@ import {
   WarehouseOffcutCreatePayload,
   WarehouseReceipt,
   WarehouseReceiptCreatePayload,
+  ReceiptCatalog,
+  SupplierReturnCreatePayload,
   ShortageCheckResponse,
   GlassOrder,
   GlassOrderGeneratePayload,
@@ -96,6 +98,12 @@ export async function getAllWarehouseItems(): Promise<BaseResponseWithPagination
     meta = page.meta;
   }
   return { items, meta };
+}
+
+// Thư viện nhôm thanh / phụ kiện chọn được trên phiếu nhập (quyền warehouse_receipt:create)
+export async function getReceiptCatalog(): Promise<ReceiptCatalog> {
+  const response = await api.get('/api/v1/warehouse/receipt-catalog');
+  return response.data;
 }
 
 export async function createWarehouseItem(
@@ -217,6 +225,15 @@ export async function createWarehouseReceipt(
   payload: WarehouseReceiptCreatePayload
 ): Promise<WarehouseReceipt> {
   const response = await api.post('/api/v1/warehouse/receipts', payload);
+  return response.data;
+}
+
+// Trả hàng theo phiếu nhập đã duyệt; máy chủ tự lấy nhà cung cấp, vật tư và đơn giá từ phiếu gốc
+export async function createSupplierReturn(
+  receiptId: number,
+  payload: SupplierReturnCreatePayload
+): Promise<WarehouseReceipt> {
+  const response = await api.post<WarehouseReceipt>(`/api/v1/warehouse/receipts/${receiptId}/supplier-returns`, payload);
   return response.data;
 }
 

@@ -21,6 +21,11 @@ const SUGGESTED_COLORS = [
   'Vàng',
 ];
 
+export interface ReceiptParty {
+  projectName: string;
+  customerName: string;
+}
+
 interface SampleRowData {
   code: string;
   name: string;
@@ -183,7 +188,7 @@ function buildSheet1DataRowsXml(receiptType: ReceiptType, existingItems: Warehou
   return rows.join('');
 }
 
-function buildSheet1Xml(receiptType: ReceiptType, existingItems: WarehouseItem[]): string {
+function buildSheet1Xml(receiptType: ReceiptType, existingItems: WarehouseItem[], party?: ReceiptParty): string {
   const isImport = receiptType === 'import';
   const title = isImport ? 'BIỂU MẪU NHẬP LIỆU PHIẾU NHẬP KHO VẬT TƯ - XTTECH ERP' : 'BIỂU MẪU NHẬP LIỆU PHIẾU XUẤT KHO VẬT TƯ - XTTECH ERP';
   const guide = isImport
@@ -204,6 +209,13 @@ function buildSheet1Xml(receiptType: ReceiptType, existingItems: WarehouseItem[]
     ['H4', 'Thành tiền (VNĐ)'],
     ['I4', 'Ghi chú'],
   ];
+  // Phiếu xuất ghi khách hàng ở dòng 3 (chưa chọn dự án thì để trống cho người dùng điền khi in); phiếu nhập giữ dòng đệm
+  const projectText = party?.projectName ? `          Dự án: ${party.projectName}` : '';
+  const partyText = `Khách hàng: ${party?.customerName ?? ''}${projectText}`;
+  const row3 = isImport
+    ? '<row r="3" ht="10" customHeight="1"/>'
+    : `<row r="3" ht="24" customHeight="1">${strCell('A3', partyText, 5)}${cols.map((c) => `<c r="${c}3" s="5"/>`).join('')}</row>`;
+  const merges = ['A1:I1', 'A2:I2', ...(isImport ? [] : ['A3:I3']), 'A20:G20'];
   const row4 = `<row r="4" ht="28" customHeight="1">${headers.map(([ref, lbl]) => strCell(ref, lbl, 3)).join('')}</row>`;
 
   const validations: string[] = [
@@ -223,8 +235,8 @@ function buildSheet1Xml(receiptType: ReceiptType, existingItems: WarehouseItem[]
   <sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="B5" sqref="B5"/></sheetView></sheetViews>
   <sheetFormatPr defaultRowHeight="20"/>
   <cols>${colWidths}</cols>
-  <sheetData>${row1}${row2}<row r="3" ht="10" customHeight="1"/>${row4}${buildSheet1DataRowsXml(receiptType, existingItems)}</sheetData>
-  <mergeCells count="3"><mergeCell ref="A1:I1"/><mergeCell ref="A2:I2"/><mergeCell ref="A20:G20"/></mergeCells>
+  <sheetData>${row1}${row2}${row3}${row4}${buildSheet1DataRowsXml(receiptType, existingItems)}</sheetData>
+  <mergeCells count="${merges.length}">${merges.map((ref) => `<mergeCell ref="${ref}"/>`).join('')}</mergeCells>
   <dataValidations count="${validations.length}">${validations.join('')}</dataValidations>
 </worksheet>`;
 }
@@ -276,7 +288,11 @@ function buildSheet2Xml(existingItems: WarehouseItem[]): string {
 </worksheet>`;
 }
 
-export function buildReceiptTemplateXlsxBuffer(receiptType: ReceiptType = 'import', existingItems: WarehouseItem[] = []): Uint8Array {
+export function buildReceiptTemplateXlsxBuffer(
+  receiptType: ReceiptType = 'import',
+  existingItems: WarehouseItem[] = [],
+  party?: ReceiptParty,
+): Uint8Array {
   const sheet1Name = receiptType === 'import' ? 'Phieu_Nhap_Kho' : 'Phieu_Xuat_Kho';
   const enc = new TextEncoder();
   const cfb = XLSX.CFB.utils.cfb_new();
@@ -291,7 +307,7 @@ export function buildReceiptTemplateXlsxBuffer(receiptType: ReceiptType = 'impor
   XLSX.CFB.utils.cfb_add(cfb, 'xl/workbook.xml', enc.encode(workbookXml));
   XLSX.CFB.utils.cfb_add(cfb, 'xl/_rels/workbook.xml.rels', enc.encode(workbookRels));
   XLSX.CFB.utils.cfb_add(cfb, 'xl/styles.xml', enc.encode(buildStylesXml()));
-  XLSX.CFB.utils.cfb_add(cfb, 'xl/worksheets/sheet1.xml', enc.encode(buildSheet1Xml(receiptType, existingItems)));
+  XLSX.CFB.utils.cfb_add(cfb, 'xl/worksheets/sheet1.xml', enc.encode(buildSheet1Xml(receiptType, existingItems, party)));
   XLSX.CFB.utils.cfb_add(cfb, 'xl/worksheets/sheet2.xml', enc.encode(buildSheet2Xml(existingItems)));
 
   const zipBytes = XLSX.CFB.write(cfb, { fileType: 'zip', type: 'array', compression: true });

@@ -26,6 +26,11 @@ export const BomGlassTable: React.FC<BomGlassTableProps> = ({ cells }) => {
                     Bổ sung
                   </span>
                 )}
+                {c.isExtra && c.isFullDoorArea && (
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20">
+                    Phủ bì cửa (W×H)
+                  </span>
+                )}
               </div>
               <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-slate-500 tabular-nums mt-0.5">
                 <span className="font-semibold text-emerald-700 bg-emerald-50 px-1 py-0.5 rounded border border-emerald-100/60">{c.path}</span>

@@ -34,6 +34,7 @@ export const RECEIPT_REASON_MAP: Record<string, string> = {
   offcut_return: 'Thu hồi nhôm thừa sau sản xuất',
   adjustment: 'Điều chỉnh kiểm kê kho',
   scrap: 'Thanh lý phế liệu',
+  supplier_return: 'Trả hàng nhà cung cấp',
 };
 
 export const IMPORT_REASON_OPTIONS: Array<{ value: string; label: string }> = [
@@ -47,6 +48,7 @@ export const EXPORT_REASON_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'rework_issue', label: 'Xuất bù sự cố / cắt hỏng' },
   { value: 'adjustment', label: 'Điều chỉnh kiểm kê (Xuất thiếu / Hao hụt)' },
   { value: 'scrap', label: 'Thanh lý phế liệu' },
+  { value: 'supplier_return', label: 'Trả hàng nhà cung cấp' },
 ];
 
 export const getReceiptReasonOptions = (type: ReceiptType): Array<{ value: string; label: string }> => {

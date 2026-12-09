@@ -18,6 +18,10 @@ export const shouldShowReferenceCost = (coverage: DoorPriceCoverage | undefined)
  */
 export function getDoorPriceCoverage(door: DoorForCoverage, lookup: CatalogLookup): DoorPriceCoverage {
   if (lookup.state === 'unknown') return 'unknown';
-  if (lookup.state === 'missing') return door.referenceCostPerSqm > 0 ? 'reference' : 'none';
+  if (lookup.state === 'missing') {
+    // null = bị che theo quyền: chưa biết có đơn giá/m² hay không
+    if (door.referenceCostPerSqm === null) return 'unknown';
+    return door.referenceCostPerSqm > 0 ? 'reference' : 'none';
+  }
   return getApplicableBases(lookup.catalog.items, door).length > 0 ? 'table' : 'missing';
 }

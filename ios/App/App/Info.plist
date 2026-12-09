@@ -78,6 +78,8 @@
 	<string>Ứng dụng cần quyền vị trí chạy ngầm liên tục để duy trì trạng thái làm việc và định vị trong ca.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Ứng dụng cần quyền truy cập máy ảnh để chụp ảnh selfie nhận diện chấm công.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Ứng dụng cần quyền micro để gọi thoại và video trong tin nhắn.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Ứng dụng cần truy cập thư viện ảnh để tải lên ảnh đại diện và chứng từ công việc.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

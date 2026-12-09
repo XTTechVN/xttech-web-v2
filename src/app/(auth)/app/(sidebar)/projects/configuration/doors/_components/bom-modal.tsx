@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { X, Layers, Ruler, RefreshCw, Sparkles, CheckCircle2, Wrench } from 'lucide-react';
 import { Button, DoorCadRenderer } from '@/components';
+import { HardwarePricingTotals } from '@/components/door-studio';
 import { calculateDoor } from '@/actions';
 import type { Door, DoorCalculateResponse } from '@/types';
 import { getFileUrl } from '@/utils';
@@ -156,12 +157,7 @@ const DoorBOMModalContent: React.FC<{ door: Door; isOpen: boolean; onClose: () =
                   Nan: <strong className="font-bold">{bom.totalGrillePrice!.toLocaleString('vi-VN')} đ</strong>
                 </div>
               )}
-              {Boolean((bom.totalAccessoryPrice || 0) + (bom.totalJointPrice || 0) > 0) && (
-                <div className="px-2 sm:px-2.5 py-1 bg-purple-50 text-purple-800 rounded-control border border-purple-200 font-medium whitespace-nowrap shrink-0">
-                  PK + Ke:{' '}
-                  <strong className="font-bold">{((bom.totalAccessoryPrice || 0) + (bom.totalJointPrice || 0)).toLocaleString('vi-VN')} đ</strong>
-                </div>
-              )}
+              <HardwarePricingTotals calcData={bom} isCalculating={isFetching} className="flex-nowrap whitespace-nowrap shrink-0" />
             </div>
           )}
         </div>
@@ -279,6 +275,7 @@ const DoorBOMModalContent: React.FC<{ door: Door; isOpen: boolean; onClose: () =
                     warnings={bom.hardwareWarnings}
                     totalAccessoryQty={bom.totalAccessoryQty}
                     totalAccessoryPrice={bom.totalAccessoryPrice}
+                    joints={bom.cornerJoints}
                   />
                 )}
               </div>

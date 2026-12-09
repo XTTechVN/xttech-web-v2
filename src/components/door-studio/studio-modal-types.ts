@@ -15,6 +15,7 @@ export interface DoorStudioModalSaveData {
   code: string;
   type: string;
   doorSeriesId?: number | null;
+  colorId?: number | null;
   width: number;
   height: number;
   systemConfig: Record<string, unknown>;

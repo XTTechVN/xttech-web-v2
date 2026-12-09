@@ -1,11 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { createSupplierPriceList, getWarehouseSuppliers, updateSupplierPriceList } from '@/actions';
 import { Input, Switch, Textarea } from '@/components';
 import { Button, DateTimeField, Drawer, DrawerBody, DrawerFooter, DrawerHeader, Select } from '@/components-remake';
+import { SupplierFormDrawer } from '@/components/warehouse/supplier-form';
+import { useCan } from '@/hooks';
 import type { SupplierPriceListDetail, SupplierPriceListHeader } from '@/types';
 import { getPriceListErrorMessage } from '@/utils/supplier-price';
 import queryClient from '@/utils/query';
@@ -67,6 +70,8 @@ export function PriceListFormDrawer(props: Props) {
 
 function PriceListFormDrawerInner({ isOpen, onClose, initialData, defaultSupplierId, onSaved }: Props) {
   const isEdit = !!initialData;
+  const { can } = useCan();
+  const [addingSupplier, setAddingSupplier] = useState(false);
   const [form, setForm] = useState<PriceListFormState>(() => ({
     ...toForm(initialData),
     ...(!initialData && defaultSupplierId ? { supplierId: String(defaultSupplierId) } : {}),
@@ -112,59 +117,81 @@ function PriceListFormDrawerInner({ isOpen, onClose, initialData, defaultSupplie
   const suppliers = suppliersQuery.data?.items ?? [];
 
   return (
-    <Drawer isOpen={isOpen} onClose={onClose} label={title} width={600}>
-      <DrawerHeader compact title={title} onClose={onClose} />
-      <DrawerBody>
-        <form id="price-list-form" onSubmit={submit} className="grid grid-cols-1 gap-4 py-4 md:grid-cols-2">
-          <div className="md:col-span-2">
-            {isEdit ? (
-              <Input label="Nhà cung cấp" value={initialData?.supplier?.name ?? ''} disabled readOnly />
-            ) : (
-              <Select
-                side
-                label="Nhà cung cấp cửa nguyên bộ *"
-                value={form.supplierId}
-                onChange={(v) => set('supplierId', v)}
-                loading={suppliersQuery.isLoading}
-                options={suppliers.map((s) => ({ value: String(s.id), label: s.name, hint: s.phone || undefined }))}
-                placeholder="Chọn nhà cung cấp"
-              />
-            )}
-          </div>
-          <Input label="Mã bảng giá *" value={form.code} onChange={(e) => set('code', e.target.value)} placeholder="VD: LUSSO-2026" maxLength={60} required />
-          <Input label="Tên bảng giá *" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="VD: Bảng giá đại lý Lusso 2026" maxLength={255} required />
-          <DateTimeField label="Hiệu lực từ" value={form.effectiveFrom} onChange={(v) => set('effectiveFrom', v)} />
-          <DateTimeField label="Hiệu lực đến" value={form.effectiveTo} onChange={(v) => set('effectiveTo', v)} min={form.effectiveFrom || undefined} />
-
-          <fieldset className="grid gap-2 md:col-span-2">
-            <legend className="mb-1 text-xs font-semibold text-slate-700">Giá NCC đã gồm (chỉ là nhãn, không đổi cách tính)</legend>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 rounded-control border border-slate-200 bg-slate-50/70 px-3 py-2.5">
-              <Switch label="VAT" checked={form.includesVat} onChange={(e) => set('includesVat', e.target.checked)} />
-              <Switch label="Vận chuyển" checked={form.includesShipping} onChange={(e) => set('includesShipping', e.target.checked)} />
-              <Switch label="Lắp đặt" checked={form.includesInstallation} onChange={(e) => set('includesInstallation', e.target.checked)} />
+    <>
+      <Drawer isOpen={isOpen} onClose={onClose} label={title} width={600}>
+        <DrawerHeader compact title={title} onClose={onClose} />
+        <DrawerBody>
+          <form id="price-list-form" onSubmit={submit} className="grid grid-cols-1 gap-4 py-4 md:grid-cols-2">
+            <div className="md:col-span-2">
+              {isEdit ? (
+                <Input label="Nhà cung cấp" value={initialData?.supplier?.name ?? ''} disabled readOnly />
+              ) : (
+                <div className="flex items-end gap-2">
+                  <div className="min-w-0 flex-1">
+                    <Select
+                      side
+                      label="Nhà cung cấp cửa nguyên bộ *"
+                      value={form.supplierId}
+                      onChange={(v) => set('supplierId', v)}
+                      loading={suppliersQuery.isLoading}
+                      options={suppliers.map((s) => ({ value: String(s.id), label: s.name, hint: s.phone || undefined }))}
+                      placeholder="Chọn nhà cung cấp"
+                    />
+                  </div>
+                  {can('warehouse_supplier:create') && (
+                    <Button variant="outline" icon={<Plus size={16} />} iconOnly="mobile" onClick={() => setAddingSupplier(true)}>
+                      Tạo nhanh NCC
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
-          </fieldset>
+            <Input label="Mã bảng giá *" value={form.code} onChange={(e) => set('code', e.target.value)} placeholder="VD: LUSSO-2026" maxLength={60} required />
+            <Input label="Tên bảng giá *" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="VD: Bảng giá đại lý Lusso 2026" maxLength={255} required />
+            <DateTimeField label="Hiệu lực từ" value={form.effectiveFrom} onChange={(v) => set('effectiveFrom', v)} />
+            <DateTimeField label="Hiệu lực đến" value={form.effectiveTo} onChange={(v) => set('effectiveTo', v)} min={form.effectiveFrom || undefined} />
 
-          <Input label="Thời gian sản xuất" value={form.leadTimeNote} onChange={(e) => set('leadTimeNote', e.target.value)} placeholder="VD: 15-20 ngày" />
-          <Input label="Điều kiện thanh toán" value={form.paymentTerms} onChange={(e) => set('paymentTerms', e.target.value)} />
-          <div className="md:col-span-2">
-            <Input label="Bảo hành" value={form.warrantyNote} onChange={(e) => set('warrantyNote', e.target.value)} />
+            <fieldset className="grid gap-2 md:col-span-2">
+              <legend className="mb-1 text-xs font-semibold text-slate-700">Giá NCC đã gồm (chỉ là nhãn, không đổi cách tính)</legend>
+              <div className="flex flex-wrap gap-x-6 gap-y-2 rounded-control border border-slate-200 bg-slate-50/70 px-3 py-2.5">
+                <Switch label="VAT" checked={form.includesVat} onChange={(e) => set('includesVat', e.target.checked)} />
+                <Switch label="Vận chuyển" checked={form.includesShipping} onChange={(e) => set('includesShipping', e.target.checked)} />
+                <Switch label="Lắp đặt" checked={form.includesInstallation} onChange={(e) => set('includesInstallation', e.target.checked)} />
+              </div>
+            </fieldset>
+
+            <Input label="Thời gian sản xuất" value={form.leadTimeNote} onChange={(e) => set('leadTimeNote', e.target.value)} placeholder="VD: 15-20 ngày" />
+            <Input label="Điều kiện thanh toán" value={form.paymentTerms} onChange={(e) => set('paymentTerms', e.target.value)} />
+            <div className="md:col-span-2">
+              <Input label="Bảo hành" value={form.warrantyNote} onChange={(e) => set('warrantyNote', e.target.value)} />
+            </div>
+            <div className="md:col-span-2">
+              <Textarea label="Ghi chú" fullWidth rows={3} value={form.note} onChange={(e) => set('note', e.target.value)} />
+            </div>
+          </form>
+        </DrawerBody>
+        <DrawerFooter>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" className="flex-1 md:flex-none" disabled={save.isPending} onClick={onClose}>
+              Hủy
+            </Button>
+            <Button type="submit" form="price-list-form" className="flex-1 md:flex-none" loading={save.isPending}>
+              {isEdit ? 'Lưu thay đổi' : 'Tạo bản nháp'}
+            </Button>
           </div>
-          <div className="md:col-span-2">
-            <Textarea label="Ghi chú" fullWidth rows={3} value={form.note} onChange={(e) => set('note', e.target.value)} />
-          </div>
-        </form>
-      </DrawerBody>
-      <DrawerFooter>
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" className="flex-1 md:flex-none" disabled={save.isPending} onClick={onClose}>
-            Hủy
-          </Button>
-          <Button type="submit" form="price-list-form" className="flex-1 md:flex-none" loading={save.isPending}>
-            {isEdit ? 'Lưu thay đổi' : 'Tạo bản nháp'}
-          </Button>
-        </div>
-      </DrawerFooter>
-    </Drawer>
+        </DrawerFooter>
+      </Drawer>
+
+      {/* Đặt ngoài <form> bảng giá để sự kiện gửi của form nhà cung cấp không dính vào */}
+      <SupplierFormDrawer
+        isOpen={addingSupplier}
+        onClose={() => setAddingSupplier(false)}
+        lockedType="door_set"
+        onCreated={(s) => {
+          queryClient.invalidateQueries({ queryKey: ['warehouse-suppliers'] });
+          set('supplierId', String(s.id));
+        }}
+      />
+    </>
   );
 }

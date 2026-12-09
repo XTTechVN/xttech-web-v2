@@ -1,15 +1,19 @@
 import React from 'react';
 import { DoorCalculateResponse, formatAccessoryUnit, type HardwareWarningItem } from '@/types';
 import { HardwareWarningsBanner } from '@/components/door-studio';
+import { PRICING_GROUP_MAP } from '@/config';
+import { findUncountedAccessoryIndexes } from '@/utils';
 
 interface BomAccessoriesTableProps {
   accessories?: DoorCalculateResponse['accessories'];
   warnings?: HardwareWarningItem[];
   totalAccessoryQty?: number;
   totalAccessoryPrice?: number;
+  joints?: DoorCalculateResponse['cornerJoints'];
 }
 
-export const BomAccessoriesTable: React.FC<BomAccessoriesTableProps> = ({ accessories = [], warnings, totalAccessoryQty, totalAccessoryPrice }) => {
+export const BomAccessoriesTable: React.FC<BomAccessoriesTableProps> = ({ accessories = [], warnings, totalAccessoryQty, totalAccessoryPrice, joints = [] }) => {
+  const uncounted = findUncountedAccessoryIndexes(joints, accessories);
   const accWarnings = (warnings ?? []).filter((w) => w.target === 'opening' || w.target === 'dynamic_mullion');
 
   return (
@@ -45,6 +49,9 @@ export const BomAccessoriesTable: React.FC<BomAccessoriesTableProps> = ({ access
                         {item.brandName}
                       </span>
                     )}
+                    <span className="text-slate-500">
+                      · {uncounted.has(idx) ? 'Đã tính ở dòng ke, không cộng thêm' : PRICING_GROUP_MAP[item.effectivePricingGroup]}
+                    </span>
                     {item.note && (
                       <span className="text-slate-400 italic truncate max-w-[200px]" title={item.note}>
                         {item.note}

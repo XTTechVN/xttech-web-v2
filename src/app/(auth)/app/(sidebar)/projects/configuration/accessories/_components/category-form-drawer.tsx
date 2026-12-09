@@ -3,13 +3,14 @@
 import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Input } from '@/components';
-import { Button, DrawerBody, DrawerFooter, DrawerHeader, SideDrawer } from '@/components-remake';
+import { Button, DrawerBody, DrawerFooter, DrawerHeader, Select, SideDrawer } from '@/components-remake';
+import { PRICING_GROUP_OPTIONS, PRICING_GROUP_UNDECLARED_LABEL } from '@/config';
 import { useMutation } from '@tanstack/react-query';
-import queryClient from '@/utils/query';
 import toast from 'react-hot-toast';
 import { showErrorToast } from '@/utils';
 import { createAccessoryCategory, updateAccessoryCategory } from '@/actions';
-import type { AccessoryCategory, AccessoryCategoryCreate, AccessoryCategoryUpdate } from '@/types';
+import type { AccessoryCategory, AccessoryCategoryCreate, AccessoryCategoryUpdate, PricingGroup } from '@/types';
+import { refreshPricingGroupQueries } from './category-pricing-group-field';
 
 const CATEGORY_FORM_ID = 'accessory-category-form';
 
@@ -26,6 +27,8 @@ export function CategoryFormDrawer({ isOpen, onClose, category }: CategoryFormDr
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<AccessoryCategoryCreate>({
     defaultValues: {
@@ -34,6 +37,7 @@ export function CategoryFormDrawer({ isOpen, onClose, category }: CategoryFormDr
       sortOrder: 0,
       description: '',
       isActive: true,
+      pricingGroup: null,
     },
   });
 
@@ -47,6 +51,7 @@ export function CategoryFormDrawer({ isOpen, onClose, category }: CategoryFormDr
         sortOrder: category.sortOrder ?? 0,
         description: category.description || '',
         isActive: category.isActive ?? true,
+        pricingGroup: category.pricingGroup,
       });
     } else {
       reset({
@@ -55,6 +60,7 @@ export function CategoryFormDrawer({ isOpen, onClose, category }: CategoryFormDr
         sortOrder: 1,
         description: '',
         isActive: true,
+        pricingGroup: null,
       });
     }
   }, [isOpen, category, reset]);
@@ -62,7 +68,7 @@ export function CategoryFormDrawer({ isOpen, onClose, category }: CategoryFormDr
   const { mutate: createMutate, isPending: isCreating } = useMutation({
     mutationFn: (data: AccessoryCategoryCreate) => createAccessoryCategory(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['accessory-categories'] });
+      refreshPricingGroupQueries();
       toast.success('Thêm danh mục phụ kiện thành công');
       onClose();
     },
@@ -72,7 +78,7 @@ export function CategoryFormDrawer({ isOpen, onClose, category }: CategoryFormDr
   const { mutate: updateMutate, isPending: isUpdating } = useMutation({
     mutationFn: (data: AccessoryCategoryUpdate) => updateAccessoryCategory(category!.id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['accessory-categories'] });
+      refreshPricingGroupQueries();
       toast.success('Cập nhật danh mục phụ kiện thành công');
       onClose();
     },
@@ -104,6 +110,17 @@ export function CategoryFormDrawer({ isOpen, onClose, category }: CategoryFormDr
           <Input label="Mã danh mục" placeholder="VD: BAN_LE" required {...register('code', { required: 'Mã danh mục là bắt buộc' })} error={errors.code?.message} />
           <Input label="Tên danh mục" placeholder="VD: Bản lề" required {...register('name', { required: 'Tên danh mục là bắt buộc' })} error={errors.name?.message} />
           <Input type="number" label="Thứ tự hiển thị" placeholder="0" {...register('sortOrder')} />
+          <div className="flex flex-col gap-1">
+            <Select
+              label="Cách tính tiền"
+              value={watch('pricingGroup') ?? ''}
+              options={PRICING_GROUP_OPTIONS}
+              onChange={(v) => setValue('pricingGroup', (v || null) as PricingGroup | null)}
+              placeholder={PRICING_GROUP_UNDECLARED_LABEL}
+              clearLabel={PRICING_GROUP_UNDECLARED_LABEL}
+            />
+            <p className="text-xs text-slate-500">Đổi cách tính có thể làm giá bán thay đổi khi cửa được tính lại.</p>
+          </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="accessory-category-description" className="text-xs font-medium text-slate-500">
               Mô tả / ghi chú

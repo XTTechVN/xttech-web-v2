@@ -2,17 +2,18 @@
 
 import { useState } from 'react';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components-remake';
-import type { WarehouseSupplier } from '@/types';
+import type { SupplierType, WarehouseSupplier } from '@/types';
 import { SUPPLIER_FORM_ID, SupplierForm } from './supplier-form';
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
+  lockedType?: SupplierType;
   onCreated?: (supplier: WarehouseSupplier) => void;
 }
 
 // Drawer thêm nhà cung cấp, cũng mở đè trên modal phiếu kho (sửa nằm ngay trong drawer chi tiết)
-export default function SupplierFormDrawer({ isOpen, onClose, onCreated }: Props) {
+export default function SupplierFormDrawer({ isOpen, onClose, lockedType, onCreated }: Props) {
   const [pending, setPending] = useState(false);
 
   return (
@@ -22,6 +23,7 @@ export default function SupplierFormDrawer({ isOpen, onClose, onCreated }: Props
         <div className="pt-4">
           {isOpen && (
             <SupplierForm
+              lockedType={lockedType}
               onPendingChange={setPending}
               onDone={(s) => {
                 onCreated?.(s);

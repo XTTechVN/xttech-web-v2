@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Lock } from 'lucide-react';
 import { Composer, MessageBubble } from '@/components/chat';
 import { Button } from '@/components-remake';
-import { dayKey, dayLabel, endsRun, JOIN_MS } from '@/utils/chat-format';
+import { endsRun, GAP_MS, JOIN_MS, stampLabel } from '@/utils/chat-format';
 import { getFileUrl } from '@/utils/string';
 import type { GuestRoom } from '../_hooks/use-guest-room';
 
@@ -76,14 +76,14 @@ export function GuestChat({ room }: { room: GuestRoom }) {
           {messages.length === 0 && !loadError && <p className="py-8 text-center text-sm text-slate-500">Chưa có tin nhắn. Hãy gửi lời chào.</p>}
           {messages.map((message, index) => {
             const prev = messages[index - 1];
-            const newDay = !prev || dayKey(prev.createdAt) !== dayKey(message.createdAt);
-            const joined = !newDay && prev.senderId === message.senderId && +new Date(message.createdAt) - +new Date(prev.createdAt) < JOIN_MS;
+            const stamp = !prev || +new Date(message.createdAt) - +new Date(prev.createdAt) >= GAP_MS;
+            const joined = !stamp && prev.senderId === message.senderId && +new Date(message.createdAt) - +new Date(prev.createdAt) < JOIN_MS;
             const mine = message.senderId === meSender;
             const otherGuest = !mine && message.senderId.startsWith('g:');
             const person = peopleById.get(message.senderId);
             return (
               <div key={message.id}>
-                {newDay && <p className="my-3 text-center text-xs text-slate-500">{dayLabel(message.createdAt)}</p>}
+                {stamp && <p className="my-3 text-center text-xs tabular-nums text-slate-500">{stampLabel(message.createdAt)}</p>}
                 <MessageBubble
                   message={message}
                   mine={mine}

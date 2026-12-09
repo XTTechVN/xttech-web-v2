@@ -1,4 +1,4 @@
-import type { AccessoryCategory } from './accessory-category';
+import type { AccessoryCategory, PricingGroup } from './accessory-category';
 import type { Brand } from './brand';
 import type { SharedCatalogFields } from './catalog';
 
@@ -131,6 +131,10 @@ export interface Accessory extends SharedCatalogFields {
   costPrice: number;
   imagePath: string | null;
   isActive?: boolean;
+  /** Khai riêng trên phụ kiện; null = theo nhóm */
+  pricingGroup: PricingGroup | null;
+  /** Chỉ đọc: cách tính đang áp dụng (món, rồi nhóm); null = chưa khai */
+  resolvedPricingGroup: PricingGroup | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -154,6 +158,7 @@ export interface AccessoryCreate {
   costPrice?: number;
   imagePath?: string;
   isActive?: boolean;
+  pricingGroup?: PricingGroup | null;
 }
 
 export interface AccessoryUpdate {
@@ -167,6 +172,8 @@ export interface AccessoryUpdate {
   costPrice?: number;
   imagePath?: string;
   isActive?: boolean;
+  /** Không gửi = giữ nguyên; null = theo nhóm */
+  pricingGroup?: PricingGroup | null;
 }
 
 export interface AccessoryQueryParams {

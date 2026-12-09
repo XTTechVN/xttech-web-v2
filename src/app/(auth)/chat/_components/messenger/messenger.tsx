@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, DoorOpen, MessageCircle, Plus, Users } from 'lucide-react';
 import {
@@ -11,10 +12,13 @@ import {
   createChatGuestRoom,
   getChatConversations,
   inviteChatGuest,
+  deleteChatGroup,
   leaveChatGroup,
+  markChatDelivered,
   relinkChatGuest,
   removeChatGroupMember,
   revokeChatGuest,
+  sendChatMessage,
   updateChatGroup,
 } from '@/actions/chat';
 import { ConfirmDelete, Drawer, DrawerBody, DrawerHeader, IconAction } from '@/components-remake';
@@ -24,13 +28,18 @@ import { useChatKeysStore } from '@/stores/useChatKeysStore';
 import { cn } from '@/utils/cn';
 import { createConversationKeys, createGroupKeys, createRoomKeyForMe, newLinkSecret, shareGroupKey, wrapRoomKeyForLink } from '@/utils/chat-crypto';
 import type { ChatContact, ChatConversationView, ChatGuest, ChatGuestInvited, ChatSocketEvent } from '@/types';
+import { useChatPins } from '../../_hooks/use-chat-pins';
 import { useChatPresence } from '../../_hooks/use-chat-presence';
-import { useChatSocket } from '../../_hooks/use-chat-socket';
-import { applyMessage, CONVERSATIONS_KEY } from '../../_utils/chat-cache';
-import { toConversationView, toMessageView } from '../../_utils/chat-decrypt';
+import { applyMessage, applyReceipt, CONVERSATIONS_KEY, replaceMessage } from '../../_utils/chat-cache';
+import { encryptForSend, toConversationView, toMessageView } from '../../_utils/chat-decrypt';
+import { callMessageText, withCall } from '@/utils/chat-call';
+import type { ChatCallMeta } from '@/types';
+import { useCallFinished, useChatCall, useChatSocketEvents } from '@/components/chat-call';
 import { ConversationList } from './conversation-list';
 import { ConversationView } from './conversation-view';
 import { AddMembersDrawer } from './add-members-drawer';
+import { confirmCopy, type ConfirmState } from './confirm-copy';
+import { DirectInfoPanel } from './direct-info-panel';
 import { GroupInfoPanel } from './group-info-panel';
 import { GuestRoomPanel } from './guest-room-panel';
 import { InviteGuestDrawer } from './invite-guest-drawer';
@@ -45,19 +54,34 @@ interface Props {
 
 const NO_CONVERSATIONS: ChatConversationView[] = [];
 
+const peerOf = (peer: ChatContact) => ({ id: peer.id, name: peer.fullName || 'Người dùng', avatar: peer.avatar ?? undefined });
+
+const parseConversationId = (value: string | null): number | null => {
+  const id = Number(value);
+  return Number.isInteger(id) && id > 0 ? id : null;
+};
+
 // Khung chat kiểu Zalo: danh sách bên trái, hội thoại bên phải; dưới 768px chỉ một khung
 export function Messenger({ myPublicKey, meId }: Props) {
   const { can } = useCan();
   const queryClient = useQueryClient();
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  // Cuộc được chọn = lựa chọn của người dùng, hoặc cuộc trong link `?c=` (chạm vào thông báo đẩy) nếu họ chưa chọn gì
+  // kể từ khi link đó có hiệu lực. Suy ra khi render, không đồng bộ bằng effect.
+  const linkedId = parseConversationId(useSearchParams().get('c'));
+  const [pick, setPick] = useState<{ id: number | null; linkedId: number | null }>({ id: null, linkedId: null });
+  const selectedId = pick.linkedId === linkedId ? pick.id : linkedId;
+  const setSelectedId = (id: number | null) => setPick({ id, linkedId });
   // Chỉ một ngăn kéo con mở một lúc
   const [panel, setPanel] = useState<'chat' | 'group' | 'add' | 'guest-room' | 'invite' | null>(null);
   const [guestLink, setGuestLink] = useState<{ name: string; url: string } | null>(null);
-  const [infoOpen, setInfoOpen] = useState(false);
-  const [confirm, setConfirm] = useState<{ kind: 'remove'; member: { id: string; name: string } } | { kind: 'leave' } | { kind: 'revoke'; guest: ChatGuest } | null>(null);
+  // null = theo màn hình: desktop mở sẵn cột thông tin, màn hẹp đóng; người dùng bấm thì giữ lựa chọn
+  const [infoPref, setInfoPref] = useState<boolean | null>(null);
+  const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [confirmPending, setConfirmPending] = useState(false);
   const [confirmError, setConfirmError] = useState('');
   const narrow = useMediaQuery({ breakpoint: '1023px' }) === true;
+  const infoOpen = infoPref ?? !narrow;
+  const setInfoOpen = (value: boolean | ((open: boolean) => boolean)) => setInfoPref(typeof value === 'function' ? value(infoOpen) : value);
   const meUser = useMeStore((s) => s.me?.user);
   const openIdRef = useRef<number | null>(null);
 
@@ -73,28 +97,56 @@ export function Messenger({ myPublicKey, meId }: Props) {
   const onlineIds = useChatPresence();
   const selected = conversations.find((c) => c.id === selectedId) ?? null;
 
+  // Mở chat (hoặc nối lại): báo đã nhận mọi tin tới trong lúc chưa mở
+  useEffect(() => {
+    void markChatDelivered().catch(() => undefined);
+  }, []);
+
   const refreshAll = () => {
+    void markChatDelivered().catch(() => undefined);
     void queryClient.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
     void queryClient.invalidateQueries({ queryKey: ['chat', 'messages'] });
   };
 
-  useChatSocket(
-    true,
-    (event: ChatSocketEvent) => {
-      if (event.type === 'conversation') {
-        refreshAll();
-        return;
-      }
-      const known = queryClient.getQueryData<ChatConversationView[]>(CONVERSATIONS_KEY)?.find((c) => c.id === event.conversationId);
-      // Cuộc mới hoặc khóa đã đổi: tải lại thay vì tự suy
-      if (!known || known.keyVersion !== event.message.keyVersion) {
-        refreshAll();
-        return;
-      }
-      void toMessageView(known, event.message).then((view) => applyMessage(queryClient, known, view, meId, openIdRef.current === known.id));
-    },
-    refreshAll,
-  );
+  // Cuộc gọi và WebSocket do ChatCallProvider (AuthClientLayout) giữ để chuông reo ở mọi trang; ở đây chỉ đăng ký nhận
+  const { call, canCall, start } = useChatCall();
+  const { pins, toggle: togglePin } = useChatPins(meId);
+
+  // Người gọi ghi lại cuộc gọi như một tin thường (mã hóa như mọi tin); lỗi ghi thì bỏ qua, không ảnh hưởng cuộc gọi
+  useCallFinished((conversationId: number, meta: ChatCallMeta) => {
+    const conv = queryClient.getQueryData<ChatConversationView[]>(CONVERSATIONS_KEY)?.find((c) => c.id === conversationId);
+    if (!conv?.wrappedConvKey) return;
+    const text = callMessageText(meta);
+    void encryptForSend(conv, meId, text)
+      .then((payload) => sendChatMessage(conversationId, payload))
+      .then((saved) => applyMessage(queryClient, conv, withCall({ ...saved, text }), meId, openIdRef.current === conversationId))
+      .catch(() => undefined);
+  });
+
+  useChatSocketEvents((event: ChatSocketEvent) => {
+    if (event.type === 'call') return; // provider đã xử lý
+    if (event.type === 'conversation') {
+      refreshAll();
+      return;
+    }
+    if (event.type === 'receipt') {
+      applyReceipt(queryClient, event);
+      return;
+    }
+    const known = queryClient.getQueryData<ChatConversationView[]>(CONVERSATIONS_KEY)?.find((c) => c.id === event.conversationId);
+    // Cuộc mới hoặc khóa đã đổi: tải lại thay vì tự suy
+    if (!known || known.keyVersion !== event.message.keyVersion) {
+      refreshAll();
+      return;
+    }
+    if (event.type === 'message_update') {
+      void toMessageView(known, event.message).then((view) => replaceMessage(queryClient, known, view));
+      return;
+    }
+    void toMessageView(known, event.message).then((view) => applyMessage(queryClient, known, view, meId, openIdRef.current === known.id));
+    // Tin tới máy này: báo "đã nhận" cho người gửi
+    if (event.message.senderId !== meId) void markChatDelivered(known.id).catch(() => undefined);
+  }, refreshAll);
 
   const startWith = async (contact: ChatContact) => {
     const existing = conversations.find((c) => c.peer?.id === contact.id && c.wrappedConvKey);
@@ -143,7 +195,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
         await revokeChatGuest(selected.id, confirm.guest.id);
         refreshAll();
       } else {
-        await leaveChatGroup(selected.id);
+        await (confirm.kind === 'delete' ? deleteChatGroup : leaveChatGroup)(selected.id);
         queryClient.setQueryData<ChatConversationView[]>(CONVERSATIONS_KEY, (list = []) => list.filter((c) => c.id !== selected.id));
         setSelectedId(null);
         setInfoOpen(false);
@@ -201,11 +253,13 @@ export function Messenger({ myPublicKey, meId }: Props) {
     setPanel('invite');
   };
 
+  // Gọi chỉ trong cuộc 1-1 đã có khóa; người đối diện do trang này truyền khi bắt đầu gọi
+  const callPeer = canCall && selected?.kind === 'direct' && selected.wrappedConvKey && selected.peer ? peerOf(selected.peer) : null;
   const isGroup = selected?.kind === 'group';
   const isGuestRoom = selected?.kind === 'guest';
   const canInvite = can('chat:invite_guest') && !!selected?.wrappedConvKey;
   const canAdd = can('chat:create_group') && can('chat:create') && !!selected?.wrappedConvKey;
-  const showInfo = (isGroup || isGuestRoom) && infoOpen;
+  const showInfo = !!selected && infoOpen;
   const openInvite = () => {
     if (narrow) setInfoOpen(false);
     setGuestLink(null);
@@ -227,6 +281,9 @@ export function Messenger({ myPublicKey, meId }: Props) {
         onChangeAvatar: canRemove ? (file: File) => updateGroup({}, file) : undefined,
         onRemove: canRemove ? (member: { id: string; name: string }) => setConfirm({ kind: 'remove', member }) : undefined,
         onLeave: () => setConfirm({ kind: 'leave' }),
+        onDelete: canRemove ? () => setConfirm({ kind: 'delete' }) : undefined,
+        pinned: pins.includes(selected.id),
+        onTogglePin: () => togglePin(selected.id),
       }
     : null;
 
@@ -244,9 +301,25 @@ export function Messenger({ myPublicKey, meId }: Props) {
       }
     : null;
 
+  const copy = confirmCopy(confirm, isGuestRoom, selected?.name);
+  const infoLabel = isGuestRoom ? 'Thông tin phòng khách' : isGroup ? 'Thông tin nhóm' : 'Thông tin cuộc trò chuyện';
+  const infoBody = !selected ? null : isGuestRoom ? (
+    <GuestRoomPanel {...guestProps!} />
+  ) : isGroup ? (
+    <GroupInfoPanel {...infoProps!} />
+  ) : (
+    <DirectInfoPanel
+      conversation={selected}
+      online={!!selected.peer && onlineIds.has(selected.peer.id)}
+      pinned={pins.includes(selected.id)}
+      onTogglePin={() => togglePin(selected.id)}
+      onCall={callPeer && !call ? (video) => void start(selected.id, video, callPeer) : undefined}
+    />
+  );
+
   return (
-    <div className="flex h-full">
-      <aside className={cn('flex min-h-0 w-full flex-col border-r border-slate-200 bg-white md:w-[340px] md:flex-none', selected && 'hidden md:flex')}>
+    <div className="flex h-full md:gap-3 md:bg-slate-100 md:p-3">
+      <aside className={cn('flex min-h-0 w-full flex-col border-r border-slate-200 bg-white md:w-[340px] md:flex-none md:rounded-block md:border-0', selected && 'hidden md:flex')}>
         <header className="flex flex-none items-center gap-1 px-2 py-2">
           <Link
             href="/app/dashboard"
@@ -286,10 +359,12 @@ export function Messenger({ myPublicKey, meId }: Props) {
           selectedId={selectedId}
           onSelect={setSelectedId}
           onlineIds={onlineIds}
+          meId={meId}
+          pins={pins}
         />
       </aside>
 
-      <section className={cn('min-w-0 flex-1 flex-col bg-slate-50', selected ? 'flex' : 'hidden md:flex')}>
+      <section className={cn('min-w-0 flex-1 flex-col overflow-hidden bg-white md:rounded-block', selected ? 'flex' : 'hidden md:flex')}>
         {selected ? (
           // key: mỗi cuộc trò chuyện một trạng thái cuộn/đã đọc riêng
           <ConversationView
@@ -297,8 +372,10 @@ export function Messenger({ myPublicKey, meId }: Props) {
             conversation={selected}
             meId={meId}
             canSend={can('chat:create')}
+            canViewProjects={can('project:read')}
             onlineIds={onlineIds}
             onBack={() => setSelectedId(null)}
+            onCall={callPeer && !call ? (video) => void start(selected.id, video, callPeer) : undefined}
             infoOpen={showInfo}
             onToggleInfo={() => setInfoOpen((open) => !open)}
           />
@@ -312,14 +389,14 @@ export function Messenger({ myPublicKey, meId }: Props) {
       </section>
 
       {showInfo && selected && !narrow && (
-        <aside aria-label={isGuestRoom ? 'Thông tin phòng khách' : 'Thông tin nhóm'} className="hidden w-80 flex-none flex-col overflow-y-auto border-l border-slate-200 bg-white lg:flex">
-          {isGuestRoom ? <GuestRoomPanel {...guestProps!} /> : <GroupInfoPanel {...infoProps!} />}
+        <aside aria-label={infoLabel} className="hidden w-80 flex-none flex-col overflow-y-auto bg-white lg:flex lg:rounded-block">
+          {infoBody}
         </aside>
       )}
-      {selected && (isGroup || isGuestRoom) && narrow && (
-        <Drawer isOpen={showInfo} onClose={() => setInfoOpen(false)} label={isGuestRoom ? 'Thông tin phòng khách' : 'Thông tin nhóm'}>
-          <DrawerHeader compact title={isGuestRoom ? 'Thông tin phòng khách' : 'Thông tin nhóm'} onClose={() => setInfoOpen(false)} />
-          <DrawerBody>{isGuestRoom ? <GuestRoomPanel {...guestProps!} /> : <GroupInfoPanel {...infoProps!} />}</DrawerBody>
+      {selected && narrow && (
+        <Drawer isOpen={showInfo} onClose={() => setInfoOpen(false)} label={infoLabel}>
+          <DrawerHeader compact title={infoLabel} onClose={() => setInfoOpen(false)} />
+          <DrawerBody>{infoBody}</DrawerBody>
         </Drawer>
       )}
       {canAdd && selected && (isGroup || isGuestRoom) && (
@@ -332,9 +409,9 @@ export function Messenger({ myPublicKey, meId }: Props) {
       )}
       <ConfirmDelete
         isOpen={confirm !== null}
-        title={confirm?.kind === 'leave' ? (isGuestRoom ? 'Rời phòng' : 'Rời nhóm') : confirm?.kind === 'revoke' ? 'Thu hồi khách' : 'Bớt thành viên'}
+        title={copy.title}
         pending={confirmPending}
-        confirmLabel={confirm?.kind === 'leave' ? (isGuestRoom ? 'Rời phòng' : 'Rời nhóm') : confirm?.kind === 'revoke' ? 'Thu hồi' : isGuestRoom ? 'Bớt khỏi phòng' : 'Bớt khỏi nhóm'}
+        confirmLabel={copy.label}
         warning=""
         onClose={() => {
           setConfirm(null);
@@ -342,13 +419,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
         }}
         onConfirm={runConfirm}
       >
-        {confirm?.kind === 'leave' ? (
-          <>Bạn sẽ rời <strong>{selected?.name}</strong> và không đọc hay nhắn được trong {isGuestRoom ? 'phòng' : 'nhóm'} nữa.</>
-        ) : confirm?.kind === 'revoke' ? (
-          <><strong>{confirm.guest.displayName}</strong> sẽ bị đăng xuất và link cũ hết hiệu lực. Tin đã gửi vẫn giữ trong phòng.</>
-        ) : (
-          <><strong>{confirm?.member.name}</strong> sẽ không còn thấy {isGuestRoom ? 'phòng' : 'nhóm'} và tin mới. Tin đã gửi vẫn giữ nguyên.</>
-        )}
+        {copy.body}
         {confirmError && <span role="alert" className="mt-2 block text-red-600">{confirmError}</span>}
       </ConfirmDelete>
       <NewChatDrawer isOpen={panel === 'chat'} onClose={() => setPanel(null)} onPick={startWith} />

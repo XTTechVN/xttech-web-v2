@@ -15,6 +15,7 @@ export const DEFAULT_VALUES: AccessoryComboCreate = {
   doorTypes: [],
   applyFor: 'khung',
   openingType: null,
+  sashesPerSet: null,
   description: '',
   brandId: null,
   comboItems: [],

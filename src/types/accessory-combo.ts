@@ -22,6 +22,8 @@ export interface AccessoryCombo extends SharedCatalogFields {
   doorTypes?: string[];
   applyFor?: string | null;
   openingType?: string | null;
+  /** 1 bộ dùng cho mấy cánh; null = chưa khai */
+  sashesPerSet: number | null;
   description?: string | null;
   brandId?: number | null;
   brand?: Brand | null;
@@ -40,6 +42,7 @@ export interface AccessoryComboCreate {
   doorTypes?: string[];
   applyFor?: string | null;
   openingType?: string | null;
+  sashesPerSet?: number | null;
   description?: string | null;
   brandId?: number | null;
   comboItems: AccessoryComboItem[];
@@ -55,6 +58,7 @@ export interface AccessoryComboUpdate {
   doorTypes?: string[];
   applyFor?: string | null;
   openingType?: string | null;
+  sashesPerSet?: number | null;
   description?: string | null;
   brandId?: number | null;
   comboItems?: AccessoryComboItem[];

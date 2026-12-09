@@ -160,11 +160,11 @@ export function SupplierDoorCatalogGrid({
                     <span className="text-[11px] text-amber-700">Chưa có giá trong bảng, sẽ cần nhập tay</span>
                   )}
                 </div>
-                {shouldShowReferenceCost(coverage.get(door.id)) && (
+                {door.referenceCostPerSqm !== null && shouldShowReferenceCost(coverage.get(door.id)) && (
                   <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
                     <span className="text-slate-500">Giá tham khảo</span>
                     <span className="tabular-nums font-bold text-slate-900">
-                      {new Intl.NumberFormat('vi-VN').format(door.referenceCostPerSqm || 0)} VNĐ/m²
+                      {new Intl.NumberFormat('vi-VN').format(door.referenceCostPerSqm)} VNĐ/m²
                     </span>
                   </div>
                 )}

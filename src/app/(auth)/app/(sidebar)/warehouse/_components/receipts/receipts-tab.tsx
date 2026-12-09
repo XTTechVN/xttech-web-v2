@@ -11,6 +11,7 @@ import { TabState } from '@/components-remake';
 import { CancelReceipt } from './cancel-receipt';
 import { ReceiptDrawer } from './receipt-drawer';
 import { ReceiptList } from './receipt-list';
+import { SupplierReturnModal } from '../modals/supplier-return-modal';
 
 const GROUPS: FilterGroup[] = [
   {
@@ -38,6 +39,7 @@ export function ReceiptsTab({ receipts, loading, error, onRetry, onCreate }: Pro
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [cancelling, setCancelling] = useState<WarehouseReceipt | null>(null);
+  const [returningId, setReturningId] = useState<number | null>(null);
 
   const kw = search.trim();
   const rows = useMemo(
@@ -46,7 +48,7 @@ export function ReceiptsTab({ receipts, loading, error, onRetry, onCreate }: Pro
         (r) =>
           (!filters.type || r.receiptType === filters.type) &&
           (!filters.status || r.status === filters.status) &&
-          (!kw || includesSearchText(r.code, kw) || includesSearchText(r.supplierName ?? '', kw) || includesSearchText(r.projectName ?? '', kw)),
+          (!kw || includesSearchText(r.code, kw) || includesSearchText(r.supplierName ?? '', kw) || includesSearchText(r.projectName ?? '', kw) || includesSearchText(r.customerName ?? '', kw)),
       ),
     [receipts, filters, kw],
   );
@@ -85,11 +87,22 @@ export function ReceiptsTab({ receipts, loading, error, onRetry, onCreate }: Pro
         <ReceiptList rows={rows} onOpen={(r) => setSelectedId(r.id)} />
       </TabState>
 
+      {/* selectedId chứ không phải selected: phiếu liên quan có thể nằm ngoài danh sách đã tải */}
       <ReceiptDrawer
-        receiptId={selected?.id ?? null}
+        receiptId={selectedId}
         initial={selected}
         onClose={() => setSelectedId(null)}
         onCancel={setCancelling}
+        onReturn={(r) => setReturningId(r.id)}
+        onOpenReceipt={setSelectedId}
+      />
+      <SupplierReturnModal
+        receiptId={returningId}
+        onClose={() => setReturningId(null)}
+        onCreated={(id) => {
+          setReturningId(null);
+          setSelectedId(id);
+        }}
       />
       <CancelReceipt
         receipt={cancelling}

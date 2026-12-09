@@ -91,7 +91,7 @@ export function SupplierDoorDrawer({ door: d, canEdit, canDelete, onClose, onEdi
                     )}
                   </div>
                 </InfoRow>
-                {shouldShowReferenceCost(coverage) && (
+                {d.referenceCostPerSqm !== null && shouldShowReferenceCost(coverage) && (
                   <InfoRow label="Đơn giá theo m² (khi NCC chưa có bảng giá)">{costPerSqm(d.referenceCostPerSqm)}</InfoRow>
                 )}
                 <InfoRow label="Quy cách">{d.specification || '–'}</InfoRow>

@@ -50,6 +50,14 @@ export function PositionCard({
   const isGroup = summary.count > 1;
   const codeLabel = formatGroupCodes(summary.codes);
   const sc = (pos.systemConfig || {}) as Record<string, unknown>;
+  const thumbnailSystemConfig = pos.systemConfig
+    ? {
+        ...sc,
+        aluminumColor:
+          (typeof sc.aluminumColor === 'string' ? sc.aluminumColor.trim() : '') ||
+          pos.color?.colorHex,
+      }
+    : null;
   const isOutsourced = pos.fulfillmentType === 'outsourced';
   const priceSnapshot = isOutsourced && !isGroup ? (pos.supplierPriceSnapshot ?? null) : null;
   const activePriceList = useActivePriceCatalog(pos.supplierId, !!priceSnapshot).data?.priceList ?? null;
@@ -58,7 +66,7 @@ export function PositionCard({
     visualMode: pos.visualMode,
     customImagePath: pos.customImagePath,
     catalogImagePath: pos.supplierDoor?.imagePath ?? null,
-    systemConfig: sc,
+    systemConfig: thumbnailSystemConfig,
   });
 
   const statusConfig = DOOR_STATUS_MAP[pos.status] || {

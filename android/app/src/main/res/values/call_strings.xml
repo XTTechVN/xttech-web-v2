@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xt_call_channel_name">Cuộc gọi đến</string>
+    <string name="xt_call_channel_description">Chuông và thông báo toàn màn hình khi có cuộc gọi chat đến</string>
+    <string name="xt_call_incoming_voice">Cuộc gọi thoại đến</string>
+    <string name="xt_call_incoming_video">Cuộc gọi video đến</string>
+    <string name="xt_call_unknown_caller">Cuộc gọi đến</string>
+</resources>

@@ -15,12 +15,15 @@ export type ReceiptReason =
   | 'production_issue'
   | 'rework_issue'
   | 'adjustment'
-  | 'scrap';
+  | 'scrap'
+  | 'supplier_return';
 
 export type ImportReceiptReason = 'purchase' | 'offcut_return' | 'adjustment';
-export type ExportReceiptReason = 'production_issue' | 'rework_issue' | 'adjustment' | 'scrap';
+export type ExportReceiptReason = 'production_issue' | 'rework_issue' | 'adjustment' | 'scrap' | 'supplier_return';
 
 export type ReceiptStatus = 'draft' | 'approved' | 'cancelled';
+
+export type ReturnStatus = 'none' | 'partial' | 'full';
 
 export type GlassOrderStatus =
   | 'draft'
@@ -67,6 +70,7 @@ export interface SuppliedItemSummary {
   itemType: WarehouseItemType | string;
   unit: string;
   totalImportedQty: number;
+  totalReturnedQty: number;
   lastUnitPrice: number;
   lastImportDate: string;
   currentStock: number;
@@ -193,6 +197,17 @@ export interface WarehouseReceiptItem {
   unitPrice: number;
   totalPrice: number;
   note?: string | null;
+  /** Dòng của phiếu nhập gốc (chỉ có trên phiếu trả) */
+  sourceLineId: number | null;
+  /** Đã trả, tính từ phiếu trả đã duyệt */
+  returnedQuantity: number;
+  /** Đang nằm trong phiếu trả chờ duyệt */
+  pendingReturnQuantity: number;
+  returnableQuantity: number;
+  /** Chỉ có trên phiếu nhập gốc trả hàng được */
+  availableStock: number | null;
+  /** Dòng nhập chưa có vật tư trong kho, vật tư được tạo khi duyệt phiếu */
+  isNewItem: boolean;
 }
 
 export interface WarehouseReceiptItemCreatePayload {
@@ -211,8 +226,68 @@ export interface WarehouseReceiptItemCreatePayload {
   note?: string;
 }
 
+/** Thư viện cho phiếu nhập; brandKey / colorKey do máy chủ tính, giao diện chỉ so hai khóa này */
+export interface ReceiptCatalogProfile {
+  profileBarId: number;
+  code: string;
+  name: string;
+  brandKey: number;
+  brandName: string;
+  barLengthMm: number;
+  weightPerM: number;
+}
+
+export interface ReceiptCatalogColor {
+  colorId: number;
+  brandKey: number;
+  colorKey: number;
+  code: string;
+  name: string;
+  pricePerKg: number;
+}
+
+export interface ReceiptCatalogAccessory {
+  accessoryId: number;
+  code: string;
+  name: string;
+  unit: string;
+  costPrice: number;
+}
+
+/** Nhôm đã có trong kho; colorKey null = vật tư không màu mang đúng mã thanh */
+export interface ReceiptCatalogStocked {
+  brandKey: number;
+  profileCode: string;
+  colorKey: number | null;
+  itemId: number;
+}
+
+export interface ReceiptCatalog {
+  profiles: ReceiptCatalogProfile[];
+  colors: ReceiptCatalogColor[];
+  accessories: ReceiptCatalogAccessory[];
+  stocked: ReceiptCatalogStocked[];
+}
+
+/** Phiếu trả hàng lập từ một phiếu nhập, kể cả phiếu đã hủy */
+export interface RelatedReceiptSummary {
+  id: number;
+  code: string;
+  receiptReason: ReceiptReason;
+  status: ReceiptStatus;
+  totalAmount: number;
+  createdAt: string;
+  approvedAt: string | null;
+}
+
 export interface WarehouseReceipt {
-  _can?: Partial<Record<'approve' | 'cancel', boolean>>;
+  _can?: Partial<Record<'approve' | 'cancel' | 'return', boolean>> | null;
+  sourceReceiptId: number | null;
+  sourceReceiptCode: string | null;
+  /** null nếu không phải phiếu nhập mua đã duyệt */
+  returnStatus: ReturnStatus | null;
+  /** Chỉ có ở API chi tiết */
+  relatedReceipts?: RelatedReceiptSummary[];
   id: number;
   code: string;
   receiptType: ReceiptType;
@@ -231,6 +306,7 @@ export interface WarehouseReceipt {
   items?: WarehouseReceiptItem[];
   supplierName?: string | null;
   projectName?: string | null;
+  customerName?: string | null;
   productionOrderCode?: string | null;
 }
 
@@ -240,9 +316,16 @@ export interface WarehouseReceiptCreatePayload {
   projectId?: number;
   productionOrderId?: number;
   supplierId?: number;
+  /** Khách hàng / người nhận gõ tay trên phiếu xuất không gắn dự án */
+  customerName?: string;
   note?: string;
   approveImmediately?: boolean;
   items: WarehouseReceiptItemCreatePayload[];
+}
+
+export interface SupplierReturnCreatePayload {
+  reason: string;
+  lines: Array<{ sourceLineId: number; quantity: number }>;
 }
 
 // Shortage Check
@@ -432,6 +515,11 @@ export interface WarehouseStockReportParams {
   dateFrom: string;
   dateTo: string;
   itemType?: WarehouseItemType;
+  /** Mã hoặc tên hàng */
+  search?: string;
+  brandId?: number;
+  /** Mặt hàng từng nhập từ nhà cung cấp này */
+  supplierId?: number;
 }
 
 export interface WarehouseStockReportQueryParams extends WarehouseStockReportParams {

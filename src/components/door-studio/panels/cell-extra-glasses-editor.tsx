@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import toast from 'react-hot-toast';
 import { AlertTriangle, CheckCheck, Layers, X } from 'lucide-react';
 import { Select, type SelectOption } from '@/components/select';
 import { GLASS_MATERIAL_TYPE_MAP } from '@/config';
@@ -46,6 +47,12 @@ export const CellExtraGlassesEditor: React.FC<CellExtraGlassesEditorProps> = ({
   const handleRemove = (glassId: number): void => {
     const nextList = extraGlasses.filter((item) => item.glassId !== glassId);
     onUpdateCell({ extraGlasses: nextList.length > 0 ? nextList : undefined });
+  };
+
+  const handleApplyToAll = (): void => {
+    if (!onApplyGlassVisualToAll || extraGlasses.length === 0) return;
+    onApplyGlassVisualToAll({ extraGlasses });
+    toast.success(`Đã áp dụng ${extraGlasses.length} lớp bổ sung cho tất cả ô kính`);
   };
 
   return (
@@ -145,7 +152,7 @@ export const CellExtraGlassesEditor: React.FC<CellExtraGlassesEditorProps> = ({
       {extraGlasses.length > 0 && Boolean(onApplyGlassVisualToAll) && (
         <button
           type="button"
-          onClick={() => onApplyGlassVisualToAll?.({ extraGlasses })}
+          onClick={handleApplyToAll}
           className="w-full py-1.5 px-2 rounded-md border border-primary/25 bg-primary/5 hover:bg-primary/10 text-primary font-semibold text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
         >
           <CheckCheck size={13} />

@@ -2,7 +2,7 @@
 
 import { Input } from '@/components';
 import { Chip, Select, Tag } from '@/components-remake';
-import { PRICE_ITEM_CATEGORY_MAP, PRICE_UNIT_MAP } from '@/config';
+import { getPriceUnitLabel, PRICE_ITEM_CATEGORY_MAP } from '@/config';
 import type { PriceItemCategory, PriceSelection, SupplierPriceItemMeta, SupplierProductType } from '@/types';
 
 interface Props {
@@ -105,7 +105,7 @@ export function SupplierPriceChecklist({ items, doorCode, baseItem, selections, 
               <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-slate-800 [overflow-wrap:anywhere]">
                 <span>{item.name}</span>
                 <span className="font-mono text-xs text-slate-500">{item.code}</span>
-                <Tag tone="slate">{PRICE_UNIT_MAP[item.unit]}</Tag>
+                <Tag tone="slate">{getPriceUnitLabel(item.unit)}</Tag>
                 {required.has(item.code) && <Tag tone="teal">Bắt buộc kèm</Tag>}
               </p>
               <Input

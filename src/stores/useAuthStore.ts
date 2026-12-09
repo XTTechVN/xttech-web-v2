@@ -13,6 +13,9 @@ import { AuthUser } from '@/types';
 // Khóa tin nhắn nội bộ đã mở trên máy này phải bị xóa khi đăng xuất
 import { wipeChatKeys } from '@/stores/useChatKeysStore';
 
+// Huỷ token thông báo đẩy của máy này (cần làm khi access token còn hiệu lực)
+import { clearPushRegistration } from '@/utils/push-notifications';
+
 // Kiểu dữ liệu cho trạng thái đăng nhập
 interface AuthState {
   isAuthenticated: boolean;
@@ -59,6 +62,7 @@ const useAuthStore = create<AuthState>()(
       signout: async () => {
         const currentRefreshToken = get().refreshToken;
         await wipeChatKeys();
+        await clearPushRegistration();
         if (currentRefreshToken) {
           await signOut(currentRefreshToken);
         }

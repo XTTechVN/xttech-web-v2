@@ -14,6 +14,7 @@ import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.WindowManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.webkit.CookieManager;
@@ -22,6 +23,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -51,10 +53,19 @@ public class MainActivity extends BridgeActivity {
     private boolean promptedAutoStartThisSession = false;
     private AlertDialog activePermissionDialog = null;
 
+    /**
+     * App đang ở foreground (Activity resumed). CallMessagingService đọc cờ này: đang mở app thì
+     * WebSocket/JS lo chuông cuộc gọi, native không đăng thông báo (tránh reo đôi).
+     */
+    public static volatile boolean isInForeground = false;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(NativeTrackingPlugin.class);
         registerPlugin(AppUpdatePlugin.class);
+        registerPlugin(NativeCallPlugin.class);
+        // Chỉ hiện trên màn hình khóa khi Activity được mở bởi cuộc gọi (không đặt cố định trong manifest)
+        applyCallLockScreenMode(getIntent());
         super.onCreate(savedInstanceState);
 
         if (savedInstanceState != null) {
@@ -75,6 +86,58 @@ public class MainActivity extends BridgeActivity {
         cookieManager.setAcceptCookie(true);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && getBridge() != null && getBridge().getWebView() != null) {
             cookieManager.setAcceptThirdPartyCookies(getBridge().getWebView(), true);
+        }
+
+        registerWebViewBackHandler();
+    }
+
+    /**
+     * Nút/cử chỉ Back: còn lịch sử trong WebView thì quay lại trang trước, hết lịch sử mới thoát app.
+     * Capacitor 8 không tự làm việc này (chỉ plugin @capacitor/app mới có), mặc định Activity bị finish() ngay.
+     */
+    private void registerWebViewBackHandler() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+                if (webView != null && webView.canGoBack()) {
+                    webView.goBack();
+                    return;
+                }
+                // Hết lịch sử: tắt callback này rồi chuyển lại cho hệ thống xử lý (thoát app)
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+            }
+        });
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        setIntent(intent);
+        // Phải tính trước super: plugin NativeCall xóa extras xt_call_action trong super.onNewIntent
+        applyCallLockScreenMode(intent);
+        super.onNewIntent(intent);
+    }
+
+    /**
+     * Bật/tắt hiển thị trên màn hình khóa + bật sáng màn hình. Chỉ bật khi Intent do cuộc gọi mở
+     * (xt_call_action, còn hạn); các trường hợp khác luôn tắt để ERP không lộ trên màn hình khóa.
+     */
+    private void applyCallLockScreenMode(Intent intent) {
+        setCallLockScreenMode(CallNotificationHelper.isCallLaunch(intent));
+    }
+
+    private void setCallLockScreenMode(boolean enabled) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(enabled);
+            setTurnScreenOn(enabled);
+        } else {
+            int flags = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON;
+            if (enabled) {
+                getWindow().addFlags(flags);
+            } else {
+                getWindow().clearFlags(flags);
+            }
         }
     }
 
@@ -163,6 +226,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
+        isInForeground = true;
         CookieManager.getInstance().flush();
         // Nhân viên mở lại app: xóa thông báo cảnh báo đóng app để quản lý biết đã online lại
         // (giống iOS AppClosedReminder.clear() trong NativeTrackingPlugin.load())
@@ -409,6 +473,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onPause() {
+        isInForeground = false;
         super.onPause();
         CookieManager.getInstance().flush();
     }
@@ -416,6 +481,8 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onStop() {
         super.onStop();
+        // Cuộc gọi xong/Activity bị ẩn: không giữ chế độ hiện trên màn hình khóa
+        setCallLockScreenMode(false);
         CookieManager.getInstance().flush();
     }
 

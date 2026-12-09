@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios';
 import api from '@/utils/api';
-import type { ChatContact, ChatGuestInvited, ChatConversation, ChatConversationCreated, ChatGroupCreateInput, ChatKeys, ChatMessage, ChatMessagePage } from '@/types';
+import type { ChatMessageEdit, ChatCallData, ChatCallKind, ChatIceServers, ChatPendingCall, ChatContact, ChatGuestInvited, ChatConversation, ChatConversationCreated, ChatGroupCreateInput, ChatKeys, ChatMessage, ChatMessagePage } from '@/types';
 
 const BASE = '/api/v1/chat';
 
@@ -42,6 +42,11 @@ export const updateChatGroup = async (conversationId: number, data: { name?: str
 
 export const removeChatGroupMember = async (conversationId: number, userId: string): Promise<ChatConversation> =>
   (await api.delete<ChatConversation>(`${BASE}/groups/${conversationId}/members/${userId}`)).data;
+
+/** Người tạo nhóm xóa hẳn nhóm cùng toàn bộ tin và tệp; không khôi phục được */
+export const deleteChatGroup = async (conversationId: number): Promise<void> => {
+  await api.delete(`${BASE}/groups/${conversationId}`);
+};
 
 export const leaveChatGroup = async (conversationId: number): Promise<void> => {
   await api.post(`${BASE}/groups/${conversationId}/leave`);
@@ -96,3 +101,33 @@ export const relinkChatGuest = async (conversationId: number, guestId: number, w
 export const revokeChatGuest = async (conversationId: number, guestId: number): Promise<void> => {
   await api.delete(`${BASE}/guest-rooms/${conversationId}/guests/${guestId}`);
 };
+
+export const getChatIceServers = async (): Promise<ChatIceServers> => (await api.get<ChatIceServers>(`${BASE}/calls/ice-servers`)).data;
+
+/** Cuộc gọi đang đổ chuông tới mình (nếu có): app dùng khi mở lên hoặc quay lại giữa lúc có người gọi */
+export const getPendingChatCall = async (): Promise<{ call: ChatPendingCall | null }> => (await api.get<{ call: ChatPendingCall | null }>(`${BASE}/calls/pending`)).data;
+
+/** Gửi tín hiệu cuộc gọi tới người còn lại của cuộc 1-1 (máy chủ chỉ chuyển tiếp) */
+export const sendChatCallSignal = async (conversationId: number, data: { callId: string; kind: ChatCallKind; video?: boolean; data?: ChatCallData }): Promise<void> => {
+  await api.post(`${BASE}/conversations/${conversationId}/calls/signal`, data);
+};
+
+export const updateChatMessage = async (conversationId: number, messageId: number, data: { keyVersion: number; nonce: string; ciphertext: string }): Promise<ChatMessage> =>
+  (await api.put<ChatMessage>(`${BASE}/conversations/${conversationId}/messages/${messageId}`, data)).data;
+
+export const recallChatMessage = async (conversationId: number, messageId: number): Promise<ChatMessage> =>
+  (await api.delete<ChatMessage>(`${BASE}/conversations/${conversationId}/messages/${messageId}`)).data;
+
+/** Thả, đổi hoặc gỡ (emoji = null) cảm xúc của mình; chọn lại đúng cảm xúc đang có cũng là gỡ */
+export const reactChatMessage = async (conversationId: number, messageId: number, emoji: string | null): Promise<ChatMessage> =>
+  (await api.put<ChatMessage>(`${BASE}/conversations/${conversationId}/messages/${messageId}/reaction`, { emoji })).data;
+
+export const getChatMessageEdits = async (conversationId: number, messageId: number): Promise<ChatMessageEdit[]> =>
+  (await api.get<ChatMessageEdit[]>(`${BASE}/conversations/${conversationId}/messages/${messageId}/edits`)).data;
+
+/** Báo máy này đã nhận tin tới mới nhất (một cuộc, hoặc mọi cuộc nếu bỏ trống) */
+export const markChatDelivered = async (conversationId?: number): Promise<void> => {
+  await api.post(`${BASE}/delivered`, null, { params: conversationId ? { conversationId } : undefined });
+};
+
+export * from './push';

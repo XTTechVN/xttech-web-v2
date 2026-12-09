@@ -1,7 +1,7 @@
 import { Tag } from '@/components-remake';
-import { PRICE_UNIT_MAP } from '@/config';
+import { getPriceUnitLabel } from '@/config';
 import type { PriceBreakdown as PriceBreakdownData, SupplierPriceSnapshot } from '@/types';
-import { formatPrice, formatRange } from './format';
+import { formatPrice, formatQuantity, formatRange } from './format';
 import { PriceFlags } from './price-flags';
 import { PriceWarningList } from './price-warning-list';
 
@@ -77,13 +77,13 @@ export function PriceBreakdown({ breakdown: b, compact, showVatWarning }: Props)
                       <span className="font-mono">{l.itemCode}</span>
                       {l.variantLabel && <span>{l.variantLabel}</span>}
                       {l.tierLabel && <span>{l.tierLabel}</span>}
-                      <span>{PRICE_UNIT_MAP[l.unit]}</span>
+                      <span>{getPriceUnitLabel(l.unit)}</span>
                       {l.auto && <Tag tone="blue">Tự cộng</Tag>}
                       {l.quoteRequired && <Tag tone="amber">Báo giá riêng</Tag>}
                     </p>
                     {l.note && <p className="mt-0.5 text-xs text-slate-500 [overflow-wrap:anywhere]">{l.note}</p>}
                   </td>
-                  <td className={`${CELL} text-right font-mono tabular-nums`}>{l.quantity}</td>
+                  <td className={`${CELL} text-right font-mono tabular-nums`}>{formatQuantity(l.quantity)}</td>
                   <td className={`${CELL} whitespace-nowrap text-right font-mono tabular-nums`}>{l.quoteRequired ? '–' : formatPrice(l.unitPrice)}</td>
                   <td className={`${CELL} whitespace-nowrap text-right font-mono tabular-nums`}>{l.quoteRequired ? '–' : formatPrice(l.amount)}</td>
                 </tr>

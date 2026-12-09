@@ -108,7 +108,11 @@ jobs:
             CODE_SIGN_STYLE="Manual" \
             DEVELOPMENT_TEAM="GPCFYP2K8W" \
             PROVISIONING_PROFILE_SPECIFIER="XTTech_AppStore" \
-            CODE_SIGN_IDENTITY="Apple Distribution"
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            CODE_SIGN_ENTITLEMENTS="App/App.entitlements"
+          # App.entitlements (aps-environment=production) không được tham chiếu trong project.pbxproj nên truyền ở đây
+          # (đường dẫn tính từ ios/App). Profile XTTech_AppStore phải được tạo SAU KHI bật Push Notifications cho App ID,
+          # nếu không bước archive/ký sẽ lỗi vì entitlement không có trong profile. Xem ios/PUSH_SETUP.md.
 
       - name: 8. Export Signed IPA for App Store
         run: |

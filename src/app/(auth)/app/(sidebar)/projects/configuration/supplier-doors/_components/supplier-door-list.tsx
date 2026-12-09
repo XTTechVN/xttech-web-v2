@@ -8,7 +8,8 @@ import { getPositionDoorTypeLabel as getSupplierDoorTypeLabel } from '@/config';
 import type { DoorPriceCoverage, SupplierDoor } from '@/types';
 import { getFileUrl } from '@/utils';
 
-export const costPerSqm = (v: number) => `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(v || 0)} đ/m²`;
+export const costPerSqm = (v: number | null) =>
+  v === null ? '–' : `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(v)} đ/m²`;
 const status = (d: SupplierDoor) => (d.isActive ? <Tag tone="green">Đang sử dụng</Tag> : <Tag>Tạm ngưng</Tag>);
 
 export const primaryImage = (d: SupplierDoor) => {
@@ -82,7 +83,7 @@ export function SupplierDoorList({ rows, onOpen }: Props) {
               <PriceCoverageTag coverage={coverage.get(d.id)} />
             </p>
             <p className="truncate text-xs text-slate-500">
-              {d.supplier?.name || 'Chưa rõ NCC'}{shouldShowReferenceCost(coverage.get(d.id)) && ` · ${costPerSqm(d.referenceCostPerSqm)}`}
+              {d.supplier?.name || 'Chưa rõ NCC'}{d.referenceCostPerSqm !== null && shouldShowReferenceCost(coverage.get(d.id)) && ` · ${costPerSqm(d.referenceCostPerSqm)}`}
             </p>
           </div>
         </div>

@@ -13,7 +13,6 @@ import { Search, Boxes, Package, Plus } from 'lucide-react';
 import {
   ComboCategoryTab,
   ComboQuantityControl,
-  clampComboQty,
   detectComboCategory,
   detectComboBrand,
   getEffectiveComboPrice,
@@ -21,6 +20,7 @@ import {
 import { SelectedItemsPanel } from './accessories/selected-items-panel';
 import { IndividualAccessoriesView } from './accessories/individual-accessories-view';
 import { ComboModal } from './accessories/modals';
+import { HardwarePricingTotals } from './results';
 
 interface AccessoriesTabViewProps {
   combos: AccessoryCombo[];
@@ -127,25 +127,6 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
     [combos, selectedComboIds]
   );
 
-  const totalCombosPrice = useMemo(
-    () =>
-      selectedCombos.reduce(
-        (sum, c) => sum + getEffectiveComboPrice(c) * clampComboQty(comboQuantity.quantities[String(c.id)]),
-        0
-      ),
-    [selectedCombos, comboQuantity.quantities]
-  );
-
-  const totalIndividualPrice = useMemo(() =>
-    selectedAccessories.reduce((sum, item) => {
-      const acc = accessories.find((a) => a.id === item.accessoryId);
-      const price = acc?.costPrice || 0;
-      return sum + price * item.quantity;
-    }, 0),
-    [selectedAccessories, accessories]
-  );
-
-  const totalAmount = totalCombosPrice + totalIndividualPrice;
   const totalIndividualCount = selectedAccessories.reduce((sum, a) => sum + a.quantity, 0);
 
   const searchPlaceholder = useMemo(() => {
@@ -492,7 +473,7 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
       </div>
 
       {/* ── Footer summary ── */}
-      <div className="bg-white border-t border-slate-200 px-4 py-2.5 shrink-0 flex items-center justify-between">
+      <div className="bg-white border-t border-slate-200 px-4 py-2.5 shrink-0 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-slate-500 text-[11px]">Đã chọn</span>
           {selectedCombos.length > 0 && (
@@ -510,12 +491,7 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <span className="text-[11px] text-slate-500">Tạm tính:</span>
-          <span className={`font-bold text-sm tabular-nums ${totalAmount > 0 ? 'text-primary' : 'text-slate-400'}`}>
-            {totalAmount > 0 ? `${totalAmount.toLocaleString('vi-VN')} đ` : '0 đ'}
-          </span>
-        </div>
+        <HardwarePricingTotals calcData={calcData} isCalculating={isCalculating} />
       </div>
 
       {/* Modal Tạo nhanh Gói Combo Phụ kiện ngay trong Door Studio */}

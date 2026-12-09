@@ -1,59 +1,30 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { Image as AntdImage } from 'antd';
 import { Download, FileText, Loader2 } from 'lucide-react';
 import { cn } from '@/utils/cn';
-import { decryptFile } from '@/utils/chat-crypto';
 import { formatFileSize, isImageMime } from '@/utils/chat-file';
 import { downloadOrShareBlob } from '@/utils/file';
-import type { ChatFileMeta } from '@/types';
+import { openAttachment, useAttachmentUrl, type AttachmentRef } from './use-attachment-url';
 
-interface Props {
-  attachmentId: number;
-  file: ChatFileMeta;
+interface Props extends AttachmentRef {
   mine: boolean;
-  /** Tải bản mã của tệp (thành viên hoặc khách dùng đường khác nhau) */
-  load: (attachmentId: number) => Promise<ArrayBuffer>;
 }
 
 // Ảnh lớn hơn mức này không tự giải mã để xem trước; vẫn tải về được bằng thẻ tệp
 const PREVIEW_MAX_BYTES = 8 * 1024 * 1024;
 
-const openFile = async ({ attachmentId, file, load }: Pick<Props, 'attachmentId' | 'file' | 'load'>): Promise<Blob> => {
-  const plain = await decryptFile(await load(attachmentId), file.key, file.iv);
-  return new Blob([plain], { type: file.mime || 'application/octet-stream' });
-};
-
 /** Tệp trong tin nhắn: ảnh thì giải mã và hiện nhỏ (bấm để xem lớn), tệp khác là thẻ tên + dung lượng, bấm để tải */
 export function MessageFile(props: Props) {
   const { file } = props;
   const previewable = isImageMime(file.mime) && file.size <= PREVIEW_MAX_BYTES;
-  const [url, setUrl] = useState<string | null>(null);
-  const [previewFailed, setPreviewFailed] = useState(false);
-
-  useEffect(() => {
-    if (!previewable) return;
-    let objectUrl: string | null = null;
-    let cancelled = false;
-    openFile(props)
-      .then((blob) => {
-        if (cancelled) return;
-        objectUrl = URL.createObjectURL(blob);
-        setUrl(objectUrl);
-      })
-      .catch(() => !cancelled && setPreviewFailed(true));
-    return () => {
-      cancelled = true;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- tệp đã gửi không đổi; chỉ tải lại khi đổi tệp
-  }, [props.attachmentId, previewable]);
+  const { url, failed: previewFailed } = useAttachmentUrl(props, previewable);
 
   if (previewable && !previewFailed) {
     return url ? (
-      <a href={url} target="_blank" rel="noopener" className="block" aria-label={`Xem ảnh ${file.name}`}>
-        <img src={url} alt={file.name} className="max-h-64 max-w-full rounded-block object-contain" />
-      </a>
+      // Bấm mở khung xem ảnh của Antd (phóng to, xoay, lật); ảnh trong cùng `AntdImage.PreviewGroup` bấm chuyển qua lại được
+      <AntdImage src={url} alt={file.name} rootClassName="!block" className="!max-h-64 !max-w-full !rounded-block !object-contain" />
     ) : (
       <div role="status" aria-label="Đang tải ảnh" className="h-40 w-56 max-w-full animate-pulse rounded-control bg-slate-200/70" />
     );
@@ -70,7 +41,7 @@ function FileCard({ attachmentId, file, mine, load }: Props) {
     setBusy(true);
     setFailed(false);
     try {
-      await downloadOrShareBlob(await openFile({ attachmentId, file, load }), file.name, file.mime || 'application/octet-stream');
+      await downloadOrShareBlob(await openAttachment({ attachmentId, file, load }), file.name, file.mime || 'application/octet-stream');
     } catch {
       setFailed(true);
     } finally {
