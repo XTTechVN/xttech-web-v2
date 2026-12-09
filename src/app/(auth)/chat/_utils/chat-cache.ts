@@ -1,5 +1,5 @@
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
-import type { ChatConversation, ChatConversationView, ChatMessageView } from '@/types';
+import type { ChatConversation, ChatConversationView, ChatMessageView, ChatSocketEvent } from '@/types';
 
 export const CONVERSATIONS_KEY = ['chat', 'conversations'] as const;
 export const KEYS_KEY = ['chat', 'keys'] as const;
@@ -38,3 +38,24 @@ export const applyMessage = (queryClient: QueryClient, conv: ChatConversationVie
 
 export const clearUnread = (queryClient: QueryClient, conversationId: number) =>
   queryClient.setQueryData<ChatConversationView[]>(CONVERSATIONS_KEY, (list) => list?.map((c) => (c.id === conversationId ? { ...c, unreadCount: 0 } : c)));
+
+/** Tin đã sửa hoặc thu hồi: thay đúng tin đó trong khung tin và dòng xem trước của danh sách */
+export const replaceMessage = (queryClient: QueryClient, conv: ChatConversationView, message: ChatMessageView) => {
+  queryClient.setQueryData<InfiniteData<MessagePageView>>(messagesKey(conv), (data) =>
+    data && { ...data, pages: data.pages.map((page) => ({ ...page, items: page.items.map((m) => (m.id === message.id ? message : m)) })) },
+  );
+  queryClient.setQueryData<ChatConversationView[]>(CONVERSATIONS_KEY, (list) =>
+    list?.map((c) => (c.id === conv.id && c.lastMessage?.id === message.id ? { ...c, lastMessage: message, preview: message.text } : c)),
+  );
+};
+
+/** Có người nhận/xem tới tin nào đó: chỉ tiến lên, không lùi */
+export const applyReceipt = (queryClient: QueryClient, event: Extract<ChatSocketEvent, { type: 'receipt' }>) =>
+  queryClient.setQueryData<ChatConversationView[]>(CONVERSATIONS_KEY, (list) =>
+    list?.map((c) => {
+      if (c.id !== event.conversationId) return c;
+      const known = c.receipts.find((r) => r.userId === event.userId);
+      const next = { userId: event.userId, deliveredId: Math.max(known?.deliveredId ?? 0, event.deliveredId ?? 0) || null, readId: Math.max(known?.readId ?? 0, event.readId ?? 0) || null };
+      return { ...c, receipts: known ? c.receipts.map((r) => (r.userId === event.userId ? next : r)) : [...c.receipts, next] };
+    }),
+  );

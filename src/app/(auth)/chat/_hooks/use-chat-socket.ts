@@ -39,7 +39,7 @@ export function useChatSocket(enabled: boolean, onEvent: (event: ChatSocketEvent
         if (message.data === 'pong') return;
         try {
           const event = JSON.parse(message.data) as ChatSocketEvent;
-          if (event.type === 'message' || event.type === 'conversation') eventRef.current(event);
+          if (event.type === 'message' || event.type === 'conversation' || event.type === 'call' || event.type === 'message_update' || event.type === 'receipt') eventRef.current(event);
         } catch {
           // gói tin không đọc được: bỏ qua
         }

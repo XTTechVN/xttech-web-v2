@@ -34,3 +34,17 @@ export const endsRun = (messages: { senderId: string; createdAt: string }[], ind
   const current = messages[index];
   return !next || next.senderId !== current.senderId || dayKey(next.createdAt) !== dayKey(current.createdAt) || +new Date(next.createdAt) - +new Date(current.createdAt) >= JOIN_MS;
 };
+
+/** Cách nhau từ mức này thì chèn mốc giờ giữa hai tin (như Messenger) */
+export const GAP_MS = 30 * 60 * 1000;
+
+const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+
+/** Mốc giờ ngăn cách: "11:40 T3" trong tuần, "11:40 05/12/2026" xa hơn */
+export const stampLabel = (iso: string) => {
+  const d = new Date(iso);
+  const diff = Math.round((startOfDay(new Date()) - startOfDay(d)) / DAY_MS);
+  if (diff === 0) return `${timeOfDay(iso)} Hôm nay`;
+  if (diff < 7) return `${timeOfDay(iso)} ${WEEKDAYS[d.getDay()]}`;
+  return `${timeOfDay(iso)} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+};

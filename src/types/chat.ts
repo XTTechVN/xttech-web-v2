@@ -25,6 +25,25 @@ export interface ChatMessage {
   /** Tệp đính kèm (bản mã lưu trên máy chủ); tên, loại và khóa giải nằm trong nội dung tin đã mã hóa */
   attachmentId: number | null;
   createdAt: string;
+  /** Có giá trị: tin đã được sửa (bản cũ xem qua `getChatMessageEdits`) */
+  editedAt: string | null;
+  /** Có giá trị: tin đã thu hồi, bản mã rỗng */
+  recalledAt: string | null;
+}
+
+/** Tin mới nhất đã nhận / đã xem của một thành viên khác */
+export interface ChatReceipt {
+  userId: string;
+  deliveredId: number | null;
+  readId: number | null;
+}
+
+/** Một bản cũ của tin đã sửa (bản mã) */
+export interface ChatMessageEdit {
+  keyVersion: number;
+  nonce: string;
+  ciphertext: string;
+  createdAt: string;
 }
 
 /** Thông tin tệp nằm trong nội dung tin (đã mã hóa): mỗi tệp một khóa AES riêng */
@@ -41,6 +60,29 @@ export interface ChatMessageView extends ChatMessage {
   text: string | null;
   /** Có khi tin là tệp đính kèm; khi đó `text` là nhãn ngắn để xem trước */
   file?: ChatFileMeta | null;
+  /** Có khi tin là bản ghi cuộc gọi; khi đó `text` là nhãn ngắn ("Cuộc gọi video · 03:12") */
+  call?: ChatCallMeta | null;
+}
+
+/** Bản ghi cuộc gọi nằm trong nội dung tin (đã mã hóa như tin thường) */
+export interface ChatCallMeta {
+  video: boolean;
+  result: 'ended' | 'missed' | 'declined';
+  seconds: number;
+}
+
+export type ChatCallKind = 'invite' | 'accept' | 'reject' | 'end' | 'offer' | 'answer' | 'ice';
+
+export interface ChatCallData {
+  sdp?: RTCSessionDescriptionInit;
+  candidate?: RTCIceCandidateInit;
+  /** `busy`: người nhận đang trong cuộc gọi khác */
+  reason?: string;
+}
+
+export interface ChatIceServers {
+  iceServers: { urls: string[]; username?: string | null; credential?: string | null }[];
+  expiresIn: number;
 }
 
 export interface ChatConversation {
@@ -63,6 +105,7 @@ export interface ChatConversation {
   wrappedConvKey: string | null;
   lastMessage: ChatMessage | null;
   unreadCount: number;
+  receipts: ChatReceipt[];
   lastMessageAt: string | null;
 }
 
@@ -90,7 +133,13 @@ export interface ChatMessagePage {
 export type ChatSocketEvent =
   | { type: 'message'; conversationId: number; message: ChatMessage }
   /** Nhóm mới hoặc đổi thành viên: tải lại danh sách cuộc trò chuyện */
-  | { type: 'conversation'; conversationId: number };
+  | { type: 'conversation'; conversationId: number }
+  /** Tin đã được sửa hoặc thu hồi */
+  | { type: 'message_update'; conversationId: number; message: ChatMessage }
+  /** Một thành viên đã nhận hoặc đã xem tới tin `deliveredId` / `readId` */
+  | { type: 'receipt'; conversationId: number; userId: string; deliveredId: number | null; readId: number | null }
+  /** Tín hiệu cuộc gọi 1-1 (chuyển tiếp nguyên trạng từ người kia, hoặc từ tab khác của mình) */
+  | { type: 'call'; conversationId: number; callId: string; from: string; kind: ChatCallKind; video: boolean; data: ChatCallData | null };
 
 export interface ChatGuest {
   id: number;

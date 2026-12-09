@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios';
 import api from '@/utils/api';
-import type { ChatContact, ChatGuestInvited, ChatConversation, ChatConversationCreated, ChatGroupCreateInput, ChatKeys, ChatMessage, ChatMessagePage } from '@/types';
+import type { ChatMessageEdit, ChatCallData, ChatCallKind, ChatIceServers, ChatContact, ChatGuestInvited, ChatConversation, ChatConversationCreated, ChatGroupCreateInput, ChatKeys, ChatMessage, ChatMessagePage } from '@/types';
 
 const BASE = '/api/v1/chat';
 
@@ -95,4 +95,25 @@ export const relinkChatGuest = async (conversationId: number, guestId: number, w
 
 export const revokeChatGuest = async (conversationId: number, guestId: number): Promise<void> => {
   await api.delete(`${BASE}/guest-rooms/${conversationId}/guests/${guestId}`);
+};
+
+export const getChatIceServers = async (): Promise<ChatIceServers> => (await api.get<ChatIceServers>(`${BASE}/calls/ice-servers`)).data;
+
+/** Gửi tín hiệu cuộc gọi tới người còn lại của cuộc 1-1 (máy chủ chỉ chuyển tiếp) */
+export const sendChatCallSignal = async (conversationId: number, data: { callId: string; kind: ChatCallKind; video?: boolean; data?: ChatCallData }): Promise<void> => {
+  await api.post(`${BASE}/conversations/${conversationId}/calls/signal`, data);
+};
+
+export const updateChatMessage = async (conversationId: number, messageId: number, data: { keyVersion: number; nonce: string; ciphertext: string }): Promise<ChatMessage> =>
+  (await api.put<ChatMessage>(`${BASE}/conversations/${conversationId}/messages/${messageId}`, data)).data;
+
+export const recallChatMessage = async (conversationId: number, messageId: number): Promise<ChatMessage> =>
+  (await api.delete<ChatMessage>(`${BASE}/conversations/${conversationId}/messages/${messageId}`)).data;
+
+export const getChatMessageEdits = async (conversationId: number, messageId: number): Promise<ChatMessageEdit[]> =>
+  (await api.get<ChatMessageEdit[]>(`${BASE}/conversations/${conversationId}/messages/${messageId}/edits`)).data;
+
+/** Báo máy này đã nhận tin tới mới nhất (một cuộc, hoặc mọi cuộc nếu bỏ trống) */
+export const markChatDelivered = async (conversationId?: number): Promise<void> => {
+  await api.post(`${BASE}/delivered`, null, { params: conversationId ? { conversationId } : undefined });
 };

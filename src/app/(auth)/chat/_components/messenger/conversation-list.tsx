@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Avatar, Badge } from '@/components';
-import { SearchField, TabState } from '@/components-remake';
+import { Chip, SearchField, TabState } from '@/components-remake';
 import useDebounce from '@/hooks/use-debounce';
 import { cn } from '@/utils/cn';
 import { getFileUrl } from '@/utils/string';
@@ -19,25 +19,43 @@ interface Props {
   onSelect: (id: number) => void;
   /** Người đang online: chấm xanh ở ảnh của cuộc 1-1 */
   onlineIds: Set<string>;
+  meId: string;
 }
 
-const previewOf = (conv: ChatConversationView) => {
+const previewOf = (conv: ChatConversationView, meId: string) => {
   if (!conv.lastMessage) return 'Chưa có tin nhắn';
-  return conv.preview ?? 'Không đọc được tin nhắn';
+  const text = conv.preview ?? 'Không đọc được tin nhắn';
+  return conv.lastMessage.senderId === meId ? `Bạn: ${text}` : text;
 };
 
-export function ConversationList({ conversations, loading, error, onRetry, selectedId, onSelect, onlineIds }: Props) {
+type Filter = 'all' | 'unread' | 'group';
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: 'all', label: 'Tất cả' },
+  { value: 'unread', label: 'Chưa đọc' },
+  { value: 'group', label: 'Nhóm' },
+];
+const matches = (conv: ChatConversationView, filter: Filter) => filter === 'all' || (filter === 'unread' ? conv.unreadCount > 0 : conv.kind !== 'direct');
+
+export function ConversationList({ conversations, loading, error, onRetry, selectedId, onSelect, onlineIds, meId }: Props) {
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
   const term = useDebounce(search, 250).trim().toLowerCase();
   const items = useMemo(
-    () => (term ? conversations.filter((c) => titleOf(c).toLowerCase().includes(term)) : conversations),
-    [conversations, term],
+    () => conversations.filter((c) => matches(c, filter) && (!term || titleOf(c).toLowerCase().includes(term))),
+    [conversations, term, filter],
   );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex-none px-3 pb-2">
-        <SearchField value={search} onChange={setSearch} placeholder="Tìm theo tên" label="Tìm cuộc trò chuyện theo tên" />
+        <SearchField value={search} onChange={setSearch} placeholder="Tìm theo tên" label="Tìm cuộc trò chuyện theo tên" className="md:max-w-none" />
+        <div className="mt-2 flex gap-2" role="group" aria-label="Lọc cuộc trò chuyện">
+          {FILTERS.map((f) => (
+            <Chip key={f.value} selected={filter === f.value} onClick={() => setFilter(f.value)}>
+              {f.label}
+            </Chip>
+          ))}
+        </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         <TabState
@@ -45,7 +63,7 @@ export function ConversationList({ conversations, loading, error, onRetry, selec
           error={error}
           onRetry={onRetry}
           empty={items.length === 0}
-          emptyText={term ? 'Không có cuộc trò chuyện nào khớp.' : 'Chưa có cuộc trò chuyện. Bấm + để bắt đầu.'}
+          emptyText={term || filter !== 'all' ? 'Không có cuộc trò chuyện nào khớp.' : 'Chưa có cuộc trò chuyện. Bấm + để bắt đầu.'}
         >
           <ul className="flex flex-col gap-0.5">
             {items.map((conv) => {
@@ -64,7 +82,7 @@ export function ConversationList({ conversations, loading, error, onRetry, selec
                       conv.id === selectedId && 'bg-primary/10 md:hover:bg-primary/10',
                     )}
                   >
-                    <Avatar src={avatar ? getFileUrl(avatar) : undefined} name={name} size="lg" status={online ? 'online' : undefined} />
+                    <Avatar src={avatar ? getFileUrl(avatar) : undefined} name={name} size="xl" status={online ? 'online' : undefined} />
                     <span className="min-w-0 flex-1">
                       {online && <span className="sr-only">Đang hoạt động. </span>}
                       <span className="flex items-baseline gap-2">
@@ -72,9 +90,9 @@ export function ConversationList({ conversations, loading, error, onRetry, selec
                         <span className="flex-none text-xs tabular-nums text-slate-500">{listTime(conv.lastMessageAt)}</span>
                       </span>
                       <span className="mt-0.5 flex items-center gap-2">
-                        <span className={cn('min-w-0 flex-1 truncate text-sm', unread ? 'font-medium text-slate-900' : 'text-slate-600')}>{previewOf(conv)}</span>
+                        <span className={cn('min-w-0 flex-1 truncate text-sm', unread ? 'font-medium text-slate-900' : 'text-slate-600')}>{previewOf(conv, meId)}</span>
                         {unread && (
-                          <Badge variant="primary" size="sm" pill>
+                          <Badge variant="primary" size="sm" pill className="h-5 min-w-5 px-1 py-0 tabular-nums leading-none">
                             {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
                           </Badge>
                         )}

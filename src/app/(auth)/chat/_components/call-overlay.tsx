@@ -1,0 +1,103 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { Mic, MicOff, Phone, PhoneOff, Video, VideoOff } from 'lucide-react';
+import { Avatar } from '@/components';
+import { cn } from '@/utils/cn';
+import { formatDuration } from '@/utils/chat-call';
+import { getFileUrl } from '@/utils/string';
+import type { CallInfo, EndReason } from '../_hooks/use-call';
+
+interface Props {
+  call: CallInfo;
+  localStream: MediaStream | null;
+  remoteStream: MediaStream | null;
+  micOn: boolean;
+  camOn: boolean;
+  onAccept: () => void;
+  onReject: () => void;
+  onHangup: () => void;
+  onToggleMic: () => void;
+  onToggleCam: () => void;
+}
+
+const END_TEXT: Record<EndReason, string> = {
+  ended: 'Cuộc gọi đã kết thúc',
+  missed: 'Không trả lời',
+  declined: 'Cuộc gọi bị từ chối',
+  busy: 'Người này đang bận',
+  failed: 'Mất kết nối',
+};
+
+const ROUND = 'inline-flex size-14 items-center justify-center rounded-full text-white transition active:scale-95';
+
+function StreamVideo({ stream, muted, className }: { stream: MediaStream | null; muted?: boolean; className?: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.srcObject = stream;
+  }, [stream]);
+  return <video ref={ref} autoPlay playsInline muted={muted} className={className} />;
+}
+
+function Elapsed({ since }: { since: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return <span className="tabular-nums">{formatDuration(Math.max(0, Math.round((now - since) / 1000)))}</span>;
+}
+
+// Màn cuộc gọi toàn màn hình (đến, đang gọi, đang nói, vừa kết thúc). Không gắn Esc để không đóng nhầm khi đang gọi
+export function CallOverlay({ call, localStream, remoteStream, micOn, camOn, onAccept, onReject, onHangup, onToggleMic, onToggleCam }: Props) {
+  const { phase, video, peer } = call;
+  const showVideo = video && phase === 'active';
+  const kind = video ? 'video' : 'thoại';
+  const status =
+    phase === 'incoming' ? `Cuộc gọi ${kind} đến` : phase === 'outgoing' ? 'Đang gọi…' : phase === 'connecting' ? 'Đang kết nối…' : phase === 'ended' ? END_TEXT[call.endReason ?? 'ended'] : null;
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`Cuộc gọi ${kind} với ${peer.name}`} className="fixed inset-0 z-[300] flex flex-col bg-slate-900 font-body text-white">
+      {/* Tiếng người kia: luôn có phần tử phát, cuộc gọi thoại thì ẩn hình */}
+      <StreamVideo stream={remoteStream} className={showVideo ? 'absolute inset-0 size-full object-cover' : 'pointer-events-none absolute size-0 opacity-0'} />
+      {showVideo && localStream && camOn && (
+        <StreamVideo stream={localStream} muted className="absolute right-3 top-3 z-10 h-32 w-24 -scale-x-100 rounded-block bg-slate-800 object-cover shadow-lg md:h-40 md:w-32" />
+      )}
+      <div className={cn('relative z-10 flex flex-1 flex-col items-center px-4 pt-[max(3rem,env(safe-area-inset-top))] text-center', showVideo ? 'justify-start' : 'justify-center gap-2')}>
+        {!showVideo && <Avatar src={peer.avatar ? getFileUrl(peer.avatar) : undefined} name={peer.name} size="xl" className="size-28 text-3xl" />}
+        <h2 className={cn('max-w-full truncate text-xl font-semibold', showVideo ? 'rounded-control bg-slate-900/50 px-3 py-1 text-base' : 'mt-3')}>{peer.name}</h2>
+        <p role="status" className={cn('text-sm text-white/80', showVideo && 'rounded-control bg-slate-900/50 px-3 py-0.5')}>
+          {status ?? (call.startedAt && <Elapsed since={call.startedAt} />)}
+        </p>
+      </div>
+      {phase !== 'ended' && (
+        <div className="relative z-10 flex items-center justify-center gap-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4">
+          {phase === 'incoming' ? (
+            <>
+              <button type="button" onClick={onReject} aria-label="Từ chối" className={cn(ROUND, 'bg-red-600')}>
+                <PhoneOff size={24} />
+              </button>
+              <button type="button" onClick={onAccept} aria-label="Trả lời" className={cn(ROUND, 'bg-emerald-600')}>
+                {video ? <Video size={24} /> : <Phone size={24} />}
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={onToggleMic} aria-pressed={!micOn} aria-label={micOn ? 'Tắt micro' : 'Bật micro'} className={cn(ROUND, micOn ? 'bg-white/15' : 'bg-white text-slate-900')}>
+                {micOn ? <Mic size={24} /> : <MicOff size={24} />}
+              </button>
+              {video && (
+                <button type="button" onClick={onToggleCam} aria-pressed={!camOn} aria-label={camOn ? 'Tắt camera' : 'Bật camera'} className={cn(ROUND, camOn ? 'bg-white/15' : 'bg-white text-slate-900')}>
+                  {camOn ? <Video size={24} /> : <VideoOff size={24} />}
+                </button>
+              )}
+              <button type="button" onClick={onHangup} aria-label="Kết thúc cuộc gọi" className={cn(ROUND, 'bg-red-600')}>
+                <PhoneOff size={24} />
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

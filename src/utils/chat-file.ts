@@ -19,7 +19,7 @@ export const withFile = (message: ChatMessage, text: string | null): ChatMessage
     const parsed: unknown = JSON.parse(text);
     if (!isFileMeta(parsed)) return { ...message, text };
     const { name, mime, size, key, iv } = parsed;
-    return { ...message, text: `Tệp: ${name}`, file: { name, mime, size, key, iv } };
+    return { ...message, text: isImageMime(mime) ? 'Đã gửi một ảnh' : `Tệp: ${name}`, file: { name, mime, size, key, iv } };
   } catch {
     return { ...message, text };
   }

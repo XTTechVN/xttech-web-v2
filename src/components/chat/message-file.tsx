@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Image as AntdImage } from 'antd';
 import { Download, FileText, Loader2 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { decryptFile } from '@/utils/chat-crypto';
@@ -51,9 +52,8 @@ export function MessageFile(props: Props) {
 
   if (previewable && !previewFailed) {
     return url ? (
-      <a href={url} target="_blank" rel="noopener" className="block" aria-label={`Xem ảnh ${file.name}`}>
-        <img src={url} alt={file.name} className="max-h-64 max-w-full rounded-block object-contain" />
-      </a>
+      // Bấm mở khung xem ảnh của Antd (phóng to, xoay, lật); ảnh trong cùng `AntdImage.PreviewGroup` bấm chuyển qua lại được
+      <AntdImage src={url} alt={file.name} rootClassName="!block" className="!max-h-64 !max-w-full !rounded-block !object-contain" />
     ) : (
       <div role="status" aria-label="Đang tải ảnh" className="h-40 w-56 max-w-full animate-pulse rounded-control bg-slate-200/70" />
     );
