@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios';
 import api from '@/utils/api';
-import type { ChatMessageEdit, ChatCallData, ChatCallKind, ChatIceServers, ChatContact, ChatGuestInvited, ChatConversation, ChatConversationCreated, ChatGroupCreateInput, ChatKeys, ChatMessage, ChatMessagePage } from '@/types';
+import type { ChatMessageEdit, ChatCallData, ChatCallKind, ChatIceServers, ChatPendingCall, ChatContact, ChatGuestInvited, ChatConversation, ChatConversationCreated, ChatGroupCreateInput, ChatKeys, ChatMessage, ChatMessagePage } from '@/types';
 
 const BASE = '/api/v1/chat';
 
@@ -104,6 +104,9 @@ export const revokeChatGuest = async (conversationId: number, guestId: number): 
 
 export const getChatIceServers = async (): Promise<ChatIceServers> => (await api.get<ChatIceServers>(`${BASE}/calls/ice-servers`)).data;
 
+/** Cuộc gọi đang đổ chuông tới mình (nếu có): app dùng khi mở lên hoặc quay lại giữa lúc có người gọi */
+export const getPendingChatCall = async (): Promise<{ call: ChatPendingCall | null }> => (await api.get<{ call: ChatPendingCall | null }>(`${BASE}/calls/pending`)).data;
+
 /** Gửi tín hiệu cuộc gọi tới người còn lại của cuộc 1-1 (máy chủ chỉ chuyển tiếp) */
 export const sendChatCallSignal = async (conversationId: number, data: { callId: string; kind: ChatCallKind; video?: boolean; data?: ChatCallData }): Promise<void> => {
   await api.post(`${BASE}/conversations/${conversationId}/calls/signal`, data);
@@ -126,3 +129,5 @@ export const getChatMessageEdits = async (conversationId: number, messageId: num
 export const markChatDelivered = async (conversationId?: number): Promise<void> => {
   await api.post(`${BASE}/delivered`, null, { params: conversationId ? { conversationId } : undefined });
 };
+
+export * from './push';

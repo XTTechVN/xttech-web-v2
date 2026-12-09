@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getChatIceServers, sendChatCallSignal } from '@/actions/chat';
 import { mediaErrorText, newCallId } from '@/utils/chat-call';
 import { startRingtone, stopRingtone } from '@/utils/chat-ringtone';
+import { NativeCall } from '@/utils/native-call';
 import type { ChatCallData, ChatCallKind, ChatCallMeta, ChatSocketEvent } from '@/types';
 
 type CallEvent = Extract<ChatSocketEvent, { type: 'call' }>;
@@ -19,12 +20,26 @@ export interface CallInfo {
   phase: CallPhase;
   startedAt: number | null;
   endReason?: EndReason;
+  /** Cuộc gọi đến: quá mốc này (ms) thì thôi đổ chuông, kể cả khi đồng hồ trang bị đóng băng lúc ở nền */
+  expiresAt?: number;
+}
+
+/** Lời mời gọi đến (từ WebSocket, từ `/chat/calls/pending` hoặc từ thông báo native) */
+export interface IncomingCall {
+  callId: string;
+  conversationId: number;
+  fromId: string;
+  fromName: string;
+  fromAvatar?: string | null;
+  video: boolean;
+  /** ms; bỏ trống = tính từ lúc nhận */
+  expiresAt?: number;
 }
 
 interface Options {
   meId: string;
-  /** Tìm người đối diện của cuộc 1-1; không biết thì bỏ qua cuộc gọi */
-  resolvePeer: (conversationId: number) => CallInfo['peer'] | null;
+  /** WebSocket chat đã mở: chỉ trả lời tự động khi đã nghe được tín hiệu (không thì `offer` của người gọi tới trước bị mất) */
+  socketReady: boolean;
   /** Người gọi ghi lại cuộc gọi vào cuộc trò chuyện (tin mã hóa như tin thường) */
   onFinished: (conversationId: number, meta: ChatCallMeta) => void;
 }
@@ -32,24 +47,34 @@ interface Options {
 const RING_TIMEOUT_MS = 45_000;
 const DISCONNECT_GRACE_MS = 8_000;
 const ENDED_SHOW_MS = 2_500;
+const MAX_HANDLED = 50;
+
+const isPageVisible = (): boolean => typeof document !== 'undefined' && document.visibilityState === 'visible';
 
 /** Gọi thoại/video 1-1 bằng WebRTC; tín hiệu đi qua REST + /ws/chat, âm thanh và hình đi thẳng giữa hai trình duyệt */
-export function useCall({ meId, resolvePeer, onFinished }: Options) {
+export function useCall({ meId, socketReady, onFinished }: Options) {
   const [call, setCall] = useState<CallInfo | null>(null);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
   const [error, setError] = useState('');
+  // Cuộc gọi đến được yêu cầu trả lời tự động (bấm Trả lời trên thông báo native), chờ socket mở
+  const [answerId, setAnswerId] = useState<string | null>(null);
   const callRef = useRef<CallInfo | null>(null);
   const pcRef = useRef<Promise<RTCPeerConnection> | null>(null);
   const localRef = useRef<MediaStream | null>(null);
   const pendingIce = useRef<RTCIceCandidateInit[]>([]);
   const timers = useRef<{ ring?: ReturnType<typeof setTimeout>; drop?: ReturnType<typeof setTimeout>; hide?: ReturnType<typeof setTimeout> }>({});
-  const optionsRef = useRef({ resolvePeer, onFinished });
+  const optionsRef = useRef({ onFinished });
+  const ringing = useRef(false);
+  const answerRef = useRef<string | null>(null);
+  const answeredRef = useRef<string | null>(null);
+  // Cuộc gọi đến đã xử lý xong (nghe, từ chối, nhỡ): lời mời cũ còn trong `/calls/pending` không được đổ chuông lại
+  const handled = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    optionsRef.current = { resolvePeer, onFinished };
+    optionsRef.current = { onFinished };
   });
 
   const update = (next: CallInfo | null) => {
@@ -57,11 +82,27 @@ export function useCall({ meId, resolvePeer, onFinished }: Options) {
     setCall(next);
   };
 
+  const markHandled = (callId: string) => {
+    if (handled.current.size >= MAX_HANDLED) handled.current.clear();
+    handled.current.add(callId);
+  };
+
   const signal = (c: CallInfo, kind: ChatCallKind, data?: ChatCallData) =>
     sendChatCallSignal(c.conversationId, { callId: c.callId, kind, video: c.video, data }).catch(() => undefined);
 
-  const release = () => {
+  const ringOn = () => {
+    if (ringing.current) return;
+    ringing.current = true;
+    startRingtone();
+  };
+
+  const ringOff = () => {
+    ringing.current = false;
     stopRingtone();
+  };
+
+  const release = () => {
+    ringOff();
     clearTimeout(timers.current.ring);
     clearTimeout(timers.current.drop);
     const pc = pcRef.current;
@@ -83,6 +124,10 @@ export function useCall({ meId, resolvePeer, onFinished }: Options) {
     if (notify) void signal(c, c.phase === 'incoming' ? 'reject' : 'end');
     const seconds = c.startedAt ? Math.round((Date.now() - c.startedAt) / 1000) : 0;
     release();
+    if (!c.outgoing) {
+      markHandled(c.callId);
+      void NativeCall.cancelCall(c.callId); // thông báo/chuông native của cuộc này không còn ý nghĩa
+    }
     if (c.outgoing) {
       const result = c.startedAt ? 'ended' : reason === 'declined' || reason === 'busy' ? 'declined' : 'missed';
       optionsRef.current.onFinished(c.conversationId, { video: c.video, result, seconds });
@@ -130,9 +175,9 @@ export function useCall({ meId, resolvePeer, onFinished }: Options) {
     }
   };
 
-  const start = async (conversationId: number, video: boolean) => {
-    const peer = optionsRef.current.resolvePeer(conversationId);
-    if (callRef.current || !peer) return;
+  /** Gọi đi: trang chat truyền người đối diện (cuộc gọi đến thì tên/ảnh nằm trong lời mời) */
+  const start = async (conversationId: number, video: boolean, peer: CallInfo['peer']) => {
+    if (callRef.current) return;
     const stream = await openMedia(video);
     if (!stream) return;
     const c: CallInfo = { callId: newCallId(), conversationId, peer, video, outgoing: true, phase: 'outgoing', startedAt: null };
@@ -141,11 +186,62 @@ export function useCall({ meId, resolvePeer, onFinished }: Options) {
     timers.current.ring = setTimeout(() => finish('missed', true), RING_TIMEOUT_MS);
   };
 
+  /**
+   * Nhận lời mời gọi đến. Chuông chỉ phát khi trang đang nhìn thấy; đang ở nền thì chỉ giữ trạng thái
+   * (thông báo native lo phần reo) và sẽ reo khi trang hiện lại (`setPageVisible`). Trùng `callId` thì bỏ qua.
+   */
+  const receiveIncoming = (incoming: IncomingCall, ring = true) => {
+    if (incoming.fromId === meId) return;
+    const c = callRef.current;
+    if (c?.callId === incoming.callId || handled.current.has(incoming.callId)) return;
+    if (c && c.phase !== 'ended') {
+      // Đang trong cuộc gọi khác: báo bận, không làm phiền
+      void sendChatCallSignal(incoming.conversationId, { callId: incoming.callId, kind: 'reject', data: { reason: 'busy' } }).catch(() => undefined);
+      return;
+    }
+    const now = Date.now();
+    const expiresAt = Math.min(incoming.expiresAt ?? Infinity, now + RING_TIMEOUT_MS);
+    if (expiresAt <= now) return;
+    clearTimeout(timers.current.hide);
+    update({
+      callId: incoming.callId,
+      conversationId: incoming.conversationId,
+      peer: { id: incoming.fromId, name: incoming.fromName || 'Người dùng', avatar: incoming.fromAvatar ?? undefined },
+      video: incoming.video,
+      outgoing: false,
+      phase: 'incoming',
+      startedAt: null,
+      expiresAt,
+    });
+    if (isPageVisible()) {
+      void NativeCall.cancelCall(incoming.callId); // tránh reo đôi: màn hình trong app đã hiện
+      if (ring) ringOn();
+    }
+    timers.current.ring = setTimeout(() => callRef.current?.callId === incoming.callId && finish('missed', false), expiresAt - now);
+  };
+
+  /** Trang hiện/ẩn: cuộc gọi đến chỉ reo khi nhìn thấy; hiện lại mà đã quá hạn thì coi như nhỡ */
+  const setPageVisible = (visible: boolean) => {
+    const c = callRef.current;
+    if (!c || c.phase !== 'incoming') return;
+    if (!visible) return ringOff();
+    if (c.expiresAt && Date.now() >= c.expiresAt) return finish('missed', false);
+    void NativeCall.cancelCall(c.callId);
+    if (answerRef.current !== c.callId) ringOn();
+  };
+
+  /** Trả lời tự động cuộc gọi đến này ngay khi WebSocket đã mở (màn hình hiện "Đang kết nối…" trong lúc chờ) */
+  const answerWhenReady = (callId: string) => {
+    answerRef.current = callId;
+    setAnswerId(callId);
+  };
+
   const accept = async () => {
     const c = callRef.current;
     if (!c || c.phase !== 'incoming') return;
-    stopRingtone();
+    ringOff();
     clearTimeout(timers.current.ring);
+    void NativeCall.cancelCall(c.callId);
     const stream = await openMedia(c.video);
     if (!stream) return finish('failed', true);
     const next: CallInfo = { ...c, phase: 'connecting' };
@@ -153,6 +249,13 @@ export function useCall({ meId, resolvePeer, onFinished }: Options) {
     void createPeer(next, stream);
     await signal(next, 'accept');
   };
+
+  useEffect(() => {
+    if (!socketReady || !answerId || call?.callId !== answerId || call.phase !== 'incoming' || answeredRef.current === answerId) return;
+    answeredRef.current = answerId;
+    void accept();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- accept chỉ đọc ref và setter, luôn dùng được bản mới nhất
+  }, [socketReady, answerId, call]);
 
   const reject = () => finish('declined', true);
   const hangup = () => finish('ended', true);
@@ -180,18 +283,7 @@ export function useCall({ meId, resolvePeer, onFinished }: Options) {
     async (event: CallEvent) => {
       const c = callRef.current;
       if (event.kind === 'invite') {
-        if (event.from === meId) return;
-        const peer = optionsRef.current.resolvePeer(event.conversationId);
-        if (!peer) return;
-        if (c) {
-          // Đang trong cuộc gọi khác: báo bận, không làm phiền
-          void sendChatCallSignal(event.conversationId, { callId: event.callId, kind: 'reject', data: { reason: 'busy' } }).catch(() => undefined);
-          return;
-        }
-        clearTimeout(timers.current.hide);
-        update({ callId: event.callId, conversationId: event.conversationId, peer, video: event.video, outgoing: false, phase: 'incoming', startedAt: null });
-        startRingtone();
-        timers.current.ring = setTimeout(() => callRef.current?.callId === event.callId && finish('missed', false), RING_TIMEOUT_MS);
+        receiveIncoming({ callId: event.callId, conversationId: event.conversationId, fromId: event.from, fromName: event.fromName ?? '', fromAvatar: event.fromAvatar, video: event.video });
         return;
       }
       if (!c || c.callId !== event.callId) return;
@@ -200,6 +292,8 @@ export function useCall({ meId, resolvePeer, onFinished }: Options) {
         // Tab khác của mình đã nhận hoặc từ chối: ngừng đổ chuông ở tab này
         if (c.phase === 'incoming' && (event.kind === 'accept' || event.kind === 'reject')) {
           release();
+          markHandled(c.callId);
+          void NativeCall.cancelCall(c.callId);
           update(null);
         }
         return;
@@ -234,7 +328,7 @@ export function useCall({ meId, resolvePeer, onFinished }: Options) {
     [meId],
   );
 
-  // Rời trang chat giữa cuộc gọi thì cúp máy
+  // Gỡ hook (đăng xuất, đóng khu vực đã đăng nhập) giữa cuộc gọi thì cúp máy. Rời trang /chat KHÔNG gỡ hook này nữa.
   useEffect(() => {
     const t = timers.current;
     return () => {
@@ -245,5 +339,26 @@ export function useCall({ meId, resolvePeer, onFinished }: Options) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy khi gỡ
   }, []);
 
-  return { call, localStream, remoteStream, micOn, camOn, error, clearError: () => setError(''), start, accept, reject, hangup, toggleMic, toggleCam, handleSignal };
+  // Đang chờ socket để trả lời: hiện "Đang kết nối…" thay cho nút Trả lời/Từ chối
+  const shown: CallInfo | null = call && call.phase === 'incoming' && call.callId === answerId ? { ...call, phase: 'connecting' } : call;
+
+  return {
+    call: shown,
+    localStream,
+    remoteStream,
+    micOn,
+    camOn,
+    error,
+    clearError: () => setError(''),
+    start,
+    accept,
+    reject,
+    hangup,
+    toggleMic,
+    toggleCam,
+    handleSignal,
+    receiveIncoming,
+    setPageVisible,
+    answerWhenReady,
+  };
 }

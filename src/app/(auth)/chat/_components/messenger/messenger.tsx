@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, DoorOpen, MessageCircle, Plus, Users } from 'lucide-react';
 import {
@@ -29,13 +30,11 @@ import { createConversationKeys, createGroupKeys, createRoomKeyForMe, newLinkSec
 import type { ChatContact, ChatConversationView, ChatGuest, ChatGuestInvited, ChatSocketEvent } from '@/types';
 import { useChatPins } from '../../_hooks/use-chat-pins';
 import { useChatPresence } from '../../_hooks/use-chat-presence';
-import { useChatSocket } from '../../_hooks/use-chat-socket';
 import { applyMessage, applyReceipt, CONVERSATIONS_KEY, replaceMessage } from '../../_utils/chat-cache';
 import { encryptForSend, toConversationView, toMessageView } from '../../_utils/chat-decrypt';
 import { callMessageText, withCall } from '@/utils/chat-call';
 import type { ChatCallMeta } from '@/types';
-import { useCall } from '../../_hooks/use-call';
-import { CallOverlay } from '../call-overlay';
+import { useCallFinished, useChatCall, useChatSocketEvents } from '@/components/chat-call';
 import { ConversationList } from './conversation-list';
 import { ConversationView } from './conversation-view';
 import { AddMembersDrawer } from './add-members-drawer';
@@ -55,11 +54,23 @@ interface Props {
 
 const NO_CONVERSATIONS: ChatConversationView[] = [];
 
+const peerOf = (peer: ChatContact) => ({ id: peer.id, name: peer.fullName || 'Người dùng', avatar: peer.avatar ?? undefined });
+
+const parseConversationId = (value: string | null): number | null => {
+  const id = Number(value);
+  return Number.isInteger(id) && id > 0 ? id : null;
+};
+
 // Khung chat kiểu Zalo: danh sách bên trái, hội thoại bên phải; dưới 768px chỉ một khung
 export function Messenger({ myPublicKey, meId }: Props) {
   const { can } = useCan();
   const queryClient = useQueryClient();
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  // Cuộc được chọn = lựa chọn của người dùng, hoặc cuộc trong link `?c=` (chạm vào thông báo đẩy) nếu họ chưa chọn gì
+  // kể từ khi link đó có hiệu lực. Suy ra khi render, không đồng bộ bằng effect.
+  const linkedId = parseConversationId(useSearchParams().get('c'));
+  const [pick, setPick] = useState<{ id: number | null; linkedId: number | null }>({ id: null, linkedId: null });
+  const selectedId = pick.linkedId === linkedId ? pick.id : linkedId;
+  const setSelectedId = (id: number | null) => setPick({ id, linkedId });
   // Chỉ một ngăn kéo con mở một lúc
   const [panel, setPanel] = useState<'chat' | 'group' | 'add' | 'guest-room' | 'invite' | null>(null);
   const [guestLink, setGuestLink] = useState<{ name: string; url: string } | null>(null);
@@ -97,58 +108,45 @@ export function Messenger({ myPublicKey, meId }: Props) {
     void queryClient.invalidateQueries({ queryKey: ['chat', 'messages'] });
   };
 
-  // Gọi thoại/video chỉ trong cuộc 1-1; cần cả chat:create (đã đặt mã chat) và chat:call
-  const canCall = can('chat:call') && can('chat:create');
+  // Cuộc gọi và WebSocket do ChatCallProvider (AuthClientLayout) giữ để chuông reo ở mọi trang; ở đây chỉ đăng ký nhận
+  const { call, canCall, start } = useChatCall();
   const { pins, toggle: togglePin } = useChatPins(meId);
-  const callState = useCall({
-    meId,
-    resolvePeer: (id) => {
-      const peer = conversations.find((c) => c.id === id && c.kind === 'direct')?.peer;
-      return peer ? { id: peer.id, name: peer.fullName || 'Người dùng', avatar: peer.avatar ?? undefined } : null;
-    },
-    // Người gọi ghi lại cuộc gọi như một tin thường (mã hóa như mọi tin); lỗi ghi thì bỏ qua, không ảnh hưởng cuộc gọi
-    onFinished: (conversationId: number, meta: ChatCallMeta) => {
-      const conv = queryClient.getQueryData<ChatConversationView[]>(CONVERSATIONS_KEY)?.find((c) => c.id === conversationId);
-      if (!conv?.wrappedConvKey) return;
-      const text = callMessageText(meta);
-      void encryptForSend(conv, meId, text)
-        .then((payload) => sendChatMessage(conversationId, payload))
-        .then((saved) => applyMessage(queryClient, conv, withCall({ ...saved, text }), meId, openIdRef.current === conversationId))
-        .catch(() => undefined);
-    },
+
+  // Người gọi ghi lại cuộc gọi như một tin thường (mã hóa như mọi tin); lỗi ghi thì bỏ qua, không ảnh hưởng cuộc gọi
+  useCallFinished((conversationId: number, meta: ChatCallMeta) => {
+    const conv = queryClient.getQueryData<ChatConversationView[]>(CONVERSATIONS_KEY)?.find((c) => c.id === conversationId);
+    if (!conv?.wrappedConvKey) return;
+    const text = callMessageText(meta);
+    void encryptForSend(conv, meId, text)
+      .then((payload) => sendChatMessage(conversationId, payload))
+      .then((saved) => applyMessage(queryClient, conv, withCall({ ...saved, text }), meId, openIdRef.current === conversationId))
+      .catch(() => undefined);
   });
 
-  useChatSocket(
-    true,
-    (event: ChatSocketEvent) => {
-      if (event.type === 'call') {
-        if (canCall) void callState.handleSignal(event);
-        return;
-      }
-      if (event.type === 'conversation') {
-        refreshAll();
-        return;
-      }
-      if (event.type === 'receipt') {
-        applyReceipt(queryClient, event);
-        return;
-      }
-      const known = queryClient.getQueryData<ChatConversationView[]>(CONVERSATIONS_KEY)?.find((c) => c.id === event.conversationId);
-      // Cuộc mới hoặc khóa đã đổi: tải lại thay vì tự suy
-      if (!known || known.keyVersion !== event.message.keyVersion) {
-        refreshAll();
-        return;
-      }
-      if (event.type === 'message_update') {
-        void toMessageView(known, event.message).then((view) => replaceMessage(queryClient, known, view));
-        return;
-      }
-      void toMessageView(known, event.message).then((view) => applyMessage(queryClient, known, view, meId, openIdRef.current === known.id));
-      // Tin tới máy này: báo "đã nhận" cho người gửi
-      if (event.message.senderId !== meId) void markChatDelivered(known.id).catch(() => undefined);
-    },
-    refreshAll,
-  );
+  useChatSocketEvents((event: ChatSocketEvent) => {
+    if (event.type === 'call') return; // provider đã xử lý
+    if (event.type === 'conversation') {
+      refreshAll();
+      return;
+    }
+    if (event.type === 'receipt') {
+      applyReceipt(queryClient, event);
+      return;
+    }
+    const known = queryClient.getQueryData<ChatConversationView[]>(CONVERSATIONS_KEY)?.find((c) => c.id === event.conversationId);
+    // Cuộc mới hoặc khóa đã đổi: tải lại thay vì tự suy
+    if (!known || known.keyVersion !== event.message.keyVersion) {
+      refreshAll();
+      return;
+    }
+    if (event.type === 'message_update') {
+      void toMessageView(known, event.message).then((view) => replaceMessage(queryClient, known, view));
+      return;
+    }
+    void toMessageView(known, event.message).then((view) => applyMessage(queryClient, known, view, meId, openIdRef.current === known.id));
+    // Tin tới máy này: báo "đã nhận" cho người gửi
+    if (event.message.senderId !== meId) void markChatDelivered(known.id).catch(() => undefined);
+  }, refreshAll);
 
   const startWith = async (contact: ChatContact) => {
     const existing = conversations.find((c) => c.peer?.id === contact.id && c.wrappedConvKey);
@@ -255,6 +253,8 @@ export function Messenger({ myPublicKey, meId }: Props) {
     setPanel('invite');
   };
 
+  // Gọi chỉ trong cuộc 1-1 đã có khóa; người đối diện do trang này truyền khi bắt đầu gọi
+  const callPeer = canCall && selected?.kind === 'direct' && selected.wrappedConvKey && selected.peer ? peerOf(selected.peer) : null;
   const isGroup = selected?.kind === 'group';
   const isGuestRoom = selected?.kind === 'guest';
   const canInvite = can('chat:invite_guest') && !!selected?.wrappedConvKey;
@@ -313,7 +313,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
       online={!!selected.peer && onlineIds.has(selected.peer.id)}
       pinned={pins.includes(selected.id)}
       onTogglePin={() => togglePin(selected.id)}
-      onCall={canCall && selected.wrappedConvKey && !callState.call ? (video) => void callState.start(selected.id, video) : undefined}
+      onCall={callPeer && !call ? (video) => void start(selected.id, video, callPeer) : undefined}
     />
   );
 
@@ -375,7 +375,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
             canViewProjects={can('project:read')}
             onlineIds={onlineIds}
             onBack={() => setSelectedId(null)}
-            onCall={canCall && selected.kind === 'direct' && selected.wrappedConvKey && !callState.call ? (video) => void callState.start(selected.id, video) : undefined}
+            onCall={callPeer && !call ? (video) => void start(selected.id, video, callPeer) : undefined}
             infoOpen={showInfo}
             onToggleInfo={() => setInfoOpen((open) => !open)}
           />
@@ -422,28 +422,6 @@ export function Messenger({ myPublicKey, meId }: Props) {
         {copy.body}
         {confirmError && <span role="alert" className="mt-2 block text-red-600">{confirmError}</span>}
       </ConfirmDelete>
-      {callState.call && (
-        <CallOverlay
-          call={callState.call}
-          localStream={callState.localStream}
-          remoteStream={callState.remoteStream}
-          micOn={callState.micOn}
-          camOn={callState.camOn}
-          onAccept={() => void callState.accept()}
-          onReject={callState.reject}
-          onHangup={callState.hangup}
-          onToggleMic={callState.toggleMic}
-          onToggleCam={callState.toggleCam}
-        />
-      )}
-      {callState.error && (
-        <div role="alert" className="fixed inset-x-3 top-3 z-[310] mx-auto flex max-w-md items-start gap-2 rounded-block bg-red-600 px-4 py-3 text-sm text-white shadow-lg">
-          <span className="min-w-0 flex-1">{callState.error}</span>
-          <button type="button" onClick={callState.clearError} className="flex-none font-medium underline">
-            Đóng
-          </button>
-        </div>
-      )}
       <NewChatDrawer isOpen={panel === 'chat'} onClose={() => setPanel(null)} onPick={startWith} />
       {can('chat:invite_guest') && <NewGuestRoomDrawer isOpen={panel === 'guest-room'} onClose={() => setPanel(null)} onCreate={createGuestRoom} />}
       {canInvite && selected && isGuestRoom && (

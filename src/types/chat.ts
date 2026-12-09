@@ -181,7 +181,30 @@ export type ChatSocketEvent =
   /** Một thành viên đã nhận hoặc đã xem tới tin `deliveredId` / `readId` */
   | { type: 'receipt'; conversationId: number; userId: string; deliveredId: number | null; readId: number | null }
   /** Tín hiệu cuộc gọi 1-1 (chuyển tiếp nguyên trạng từ người kia, hoặc từ tab khác của mình) */
-  | { type: 'call'; conversationId: number; callId: string; from: string; kind: ChatCallKind; video: boolean; data: ChatCallData | null };
+  | {
+      type: 'call';
+      conversationId: number;
+      callId: string;
+      from: string;
+      kind: ChatCallKind;
+      video: boolean;
+      data: ChatCallData | null;
+      /** Chỉ có ở `invite` đến: tên và ảnh người gọi, để hiện màn cuộc gọi đến mà không cần tải danh sách chat */
+      fromName?: string;
+      fromAvatar?: string | null;
+    };
+
+/** Cuộc gọi đang đổ chuông tới mình (`GET /chat/calls/pending`), dùng khi mở/quay lại app giữa lúc có người gọi */
+export interface ChatPendingCall {
+  callId: string;
+  conversationId: number;
+  fromId: string;
+  fromName: string;
+  fromAvatar: string | null;
+  video: boolean;
+  /** ISO: quá hạn thì không còn đổ chuông */
+  expiresAt: string;
+}
 
 export interface ChatGuest {
   id: number;
@@ -227,4 +250,13 @@ export interface GuestPerson {
 
 export interface GuestVerified extends GuestRoomInfo {
   sessionToken: string;
+}
+
+export type ChatPushPlatform = 'android' | 'ios';
+
+/** Thiết bị đăng ký nhận thông báo đẩy (token FCM ở Android, APNs/FCM ở iOS) */
+export interface ChatPushDeviceInput {
+  token: string;
+  platform: ChatPushPlatform;
+  appVersion: string;
 }

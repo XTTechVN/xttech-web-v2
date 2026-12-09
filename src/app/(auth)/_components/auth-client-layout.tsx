@@ -2,11 +2,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ChatCallProvider } from '@/components/chat-call';
+import { usePushNotifications } from '@/hooks';
 import { useAuthStore } from '@/stores';
 
 export function AuthClientLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { isAuthenticated } = useAuthStore();
   const [hasHydrated, setHasHydrated] = useState(false);
+  // Thông báo đẩy tin nhắn (chỉ app native): đăng ký một lần cho mọi trang của khu vực đã đăng nhập
+  usePushNotifications();
 
   useEffect(() => {
     // Nếu store đã nạp xong từ localStorage
@@ -40,5 +44,10 @@ export function AuthClientLayout({ children }: Readonly<{ children: React.ReactN
     );
   }
 
-  return <div className="w-full h-full">{children}</div>;
+  // Cuộc gọi đến + WebSocket chat dùng chung cho mọi trang (chuông reo ngoài /chat, không cúp khi rời /chat)
+  return (
+    <ChatCallProvider>
+      <div className="w-full h-full">{children}</div>
+    </ChatCallProvider>
+  );
 }

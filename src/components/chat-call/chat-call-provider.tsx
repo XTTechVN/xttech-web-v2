@@ -1,0 +1,99 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BASE_API_URL } from '@/config';
+import { useCall, useCan, useChatSocket } from '@/hooks';
+import { useAuthStore } from '@/stores';
+import type { ChatCallMeta, ChatSocketEvent } from '@/types';
+import { NativeCall } from '@/utils/native-call';
+import { CallOverlay } from './call-overlay';
+import { ChatCallContext, type CallFinishedHandler, type ChatSocketListener } from './chat-call-context';
+import { useFullScreenIntentHint } from './use-full-screen-intent-hint';
+import { usePendingCallSync } from './use-pending-call-sync';
+
+/**
+ * Sở hữu MỘT kết nối WebSocket chat và cuộc gọi cho cả khu vực đã đăng nhập (gắn ở AuthClientLayout):
+ * cuộc gọi đến reo ở bất kỳ trang nào, không bị cúp khi rời /chat. Trang chat đăng ký nhận tin/biên nhận qua context.
+ */
+export function ChatCallProvider({ children }: Readonly<{ children: React.ReactNode }>) {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const meId = useAuthStore((s) => s.user?.id) ?? '';
+  const { can, isReady } = useCan();
+  const socketEnabled = isAuthenticated && isReady && !!meId && can('chat:read');
+  // Gọi thoại/video chỉ trong cuộc 1-1; cần cả chat:create (đã đặt mã chat) và chat:call
+  const canCall = can('chat:call') && can('chat:create');
+  const [socketOpen, setSocketOpen] = useState(false);
+  const socketListeners = useRef(new Set<ChatSocketListener>());
+  const finishedHandlers = useRef(new Set<CallFinishedHandler>());
+
+  const subscribeSocket = useCallback((listener: ChatSocketListener) => {
+    socketListeners.current.add(listener);
+    return () => void socketListeners.current.delete(listener);
+  }, []);
+  const subscribeFinished = useCallback((handler: CallFinishedHandler) => {
+    finishedHandlers.current.add(handler);
+    return () => void finishedHandlers.current.delete(handler);
+  }, []);
+
+  const callState = useCall({
+    meId,
+    socketReady: socketOpen,
+    // Không có trang chat đang mở thì không ghi cuộc gọi vào cuộc trò chuyện (cần danh sách + khóa chat của trang đó)
+    onFinished: (conversationId: number, meta: ChatCallMeta) => finishedHandlers.current.forEach((handler) => handler(conversationId, meta)),
+  });
+
+  useChatSocket(
+    socketEnabled,
+    (event: ChatSocketEvent) => {
+      if (event.type === 'call') {
+        if (canCall) void callState.handleSignal(event);
+        return;
+      }
+      socketListeners.current.forEach((listener) => listener.onEvent(event));
+    },
+    () => socketListeners.current.forEach((listener) => listener.onReconnect()),
+    setSocketOpen,
+  );
+
+  usePendingCallSync({
+    enabled: socketEnabled && canCall,
+    socketOpen,
+    receiveIncoming: callState.receiveIncoming,
+    answerWhenReady: callState.answerWhenReady,
+    setPageVisible: callState.setPageVisible,
+  });
+  useFullScreenIntentHint(socketEnabled && canCall);
+
+  // App Android: cho native biết địa chỉ API để nút "Từ chối" trên thông báo báo được cho người gọi khi app tắt
+  useEffect(() => {
+    if (NativeCall.isSupported()) void NativeCall.configure(BASE_API_URL);
+  }, []);
+
+  return (
+    <ChatCallContext.Provider value={{ call: callState.call, canCall, start: callState.start, subscribeSocket, subscribeFinished }}>
+      {children}
+      {callState.call && (
+        <CallOverlay
+          call={callState.call}
+          localStream={callState.localStream}
+          remoteStream={callState.remoteStream}
+          micOn={callState.micOn}
+          camOn={callState.camOn}
+          onAccept={() => void callState.accept()}
+          onReject={callState.reject}
+          onHangup={callState.hangup}
+          onToggleMic={callState.toggleMic}
+          onToggleCam={callState.toggleCam}
+        />
+      )}
+      {callState.error && (
+        <div role="alert" className="fixed inset-x-3 top-3 z-[310] mx-auto flex max-w-md items-start gap-2 rounded-block bg-red-600 px-4 py-3 text-sm text-white shadow-lg">
+          <span className="min-w-0 flex-1">{callState.error}</span>
+          <button type="button" onClick={callState.clearError} className="flex-none font-medium underline">
+            Đóng
+          </button>
+        </div>
+      )}
+    </ChatCallContext.Provider>
+  );
+}

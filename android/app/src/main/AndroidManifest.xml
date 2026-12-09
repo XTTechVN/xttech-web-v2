@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -27,6 +28,30 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- Thông báo đẩy (FCM): icon trắng đơn sắc + màu nhấn + kênh mặc định trùng kênh JS tạo (id "chat") -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_notification" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/notification_accent" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="chat" />
+
+        <!-- Nhận FCM: CallMessagingService kế thừa MessagingService của plugin push (type=call/call_cancel tự xử lý,
+             còn lại chuyển cho lớp cha). Chỉ MỘT dịch vụ được nhận MESSAGING_EVENT nên gỡ khai báo gốc của plugin
+             (lớp vẫn nằm trong APK để PushNotificationsPlugin dùng). -->
+        <service
+            android:name=".CallMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <service
+            android:name="com.capacitorjs.plugins.pushnotifications.MessagingService"
+            tools:node="remove" />
+
+        <!-- Nút "Từ chối" trên thông báo cuộc gọi đến (chỉ nhận PendingIntent nội bộ) -->
+        <receiver
+            android:name=".CallActionReceiver"
+            android:exported="false" />
 
         <!-- Dịch vụ định vị chạy ngầm liên tục chuẩn như Zalo/Grab (kể cả khi vuốt tắt app) -->
         <service
@@ -66,6 +91,13 @@
     <!-- Quyền đọc ảnh từ bộ nhớ (khi cần tải ảnh avatar/chứng từ) -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+
+    <!-- Cuộc gọi đến: micro cho WebRTC, chỉnh âm thanh, rung chuông, và màn hình cuộc gọi toàn màn hình trên khóa máy.
+         Lưu ý: Activity KHÔNG khai báo showWhenLocked/turnScreenOn trong manifest, MainActivity bật bằng code khi do cuộc gọi mở. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <!-- Quyền tự động cài đặt bản cập nhật APK nội bộ (In-App APK Installer) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

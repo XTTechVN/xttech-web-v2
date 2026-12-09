@@ -6,7 +6,7 @@ import { Avatar } from '@/components';
 import { cn } from '@/utils/cn';
 import { formatDuration } from '@/utils/chat-call';
 import { getFileUrl } from '@/utils/string';
-import type { CallInfo, EndReason } from '../_hooks/use-call';
+import type { CallInfo, EndReason } from '@/hooks';
 
 interface Props {
   call: CallInfo;

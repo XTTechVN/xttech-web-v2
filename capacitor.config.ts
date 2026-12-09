@@ -1,3 +1,4 @@
+/// <reference types="@capacitor/push-notifications" />
 import type { CapacitorConfig } from '@capacitor/cli';
 import { loadEnvConfig } from '@next/env';
 
@@ -35,6 +36,12 @@ const config: CapacitorConfig = {
     contentInset: 'always',
     // Màu vùng lề (tai thỏ, thanh Home) khớp nền trắng của app; mặc định theo Dark Mode sẽ thành đen
     backgroundColor: '#ffffff',
+  },
+  plugins: {
+    PushNotifications: {
+      // Đang mở app thì không hiện banner/âm báo: tin tới đã có WebSocket cập nhật ngay trong khung chat
+      presentationOptions: [],
+    },
   },
 };
 

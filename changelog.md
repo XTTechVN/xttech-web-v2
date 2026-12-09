@@ -2,6 +2,48 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-09 (Nút "Từ chối" trên thông báo cuộc gọi báo ngược cho người gọi, Android)
+
+### Fixed
+- Bấm "Từ chối" trên thông báo cuộc gọi khi app tắt: trước đây native chỉ tắt chuông và lưu hành động cho JS nên người gọi vẫn đổ chuông 45 giây. Nay `CallActionReceiver` tắt chuông ngay, rồi (luồng nền, `goAsync()`, timeout kết nối/đọc 4 giây, không theo chuyển hướng) gửi `POST {apiBase}/api/v1/chat/calls/decline` với `{callId, token}`; không cần đăng nhập.
+- 2xx hoặc 400 (mã sai/hết hạn) là xong, không lưu hành động chờ. Không mạng/timeout/5xx/429/thiếu token hoặc địa chỉ API: giữ hành vi cũ (phát `callAction` hoặc lưu hành động `decline` chờ để JS báo `reject` lúc mở app).
+
+### Added
+- Push CALL mang thêm `declineToken` (JWT do backend ký); native chỉ chuyển nguyên văn vào nút "Từ chối", không đọc, không ghi log, không đưa vào nút Trả lời hay dữ liệu gửi cho JS.
+- Plugin `NativeCall.configure({ apiBaseUrl })` (Android: lưu vào SharedPreferences `xttech_native_call`, chỉ nhận http/https, bỏ dấu `/` cuối); `NativeCall.configure()` trong `src/utils/native-call.ts` (no-op ngoài Android/APK cũ); `ChatCallProvider` gọi một lần với `BASE_API_URL`.
+- Cần backend cùng đợt (`declineToken` trong push, `POST /api/v1/chat/calls/decline`) và build lại APK. `usesCleartextTraffic` không đổi: địa chỉ `http://` bị Android chặn (targetSdk 36) nên rơi về hành vi cũ; dùng `https://`.
+
+## [Unreleased] - 2026-12-09 (Cuộc gọi đến toàn cục + nhận từ chế độ tắt, Android)
+
+### Added
+- Chuông và màn hình cuộc gọi đến hiện ở **mọi trang** đã đăng nhập (trước đây chỉ ở `/chat`). `ChatCallProvider` (`src/components/chat-call/`, gắn trong `AuthClientLayout`) giữ MỘT WebSocket chat + `useCall` + `CallOverlay`; `Messenger` đăng ký nhận tin/biên nhận qua `useChatSocketEvents` và ghi cuộc gọi đi vào cuộc trò chuyện qua `useCallFinished`. Chỉ nối khi đã đăng nhập và có `chat:read`; nhận/gọi cần `chat:call` + `chat:create`.
+- Người gọi hiện theo `fromName`/`fromAvatar` trong sự kiện `invite` (không còn tra danh sách chat); gọi đi vẫn do trang chat truyền người đối diện.
+- Chuông chỉ phát khi trang đang nhìn thấy; ở nền thì giữ trạng thái, hiện lại + reo khi trang visible trở lại nếu chưa quá hạn 45 giây; quá hạn thì coi là nhỡ.
+- Khởi động / quay lại app / socket nối lại: hỏi `GET /api/v1/chat/calls/pending` (action `getPendingChatCall`) và plugin native `NativeCall.getPendingAction()`. Bấm Trả lời trên thông báo → tự nhận máy sau khi WebSocket đã mở (hiện "Đang kết nối…"); Từ chối khi app tắt → gửi `reject`; chạm thông báo → hiện màn cuộc gọi đến. Cuộc đã hết hạn thì bỏ qua êm.
+- `src/utils/native-call.ts`: wrapper plugin Android `NativeCall` (`getPendingAction`, `cancelCall`, `canUseFullScreenIntent`, `openFullScreenIntentSettings`, listener `callAction`); mọi hàm là no-op trên web/iOS và khi APK chưa có plugin. JS nhận lời mời lúc đang nhìn thấy thì gọi `cancelCall` để thông báo native không reo đôi.
+- Android 14+: nhắc MỘT lần (cờ `xt-call-fsi-hint` trong localStorage) bật "Hiển thị toàn màn hình khi có cuộc gọi", kèm nút mở cài đặt; không chặn gì.
+- iOS: thêm `NSMicrophoneUsageDescription` vào `Info.plist` (gọi thoại/video cần micro).
+
+### Changed
+- Cuộc gọi KHÔNG còn bị cúp khi rời trang `/chat`; chỉ cúp khi đăng xuất. Nếu trang chat không mở lúc cuộc gọi đi kết thúc thì không ghi dòng "Cuộc gọi…" vào cuộc trò chuyện.
+- Chuyển `use-call`, `use-chat-socket` lên `src/hooks/` (export qua index) và `call-overlay` lên `src/components/chat-call/`. `ChatSocketEvent` (call) thêm `fromName?`, `fromAvatar?`; thêm kiểu `ChatPendingCall`, `NativeCallAction`.
+- Người dùng có `chat:read` nay hiện "đang online" trong toàn bộ app (không chỉ khi mở `/chat`) vì socket chat nối từ lúc đăng nhập.
+- Cần backend cùng đợt (`fromName`/`fromAvatar` ở `invite`, `GET /chat/calls/pending`) và plugin/APK Android mới có `NativeCall`; thiếu thì phần cuộc gọi trong app vẫn chạy như cũ.
+
+## [Unreleased] - 2026-12-09 (Thông báo đẩy tin nhắn trên app Android/iOS)
+
+### Added
+- App Android/iOS nhận thông báo đẩy khi có tin nhắn mới (kể cả lúc app tắt hoặc chạy nền); chạm vào thông báo mở đúng cuộc trò chuyện (`/chat?c=...`). Đang mở app thì không hiện banner, tin vẫn tới qua WebSocket như cũ. Thông báo chung, không có nội dung tin (tin mã hóa đầu-cuối).
+- Gói `@capacitor/push-notifications` 8.1.3; hook `usePushNotifications` (mount trong `AuthClientLayout`, chỉ chạy trên app native, đã đăng nhập, có quyền `chat:read`, từ chối quyền thì bỏ qua êm); action `registerPushDevice`/`unregisterPushDevice` (`POST`/`DELETE /api/v1/chat/push-devices`).
+- Android: icon thông báo trắng đơn sắc (logo XTTech), màu nhấn và kênh mặc định `chat` trong `AndroidManifest.xml`; kênh `chat` được tạo từ JS.
+- iOS: không dùng Firebase; backend gửi thẳng APNs. `AppDelegate.swift` chỉ chuyển token APNs thô cho plugin (đã bỏ toàn bộ nhánh Firebase). Thêm `ios/App/App/App.entitlements` (`aps-environment = production`), workflow `build-ios-signed.yml` truyền `CODE_SIGN_ENTITLEMENTS` khi archive. Các bước cấu hình (App ID, provisioning profile, khóa APNs) ở `ios/PUSH_SETUP.md`.
+- `?c=<id>` trên `/chat` chọn sẵn cuộc trò chuyện (suy ra khi render, người dùng vẫn chọn cuộc khác được).
+
+### Changed
+- Đăng xuất (và khi phiên hết hạn) huỷ token thông báo đẩy của máy này, không chặn đăng xuất nếu mất mạng.
+- `npx cap sync` cập nhật `android/app/capacitor.build.gradle`, `android/capacitor.settings.gradle`, `ios/App/CapApp-SPM/Package.swift` (do Capacitor CLI sinh).
+- Cần backend cùng đợt (2 route `push-devices`), file `google-services.json` (Android), khóa APNs `.p8` + biến `APNS_*` trên backend và provisioning profile `XTTech_AppStore` tạo lại có Push Notifications (iOS), và build lại APK/IPA ký số mới có hiệu lực (IPA unsigned không nhận push).
+
 ## [Unreleased] - 2026-12-09 (App Android/iOS: Back quay lại trang trước)
 
 ### Fixed
