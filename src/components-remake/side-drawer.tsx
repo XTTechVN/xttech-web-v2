@@ -35,7 +35,7 @@ export function SideDrawer({ isOpen, onClose, label, children }: SideDrawerProps
     closeActive?.();
     const mine = () => onCloseRef.current();
     closeActive = mine;
-    const layer = pushLayer();
+    const layer = pushLayer(() => onCloseRef.current());
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && isTopLayer(layer) && onCloseRef.current();
     document.addEventListener('keydown', onKey);
     return () => {

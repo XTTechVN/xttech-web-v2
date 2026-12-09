@@ -38,7 +38,7 @@ export function Drawer({ isOpen, onClose, label, sheet, width = DEFAULT_WIDTH, c
     const previous = document.activeElement as HTMLElement | null;
     lockScroll();
     panelRef.current?.focus();
-    const layer = pushLayer();
+    const layer = pushLayer(() => onCloseRef.current());
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && isTopLayer(layer) && onCloseRef.current();
     document.addEventListener('keydown', onKey);
     return () => {

@@ -22,6 +22,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -76,6 +77,28 @@ public class MainActivity extends BridgeActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && getBridge() != null && getBridge().getWebView() != null) {
             cookieManager.setAcceptThirdPartyCookies(getBridge().getWebView(), true);
         }
+
+        registerWebViewBackHandler();
+    }
+
+    /**
+     * Nút/cử chỉ Back: còn lịch sử trong WebView thì quay lại trang trước, hết lịch sử mới thoát app.
+     * Capacitor 8 không tự làm việc này (chỉ plugin @capacitor/app mới có), mặc định Activity bị finish() ngay.
+     */
+    private void registerWebViewBackHandler() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+                if (webView != null && webView.canGoBack()) {
+                    webView.goBack();
+                    return;
+                }
+                // Hết lịch sử: tắt callback này rồi chuyển lại cho hệ thống xử lý (thoát app)
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+            }
+        });
     }
 
     @Override

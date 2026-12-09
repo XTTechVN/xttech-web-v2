@@ -1,6 +1,6 @@
 # Modal Component (Modal Shell)
 
-Thành phần Modal chung (Modal Shell) quản lý phần khung bọc bên ngoài (lớp nền mờ backdrop, vị trí ở giữa màn hình, hiệu ứng mượt mà, khóa cuộn trang, đóng khi bấm ESC hoặc bấm ra ngoài).
+Thành phần Modal chung (Modal Shell) quản lý phần khung bọc bên ngoài (lớp nền mờ backdrop, vị trí ở giữa màn hình, hiệu ứng mượt mà, khóa cuộn trang, đóng khi bấm ESC, bấm ra ngoài hoặc Back trên điện thoại/trình duyệt; đang `disabled` thì Back không đóng).
 
 Nội dung nghiệp vụ chi tiết sẽ được các trang truyền vào thông qua `children`, `title` và `footer`.
 

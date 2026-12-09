@@ -29,6 +29,13 @@ const config: CapacitorConfig = {
     errorPath: 'offline.html',
     allowNavigation: [serverHost, `*.${serverHost}`],
   },
+  ios: {
+    // Mặc định 'never': WebView phủ kín màn hình, header chui xuống dưới tai thỏ/Dynamic Island (thanh trạng thái đang ẩn
+    // nên không có gì đệm). 'always': nội dung bắt đầu dưới vùng an toàn, mọi màn hình/drawer/modal đều được lợi một lần.
+    contentInset: 'always',
+    // Màu vùng lề (tai thỏ, thanh Home) khớp nền trắng của app; mặc định theo Dark Mode sẽ thành đen
+    backgroundColor: '#ffffff',
+  },
 };
 
 

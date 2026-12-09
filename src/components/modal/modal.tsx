@@ -59,7 +59,10 @@ const Modal: React.FC<ModalProps> = ({
   });
   useEffect(() => {
     if (!isOpen) return;
-    const layer = pushLayer();
+    // Back đóng modal như Esc; đang `disabled` (vd đang lưu) thì giữ nguyên modal
+    const layer = pushLayer(() => {
+      if (!closeRef.current.disabled) closeRef.current.onClose();
+    });
     lockScroll();
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isTopLayer(layer) && !closeRef.current.disabled) closeRef.current.onClose();

@@ -2,6 +2,19 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-09 (App Android/iOS: Back quay lại trang trước)
+
+### Fixed
+- Android: nút/cử chỉ Back quay lại trang trước trong app, chỉ thoát app khi đã ở trang đầu (`MainActivity.java`).
+- iOS: vuốt từ mép màn hình để quay lại trang trước (`MainViewController.swift`).
+- Cần build và phát hành lại app (APK/IPA); không cần đổi backend hay web.
+
+### Fixed (iOS)
+- Header không còn bị tai thỏ/Dynamic Island che chữ: nội dung bắt đầu dưới vùng an toàn (`capacitor.config.ts`: `ios.contentInset = 'always'`, nền lề trắng). Vẫn giữ ẩn thanh trạng thái như trước. Cần `npx cap sync ios` rồi build lại IPA.
+
+### Added
+- Back (nút Android, vuốt back iOS, Back trình duyệt) đóng Drawer / Modal đang mở trước, không đổi trang. Modal đang `disabled` (vd đang lưu) thì Back không đóng. Làm một lần trong `components-remake/layers.ts`, áp dụng cho `Drawer`, `SideDrawer` và `Modal` chung; menu thả xuống (Select, DateTimeField) và Modal của antd (xem video/ảnh) giữ nguyên.
+
 ## [Unreleased] - 2026-12-09 (Kho: phiếu nhập/xuất và Kiểm tra tồn kho)
 
 ### Added

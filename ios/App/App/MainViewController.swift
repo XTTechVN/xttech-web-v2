@@ -11,6 +11,8 @@ class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(NativeTrackingPlugin())
         installWebViewErrorGuard()
+        // Cho phép vuốt từ mép trái/phải để quay lại/đi tới trang trước trong lịch sử WebView (mặc định WKWebView tắt)
+        webView?.allowsBackForwardNavigationGestures = true
     }
 
     /// Thay delegate điều hướng của Capacitor bằng proxy có lọc lỗi (xem `WebViewErrorGuard`)
