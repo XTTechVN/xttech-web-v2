@@ -1,10 +1,15 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { ImagePlus, Paperclip, SendHorizontal, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { ImagePlus, Mic, Paperclip, SendHorizontal } from 'lucide-react';
 import { cn } from '@/utils/cn';
+import type { ChatMention, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
+import { ContextBar, ProjectChip, replyBarProps } from './composer-bars';
 import { StagedStrip, useStagedFiles } from './composer-staged';
 import { ImageEditor } from './image-editor';
+import { SuggestPopup } from './suggest-popup';
+import { useSuggest, type Mentionable, type SuggestItem } from './use-suggest';
+import { RecordingBar, useVoiceRecorder, voiceSupported, type VoiceResult } from './voice-recorder';
 
 const MAX_CHARS = 2000;
 
@@ -12,27 +17,50 @@ interface Props {
   disabled?: boolean;
   disabledReason?: string;
   error?: string;
-  /** Gửi thành công thì xóa ô nhập; ném lỗi thì giữ nguyên nội dung để thử lại */
-  onSend: (text: string) => Promise<void>;
-  /** Có thì hiện nút chọn ảnh/tệp. Tệp chỉ được gửi khi bấm Gửi (sau khi xem trước). Ném lỗi khi gửi tệp lỗi (lỗi hiện ở `error` do nơi gọi đặt); hủy qua `signal` */
+  /** Gửi thành công thì xóa ô nhập; ném lỗi thì giữ nguyên nội dung để thử lại. `rich` gồm người được tag và dự án đính kèm */
+  onSend: (text: string, rich: ChatRich) => Promise<void>;
   /** Đang sửa một tin: ô nhập có sẵn nội dung cũ, Gửi thành Lưu, Esc hoặc X để hủy. Đổi tin sửa thì đổi `key` của Composer */
-  editing?: { initialText: string; onSave: (text: string) => Promise<void>; onCancel: () => void };
+  editing?: { initialText: string; mentions?: ChatMention[]; onSave: (text: string, mentions: ChatMention[]) => Promise<void>; onCancel: () => void };
+  /** Có thì hiện nút chọn ảnh/tệp. Tệp chỉ được gửi khi bấm Gửi (sau khi xem trước). Ném lỗi khi gửi tệp lỗi (lỗi hiện ở `error` do nơi gọi đặt); hủy qua `signal` */
   onAttach?: (file: File, options: { onProgress: (percent: number) => void; signal: AbortSignal }) => Promise<void>;
+  /** Có thì hiện nút micro ghi âm. Ném lỗi thì giữ bản ghi để gửi lại */
+  onSendVoice?: (voice: VoiceResult) => Promise<void>;
+  /** Đang trả lời một tin: hiện dải trích dẫn phía trên ô nhập */
+  replyTo?: ChatReplyRef | null;
+  onCancelReply?: () => void;
+  /** Có thì gõ `@` hiện danh sách thành viên để tag (chỉ nhóm) */
+  mentionables?: Mentionable[];
+  /** Có thì gõ `/duan` để tìm và đính kèm dự án */
+  searchProjects?: (query: string) => Promise<ChatProjectRef[]>;
+  /** Báo lỗi ngoài luồng gửi (ví dụ micro bị chặn) */
+  onNotice?: (message: string) => void;
 }
 
 const TOOL_BTN =
   'inline-flex size-11 flex-none items-center justify-center rounded-full text-primary transition active:bg-primary/10 disabled:text-slate-400 md:size-10 md:hover:bg-primary/10';
 
-export function Composer({ disabled, disabledReason, error, onSend, onAttach, editing }: Props) {
+export function Composer({ disabled, disabledReason, error, onSend, onAttach, onSendVoice, editing, replyTo, onCancelReply, mentionables, searchProjects, onNotice }: Props) {
   const [text, setText] = useState(editing?.initialText ?? '');
+  const [caret, setCaret] = useState(0);
   const [sending, setSending] = useState(false);
+  const [mentions, setMentions] = useState<ChatMention[]>(editing?.mentions ?? []);
+  const [project, setProject] = useState<ChatProjectRef | null>(null);
+  const [active, setActive] = useState(0);
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const [editingImage, setEditingImage] = useState<number | null>(null);
   const staged = useStagedFiles();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const controllerRef = useRef<AbortController | null>(null);
-  const [editingImage, setEditingImage] = useState<number | null>(null);
+  const listId = useId();
   const imageBeingEdited = staged.items.find((s) => s.id === editingImage);
+  const sendVoiceRef = useRef<() => void>(() => undefined);
+  const voice = useVoiceRecorder((message) => onNotice?.(message), () => sendVoiceRef.current());
+
+  const suggest = useSuggest({ text, caret, mentionables, searchProjects: editing ? undefined : searchProjects });
+  const popup = suggest && dismissed !== `${suggest.kind}:${text}:${caret}` ? suggest : null;
+  const activeIndex = popup ? Math.min(active, Math.max(0, popup.items.length - 1)) : 0;
 
   const pick = (input: HTMLInputElement) => {
     const files = Array.from(input.files ?? []);
@@ -47,14 +75,43 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, ed
     el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
   };
 
-  const hasContent = !!text.trim() || (!editing && staged.items.length > 0);
+  const hasContent = !!text.trim() || (!editing && (staged.items.length > 0 || !!project));
 
+  // Vào chế độ sửa (Composer được tạo lại theo `key`) hoặc bắt đầu trả lời thì đưa con trỏ vào ô nhập
   useEffect(() => {
-    if (!editing) return;
+    if (!editing && !replyTo) return;
     inputRef.current?.focus();
     grow();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ khi vào chế độ sửa (Composer được tạo lại theo `key`)
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ khi đổi tin sửa / tin trả lời
+  }, [replyTo?.id]);
+
+  const moveCaret = (position: number) => {
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      inputRef.current?.setSelectionRange(position, position);
+      setCaret(position);
+      grow();
+    });
+  };
+
+  const applySuggestion = (item: SuggestItem) => {
+    if (!popup) return;
+    if (popup.kind === 'mention' && item.mention) {
+      const insert = `@${item.mention.name} `;
+      setText(text.slice(0, popup.from) + insert + text.slice(popup.to));
+      setMentions((list) => (list.some((m) => m.id === item.mention!.id) ? list : [...list, item.mention!]));
+      moveCaret(popup.from + insert.length);
+    } else if (popup.kind === 'command') {
+      const insert = `/${item.id} `;
+      setText(insert + text.slice(popup.to));
+      moveCaret(insert.length);
+    } else if (item.project) {
+      setProject(item.project);
+      setText(text.slice(popup.to));
+      moveCaret(0);
+    }
+    setActive(0);
+  };
 
   const send = async () => {
     const value = text.trim();
@@ -62,7 +119,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, ed
     setSending(true);
     if (editing) {
       try {
-        await editing.onSave(value);
+        await editing.onSave(value, mentions);
         editing.onCancel();
       } catch {
         // lỗi hiện ở dòng `error` do nơi gọi đặt; giữ nội dung để thử lại
@@ -91,9 +148,11 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, ed
         }
         staged.remove(item.id);
       }
-      if (value) {
-        await onSend(value);
+      if (value || project) {
+        await onSend(value, { mentions, ...(project ? { project } : {}) });
         setText('');
+        setMentions([]);
+        setProject(null);
         if (inputRef.current) inputRef.current.style.height = 'auto';
       }
     } catch {
@@ -105,14 +164,53 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, ed
     }
   };
 
+  const sendVoice = async () => {
+    if (!onSendVoice || sending) return;
+    const result = await voice.finish();
+    if (!result) return;
+    setSending(true);
+    try {
+      await onSendVoice(result);
+    } catch {
+      // lỗi hiện ở dòng `error` do nơi gọi đặt
+    } finally {
+      setSending(false);
+    }
+  };
+  useEffect(() => {
+    sendVoiceRef.current = () => void sendVoice();
+  });
+
   const removeStaged = (id: number) => {
     const item = staged.items.find((s) => s.id === id);
     if (item?.state === 'sending') controllerRef.current?.abort();
     else staged.remove(id);
   };
 
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing) return;
+    if (popup && popup.items.length > 0 && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      setActive((activeIndex + step + popup.items.length) % popup.items.length);
+    } else if (popup && popup.items.length > 0 && (e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey) {
+      e.preventDefault();
+      applySuggestion(popup.items[activeIndex]);
+    } else if (e.key === 'Escape') {
+      if (popup) setDismissed(`${popup.kind}:${text}:${caret}`);
+      else if (editing) editing.onCancel();
+      else if (replyTo) onCancelReply?.();
+    } else if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      void send();
+    }
+  };
+
+  const showMic = !!onSendVoice && !editing && voiceSupported() && !hasContent;
+
   return (
-    <div className="flex-none bg-white px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 md:rounded-b-block">
+    <div className="relative flex-none bg-white px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 md:rounded-b-block">
+      {popup && <SuggestPopup suggest={popup} active={activeIndex} listId={listId} onPick={applySuggestion} onHover={setActive} />}
       {error && (
         <p role="alert" className="pb-1 text-sm text-red-600">
           {error}
@@ -125,59 +223,62 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, ed
       )}
       {disabled && disabledReason && <p className="pb-1 text-sm text-slate-600">{disabledReason}</p>}
       {editing ? (
-        <div className="mb-2 flex items-center gap-2 rounded-control bg-slate-100 py-1 pl-3 pr-1 text-sm text-slate-700" role="status">
-          <span className="min-w-0 flex-1 truncate">Đang sửa tin nhắn</span>
-          <button type="button" onClick={editing.onCancel} aria-label="Hủy sửa" className="inline-flex size-9 flex-none items-center justify-center rounded-full active:bg-slate-200 md:hover:bg-slate-200">
-            <X size={16} />
-          </button>
-        </div>
+        <ContextBar label="Đang sửa tin nhắn" onClose={editing.onCancel} closeLabel="Hủy sửa" />
       ) : (
-        <StagedStrip items={staged.items} onRemove={removeStaged} onEdit={setEditingImage} />
+        <>
+          {replyTo && onCancelReply && <ContextBar {...replyBarProps(replyTo)} onClose={onCancelReply} closeLabel="Hủy trả lời" />}
+          {project && <ProjectChip project={project} onRemove={() => setProject(null)} />}
+          <StagedStrip items={staged.items} onRemove={removeStaged} onEdit={setEditingImage} />
+        </>
       )}
-      <div className="flex items-end gap-1">
-        {onAttach && !editing && (
-          <>
-            <input ref={imageRef} type="file" accept="image/*" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target)} />
-            <input ref={fileRef} type="file" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target)} />
-            <button type="button" onClick={() => imageRef.current?.click()} disabled={disabled || sending} aria-label="Chọn ảnh" title="Chọn ảnh" className={TOOL_BTN}>
-              <ImagePlus size={22} />
+      {voice.recording ? (
+        <RecordingBar seconds={voice.seconds} sending={sending} onCancel={voice.cancel} onSend={() => void sendVoice()} />
+      ) : (
+        <div className="flex items-end gap-1">
+          {onAttach && !editing && (
+            <>
+              <input ref={imageRef} type="file" accept="image/*" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target)} />
+              <input ref={fileRef} type="file" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target)} />
+              <button type="button" onClick={() => imageRef.current?.click()} disabled={disabled || sending} aria-label="Chọn ảnh" title="Chọn ảnh" className={TOOL_BTN}>
+                <ImagePlus size={22} />
+              </button>
+              <button type="button" onClick={() => fileRef.current?.click()} disabled={disabled || sending} aria-label="Chọn tệp" title="Chọn tệp (tối đa 50MB)" className={TOOL_BTN}>
+                <Paperclip size={22} />
+              </button>
+            </>
+          )}
+          <textarea
+            ref={inputRef}
+            value={text}
+            rows={1}
+            maxLength={MAX_CHARS}
+            disabled={disabled}
+            aria-label="Nhập tin nhắn"
+            aria-controls={popup ? listId : undefined}
+            aria-activedescendant={popup && popup.items.length > 0 ? `${listId}-${activeIndex}` : undefined}
+            placeholder={replyTo ? 'Trả lời…' : 'Aa'}
+            onChange={(e) => {
+              setText(e.target.value);
+              setCaret(e.target.selectionStart);
+              setActive(0);
+              if (staged.error) staged.clearError();
+              grow();
+            }}
+            onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
+            onKeyDown={onKeyDown}
+            className="max-h-30 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] bg-slate-100 px-4 py-2.5 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:ring-1 focus:ring-primary/30 disabled:opacity-60 md:min-h-10 md:py-2 md:text-sm"
+          />
+          {showMic ? (
+            <button type="button" onClick={() => void voice.start()} disabled={disabled || sending} aria-label="Ghi âm tin nhắn thoại" title="Ghi âm" className={TOOL_BTN}>
+              <Mic size={22} />
             </button>
-            <button type="button" onClick={() => fileRef.current?.click()} disabled={disabled || sending} aria-label="Chọn tệp" title="Chọn tệp (tối đa 50MB)" className={TOOL_BTN}>
-              <Paperclip size={22} />
+          ) : (
+            <button type="button" onClick={send} disabled={disabled || sending || !hasContent} aria-label={editing ? 'Lưu' : 'Gửi'} className={cn(TOOL_BTN, sending && 'animate-pulse')}>
+              <SendHorizontal size={22} />
             </button>
-          </>
-        )}
-        <textarea
-          ref={inputRef}
-          value={text}
-          rows={1}
-          maxLength={MAX_CHARS}
-          disabled={disabled}
-          aria-label="Nhập tin nhắn"
-          placeholder="Aa"
-          onChange={(e) => {
-            setText(e.target.value);
-            if (staged.error) staged.clearError();
-            grow();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              void send();
-            } else if (e.key === 'Escape' && editing) editing.onCancel();
-          }}
-          className="max-h-30 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] bg-slate-100 px-4 py-2.5 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:ring-1 focus:ring-primary/30 disabled:opacity-60 md:min-h-10 md:py-2 md:text-sm"
-        />
-        <button
-          type="button"
-          onClick={send}
-          disabled={disabled || sending || !hasContent}
-          aria-label={editing ? 'Lưu' : 'Gửi'}
-          className={cn(TOOL_BTN, sending && 'animate-pulse')}
-        >
-          <SendHorizontal size={22} />
-        </button>
-      </div>
+          )}
+        </div>
+      )}
       {imageBeingEdited && (
         <ImageEditor
           key={imageBeingEdited.id}

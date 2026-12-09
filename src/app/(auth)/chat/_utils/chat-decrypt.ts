@@ -2,6 +2,7 @@ import { getConversationKey } from '@/stores/useChatKeysStore';
 import { decryptText, encryptText } from '@/utils/chat-crypto';
 import { withCall } from '@/utils/chat-call';
 import { withFile } from '@/utils/chat-file';
+import { parseRich, withRich } from '@/utils/chat-rich';
 import type { ChatConversation, ChatConversationView, ChatMessage, ChatMessageEdit, ChatMessageView } from '@/types';
 
 type ConvKeyInfo = Pick<ChatConversation, 'id' | 'keyVersion' | 'wrappedConvKey'>;
@@ -19,7 +20,7 @@ export const toMessageView = async (conv: ConvKeyInfo, message: ChatMessage): Pr
     senderId: message.senderId,
     keyVersion: message.keyVersion,
   });
-  return withCall(withFile(message, text));
+  return withRich(withCall(withFile(message, text)));
 };
 
 export const toConversationView = async (conv: ChatConversation): Promise<ChatConversationView> => ({
@@ -39,5 +40,6 @@ export const decryptEdit = async (conv: ConvKeyInfo, message: ChatMessage, edit:
   if (edit.keyVersion !== conv.keyVersion) return null;
   const key = await getConversationKey(conv);
   if (!key) return null;
-  return decryptText(key, edit.nonce, edit.ciphertext, { conversationId: message.conversationId, senderId: message.senderId, keyVersion: edit.keyVersion });
+  const plain = await decryptText(key, edit.nonce, edit.ciphertext, { conversationId: message.conversationId, senderId: message.senderId, keyVersion: edit.keyVersion });
+  return plain === null ? null : parseRich(plain).text;
 };

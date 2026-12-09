@@ -1,12 +1,14 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Camera, LogOut, Pencil, UserMinus, UserPlus } from 'lucide-react';
+import { Camera, LogOut, Trash2, UserMinus } from 'lucide-react';
 import { Avatar, Input } from '@/components';
 import { Button } from '@/components-remake';
 import { getFileUrl } from '@/utils/string';
 import type { ChatConversationView } from '@/types';
 import { avatarOf, MIN_GROUP_MEMBERS, memberCountOf } from '../../_utils/conversation-meta';
+import { InfoActions } from './info-actions';
+import { SharedMedia } from './shared-media';
 
 interface Props {
   conversation: ChatConversationView;
@@ -17,9 +19,13 @@ interface Props {
   /** Chỉ truyền khi người dùng được bớt thành viên (người tạo nhóm có quyền tạo nhóm) */
   onRemove?: (member: { id: string; name: string }) => void;
   onLeave: () => void;
+  /** Chỉ truyền cho người tạo nhóm có quyền tạo nhóm: xóa hẳn nhóm */
+  onDelete?: () => void;
   /** Chỉ truyền khi người dùng được đổi tên/ảnh nhóm (người tạo nhóm có quyền tạo nhóm) */
   onRename?: (name: string) => Promise<void>;
   onChangeAvatar?: (file: File) => Promise<void>;
+  pinned: boolean;
+  onTogglePin: () => void;
 }
 
 const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
@@ -34,7 +40,7 @@ interface Row {
 }
 
 // Nội dung cột thông tin nhóm (bên phải trên desktop, drawer trên màn hẹp): tên, thêm thành viên, danh sách thành viên
-export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onLeave, onRename, onChangeAvatar }: Props) {
+export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onLeave, onDelete, onRename, onChangeAvatar, pinned, onTogglePin }: Props) {
   const title = conversation.name || 'Nhóm chat';
   const groupAvatar = avatarOf(conversation);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -93,9 +99,9 @@ export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onLeav
               aria-label="Đổi ảnh nhóm"
               disabled={busy}
               onClick={() => fileRef.current?.click()}
-              className="relative cursor-pointer rounded-full disabled:cursor-wait disabled:opacity-60"
+              className="relative cursor-pointer rounded-[24px] disabled:cursor-wait disabled:opacity-60"
             >
-              <Avatar src={groupAvatar ? getFileUrl(groupAvatar) : undefined} name={title} size="xl" />
+              <Avatar src={groupAvatar ? getFileUrl(groupAvatar) : undefined} name={title} size="xl" shape="square" className="size-20 !rounded-[24px] text-2xl" />
               <span className="absolute -bottom-0.5 -right-0.5 flex size-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600">
                 <Camera size={14} />
               </span>
@@ -112,7 +118,7 @@ export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onLeav
             />
           </>
         ) : (
-          <Avatar src={groupAvatar ? getFileUrl(groupAvatar) : undefined} name={title} size="xl" />
+          <Avatar src={groupAvatar ? getFileUrl(groupAvatar) : undefined} name={title} size="xl" shape="square" className="size-20 !rounded-[24px] text-2xl" />
         )}
         {editing ? (
           <form
@@ -149,31 +155,15 @@ export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onLeav
         ) : (
           <div className="flex max-w-full items-center justify-center gap-1">
             <h3 className="min-w-0 text-base font-semibold text-slate-900 [overflow-wrap:anywhere]">{title}</h3>
-            {onRename && (
-              <button
-                type="button"
-                aria-label="Đổi tên nhóm"
-                onClick={startEdit}
-                className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-full text-slate-500 transition active:bg-slate-100 md:size-8 md:hover:bg-slate-100"
-              >
-                <Pencil size={14} />
-              </button>
-            )}
           </div>
         )}
         {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
         <p className="text-sm text-slate-500">{memberCountOf(conversation)} thành viên</p>
-        {onAdd && (
-          <button type="button" onClick={onAdd} className="mt-1 flex cursor-pointer flex-col items-center gap-1 text-xs text-slate-600">
-            <span className="flex size-11 items-center justify-center rounded-full bg-slate-100 transition active:scale-95 md:size-10 md:hover:bg-slate-200">
-              <UserPlus size={18} />
-            </span>
-            Thêm thành viên
-          </button>
-        )}
       </div>
+      <InfoActions pinned={pinned} onTogglePin={onTogglePin} onAdd={onAdd} onRename={onRename ? startEdit : undefined} />
+      <SharedMedia conversation={conversation} />
       <section className="border-t border-slate-100 pt-4">
-        <h4 className="mb-2 text-xs font-medium text-slate-500">Thành viên nhóm ({rows.length})</h4>
+        <h4 className="mb-2 text-sm font-semibold text-slate-900">Thành viên nhóm ({rows.length})</h4>
         <ul className="flex flex-col">
           {rows.map((row) => (
             <li key={row.id} className="flex min-h-12 items-center gap-3 py-1.5">
@@ -208,6 +198,15 @@ export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onLeav
           <LogOut size={16} aria-hidden /> Rời nhóm
         </button>
         {tooSmall && <p className="px-2 text-xs text-slate-500">{tooSmallReason}, nên chưa rời được.</p>}
+        {onDelete && (
+          <button
+            type="button"
+            onClick={onDelete}
+            className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-control px-2 text-sm font-medium text-red-600 transition active:bg-red-50 md:hover:bg-red-50"
+          >
+            <Trash2 size={16} aria-hidden /> Xóa nhóm
+          </button>
+        )}
       </section>
     </div>
   );

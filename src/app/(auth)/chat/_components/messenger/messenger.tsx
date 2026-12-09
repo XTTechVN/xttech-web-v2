@@ -11,6 +11,7 @@ import {
   createChatGuestRoom,
   getChatConversations,
   inviteChatGuest,
+  deleteChatGroup,
   leaveChatGroup,
   markChatDelivered,
   relinkChatGuest,
@@ -26,6 +27,7 @@ import { useChatKeysStore } from '@/stores/useChatKeysStore';
 import { cn } from '@/utils/cn';
 import { createConversationKeys, createGroupKeys, createRoomKeyForMe, newLinkSecret, shareGroupKey, wrapRoomKeyForLink } from '@/utils/chat-crypto';
 import type { ChatContact, ChatConversationView, ChatGuest, ChatGuestInvited, ChatSocketEvent } from '@/types';
+import { useChatPins } from '../../_hooks/use-chat-pins';
 import { useChatPresence } from '../../_hooks/use-chat-presence';
 import { useChatSocket } from '../../_hooks/use-chat-socket';
 import { applyMessage, applyReceipt, CONVERSATIONS_KEY, replaceMessage } from '../../_utils/chat-cache';
@@ -37,6 +39,7 @@ import { CallOverlay } from '../call-overlay';
 import { ConversationList } from './conversation-list';
 import { ConversationView } from './conversation-view';
 import { AddMembersDrawer } from './add-members-drawer';
+import { confirmCopy, type ConfirmState } from './confirm-copy';
 import { DirectInfoPanel } from './direct-info-panel';
 import { GroupInfoPanel } from './group-info-panel';
 import { GuestRoomPanel } from './guest-room-panel';
@@ -62,7 +65,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
   const [guestLink, setGuestLink] = useState<{ name: string; url: string } | null>(null);
   // null = theo màn hình: desktop mở sẵn cột thông tin, màn hẹp đóng; người dùng bấm thì giữ lựa chọn
   const [infoPref, setInfoPref] = useState<boolean | null>(null);
-  const [confirm, setConfirm] = useState<{ kind: 'remove'; member: { id: string; name: string } } | { kind: 'leave' } | { kind: 'revoke'; guest: ChatGuest } | null>(null);
+  const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [confirmPending, setConfirmPending] = useState(false);
   const [confirmError, setConfirmError] = useState('');
   const narrow = useMediaQuery({ breakpoint: '1023px' }) === true;
@@ -96,6 +99,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
 
   // Gọi thoại/video chỉ trong cuộc 1-1; cần cả chat:create (đã đặt mã chat) và chat:call
   const canCall = can('chat:call') && can('chat:create');
+  const { pins, toggle: togglePin } = useChatPins(meId);
   const callState = useCall({
     meId,
     resolvePeer: (id) => {
@@ -193,7 +197,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
         await revokeChatGuest(selected.id, confirm.guest.id);
         refreshAll();
       } else {
-        await leaveChatGroup(selected.id);
+        await (confirm.kind === 'delete' ? deleteChatGroup : leaveChatGroup)(selected.id);
         queryClient.setQueryData<ChatConversationView[]>(CONVERSATIONS_KEY, (list = []) => list.filter((c) => c.id !== selected.id));
         setSelectedId(null);
         setInfoOpen(false);
@@ -277,6 +281,9 @@ export function Messenger({ myPublicKey, meId }: Props) {
         onChangeAvatar: canRemove ? (file: File) => updateGroup({}, file) : undefined,
         onRemove: canRemove ? (member: { id: string; name: string }) => setConfirm({ kind: 'remove', member }) : undefined,
         onLeave: () => setConfirm({ kind: 'leave' }),
+        onDelete: canRemove ? () => setConfirm({ kind: 'delete' }) : undefined,
+        pinned: pins.includes(selected.id),
+        onTogglePin: () => togglePin(selected.id),
       }
     : null;
 
@@ -294,13 +301,20 @@ export function Messenger({ myPublicKey, meId }: Props) {
       }
     : null;
 
+  const copy = confirmCopy(confirm, isGuestRoom, selected?.name);
   const infoLabel = isGuestRoom ? 'Thông tin phòng khách' : isGroup ? 'Thông tin nhóm' : 'Thông tin cuộc trò chuyện';
   const infoBody = !selected ? null : isGuestRoom ? (
     <GuestRoomPanel {...guestProps!} />
   ) : isGroup ? (
     <GroupInfoPanel {...infoProps!} />
   ) : (
-    <DirectInfoPanel conversation={selected} online={!!selected.peer && onlineIds.has(selected.peer.id)} />
+    <DirectInfoPanel
+      conversation={selected}
+      online={!!selected.peer && onlineIds.has(selected.peer.id)}
+      pinned={pins.includes(selected.id)}
+      onTogglePin={() => togglePin(selected.id)}
+      onCall={canCall && selected.wrappedConvKey && !callState.call ? (video) => void callState.start(selected.id, video) : undefined}
+    />
   );
 
   return (
@@ -346,6 +360,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
           onSelect={setSelectedId}
           onlineIds={onlineIds}
           meId={meId}
+          pins={pins}
         />
       </aside>
 
@@ -357,6 +372,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
             conversation={selected}
             meId={meId}
             canSend={can('chat:create')}
+            canViewProjects={can('project:read')}
             onlineIds={onlineIds}
             onBack={() => setSelectedId(null)}
             onCall={canCall && selected.kind === 'direct' && selected.wrappedConvKey && !callState.call ? (video) => void callState.start(selected.id, video) : undefined}
@@ -393,9 +409,9 @@ export function Messenger({ myPublicKey, meId }: Props) {
       )}
       <ConfirmDelete
         isOpen={confirm !== null}
-        title={confirm?.kind === 'leave' ? (isGuestRoom ? 'Rời phòng' : 'Rời nhóm') : confirm?.kind === 'revoke' ? 'Thu hồi khách' : 'Bớt thành viên'}
+        title={copy.title}
         pending={confirmPending}
-        confirmLabel={confirm?.kind === 'leave' ? (isGuestRoom ? 'Rời phòng' : 'Rời nhóm') : confirm?.kind === 'revoke' ? 'Thu hồi' : isGuestRoom ? 'Bớt khỏi phòng' : 'Bớt khỏi nhóm'}
+        confirmLabel={copy.label}
         warning=""
         onClose={() => {
           setConfirm(null);
@@ -403,13 +419,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
         }}
         onConfirm={runConfirm}
       >
-        {confirm?.kind === 'leave' ? (
-          <>Bạn sẽ rời <strong>{selected?.name}</strong> và không đọc hay nhắn được trong {isGuestRoom ? 'phòng' : 'nhóm'} nữa.</>
-        ) : confirm?.kind === 'revoke' ? (
-          <><strong>{confirm.guest.displayName}</strong> sẽ bị đăng xuất và link cũ hết hiệu lực. Tin đã gửi vẫn giữ trong phòng.</>
-        ) : (
-          <><strong>{confirm?.member.name}</strong> sẽ không còn thấy {isGuestRoom ? 'phòng' : 'nhóm'} và tin mới. Tin đã gửi vẫn giữ nguyên.</>
-        )}
+        {copy.body}
         {confirmError && <span role="alert" className="mt-2 block text-red-600">{confirmError}</span>}
       </ConfirmDelete>
       {callState.call && (

@@ -29,6 +29,13 @@ export interface ChatMessage {
   editedAt: string | null;
   /** Có giá trị: tin đã thu hồi, bản mã rỗng */
   recalledAt: string | null;
+  /** Cảm xúc của các thành viên (API thành viên); vắng khi chưa ai thả */
+  reactions?: ChatReaction[];
+}
+
+export interface ChatReaction {
+  userId: string;
+  emoji: string;
 }
 
 /** Tin mới nhất đã nhận / đã xem của một thành viên khác */
@@ -53,6 +60,38 @@ export interface ChatFileMeta {
   size: number;
   key: string;
   iv: string;
+  /** Tin thoại: độ dài (giây) */
+  duration?: number;
+  /** Tin thoại: độ lớn từng đoạn (0-100) để vẽ sóng âm */
+  peaks?: number[];
+}
+
+/** Tin được trả lời: ảnh chụp nhanh tên người gửi và đoạn đầu nội dung lúc trả lời */
+export interface ChatReplyRef {
+  id: number;
+  name: string;
+  text: string;
+}
+
+/** Người được tag trong tin (`@Tên` có trong nội dung) */
+export interface ChatMention {
+  id: string;
+  name: string;
+}
+
+/** Dự án đính kèm: ảnh chụp mã, tên, trạng thái lúc gửi (không phải dữ liệu sống) */
+export interface ChatProjectRef {
+  id: number;
+  code: string;
+  name: string;
+  status: string;
+}
+
+/** Phần mở rộng nằm trong nội dung đã mã hóa của tin */
+export interface ChatRich {
+  reply?: ChatReplyRef;
+  mentions?: ChatMention[];
+  project?: ChatProjectRef;
 }
 
 /** Tin đã giải mã ở máy; `text` rỗng khi không giải được (khóa cũ, bản mã bị sửa) */
@@ -62,6 +101,9 @@ export interface ChatMessageView extends ChatMessage {
   file?: ChatFileMeta | null;
   /** Có khi tin là bản ghi cuộc gọi; khi đó `text` là nhãn ngắn ("Cuộc gọi video · 03:12") */
   call?: ChatCallMeta | null;
+  reply?: ChatReplyRef | null;
+  mentions?: ChatMention[];
+  project?: ChatProjectRef | null;
 }
 
 /** Bản ghi cuộc gọi nằm trong nội dung tin (đã mã hóa như tin thường) */

@@ -1,4 +1,4 @@
-import type { ChatFileMeta, ChatMessage, ChatMessageView } from '@/types';
+import type { ChatFileMeta, ChatMessage, ChatMessageView, ChatReplyRef } from '@/types';
 
 /** Trần mỗi tệp gửi trong tin nhắn (khớp máy chủ: 50MB tính trên bản mã, thêm 16 byte thẻ GCM) */
 export const CHAT_FILE_MAX_BYTES = 50 * 1024 * 1024 - 16;
@@ -10,7 +10,7 @@ const isFileMeta = (value: unknown): value is ChatFileMeta & { t: 'file' } => {
 };
 
 /** Nội dung tin (sẽ được mã hóa) cho một tin tệp */
-export const fileMessageText = (meta: ChatFileMeta): string => JSON.stringify({ t: 'file', ...meta });
+export const fileMessageText = (meta: ChatFileMeta, reply?: ChatReplyRef): string => JSON.stringify({ t: 'file', ...meta, ...(reply ? { reply } : {}) });
 
 /** Ghép nội dung đã giải mã thành tin hiển thị: tin có tệp thì tách thông tin tệp, `text` thành nhãn xem trước */
 export const withFile = (message: ChatMessage, text: string | null): ChatMessageView => {
@@ -19,11 +19,18 @@ export const withFile = (message: ChatMessage, text: string | null): ChatMessage
     const parsed: unknown = JSON.parse(text);
     if (!isFileMeta(parsed)) return { ...message, text };
     const { name, mime, size, key, iv } = parsed;
-    return { ...message, text: isImageMime(mime) ? 'Đã gửi một ảnh' : `Tệp: ${name}`, file: { name, mime, size, key, iv } };
+    const { duration, reply, peaks } = parsed as { duration?: unknown; reply?: unknown; peaks?: unknown };
+    const wave = Array.isArray(peaks) && peaks.length > 0 && peaks.length <= 64 && peaks.every((p) => typeof p === 'number') ? (peaks as number[]) : undefined;
+    const file: ChatFileMeta = { name, mime, size, key, iv, ...(typeof duration === 'number' ? { duration } : {}), ...(wave ? { peaks: wave } : {}) };
+    const label = isImageMime(mime) ? 'Đã gửi một ảnh' : isAudioMime(mime) ? 'Tin nhắn thoại' : `Tệp: ${name}`;
+    const quoted = reply && typeof reply === 'object' && typeof (reply as ChatReplyRef).id === 'number' && typeof (reply as ChatReplyRef).text === 'string' ? (reply as ChatReplyRef) : null;
+    return { ...message, text: label, file, reply: quoted };
   } catch {
     return { ...message, text };
   }
 };
+
+export const isAudioMime = (mime: string) => /^audio\//.test(mime);
 
 export const isImageMime = (mime: string) => /^image\/(png|jpe?g|gif|webp|avif)$/.test(mime);
 

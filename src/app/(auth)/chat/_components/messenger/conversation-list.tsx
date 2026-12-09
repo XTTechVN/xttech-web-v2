@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { Pin } from 'lucide-react';
 import { Avatar, Badge } from '@/components';
 import { Chip, SearchField, TabState } from '@/components-remake';
 import useDebounce from '@/hooks/use-debounce';
@@ -20,6 +21,8 @@ interface Props {
   /** Người đang online: chấm xanh ở ảnh của cuộc 1-1 */
   onlineIds: Set<string>;
   meId: string;
+  /** Cuộc trò chuyện đã ghim: lên đầu danh sách */
+  pins?: number[];
 }
 
 const previewOf = (conv: ChatConversationView, meId: string) => {
@@ -36,13 +39,17 @@ const FILTERS: { value: Filter; label: string }[] = [
 ];
 const matches = (conv: ChatConversationView, filter: Filter) => filter === 'all' || (filter === 'unread' ? conv.unreadCount > 0 : conv.kind !== 'direct');
 
-export function ConversationList({ conversations, loading, error, onRetry, selectedId, onSelect, onlineIds, meId }: Props) {
+export function ConversationList({ conversations, loading, error, onRetry, selectedId, onSelect, onlineIds, meId, pins = [] }: Props) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const term = useDebounce(search, 250).trim().toLowerCase();
   const items = useMemo(
-    () => conversations.filter((c) => matches(c, filter) && (!term || titleOf(c).toLowerCase().includes(term))),
-    [conversations, term, filter],
+    () => {
+      const found = conversations.filter((c) => matches(c, filter) && (!term || titleOf(c).toLowerCase().includes(term)));
+      // Sắp ổn định: ghim lên trước, giữ nguyên thứ tự theo tin mới trong từng nhóm
+      return [...found.filter((c) => pins.includes(c.id)), ...found.filter((c) => !pins.includes(c.id))];
+    },
+    [conversations, term, filter, pins],
   );
 
   return (
@@ -80,19 +87,21 @@ export function ConversationList({ conversations, loading, error, onRetry, selec
                     className={cn(
                       'flex w-full items-center gap-3 rounded-control px-2 py-3 text-left transition active:bg-slate-100 md:hover:bg-slate-50',
                       conv.id === selectedId && 'bg-primary/10 md:hover:bg-primary/10',
+                      unread && conv.id !== selectedId && 'bg-slate-50',
                     )}
                   >
-                    <Avatar src={avatar ? getFileUrl(avatar) : undefined} name={name} size="xl" status={online ? 'online' : undefined} />
+                    <Avatar src={avatar ? getFileUrl(avatar) : undefined} name={name} size="xl" shape="square" className="!rounded-[16px]" status={online ? 'online' : undefined} />
                     <span className="min-w-0 flex-1">
                       {online && <span className="sr-only">Đang hoạt động. </span>}
                       <span className="flex items-baseline gap-2">
                         <span className={cn('min-w-0 flex-1 truncate text-sm text-slate-900', unread ? 'font-semibold' : 'font-medium')}>{name}</span>
-                        <span className="flex-none text-xs tabular-nums text-slate-500">{listTime(conv.lastMessageAt)}</span>
+                        {pins.includes(conv.id) && <Pin size={12} aria-label="Đã ghim" className="flex-none text-slate-400" />}
+                        <span className={cn('flex-none text-xs tabular-nums', unread ? 'font-medium text-primary' : 'text-slate-500')}>{listTime(conv.lastMessageAt)}</span>
                       </span>
                       <span className="mt-0.5 flex items-center gap-2">
                         <span className={cn('min-w-0 flex-1 truncate text-sm', unread ? 'font-medium text-slate-900' : 'text-slate-600')}>{previewOf(conv, meId)}</span>
                         {unread && (
-                          <Badge variant="primary" size="sm" pill className="h-5 min-w-5 px-1 py-0 tabular-nums leading-none">
+                          <Badge variant="primary" size="sm" pill className="h-5 min-w-5 px-1.5 py-0 text-xs font-semibold tabular-nums leading-none">
                             {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
                           </Badge>
                         )}
