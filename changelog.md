@@ -2,6 +2,39 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-09 (Kho: phiếu nhập/xuất và Kiểm tra tồn kho)
+
+### Added
+- Phiếu nhập: tìm được thanh nhôm, phụ kiện trong thư viện chưa có trong kho; vật tư được tạo khi duyệt phiếu.
+- Phiếu nhập/xuất: cột "Tồn kho" hiện tại.
+- Phiếu xuất: chọn dự án (xuất sản xuất, xuất bù) hoặc gõ "Khách hàng / người nhận"; tên ghi vào file mẫu Excel, chi tiết phiếu, danh sách và tìm kiếm.
+- Kiểm tra tồn kho: ô tìm mã/tên hàng, lọc hãng và nhà cung cấp; Excel theo đúng bộ lọc.
+
+### Changed
+- Ô "Nhà cung cấp" chỉ hiện ở "Mua hàng" và "Trả nhà cung cấp"; kiểm kê và nhập lại đề-xê không còn bắt buộc.
+- Cần backend cùng đợt (migration `d2f8b5c3a1e9`, `e3a9c6d4b2f0`).
+
+## [Unreleased] - 2026-12-09 (Combo phụ kiện: khai "1 bộ dùng cho mấy cánh")
+
+### Added
+- Form tạo / sửa combo (màn danh mục và Door Studio) có ô "1 bộ dùng cho mấy cánh" (1 đến 12, để trống được); chi tiết combo hiện giá trị hoặc "Chưa khai". Cần backend cùng đợt.
+
+## [Unreleased] - 2026-12-09 (Combo phụ kiện: tự điền số bộ và ghi đè số lượng từng món)
+
+### Added
+- Thiết kế cửa: mỗi combo đã chọn có "Dùng cho", "Số bộ" (tự điền cho combo mới chọn, gõ trực tiếp được) và bảng món với "SL gốc", ô ghi đè, "Đơn giá" (trong combo) và "Thành tiền".
+- Lịch sử cửa hiển thị "Tự động" và ghi đè số lượng.
+
+### Changed
+- Tiền và số lượng trên thẻ combo lấy từ `/doors/calculate` (`comboSets`), không tự nhân ở giao diện.
+- Ô "Số bộ" nhập không hợp lệ trả về số đang dùng; tính lỗi thì thẻ combo báo "Không tính được" thay vì tiền cũ.
+- Cần backend cùng đợt.
+
+## [Unreleased] - 2026-12-09 (Phụ kiện chưa khai cách tính tiền)
+
+### Added
+- Màn phụ kiện: đếm món chưa khai của mọi hãng và nút chỉ xem các món đó.
+
 ## [Unreleased] - 2026-12-08 (Cách tính tiền phụ kiện, đợt 2)
 
 ### Added

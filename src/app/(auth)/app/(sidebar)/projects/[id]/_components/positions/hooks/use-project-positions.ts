@@ -19,6 +19,7 @@ import {
 import {
   applyTemplateKeepingDesign,
   resetStudioCatalogCache,
+  type DoorStudioModalSaveData,
   type StudioDesignSnapshot,
   type TemplateTransferMode,
 } from '@/components/door-studio';
@@ -243,15 +244,26 @@ export function useProjectPositions(projectId: number) {
     setStudioTemplateDoorId(pos.templateDoorId ?? pos.templateDoor?.id ?? null);
     setStudioTemplateDoorName(pos.templateDoor?.name || pos.description || pos.code);
     const sc = (pos.systemConfig || {}) as Record<string, unknown>;
+    const hasConfiguredColor =
+      Boolean(String(sc.aluminumColor || '').trim()) ||
+      Boolean(String(sc.surface_color || '').trim());
+    const initialAluminumColor =
+      !hasConfiguredColor && pos.color?.colorHex ? pos.color.colorHex.trim() : undefined;
     setStudioDoor({
       id: pos.id,
       name: pos.description || pos.code,
       code: pos.code,
       type: pos.doorType || 'door',
       doorSeriesId: pos.doorSeriesId || undefined,
+      colorId: pos.colorId ?? pos.color?.id ?? null,
       imagePath: null,
       specification: `${pos.width}×${pos.height}mm`,
-      systemConfig: { ...sc, w: pos.width, h: pos.height },
+      systemConfig: {
+        ...sc,
+        w: pos.width,
+        h: pos.height,
+        ...(initialAluminumColor ? { aluminumColor: initialAluminumColor } : {}),
+      },
       createdAt: '',
       updatedAt: '',
     });
@@ -372,15 +384,7 @@ export function useProjectPositions(projectId: number) {
 
   const handleCancelTemplateChoice = () => setPendingTemplateChoice(null);
 
-  const handleStudioCustomSave = async (saveData: {
-    name: string;
-    code: string;
-    type: string;
-    doorSeriesId?: number | null;
-    width: number;
-    height: number;
-    systemConfig: Record<string, unknown>;
-  }) => {
+  const handleStudioCustomSave = async (saveData: DoorStudioModalSaveData) => {
     if (editingStudioPosition) {
       const isOutsourced = editingStudioPosition.fulfillmentType === 'outsourced';
       await updateProjectPosition(projectId, editingStudioPosition.id, {
@@ -393,6 +397,7 @@ export function useProjectPositions(projectId: number) {
           ? undefined
           : studioTemplateDoorId ?? editingStudioPosition.templateDoorId ?? undefined,
         doorSeriesId: isOutsourced ? undefined : saveData.doorSeriesId || undefined,
+        colorId: isOutsourced ? undefined : (saveData.colorId ?? undefined),
         visualMode: isOutsourced
           ? editingStudioPosition.customImagePath
             ? editingStudioPosition.visualMode
@@ -426,11 +431,12 @@ export function useProjectPositions(projectId: number) {
         floorId: targetFloorId ? Number(targetFloorId) : undefined,
         templateDoorId: studioTemplateDoorId ?? undefined,
         description: saveData.name.trim() || pendingDrawInit.description || finalCode,
-        doorType: saveData.type || pendingDrawInit.doorType || 'casement_door',
+        doorType: saveData.type || pendingDrawInit?.doorType || 'casement_door',
         width: saveData.width,
         height: saveData.height,
         brandId: pendingDrawInit.brandId ?? studioDoor?.doorSeries?.brandId ?? undefined,
         doorSeriesId: saveData.doorSeriesId || pendingDrawInit.doorSeriesId || undefined,
+        colorId: saveData.colorId ?? undefined,
         systemConfig: saveData.systemConfig,
       });
       invalidatePositionsAndProject();
@@ -453,6 +459,7 @@ export function useProjectPositions(projectId: number) {
       height: saveData.height,
       brandId: pendingDrawInit?.brandId ?? studioDoor?.doorSeries?.brandId ?? undefined,
       doorSeriesId: saveData.doorSeriesId || pendingDrawInit?.doorSeriesId || undefined,
+      colorId: saveData.colorId ?? undefined,
       systemConfig: saveData.systemConfig,
     });
     invalidatePositionsAndProject();

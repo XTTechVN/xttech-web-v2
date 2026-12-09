@@ -32,6 +32,7 @@ import {
   resolveComboItemsForForm,
 } from './combo-modal.constants';
 import { ComboItemsEditor } from './combo-items-editor';
+import { ComboSashesField } from './combo-sashes-field';
 
 export interface ComboModalProps {
   isOpen: boolean;
@@ -68,6 +69,7 @@ export function ComboModal({
 
   const applyFor = watch('applyFor');
   const openingType = watch('openingType');
+  const sashesPerSet = watch('sashesPerSet');
   const formBrandId = watch('brandId');
   const selectedDoorTypes = watch('doorTypes') || [];
   const effectiveBrandId =
@@ -144,6 +146,7 @@ export function ComboModal({
         doorTypes: normalizedTypes,
         applyFor: combo.applyFor ?? 'khung',
         openingType: combo.openingType ?? null,
+        sashesPerSet: combo.sashesPerSet ?? null,
         description: combo.description ?? '',
         brandId: combo.brandId ?? (brandId ?? null),
         comboItems: resolveComboItemsForForm(combo.comboItems, accessories),
@@ -238,6 +241,12 @@ export function ComboModal({
               />
             </div>
           )}
+
+          <ComboSashesField
+            applyFor={applyFor || 'khung'}
+            value={sashesPerSet ?? null}
+            onChange={(value) => setValue('sashesPerSet', value, { shouldDirty: true })}
+          />
         </div>
 
         <div>

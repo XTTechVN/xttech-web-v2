@@ -8,7 +8,7 @@ import PricingSection from './pricing';
 import Combo from './combo';
 
 const PricingPageWrapper = () => {
-  const [activeMainTab, setActiveMainTab] = useState('bang-gia');
+  const [activeMainTab, setActiveMainTab] = useState('trien-khai');
 
   return (
     <div className="w-full">

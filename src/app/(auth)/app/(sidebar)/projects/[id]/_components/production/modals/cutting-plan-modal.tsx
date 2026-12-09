@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, FileOutput, Printer, Recycle, Scissors, ShoppingCart } from 'lucide-react';
 import { Badge, Button, Modal } from '@/components';
-import { getWarehouseItems, getWarehouseSuppliers } from '@/actions';
+import { getAllWarehouseItems, getWarehouseSuppliers } from '@/actions';
 import queryClient from '@/utils/query';
 import type { CuttingPlan, ProductionOrder } from '@/types';
 import ReceiptFormModal from '@/components/warehouse/modals/receipt-form-modal';
@@ -69,7 +69,7 @@ export function CuttingPlanModal({ projectId, order, onClose }: CuttingPlanModal
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
   const { data: itemsData, isPending: itemsPending } = useQuery({
     queryKey: ['warehouse', 'items-for-receipt'],
-    queryFn: () => getWarehouseItems({ limit: 200 }),
+    queryFn: getAllWarehouseItems,
     enabled: isReceiptOpen,
   });
   const { data: suppliersData, isPending: suppliersPending } = useQuery({

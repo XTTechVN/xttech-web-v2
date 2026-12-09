@@ -67,6 +67,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
     state.sashConfig,
     state.selectedComboIds,
     state.selectedComboQuantities,
+    state.comboSettings.settings,
     state.selectedAccessories,
   ]);
   const tabBanner = warningTabs?.includes(state.activeMainTab) ? renderTabBanner?.(isDirty) : null;
@@ -280,6 +281,8 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
                 quantities: state.selectedComboQuantities,
                 onSet: state.handleSetComboQty,
                 onUpdate: state.handleUpdateComboQty,
+                advanced: state.comboSettings,
+                calcFailed: state.calcFailed,
               }}
               accessories={state.availableAccessories}
               brands={state.availableAccessoryBrands}

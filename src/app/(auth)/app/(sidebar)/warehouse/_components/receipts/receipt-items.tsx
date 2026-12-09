@@ -43,6 +43,7 @@ export function ReceiptItems({ items, loading, error, onRetry }: Props) {
             <p className="text-sm font-semibold text-slate-900 [overflow-wrap:anywhere]">{it.itemName}</p>
             <p className="flex flex-wrap items-center gap-1.5">
               <Tag tone="blue">{it.itemCode}</Tag>
+              {it.isNewItem && <Tag tone="amber">Vật tư mới, tạo khi duyệt</Tag>}
               {!!it.offcutLengthMm && <Tag tone="violet">{`Nhôm thừa ${it.offcutLengthMm} mm`}</Tag>}
               {it.returnedQuantity > 0 && <Tag tone="orange">{`Đã trả ${num(it.returnedQuantity)}`}</Tag>}
               {it.pendingReturnQuantity > 0 && <Tag tone="amber">{`Chờ duyệt trả ${num(it.pendingReturnQuantity)}`}</Tag>}

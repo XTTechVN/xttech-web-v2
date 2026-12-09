@@ -9,14 +9,8 @@ import {
   formatAccessoryUnit,
 } from '@/types';
 import { Trash2, X, Package, Boxes, Minus, Plus } from 'lucide-react';
-import {
-  ComboQuantityControl,
-  MAX_COMBO_QTY,
-  MIN_COMBO_QTY,
-  clampComboQty,
-  detectComboCategory,
-  getEffectiveComboPrice,
-} from './types';
+import type { ComboQuantityControl } from './types';
+import { SelectedComboCard } from './selected-combo-card';
 import { HardwareWarningsBanner } from '../results';
 
 interface SelectedItemsPanelProps {
@@ -32,12 +26,6 @@ interface SelectedItemsPanelProps {
   isCalculating?: boolean;
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-  frame: 'Khung',
-  sash: 'Cánh',
-  opening: 'Hướng mở',
-};
-
 export const SelectedItemsPanel: React.FC<SelectedItemsPanelProps> = ({
   selectedCombos,
   onToggleCombo,
@@ -48,6 +36,7 @@ export const SelectedItemsPanel: React.FC<SelectedItemsPanelProps> = ({
   onSetAccessoryQty,
   onClearAll,
   calcData,
+  isCalculating,
 }) => {
   const [collapsedComboIds, setCollapsedComboIds] = useState<number[]>([]);
 
@@ -113,109 +102,18 @@ export const SelectedItemsPanel: React.FC<SelectedItemsPanelProps> = ({
                 </div>
               </div>
               <div className="divide-y divide-gray-100">
-                {selectedCombos.map((c) => {
-                  const cat = detectComboCategory(c);
-                  const isExpanded = !collapsedComboIds.includes(c.id);
-                  const comboQty = clampComboQty(comboQuantity.quantities[String(c.id)]);
-                  const comboPrice = getEffectiveComboPrice(c) * comboQty;
-                  const comboItems = c.comboItems || [];
-
-                  return (
-                    <div key={c.id} className="p-3 hover:bg-slate-50/50 transition-colors space-y-2">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary border border-primary/20 shrink-0">
-                              {CATEGORY_LABELS[cat] || 'Combo'}
-                            </span>
-                            <span className="font-bold text-slate-900 truncate" title={c.name}>
-                              {c.name}
-                            </span>
-                          </div>
-                          <div className="text-[10px] text-slate-400 mt-0.5 flex items-center gap-2">
-                            <span>{c.code || '---'}</span>
-                            <span>·</span>
-                            <span>{comboItems.length} vật tư</span>
-                            <button
-                              type="button"
-                              onClick={() => toggleCollapseCombo(c.id)}
-                              className="text-primary hover:underline cursor-pointer font-medium"
-                            >
-                              {isExpanded ? 'Ẩn chi tiết' : 'Xem chi tiết'}
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <div className="inline-flex items-center gap-1 border border-gray-300 rounded-lg p-0.5 bg-gray-50">
-                            <button
-                              type="button"
-                              onClick={() => comboQuantity.onUpdate(c.id, -1)}
-                              disabled={comboQty <= MIN_COMBO_QTY}
-                              aria-label={`Giảm số lượng combo ${c.name}`}
-                              className="w-5 h-5 rounded flex items-center justify-center hover:bg-gray-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                            >
-                              <Minus size={11} />
-                            </button>
-                            <span className="w-8 text-center font-bold text-gray-900 text-[11px] tabular-nums">
-                              {comboQty}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => comboQuantity.onUpdate(c.id, 1)}
-                              disabled={comboQty >= MAX_COMBO_QTY}
-                              aria-label={`Tăng số lượng combo ${c.name}`}
-                              className="w-5 h-5 rounded flex items-center justify-center hover:bg-gray-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                            >
-                              <Plus size={11} />
-                            </button>
-                          </div>
-                          <div className="text-right">
-                            <span className={`text-xs tabular-nums ${comboPrice > 0 ? 'font-bold text-primary' : 'text-slate-400'}`}>
-                              {comboPrice > 0 ? `${comboPrice.toLocaleString('vi-VN')} đ` : '0 đ'}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => onToggleCombo(c.id)}
-                            className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded cursor-pointer transition-colors"
-                            title="Hủy combo này"
-                          >
-                            <X size={14} />
-                          </button>
-                        </div>
-                      </div>
-
-                      {isExpanded && comboItems.length > 0 && (
-                        <div className="p-2 bg-slate-50/80 rounded-lg border border-slate-200/60 text-[11px] space-y-1.5">
-                          {comboItems.map((item, idx) => {
-                            const unitLabel = formatAccessoryUnit(item.unit) || 'Cái';
-                            return (
-                              <div key={`${item.accessoryId}-${idx}`} className="flex justify-between items-center gap-2 text-slate-700">
-                                <div className="min-w-0 flex-1">
-                                  <span className="truncate font-medium block">
-                                    {idx + 1}. {item.accessoryName || item.accessoryCode || `Phụ kiện #${item.accessoryId}`}
-                                  </span>
-                                  {item.note && (
-                                    <span className="text-[10px] text-slate-400 italic block truncate pl-3">
-                                      {item.note}
-                                    </span>
-                                  )}
-                                </div>
-                                <span className="text-slate-600 shrink-0 font-semibold tabular-nums">
-                                  ×{item.quantity * comboQty} {unitLabel}
-                                  {comboQty > 1 && (
-                                    <span className="text-[10px] font-normal text-slate-400"> (×{comboQty} combo)</span>
-                                  )}
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                {selectedCombos.map((c) => (
+                  <SelectedComboCard
+                    key={c.id}
+                    combo={c}
+                    comboSet={calcData?.comboSets?.find((s) => s.comboId === c.id)}
+                    comboQuantity={comboQuantity}
+                    isCalculating={isCalculating}
+                    isExpanded={!collapsedComboIds.includes(c.id)}
+                    onToggleExpand={() => toggleCollapseCombo(c.id)}
+                    onRemove={() => onToggleCombo(c.id)}
+                  />
+                ))}
               </div>
             </div>
           )}

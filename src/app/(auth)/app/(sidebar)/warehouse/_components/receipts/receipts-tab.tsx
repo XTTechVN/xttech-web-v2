@@ -48,7 +48,7 @@ export function ReceiptsTab({ receipts, loading, error, onRetry, onCreate }: Pro
         (r) =>
           (!filters.type || r.receiptType === filters.type) &&
           (!filters.status || r.status === filters.status) &&
-          (!kw || includesSearchText(r.code, kw) || includesSearchText(r.supplierName ?? '', kw) || includesSearchText(r.projectName ?? '', kw)),
+          (!kw || includesSearchText(r.code, kw) || includesSearchText(r.supplierName ?? '', kw) || includesSearchText(r.projectName ?? '', kw) || includesSearchText(r.customerName ?? '', kw)),
       ),
     [receipts, filters, kw],
   );

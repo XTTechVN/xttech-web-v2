@@ -154,6 +154,7 @@ export interface Door extends SharedCatalogFields {
   id: number;
   doorSeriesId?: number | null;
   doorSeries?: DoorSeries | null;
+  colorId?: number | null;
   type: string | null;
   code: string | null;
   name: string;
@@ -372,6 +373,34 @@ export interface HardwareWarningItem {
   message: string;
 }
 
+/** Combo dùng cho phần nào của cửa, quyết định số bộ tự điền */
+export type ComboTarget = 'frame' | 'sash' | 'opening' | 'none';
+
+export interface ComboSetItem {
+  accessoryId: number | null;
+  /** Số khai trong combo cho 1 bộ */
+  declaredQuantity: number;
+  /** Số khai × số bộ */
+  defaultQuantity: number;
+  /** Số thực dùng, đã áp ghi đè */
+  quantity: number;
+  overridable: boolean;
+  /** Đơn giá trong combo; null khi món không có id */
+  unitPrice: number | null;
+  /** Thành tiền sau ghi đè */
+  totalPrice: number | null;
+}
+
+export interface ComboSetResult {
+  comboId: number;
+  target: ComboTarget;
+  /** null = backend không đề xuất */
+  suggestedQuantity: number | null;
+  appliedQuantity: number;
+  totalPrice: number;
+  items: ComboSetItem[];
+}
+
 export interface DoorCalculateResponse {
   w: number;
   h: number;
@@ -401,6 +430,8 @@ export interface DoorCalculateResponse {
   totalGasketPrice?: number;
   hasUnconfiguredJoints?: boolean;
   hardwareWarnings?: HardwareWarningItem[];
+  /** Không có trong BOM đã lưu */
+  comboSets?: ComboSetResult[];
 }
 
 export interface DoorCalculateRequest {

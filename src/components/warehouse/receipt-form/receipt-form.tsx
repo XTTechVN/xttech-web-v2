@@ -11,11 +11,13 @@ import type { ReceiptReason, ReceiptType, WarehouseItem, WarehouseReceiptItemCre
 import { showErrorToast } from '@/utils';
 import { SupplierFormDrawer } from '../supplier-form';
 import { refreshWarehouse } from '../utils/format';
-import { toBackendUnit, toDisplayUnit } from '../utils/unit-mapping';
+import { toBackendUnit } from '../utils/unit-mapping';
 import { ReceiptLines } from './receipt-lines';
-import { newRow, toReturnRows, type FormRow } from './receipt-rows';
+import { ReceiptRecipientField } from './receipt-recipient-field';
+import { needsLibraryColor, toExportRows, toInitialRows, toReturnRows, type FormRow } from './receipt-rows';
 import { ReceiptSupplierField } from './receipt-supplier-field';
-import { RECEIPT_FORM_ID, RECEIPT_REASONS, RECEIPT_TYPE_OPTIONS } from './receipt.constants';
+import { PROJECT_REASONS, RECEIPT_FORM_ID, RECEIPT_REASONS, RECEIPT_TYPE_OPTIONS, SUPPLIER_REASONS } from './receipt.constants';
+import { useReceiptProject } from './use-receipt-project';
 
 interface Props {
   /** Loại phiếu do modal giữ để đổi tiêu đề theo */
@@ -38,7 +40,7 @@ const blockEnterSubmit = (e: React.KeyboardEvent) => {
   if (e.key === 'Enter' && (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) e.preventDefault();
 };
 
-// Lập phiếu nhập hoặc xuất kho; nhập và xuất trả hàng bắt buộc chọn nhà cung cấp
+// Lập phiếu nhập hoặc xuất kho; mua hàng và trả hàng bắt buộc chọn nhà cung cấp
 export function ReceiptForm({ type, onTypeChange, items, suppliers, initialItems, approveRef, onSaved, onDone, onPendingChange }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   const [reason, setReason] = useState<ReceiptReason>('purchase');
@@ -48,28 +50,9 @@ export function ReceiptForm({ type, onTypeChange, items, suppliers, initialItems
       : '',
   );
   const [note, setNote] = useState('');
+  const [recipient, setRecipient] = useState('');
   const [addingSupplier, setAddingSupplier] = useState(false);
-  const [rows, setRows] = useState<FormRow[]>(() =>
-    initialItems?.length
-      ? initialItems.map((it) => {
-          const m = items.find((i) => i.itemCode === it.itemCode);
-          return newRow({
-            itemId: it.itemId || m?.id,
-            itemCode: it.itemCode,
-            itemName: it.itemName,
-            itemType: it.itemType || m?.itemType || 'profile',
-            profileBarId: it.profileBarId || m?.profileBarId || undefined,
-            unit: toDisplayUnit(it.unit || m?.unit || 'bar'),
-            colorId: it.colorId || m?.colorId,
-            colorName: it.colorName || '',
-            quantity: it.quantity,
-            unitPrice: it.unitPrice || m?.costPrice || 0,
-            note: it.note,
-            manual: !(it.itemId || m),
-          });
-        })
-      : [newRow()],
-  );
+  const [rows, setRows] = useState<FormRow[]>(() => toInitialRows(initialItems, items));
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Đưa tiêu điểm vào phiếu khi modal mở, tránh còn nằm ở nút phía sau
@@ -80,11 +63,18 @@ export function ReceiptForm({ type, onTypeChange, items, suppliers, initialItems
   const touch = (k: string) => setErrors((e) => (e[k] ? { ...e, [k]: '' } : e));
 
   const returnMode = reason === 'supplier_return';
-  const needsSupplier = type === 'import' || returnMode;
+  const needsSupplier = SUPPLIER_REASONS.includes(reason);
+  const project = useReceiptProject(PROJECT_REASONS.includes(reason));
+  const takesRecipient = type === 'export' && !returnMode;
+  // Phiếu gắn dự án thì khách hàng theo dự án, tên gõ tay không dùng
+  const typedName = takesRecipient && !project.projectId ? recipient.trim() : '';
+  const party = project.party ?? (typedName ? { customerName: typedName, projectName: '' } : undefined);
 
   const changeType = (t: ReceiptType) => {
     onTypeChange(t);
     if (!RECEIPT_REASONS[t].includes(reason)) setReason(RECEIPT_REASONS[t][0]);
+    if (t === 'export') setRows(toExportRows);
+    touch('rows');
   };
 
   const changeReason = (next: ReceiptReason) => {
@@ -101,6 +91,8 @@ export function ReceiptForm({ type, onTypeChange, items, suppliers, initialItems
         receiptType: type,
         receiptReason: reason,
         supplierId: needsSupplier ? Number(supplierId) : undefined,
+        projectId: project.projectId,
+        customerName: typedName || undefined,
         note: note.trim() || undefined,
         approveImmediately: approve,
         items: valid.map((r) => ({
@@ -125,7 +117,11 @@ export function ReceiptForm({ type, onTypeChange, items, suppliers, initialItems
       onSaved?.();
       onDone();
     },
-    onError: (e) => showErrorToast(e, 'Không thể lập phiếu kho'),
+    onError: (e) => {
+      // "Tạo & duyệt ngay" có thể đã lưu phiếu nháp dù duyệt lỗi
+      refreshWarehouse();
+      showErrorToast(e, 'Không thể lập phiếu kho');
+    },
   });
 
   const submit = (e: React.FormEvent) => {
@@ -137,6 +133,8 @@ export function ReceiptForm({ type, onTypeChange, items, suppliers, initialItems
     else if (valid.some((r) => !(Number(r.quantity) > 0))) next.rows = 'Số lượng mỗi dòng phải lớn hơn 0';
     else if (returnMode && valid.some((r) => !items.some((i) => i.id === r.itemId && i.costPrice > 0)))
       next.rows = 'Có vật tư chưa có giá vốn nên chưa trả được';
+    else if (valid.some(needsLibraryColor))
+      next.rows = `Chọn màu cho nhôm lấy từ thư viện ở dòng ${rows.flatMap((r, i) => (needsLibraryColor(r) ? [i + 1] : [])).join(', ')}`;
     setErrors(next);
     if (Object.keys(next).length) return;
     onPendingChange(true);
@@ -187,6 +185,11 @@ export function ReceiptForm({ type, onTypeChange, items, suppliers, initialItems
               />
               <div className="md:col-span-3">{noteField}</div>
             </>
+          ) : takesRecipient ? (
+            <>
+              <ReceiptRecipientField project={project} value={recipient} onChange={setRecipient} />
+              <div className="md:col-span-3">{noteField}</div>
+            </>
           ) : (
             noteField
           )}
@@ -197,6 +200,7 @@ export function ReceiptForm({ type, onTypeChange, items, suppliers, initialItems
           items={items}
           receiptType={type}
           returnMode={returnMode}
+          party={party}
           errors={errors.rows}
           onChange={(r) => {
             setRows(r);

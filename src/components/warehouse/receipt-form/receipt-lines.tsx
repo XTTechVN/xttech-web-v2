@@ -7,11 +7,13 @@ import { Button } from '@/components-remake';
 import type { ReceiptType, WarehouseItem } from '@/types';
 import { cn } from '@/utils/cn';
 import { downloadReceiptTemplateExcel, parseReceiptExcelFile } from '../utils/excel-template';
+import type { ReceiptParty } from '../utils/receipt-excel-builder';
 import { money } from '../utils/format';
 import { toDisplayUnit } from '../utils/unit-mapping';
 import { ReceiptRow } from './receipt-row';
 import { newRow, rowTotal, toReturnRows, withCostPrice, type FormRow } from './receipt-rows';
 import { RECEIPT_COLOR_SUGGESTIONS, RECEIPT_COLUMNS } from './receipt.constants';
+import { useReceiptCatalog } from './use-receipt-catalog';
 
 interface Props {
   rows: FormRow[];
@@ -19,16 +21,19 @@ interface Props {
   receiptType: ReceiptType;
   /** Trả hàng NCC: chỉ vật tư trong kho, đơn giá theo giá vốn */
   returnMode?: boolean;
+  /** Dự án và khách hàng ghi vào đầu file mẫu phiếu xuất */
+  party?: ReceiptParty;
   onChange: (rows: FormRow[]) => void;
   errors?: string;
 }
 
 const COLOR_LIST_ID = 'receipt-color-suggestions';
 
-// Danh sách vật tư của phiếu dạng bảng, mỗi món một dòng; chọn từ kho hoặc nhập tay; có tải mẫu và nhập file Excel
-export function ReceiptLines({ rows, items, receiptType, returnMode, onChange, errors }: Props) {
+// Danh sách vật tư của phiếu dạng bảng, mỗi món một dòng; chọn từ kho, thư viện (phiếu nhập) hoặc nhập tay; có tải mẫu và nhập file Excel
+export function ReceiptLines({ rows, items, receiptType, returnMode, party, onChange, errors }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const catalog = useReceiptCatalog(receiptType === 'import', items);
 
   const addRow = () => {
     onChange([...rows, newRow()]);
@@ -94,7 +99,7 @@ export function ReceiptLines({ rows, items, receiptType, returnMode, onChange, e
         <h4 className="font-heading text-sm font-semibold text-slate-900">Danh sách vật tư ({rows.length})</h4>
         <div className="flex items-center gap-2">
           <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" onChange={importFile} className="hidden" />
-          <Button variant="outline" icon={<Download size={16} />} iconOnly="mobile" onClick={() => downloadReceiptTemplateExcel(receiptType, items)}>
+          <Button variant="outline" icon={<Download size={16} />} iconOnly="mobile" onClick={() => downloadReceiptTemplateExcel(receiptType, items, party)}>
             Tải mẫu Excel
           </Button>
           <Button variant="outline" icon={<Upload size={16} />} iconOnly="mobile" onClick={() => fileRef.current?.click()}>
@@ -105,6 +110,20 @@ export function ReceiptLines({ rows, items, receiptType, returnMode, onChange, e
           </Button>
         </div>
       </div>
+
+      {catalog.loading && (
+        <p role="status" className="text-xs text-slate-500">
+          Đang tải thư viện vật tư...
+        </p>
+      )}
+      {catalog.error && (
+        <p role="alert" className="text-xs text-amber-700">
+          Không tải được thư viện vật tư.{' '}
+          <button type="button" className="cursor-pointer font-semibold underline" onClick={catalog.retry}>
+            Thử lại
+          </button>
+        </p>
+      )}
 
       <datalist id={COLOR_LIST_ID}>
         {RECEIPT_COLOR_SUGGESTIONS.map((c) => (
@@ -135,6 +154,7 @@ export function ReceiptLines({ rows, items, receiptType, returnMode, onChange, e
                 row={r}
                 index={idx + 1}
                 items={items}
+                library={catalog.library}
                 colorListId={COLOR_LIST_ID}
                 removable={rows.length > 1}
                 returnMode={returnMode}

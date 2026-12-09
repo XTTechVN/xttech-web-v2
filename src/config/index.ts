@@ -3,6 +3,7 @@ export * from './dev-tools';
 export * from './ui';
 export * from './sidebar';
 export * from './project';
+export * from './combo-target';
 export * from './position-group';
 export * from './door-position-history';
 export * from './warehouse';

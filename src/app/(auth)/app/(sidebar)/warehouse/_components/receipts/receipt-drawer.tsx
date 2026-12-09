@@ -94,6 +94,7 @@ export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel,
                 <InfoRow label="Lý do">{RECEIPT_REASON_MAP[r.receiptReason] ?? r.receiptReason}</InfoRow>
                 {r.supplierName && <InfoRow label="Nhà cung cấp">{r.supplierName}</InfoRow>}
                 {r.projectName && <InfoRow label="Dự án">{r.projectName}</InfoRow>}
+                {r.customerName && <InfoRow label="Khách hàng">{r.customerName}</InfoRow>}
                 {r.productionOrderCode && <InfoRow label="Lệnh sản xuất">{r.productionOrderCode}</InfoRow>}
                 <InfoRow label="Tổng giá trị">
                   <strong className="font-semibold">{money(r.totalAmount)}</strong>

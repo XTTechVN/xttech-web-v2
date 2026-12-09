@@ -206,6 +206,8 @@ export interface WarehouseReceiptItem {
   returnableQuantity: number;
   /** Chỉ có trên phiếu nhập gốc trả hàng được */
   availableStock: number | null;
+  /** Dòng nhập chưa có vật tư trong kho, vật tư được tạo khi duyệt phiếu */
+  isNewItem: boolean;
 }
 
 export interface WarehouseReceiptItemCreatePayload {
@@ -222,6 +224,49 @@ export interface WarehouseReceiptItemCreatePayload {
   quantity: number;
   unitPrice?: number;
   note?: string;
+}
+
+/** Thư viện cho phiếu nhập; brandKey / colorKey do máy chủ tính, giao diện chỉ so hai khóa này */
+export interface ReceiptCatalogProfile {
+  profileBarId: number;
+  code: string;
+  name: string;
+  brandKey: number;
+  brandName: string;
+  barLengthMm: number;
+  weightPerM: number;
+}
+
+export interface ReceiptCatalogColor {
+  colorId: number;
+  brandKey: number;
+  colorKey: number;
+  code: string;
+  name: string;
+  pricePerKg: number;
+}
+
+export interface ReceiptCatalogAccessory {
+  accessoryId: number;
+  code: string;
+  name: string;
+  unit: string;
+  costPrice: number;
+}
+
+/** Nhôm đã có trong kho; colorKey null = vật tư không màu mang đúng mã thanh */
+export interface ReceiptCatalogStocked {
+  brandKey: number;
+  profileCode: string;
+  colorKey: number | null;
+  itemId: number;
+}
+
+export interface ReceiptCatalog {
+  profiles: ReceiptCatalogProfile[];
+  colors: ReceiptCatalogColor[];
+  accessories: ReceiptCatalogAccessory[];
+  stocked: ReceiptCatalogStocked[];
 }
 
 /** Phiếu trả hàng lập từ một phiếu nhập, kể cả phiếu đã hủy */
@@ -261,6 +306,7 @@ export interface WarehouseReceipt {
   items?: WarehouseReceiptItem[];
   supplierName?: string | null;
   projectName?: string | null;
+  customerName?: string | null;
   productionOrderCode?: string | null;
 }
 
@@ -270,6 +316,8 @@ export interface WarehouseReceiptCreatePayload {
   projectId?: number;
   productionOrderId?: number;
   supplierId?: number;
+  /** Khách hàng / người nhận gõ tay trên phiếu xuất không gắn dự án */
+  customerName?: string;
   note?: string;
   approveImmediately?: boolean;
   items: WarehouseReceiptItemCreatePayload[];
@@ -467,6 +515,11 @@ export interface WarehouseStockReportParams {
   dateFrom: string;
   dateTo: string;
   itemType?: WarehouseItemType;
+  /** Mã hoặc tên hàng */
+  search?: string;
+  brandId?: number;
+  /** Mặt hàng từng nhập từ nhà cung cấp này */
+  supplierId?: number;
 }
 
 export interface WarehouseStockReportQueryParams extends WarehouseStockReportParams {

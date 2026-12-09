@@ -10,6 +10,7 @@ import {
   WarehouseOffcutCreatePayload,
   WarehouseReceipt,
   WarehouseReceiptCreatePayload,
+  ReceiptCatalog,
   SupplierReturnCreatePayload,
   ShortageCheckResponse,
   GlassOrder,
@@ -97,6 +98,12 @@ export async function getAllWarehouseItems(): Promise<BaseResponseWithPagination
     meta = page.meta;
   }
   return { items, meta };
+}
+
+// Thư viện nhôm thanh / phụ kiện chọn được trên phiếu nhập (quyền warehouse_receipt:create)
+export async function getReceiptCatalog(): Promise<ReceiptCatalog> {
+  const response = await api.get('/api/v1/warehouse/receipt-catalog');
+  return response.data;
 }
 
 export async function createWarehouseItem(

@@ -1,5 +1,10 @@
-import type { WarehouseItem, WarehouseItemType } from '@/types';
+import type { WarehouseItem, WarehouseItemType, WarehouseReceiptItemCreatePayload } from '@/types';
 import { toDisplayUnit } from '../utils/unit-mapping';
+
+/** Dòng chọn từ thư viện; còn liên kết thì vẫn đổi màu được, kể cả khi đã chuyển sang vật tư trong kho */
+export type LibraryLink =
+  | { kind: 'profile'; profileBarId: number; colorId?: number; colorRequired: boolean }
+  | { kind: 'accessory'; accessoryId: number };
 
 export interface FormRow {
   id: string;
@@ -16,6 +21,7 @@ export interface FormRow {
   note?: string;
   /** Vật tư chưa có trong kho: nhập mã, tên bằng tay */
   manual?: boolean;
+  library?: LibraryLink;
 }
 
 let seq = 0;
@@ -42,7 +48,51 @@ export const itemPatch = (i: WarehouseItem) => ({
   unit: toDisplayUnit(i.unit),
   colorId: i.colorId || undefined,
   manual: false,
+  library: undefined,
 });
+
+/** Nhập tay hoặc sửa mã: bỏ liên kết với vật tư kho, thanh, màu và thư viện */
+export const UNLINKED: Partial<FormRow> = {
+  itemId: undefined,
+  itemType: undefined,
+  profileBarId: undefined,
+  colorId: undefined,
+  library: undefined,
+  manual: true,
+};
+
+export const needsLibraryColor = (r: FormRow) => r.library?.kind === 'profile' && r.library.colorRequired && !r.library.colorId;
+
+// Dòng có sẵn (mua bù): giữ đúng màu của nhu cầu, kể cả để trống
+export const toInitialRows = (initialItems: WarehouseReceiptItemCreatePayload[] | undefined, items: WarehouseItem[]): FormRow[] => {
+  if (!initialItems?.length) return [newRow()];
+  return initialItems.map((it) => {
+    const m = items.find((i) => i.itemCode === it.itemCode);
+    return newRow({
+      itemId: it.itemId || m?.id,
+      itemCode: it.itemCode,
+      itemName: it.itemName,
+      itemType: it.itemType || m?.itemType || 'profile',
+      profileBarId: it.profileBarId || m?.profileBarId || undefined,
+      unit: toDisplayUnit(it.unit || m?.unit || 'bar'),
+      colorId: it.colorId || m?.colorId,
+      colorName: it.colorName || '',
+      quantity: it.quantity,
+      unitPrice: it.unitPrice || m?.costPrice || 0,
+      note: it.note,
+      manual: !(it.itemId || m),
+    });
+  });
+};
+
+// Phiếu xuất chỉ nhận vật tư trong kho: bỏ dòng thư viện chưa có trong kho; luôn còn một dòng
+export const toExportRows = (rows: FormRow[]): FormRow[] => {
+  const kept = rows.flatMap((r) => {
+    if (!r.library) return [r];
+    return r.itemId ? [{ ...r, library: undefined }] : [];
+  });
+  return kept.length ? kept : [newRow()];
+};
 
 // Trả hàng NCC chỉ nhận vật tư có trong kho: bỏ dòng nhập tay, mã / tên / đơn vị lấy theo kho; luôn còn một dòng
 export const toReturnRows = (rows: FormRow[], items: WarehouseItem[]): FormRow[] => {

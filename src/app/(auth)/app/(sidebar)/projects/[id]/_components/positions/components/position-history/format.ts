@@ -49,8 +49,12 @@ export function formatHistoryValue(field: DoorHistoryField, value: DoorHistoryVa
     case 'supplier_cost_price':
       return formatCurrency(value);
     case 'accessories':
-    case 'accessory_combos':
       return `SL ${code}`;
+    case 'accessory_combos':
+      // Mã từ backend: số bộ, 'auto', 'default' (theo combo) hoặc 'override:<số lượng món>'
+      if (code === 'auto') return 'Tự động';
+      if (code === 'default') return 'Theo combo';
+      return code.startsWith('override:') ? `Ghi đè ${code.slice('override:'.length)}` : `SL ${code}`;
     case 'cell_layout':
       return `${code} ô`;
     case 'fulfillment_type':

@@ -3,9 +3,9 @@
 import { useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
 import { SearchField, Tag } from '@/components-remake';
+import type { LibraryCandidate } from '@/components/warehouse/utils/library-candidates';
 import { cn, includesSearchText } from '@/utils';
 import { num } from '../format';
-import type { LibraryCandidate } from './library-batch-utils';
 
 interface Props {
   label: string;

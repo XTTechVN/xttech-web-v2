@@ -78,6 +78,7 @@ export function ComboDrawer({ combo: c, canCreate, canEdit, canDelete, togglingD
                 {c.applyFor === 'huong_mo' && (
                   <InfoRow label="Kiểu mở">{(c.openingType && OPENING_TYPE[c.openingType]) || c.openingType || '–'}</InfoRow>
                 )}
+                <InfoRow label="Số cánh mỗi bộ">{c.sashesPerSet ?? 'Chưa khai'}</InfoRow>
                 <InfoRow label="Loại cửa">{doorTypes.length ? doorTypes.map((d) => getDoorTypeConfig(d).label).join(', ') : '–'}</InfoRow>
                 <InfoRow label="Tổng giá">{formatCurrency(c.totalComboPrice || 0)}</InfoRow>
                 <InfoRow label="Mô tả">{c.description || '–'}</InfoRow>

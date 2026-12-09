@@ -13,6 +13,10 @@ export const RECEIPT_REASONS: Record<ReceiptType, ReceiptReason[]> = {
   export: ['production_issue', 'rework_issue', 'adjustment', 'scrap', 'supplier_return'],
 };
 
+// Chỉ các lý do này mới có đối tác trên phiếu; lý do khác (kiểm kê, thanh lý...) không bày ô ra
+export const SUPPLIER_REASONS: ReceiptReason[] = ['purchase', 'supplier_return'];
+export const PROJECT_REASONS: ReceiptReason[] = ['production_issue', 'rework_issue'];
+
 // Trong bảng, nút chọn chỉ hiện tên đơn vị; phần mô tả nằm ở dòng phụ trong menu
 export const RECEIPT_UNIT_OPTIONS = STANDARD_UNIT_OPTIONS.map((o) => ({
   value: o.value,
@@ -22,11 +26,12 @@ export const RECEIPT_UNIT_OPTIONS = STANDARD_UNIT_OPTIONS.map((o) => ({
 
 // Cột của bảng vật tư từ 1024px; cột không khai bề rộng nhận phần còn lại
 export const RECEIPT_COLUMNS: { label: string; width?: string; className?: string }[] = [
-  { label: 'Tìm & chọn vật tư', width: 'w-44' },
-  { label: 'Mã VT *', width: 'w-46' },
+  { label: 'Tìm & chọn vật tư', width: 'w-40' },
+  { label: 'Mã VT *', width: 'w-40' },
   { label: 'Tên vật tư *' },
-  { label: 'Màu sắc', width: 'w-42' },
-  { label: 'ĐVT *', width: 'w-28' },
+  { label: 'Màu sắc', width: 'w-36' },
+  { label: 'ĐVT *', width: 'w-24' },
+  { label: 'Tồn kho', width: 'w-24', className: 'text-right' },
   { label: 'Số lượng *', width: 'w-24', className: 'text-right' },
   { label: 'Đơn giá (đ)', width: 'w-32', className: 'text-right' },
   { label: 'Thành tiền', width: 'w-32', className: 'text-right' },

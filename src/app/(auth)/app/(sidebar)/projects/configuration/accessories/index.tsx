@@ -19,6 +19,8 @@ import { AccessoryDrawer } from './_components/accessory-drawer';
 import { AccessoryFormDrawer } from './_components/accessory-form-drawer';
 import { AccessoryList } from './_components/accessory-list';
 import { CategoryFormDrawer } from './_components/category-form-drawer';
+import { UndeclaredPricingNotice } from './_components/undeclared-pricing-notice';
+import { useUndeclaredAccessories } from './_components/use-undeclared-accessories';
 import { AccessoryExcelDrawer } from './_components/modals/accessory-excel-drawer';
 
 const refreshAccessories = () => {
@@ -42,6 +44,7 @@ export default function AccessoriesTab() {
   const [deletingCategory, setDeletingCategory] = useState<AccessoryCategory | null>(null);
   const [excelOpen, setExcelOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [onlyUndeclared, setOnlyUndeclared] = useState(false);
   const kw = useDebounce(search.trim(), 300);
 
   const brandsQuery = useQuery({
@@ -79,7 +82,11 @@ export default function AccessoriesTab() {
     enabled: brandId !== null,
   });
   const rows = useMemo(() => accessoriesQuery.data ?? [], [accessoriesQuery.data]);
-  const selected = useMemo(() => rows.find((a) => a.id === selectedId) ?? null, [rows, selectedId]);
+  const undeclaredQuery = useUndeclaredAccessories();
+  const undeclared = useMemo(() => undeclaredQuery.data?.items ?? [], [undeclaredQuery.data]);
+  const shownRows = onlyUndeclared ? undeclared : rows;
+  const listQuery = onlyUndeclared ? undeclaredQuery : accessoriesQuery;
+  const selected = useMemo(() => shownRows.find((a) => a.id === selectedId) ?? null, [shownRows, selectedId]);
   const brandName = brands.find((b) => b.id === brandId)?.name;
 
   const bulk = useCatalogBulkDelete({
@@ -125,6 +132,7 @@ export default function AccessoriesTab() {
     if (brandIds.length > 0 && (!brandId || !brandIds.includes(brandId))) setPickedBrandId(brandIds[0]);
     if (categoryId !== null && categoryIds.some((c) => c !== categoryId)) setFilter({});
     setSearch('');
+    setOnlyUndeclared(false);
   };
 
   const openForm = (accessory: Accessory | null) => {
@@ -142,22 +150,31 @@ export default function AccessoriesTab() {
   return (
     <div className="flex flex-col gap-4 px-4 pb-4 md:px-6 md:pb-6">
       <StatGrid items={stats} />
-      <div className="flex items-center gap-2">
-        <SearchField value={search} onChange={setSearch} label="Tìm phụ kiện" placeholder="Tìm theo mã hoặc tên phụ kiện..." />
-        <FilterDrawer
-          groups={[{ key: 'category', label: 'Danh mục', options: categories.map((c) => ({ value: String(c.id), label: c.name })) }]}
-          after={
-            <BrandTiles
-              brands={sortedBrands}
-              value={brandId}
-              onChange={setPickedBrandId}
-            />
-          }
-          value={filter}
-          onChange={setFilter}
+      {!bulk.isBulkMode && (
+        <UndeclaredPricingNotice
+          count={undeclared.length}
+          truncated={undeclaredQuery.data?.truncated ?? false}
+          failed={undeclaredQuery.isError}
+          active={onlyUndeclared}
+          onRetry={() => undeclaredQuery.refetch()}
+          onToggle={() => setOnlyUndeclared((v) => !v)}
         />
+      )}
+      <div className="flex items-center gap-2">
+        {/* Chế độ "chưa khai" gồm mọi hãng nên ẩn tìm kiếm, bộ lọc và xóa hàng loạt (đều theo hãng đang chọn) */}
+        {!onlyUndeclared && (
+          <>
+            <SearchField value={search} onChange={setSearch} label="Tìm phụ kiện" placeholder="Tìm theo mã hoặc tên phụ kiện..." />
+            <FilterDrawer
+              groups={[{ key: 'category', label: 'Danh mục', options: categories.map((c) => ({ value: String(c.id), label: c.name })) }]}
+              after={<BrandTiles brands={sortedBrands} value={brandId} onChange={setPickedBrandId} />}
+              value={filter}
+              onChange={setFilter}
+            />
+          </>
+        )}
         <div className="ml-auto flex flex-none items-center gap-2">
-          <BulkDeleteButtons bulk={bulk} />
+          {!onlyUndeclared && <BulkDeleteButtons bulk={bulk} />}
           {!bulk.isBulkMode && can('catalog:export') && (
             <Button variant="outline" icon={<Download size={16} />} iconOnly="mobile" loading={exporting} onClick={exportExcel}>
               Xuất Excel
@@ -184,15 +201,22 @@ export default function AccessoriesTab() {
       <div className="flex flex-col gap-4 md:flex-row">
         <div className="w-full min-w-0 flex-1">
           <TabState
-            loading={brandsQuery.isLoading || accessoriesQuery.isLoading}
-            error={brandsQuery.isError || accessoriesQuery.isError}
+            loading={brandsQuery.isLoading || listQuery.isLoading}
+            error={brandsQuery.isError || listQuery.isError}
             onRetry={() => {
               brandsQuery.refetch();
-              accessoriesQuery.refetch();
+              listQuery.refetch();
             }}
-            empty={rows.length === 0}
-            emptyText={kw || categoryId ? 'Không có phụ kiện khớp bộ lọc.' : `${brandName ? `Hãng ${brandName}` : 'Hãng này'} chưa có phụ kiện.`}
+            empty={shownRows.length === 0}
+            emptyText={
+              onlyUndeclared
+                ? 'Không còn món nào chưa khai cách tính tiền.'
+                : kw || categoryId
+                  ? 'Không có phụ kiện khớp bộ lọc.'
+                  : `${brandName ? `Hãng ${brandName}` : 'Hãng này'} chưa có phụ kiện.`
+            }
             emptyAction={
+              !onlyUndeclared &&
               !kw &&
               !categoryId &&
               can('catalog:create') && (
@@ -202,7 +226,12 @@ export default function AccessoriesTab() {
               )
             }
           >
-            <AccessoryList rows={rows} onOpen={(a) => setSelectedId(a.id)} selection={bulk.rowSelection} />
+            <AccessoryList
+              rows={shownRows}
+              onOpen={(a) => setSelectedId(a.id)}
+              selection={onlyUndeclared ? undefined : bulk.rowSelection}
+              showBrand={onlyUndeclared}
+            />
           </TabState>
         </div>
       </div>
