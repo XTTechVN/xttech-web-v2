@@ -8,6 +8,7 @@ export interface StudioDesignSnapshot {
   rootCell: SceneCellNode;
   aluminumColor: string;
   hardwareColor: string;
+  specification: string;
 }
 
 export interface DoorStudioModalSaveData {
@@ -18,6 +19,8 @@ export interface DoorStudioModalSaveData {
   colorId?: number | null;
   width: number;
   height: number;
+  /** Ghi chú của bộ cửa (ô "Quy cách kỹ thuật / Ghi chú"), đã cắt khoảng trắng */
+  specification: string;
   systemConfig: Record<string, unknown>;
   imageB64?: string;
 }

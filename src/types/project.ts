@@ -331,6 +331,8 @@ export interface ProjectDoorPosition {
   supplierPriceListId?: number | null;
   /** Ảnh chụp giá lúc tính; `lines`/`selections` null khi thiếu quyền xem chi tiết */
   supplierPriceSnapshot?: SupplierPriceSnapshot | null;
+  /** Độ dày tường (mm) dùng tính giá vốn cửa nhập; null = chưa nhập */
+  wallThicknessMm: number | null;
   isInstallationIncluded: boolean;
   customImagePath: string | null;
   visualMode: PositionVisualMode;
@@ -422,6 +424,7 @@ export interface ProjectDoorPositionBulkCreate {
   supplierPricing?: SupplierPricingInput | null;
   isInstallationIncluded?: boolean;
   visualMode?: PositionVisualMode;
+  measureNote?: string;
 }
 
 export interface ProjectDoorPositionUpdate {
@@ -429,6 +432,8 @@ export interface ProjectDoorPositionUpdate {
   floorId?: number;
   floorName?: string;
   description?: string;
+  /** Ghi chú của bộ cửa; chuỗi rỗng để xóa */
+  measureNote?: string;
   doorType?: string;
   templateDoorId?: number;
   width?: number;

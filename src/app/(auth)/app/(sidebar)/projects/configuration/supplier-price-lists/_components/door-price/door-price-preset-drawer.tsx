@@ -2,9 +2,8 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { getSupplierDoor, getSupplierDoors, saveSupplierPriceListContent } from '@/actions';
+import { getSupplierDoor, saveSupplierPriceListContent } from '@/actions';
 import { Input } from '@/components';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, Select, TabState } from '@/components-remake';
 import {
@@ -19,7 +18,7 @@ import type { SupplierPriceItem, SupplierPriceListBrief, SupplierPriceListDetail
 import queryClient from '@/utils/query';
 import { getPriceListErrorMessage } from '@/utils/supplier-price';
 import { PRICE_LIST_DETAIL_KEY, PRICE_LIST_KEY, PRICE_LIST_STATS_KEY } from '../../_constants/supplier-price-lists.constants';
-import { buildPresetItem, findPrefixCollisions } from './build-preset-item';
+import { buildPresetItem } from './build-preset-item';
 import { doorDraftListsKey, prepareWorkingDraft, useWorkingDraft, type WorkingDraftPlan } from './use-working-draft';
 
 interface Props {
@@ -63,13 +62,6 @@ function PresetInner({ doorId, onClose, onOpenEditor, onCreateList, onActivate }
   const door = doorQuery.data ?? null;
   const supplierId = door?.supplierId ?? null;
   const draft = useWorkingDraft(supplierId);
-  const siblingsQuery = useQuery({
-    queryKey: ['supplier-doors-all-for-price', supplierId],
-    queryFn: () => getSupplierDoors({ supplierId: supplierId as number, limit: 9999 }),
-    enabled: can('catalog:read') && supplierId !== null,
-    staleTime: 60_000,
-  });
-  const collisions = door ? findPrefixCollisions(door, siblingsQuery.data?.items ?? []) : [];
   const plan = draft.plan;
   const chosen = plan?.kind === 'reuse' ? (plan.drafts.find((d) => String(d.id) === draftId) ?? plan.drafts[0]) : undefined;
   const needProductType = !!door && !door.productType;
@@ -192,15 +184,6 @@ function PresetInner({ doorId, onClose, onOpenEditor, onCreateList, onActivate }
                   )}
                 </div>
               </DrawerSection>
-
-              {collisions.length > 0 && (
-                <p className="flex items-start gap-2 rounded-control border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                  <AlertTriangle className="mt-0.5 size-4 flex-none" aria-hidden />
-                  <span>
-                    Mục giá áp theo tiền tố mã, nên cũng sẽ áp cho các mẫu: <strong>{collisions.join(', ')}</strong>.
-                  </span>
-                </p>
-              )}
 
               <DrawerSection title="Nơi ghi giá">
                 <div className="flex flex-col gap-3">

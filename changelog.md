@@ -2,6 +2,28 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-10 (Bảng giá NCC đợt 2a + 2b: soạn và dùng giá kiểu mới)
+
+Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. Phát hành cùng backend đợt 1 + 2 (FE này cần `doors` ở `GET /supplier-price-lists/active` và `GET /supplier-price-lists/{id}/catalog`).
+
+### Fixed
+- Lưu bảng giá dùng trường mới (vd GOLDMAX-2026) không còn bị `409 CLIENT_OUTDATED`: `saveSupplierPriceListContent` và `commitPriceListImport` tự gắn `contentVersion: 2` (`SUPPLIER_PRICE_CONTENT_VERSION`). Gặp `CLIENT_OUTDATED` thì hiện banner "Tải lại trang".
+- Không còn làm rơi dữ liệu khi lưu: chip mẫu cửa ghi vào `appliesTo.supplierDoorIds` (trước ghi đè `codePrefixes`), mẫu tạm ngưng/không thấy vẫn hiện "Mẫu #id" và bỏ được; ô giá âm của khoản phát sinh giữ dấu âm; mở rồi lưu không chuẩn hóa mục.
+- Nhãn "Tình trạng giá" và danh sách sản phẩm cơ bản theo mẫu cửa lấy từ `catalog.doors` của backend (bỏ luật khớp đầu mã riêng ở FE, `isItemApplicable`/`getApplicableBases`), nên mục gắn đích danh không còn áp nhầm cho cửa khác (A1 không ăn sang A10).
+
+### Added
+- Trình soạn mục giá (`editor/item-form/`) 4 khối: áp cho cửa nào (mọi cửa / đích danh, tiền tố nâng cao, cao tối thiểu); tính theo gì (9 đơn vị, mức tối thiểu số lượng hoặc số tiền); bảng giá; tự cộng hay tự chọn (`applyMode`, `exclusiveGroup`, phí khổ lớn, mục bắt buộc — không chọn được khoản tự cộng).
+- Bảng giá dạng bảng tính: chọn trục Cột/Hàng trên thanh công cụ (không chọn trùng, nút ⇄ đổi chỗ), tiêu đề hiện khoảng "≤ 800 / 801 – 900 / > 900", ngưỡng "Trở lên", ô giá căn phải có dấu nghìn, "—" là báo giá riêng; dạng 1 trục và không trục cùng kiểu.
+- Trục "Dày tường" và nút "Sinh bậc mỗi 10 mm" (hỏi trước khi ghi đè; sản phẩm cơ bản không sinh giá âm).
+- Tính thử chọn được mẫu cửa và độ dày tường; dùng `GET /supplier-price-lists/{id}/catalog` (khóa `['supplier-price-list-catalog', id]`, làm mới khi lưu).
+- Thêm cửa nhập vào dự án / tính lại giá vị trí: ô "Độ dày tường (mm)" chỉ hiện khi mẫu cửa cần (`doors[].requiresWallThickness`); số mét nhập số lẻ; mục theo m² không hỏi số lượng; khoản tự cộng không hiện để chọn; chọn mục cùng nhóm loại trừ thì bỏ mục cũ.
+- Kiểu dữ liệu: `PriceUnit` 9 mã, `PriceAxis` thêm `wall_thickness`, `PriceAppliesScope`, `PriceApplyMode`, `SupplierPriceCatalogDoor`, `wallThicknessMm` ở tính giá/vị trí.
+
+### Changed
+- Bỏ hẳn "Đã gồm VAT" ở form, danh sách, import, chi tiết giá và nhãn cờ giá (giữ vận chuyển, lắp đặt).
+- Nhãn đơn vị và nhóm phát sinh theo nhãn Excel của backend: `stick` "Cây", `strip` "Chỉ", nhóm "Chỉ nhôm", "Phào", "Huỳnh / rãnh".
+- Preset giá mẫu cửa tạo mục gắn đích danh theo id (`appliesScope: 'listed'`), bỏ cảnh báo trùng tiền tố.
+
 ## [Unreleased] - 2026-12-09 (Nút "Từ chối" trên thông báo cuộc gọi báo ngược cho người gọi, Android)
 
 ### Fixed

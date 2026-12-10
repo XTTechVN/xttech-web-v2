@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { Pencil, Trash2 } from 'lucide-react';
 import { Button, Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
-import { getApplicableBases, PriceCoverageTag, shouldShowReferenceCost, useDoorPriceCoverage, useActivePriceCatalog } from '@/components/supplier-price';
+import { getDoorAutoBases, PriceCoverageTag, shouldShowReferenceCost, useDoorPriceCoverage, useActivePriceCatalog } from '@/components/supplier-price';
 import { DOOR_PRICE_COVERAGE_MAP, SUPPLIER_PRODUCT_TYPE_MAP, getPositionDoorTypeLabel as getSupplierDoorTypeLabel } from '@/config';
 import { useCan } from '@/hooks';
 import type { SupplierDoor } from '@/types';
@@ -26,7 +26,8 @@ export function SupplierDoorDrawer({ door: d, canEdit, canDelete, onClose, onEdi
   const pathname = usePathname();
   const coverage = useDoorPriceCoverage(d ? [d] : []).get(d?.id ?? 0);
   const catalog = useActivePriceCatalog(d?.supplierId).data;
-  const bases = d && catalog ? getApplicableBases(catalog.items, d) : [];
+  // Sản phẩm Backend tự chọn cho mẫu này: cùng nguồn với nhãn tình trạng giá
+  const bases = getDoorAutoBases(catalog, d?.id);
   // Nhân bản bản nháp cần create, sửa nháp cần update, mở tab cần read (khớp route_map của Backend)
   const canDeclarePrice = can('supplier_price:read') && can('supplier_price:update') && can('supplier_price:create');
 

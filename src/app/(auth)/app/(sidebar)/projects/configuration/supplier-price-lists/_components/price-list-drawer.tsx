@@ -136,7 +136,7 @@ export function PriceListDrawer({ priceListId, onClose, onEditHeader, onOpenEdit
                   <InfoRow label="Kích hoạt lúc">{d.activatedAt ? formatDate(d.activatedAt) : '–'}</InfoRow>
                   <InfoRow label="Số mục">{`${d.itemCount} (${baseCount} sản phẩm, ${d.itemCount - baseCount} phát sinh)`}</InfoRow>
                   <InfoRow label="Giá đã gồm">
-                    <PriceFlags includesVat={d.includesVat} includesShipping={d.includesShipping} includesInstallation={d.includesInstallation} showVatWarning />
+                    <PriceFlags includesShipping={d.includesShipping} includesInstallation={d.includesInstallation} />
                   </InfoRow>
                 </DrawerSection>
                 <DrawerSection title="Điều kiện">

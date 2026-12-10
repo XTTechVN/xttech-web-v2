@@ -5,10 +5,10 @@ import React from 'react';
 
 // Next.js
 import { usePathname } from 'next/navigation';
-import { Bell, ChevronRight, PanelLeft, Search } from 'lucide-react';
+import { Bell, ChevronRight, PanelLeft } from 'lucide-react';
 
 // Components
-import { Sidebar, SidebarItemProps, SidebarMenuButton, SupportButton, UserMenu, XTLogo } from '@/components';
+import { HeaderSearch, Sidebar, SidebarItemProps, SidebarMenuButton, SupportButton, UserMenu, XTLogo } from '@/components';
 
 // Hooks & Actions
 import { useLocationTracker, useMyTodayAttendance } from '@/hooks';
@@ -152,16 +152,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <span className="truncate font-medium text-slate-900">{crumb.label}</span>
             </nav>
           )}
-          {/* Tìm kiếm chung: chưa có chức năng, tạm đặt ô ở giữa (từ 768px) */}
+          {/* Tìm chức năng theo menu đã lọc quyền, Ctrl+K / ⌘K để focus (từ 768px) */}
           <div className="hidden min-w-0 flex-1 justify-center px-4 md:flex">
-            <button
-              type="button"
-              title="Tìm kiếm (sắp có)"
-              className="flex h-8 w-full max-w-xs cursor-pointer items-center gap-2 rounded-control border border-slate-200 bg-white px-2.5 text-sm text-slate-400 transition hover:border-slate-300"
-            >
-              <Search size={15} className="flex-none" />
-              <span className="truncate">Tìm kiếm...</span>
-            </button>
+            <HeaderSearch sections={filteredSections} />
           </div>
           <div className="ml-auto flex flex-none items-center gap-2 md:ml-0">
             <SupportButton />

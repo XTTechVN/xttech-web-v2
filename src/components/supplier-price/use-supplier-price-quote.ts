@@ -11,6 +11,8 @@ interface Params {
   supplierDoorId?: number | null;
   productType?: SupplierProductType | null;
   baseItemCode?: string | null;
+  /** Độ dày tường (mm); chỉ gửi khi bảng giá cần */
+  wallThicknessMm?: number | null;
   selections: PriceSelection[];
   enabled?: boolean;
 }
@@ -18,10 +20,28 @@ interface Params {
 export const QUOTE_DEBOUNCE_MS = 300;
 
 // Tính giá vốn qua POST /calculate (debounce 300 ms). FE không tự cộng/nhân bất kỳ khoản nào
-export function useSupplierPriceQuote({ priceListId, widthMm, heightMm, supplierDoorId, productType, baseItemCode, selections, enabled = true }: Params) {
+export function useSupplierPriceQuote({
+  priceListId,
+  widthMm,
+  heightMm,
+  supplierDoorId,
+  productType,
+  baseItemCode,
+  wallThicknessMm,
+  selections,
+  enabled = true,
+}: Params) {
   const request = useMemo<PriceCalcRequest>(
-    () => ({ widthMm, heightMm, supplierDoorId: supplierDoorId ?? null, productType: productType ?? null, baseItemCode: baseItemCode ?? null, selections }),
-    [widthMm, heightMm, supplierDoorId, productType, baseItemCode, selections],
+    () => ({
+      widthMm,
+      heightMm,
+      supplierDoorId: supplierDoorId ?? null,
+      productType: productType ?? null,
+      baseItemCode: baseItemCode ?? null,
+      wallThicknessMm: wallThicknessMm ?? null,
+      selections,
+    }),
+    [widthMm, heightMm, supplierDoorId, productType, baseItemCode, wallThicknessMm, selections],
   );
   const debounced = useDebounce(request, QUOTE_DEBOUNCE_MS);
   const ready = enabled && priceListId !== null && debounced.widthMm > 0 && debounced.heightMm > 0;

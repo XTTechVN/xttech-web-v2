@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useId, useMemo } from 'react';
-import { ShieldAlert } from 'lucide-react';
 import { DoorCadRenderer } from '@/components';
 import type { ProductionSheet } from '@/types';
 import { buildProductionLetterhead, cn, getFileUrl, resolvePositionVisual } from '@/utils';
 import { OutsourcedSheetSpecPanel } from './outsourced-sheet-spec-panel';
+import { ProductionSheetHeader } from './production-sheet-header';
 import {
   ProductionSheetLeftTables,
   ProductionSheetProfilesTable,
@@ -22,6 +22,7 @@ interface ProductionSheetCardProps {
   printDate?: string;
   className?: string;
   compactHeader?: boolean;
+  customerName?: string | null;
 }
 
 export function ProductionSheetCard({
@@ -30,12 +31,11 @@ export function ProductionSheetCard({
   printDate = new Date().toLocaleDateString('vi-VN'),
   className = '',
   compactHeader = false,
+  customerName,
 }: ProductionSheetCardProps) {
   const svgId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const isOutsourced = sheet.fulfillmentType === 'outsourced';
   const qty = Math.max(1, Number(sheet.quantity) || 1);
-  const qtyText = String(qty).padStart(2, '0');
-  const doorIndexText = String(index + 1).padStart(2, '0');
   const letterhead = buildProductionLetterhead(sheet.seller);
 
   const visual = resolvePositionVisual({
@@ -89,89 +89,12 @@ export function ProductionSheetCard({
         </div>
       </div>
 
-      <div
-        className={cn(
-          'flex flex-wrap items-center justify-between gap-2 rounded-control border px-4 py-2.5 text-xs',
-          compactHeader
-            ? 'border-primary/25 bg-primary/5 print:mt-4'
-            : 'mt-4 border-amber-300 bg-amber-50/70',
-        )}
-      >
-        <div className="flex flex-wrap items-center gap-2 font-bold text-slate-800">
-          <span className={compactHeader ? 'text-primary' : 'text-amber-700'}>
-            {doorIndexText} -
-          </span>
-          <span>{sheet.positionCode}</span>
-          {sheet.floorName && (
-            <>
-              <span className="text-slate-400">|</span>
-              <span className="font-semibold text-slate-600">{sheet.floorName}</span>
-            </>
-          )}
-          <span className="text-slate-400">|</span>
-          <span className="tabular-nums">S={(sheet.areaM2 || 0).toFixed(2)} m²</span>
-          {!isOutsourced && (
-            <>
-              <span className="text-slate-400">|</span>
-              <span className="tabular-nums">
-                {(sheet.totalWeightKg || 0).toFixed(1)} kg
-              </span>
-            </>
-          )}
-          {isOutsourced && (
-            <span className="rounded border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
-              Nhập NCC
-            </span>
-          )}
-          {sheet.isEstimated && (
-            <span className="flex items-center gap-1 rounded bg-amber-200 px-1.5 py-0.5 text-[10px] text-amber-900">
-              <ShieldAlert size={11} /> Ước tính
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span
-            className={cn(
-              'rounded-full border px-2 py-0.5 text-[10px] font-semibold',
-              compactHeader
-                ? 'border-primary/25 bg-white text-primary'
-                : 'border-amber-300 bg-white text-amber-800',
-            )}
-          >
-            Định mức / 1 bộ
-          </span>
-          <div
-            className={cn(
-              'text-xs font-bold',
-              compactHeader ? 'text-primary' : 'text-amber-800',
-            )}
-          >
-            Số lượng:{' '}
-            <span
-              className={cn(
-                'tabular-nums text-sm',
-                compactHeader ? 'text-primary' : 'text-amber-900',
-              )}
-            >
-              {qtyText}
-            </span>
-          </div>
-          {sheet.qrImage && (
-            <div className="production-sheet-qr flex shrink-0 flex-col items-center gap-0.5 border border-dashed border-slate-400 bg-white p-1">
-              <img
-                src={sheet.qrImage}
-                alt={`QR ${sheet.positionCode}`}
-                loading="eager"
-                className="h-[26mm] w-[26mm] object-contain"
-              />
-              <span className="text-[9px] font-bold leading-none tabular-nums text-slate-800">
-                {sheet.positionCode}
-              </span>
-            </div>
-          )}
-        </div>
-      </div>
+      <ProductionSheetHeader
+        sheet={sheet}
+        index={index}
+        compactHeader={compactHeader}
+        customerName={customerName}
+      />
 
       <div className="mt-4 grid grid-cols-12 gap-5">
         <div className="production-sheet-left-col col-span-12 space-y-4 md:col-span-5 print:col-span-5">
@@ -253,15 +176,7 @@ export function ProductionSheetCard({
           {isOutsourced ? (
             <OutsourcedSheetSpecPanel sheet={sheet} />
           ) : (
-            <div className="space-y-3">
-              <ProductionSheetProfilesTable sheet={sheet} />
-              {sheet.measureNote && (
-                <div className="rounded-control border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-700">
-                  <span className="font-semibold text-slate-800">Ghi chú đo đạc: </span>
-                  <span className="whitespace-pre-line">{sheet.measureNote}</span>
-                </div>
-              )}
-            </div>
+            <ProductionSheetProfilesTable sheet={sheet} />
           )}
         </div>
       </div>

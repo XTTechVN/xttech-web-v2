@@ -40,7 +40,6 @@ const toForm = (d: SupplierPriceListDetail | null): PriceListFormState =>
         name: d.name,
         effectiveFrom: d.effectiveFrom ?? '',
         effectiveTo: d.effectiveTo ?? '',
-        includesVat: d.includesVat,
         includesShipping: d.includesShipping,
         includesInstallation: d.includesInstallation,
         leadTimeNote: d.leadTimeNote ?? '',
@@ -55,7 +54,6 @@ const toHeader = (f: PriceListFormState): SupplierPriceListHeader => ({
   name: f.name.trim(),
   effectiveFrom: blankToNull(f.effectiveFrom),
   effectiveTo: blankToNull(f.effectiveTo),
-  includesVat: f.includesVat,
   includesShipping: f.includesShipping,
   includesInstallation: f.includesInstallation,
   leadTimeNote: blankToNull(f.leadTimeNote),
@@ -154,7 +152,6 @@ function PriceListFormDrawerInner({ isOpen, onClose, initialData, defaultSupplie
             <fieldset className="grid gap-2 md:col-span-2">
               <legend className="mb-1 text-xs font-semibold text-slate-700">Giá NCC đã gồm (chỉ là nhãn, không đổi cách tính)</legend>
               <div className="flex flex-wrap gap-x-6 gap-y-2 rounded-control border border-slate-200 bg-slate-50/70 px-3 py-2.5">
-                <Switch label="VAT" checked={form.includesVat} onChange={(e) => set('includesVat', e.target.checked)} />
                 <Switch label="Vận chuyển" checked={form.includesShipping} onChange={(e) => set('includesShipping', e.target.checked)} />
                 <Switch label="Lắp đặt" checked={form.includesInstallation} onChange={(e) => set('includesInstallation', e.target.checked)} />
               </div>

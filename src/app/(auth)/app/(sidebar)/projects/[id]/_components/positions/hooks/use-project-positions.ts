@@ -221,7 +221,7 @@ export function useProjectPositions(projectId: number) {
       doorSeriesId: payload.doorSeriesId,
       doorSeries: payload.doorSeries,
       imagePath: null,
-      specification: `${payload.width}×${payload.height}mm`,
+      specification: '',
       systemConfig: {
         w: payload.width,
         h: payload.height,
@@ -257,7 +257,7 @@ export function useProjectPositions(projectId: number) {
       doorSeriesId: pos.doorSeriesId || undefined,
       colorId: pos.colorId ?? pos.color?.id ?? null,
       imagePath: null,
-      specification: `${pos.width}×${pos.height}mm`,
+      specification: pos.measureNote ?? '',
       systemConfig: {
         ...sc,
         w: pos.width,
@@ -336,7 +336,7 @@ export function useProjectPositions(projectId: number) {
       doorSeriesId: pickedDoor.doorSeriesId || editingStudioPosition?.doorSeriesId || pendingDrawInit?.doorSeriesId || undefined,
       doorSeries: pickedDoor.doorSeries || pendingDrawInit?.doorSeries,
       imagePath: pickedDoor.imagePath || null,
-      specification: `${applied.width}×${applied.height}mm`,
+      specification: design.specification,
       systemConfig: applied.systemConfig,
       createdAt: '',
       updatedAt: '',
@@ -393,6 +393,11 @@ export function useProjectPositions(projectId: number) {
         height: saveData.height,
         doorType: saveData.type,
         description: saveData.name,
+        // Chỉ gửi khi đổi để lịch sử cửa không ghi thay đổi rỗng; ghi chú là trường riêng của cửa đại diện
+        measureNote:
+          saveData.specification !== (editingStudioPosition.measureNote ?? '')
+            ? saveData.specification
+            : undefined,
         templateDoorId: isOutsourced
           ? undefined
           : studioTemplateDoorId ?? editingStudioPosition.templateDoorId ?? undefined,
@@ -437,6 +442,7 @@ export function useProjectPositions(projectId: number) {
         brandId: pendingDrawInit.brandId ?? studioDoor?.doorSeries?.brandId ?? undefined,
         doorSeriesId: saveData.doorSeriesId || pendingDrawInit.doorSeriesId || undefined,
         colorId: saveData.colorId ?? undefined,
+        measureNote: saveData.specification || undefined,
         systemConfig: saveData.systemConfig,
       });
       invalidatePositionsAndProject();
@@ -462,6 +468,10 @@ export function useProjectPositions(projectId: number) {
       colorId: saveData.colorId ?? undefined,
       systemConfig: saveData.systemConfig,
     });
+    // API tạo 1 cửa chưa nhận ghi chú nên ghi bổ sung ngay sau khi tạo
+    if (saveData.specification) {
+      await updateProjectPosition(projectId, created.id, { measureNote: saveData.specification });
+    }
     invalidatePositionsAndProject();
     void syncPositionPreviews();
     toast.success(`Đã thêm cửa ${created.code} vào dự án`);

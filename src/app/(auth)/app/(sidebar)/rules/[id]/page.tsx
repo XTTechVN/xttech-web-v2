@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { getDocumentById, markDocumentAsRead } from '@/actions/document';
@@ -10,7 +10,7 @@ import { DocumentPreviewModal } from '@/components/documents';
 import { useCan } from '@/hooks';
 import { useAuthStore } from '@/stores';
 import type { DocumentItem } from '@/types';
-import { RULES_QUERY_KEYS } from '@/utils';
+import { invalidateDocumentQueries, RULES_QUERY_KEYS } from '@/utils';
 import queryClient from '@/utils/query';
 import { RuleDeleteConfirm } from '../_components/rule-delete-confirm';
 import { RuleDetail } from '../_components/rule-detail';
@@ -39,6 +39,20 @@ export default function RuleDetailPage() {
     },
   });
   const busy = actions.reviewMutation.isPending || actions.acknowledgeMutation.isPending;
+
+  // Mở trang chi tiết văn bản đã ban hành là đã đọc (trước đây chỉ ghi khi bấm "Xem văn bản").
+  // Chỉ ghi cho người nhận (toàn công ty, hoặc có tên trong danh sách) để quản lý mở xem không bị tính thành người nhận.
+  const userId = user?.id;
+  const shouldMarkRead =
+    doc?.status === 'published' &&
+    doc.isRead === false &&
+    (doc.shareScope === 'all' || Boolean(doc.recipients?.some((r) => String(r.userId) === String(userId))));
+  useEffect(() => {
+    if (!shouldMarkRead) return;
+    markDocumentAsRead(id)
+      .then(() => invalidateDocumentQueries(queryClient))
+      .catch(() => undefined);
+  }, [id, shouldMarkRead]);
 
   if (!isReady) return null;
   if (!can('rule:read')) return <AccessDenied />;

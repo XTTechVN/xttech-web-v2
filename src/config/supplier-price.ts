@@ -1,5 +1,7 @@
 import type { TagTone } from '@/components-remake';
 import type {
+  PriceAppliesScope,
+  PriceApplyMode,
   PriceAxis,
   PriceItemCategory,
   PriceItemKind,
@@ -11,6 +13,10 @@ import type {
 } from '@/types';
 
 // Nhãn tiếng Việt cho mã tiếng Anh của bảng giá đại lý NCC. Chỉ dịch ở đây, không so sánh chuỗi tiếng Việt.
+// Nhãn đơn vị / trục / nhóm phát sinh khớp nhãn Excel của BE (`app/utils/supplier_price_excel.py`) để người dùng thấy một tên.
+
+/** Phiên bản nội dung bảng giá mà FE này hiểu đủ trường (BE `CONTENT_VERSION`); action lưu / nhập tự gắn vào body */
+export const SUPPLIER_PRICE_CONTENT_VERSION = 2;
 
 export const SUPPLIER_PRICE_STATUS_MAP: Record<SupplierPriceStatus, { label: string; tone: TagTone }> = {
   draft: { label: 'Bản nháp', tone: 'amber' },
@@ -53,9 +59,9 @@ export const PRICE_ITEM_CATEGORY_MAP: Record<PriceItemCategory, string> = {
   arch: 'Cửa vòm',
   glass_pane: 'Ô kính',
   louver: 'Ô chớp',
-  groove: 'Rãnh / phào',
-  strip: 'Nẹp',
-  trim: 'Viền',
+  groove: 'Huỳnh / rãnh',
+  strip: 'Chỉ nhôm',
+  trim: 'Phào',
   fix_panel: 'Ô fix',
   fix_extra: 'Ô fix phát sinh',
   size_fee: 'Phí khổ lớn',
@@ -72,6 +78,7 @@ export const PRICE_AXIS_MAP: Record<PriceAxis, string> = {
   door_width: 'Rộng cửa',
   door_height: 'Cao cửa',
   line_perimeter: 'Chu vi / chiều dài đường',
+  wall_thickness: 'Dày tường',
 };
 
 export const PRICE_AXIS_OPTIONS = (Object.keys(PRICE_AXIS_MAP) as PriceAxis[]).map((value) => ({
@@ -83,9 +90,13 @@ export const PRICE_AXIS_OPTIONS = (Object.keys(PRICE_AXIS_MAP) as PriceAxis[]).m
 export const PRICE_UNIT_MAP: Record<PriceUnit, string> = {
   set: 'Bộ',
   leaf: 'Cánh',
-  stick: 'Thanh',
-  strip: 'Mét dài',
+  stick: 'Cây',
+  strip: 'Chỉ',
   pcs: 'Cái',
+  opening: 'Ô',
+  panel: 'Tấm',
+  m2: 'm²',
+  meter: 'Mét dài',
 };
 
 /** Dữ liệu giá có thể mang đơn vị FE chưa biết: hiện nguyên mã */
@@ -94,6 +105,26 @@ export const getPriceUnitLabel = (unit: string): string => (PRICE_UNIT_MAP as Re
 export const PRICE_UNIT_OPTIONS = (Object.keys(PRICE_UNIT_MAP) as PriceUnit[]).map((value) => ({
   value,
   label: PRICE_UNIT_MAP[value],
+}));
+
+export const PRICE_APPLIES_SCOPE_MAP: Record<PriceAppliesScope, string> = {
+  all: 'Mọi cửa',
+  listed: 'Theo danh sách',
+};
+
+export const PRICE_APPLIES_SCOPE_OPTIONS = (Object.keys(PRICE_APPLIES_SCOPE_MAP) as PriceAppliesScope[]).map((value) => ({
+  value,
+  label: PRICE_APPLIES_SCOPE_MAP[value],
+}));
+
+export const PRICE_APPLY_MODE_MAP: Record<PriceApplyMode, string> = {
+  manual: 'Người dùng chọn',
+  auto: 'Tự cộng',
+};
+
+export const PRICE_APPLY_MODE_OPTIONS = (Object.keys(PRICE_APPLY_MODE_MAP) as PriceApplyMode[]).map((value) => ({
+  value,
+  label: PRICE_APPLY_MODE_MAP[value],
 }));
 
 export const PRICE_WARNING_MAP: Record<PriceWarningCode, { label: string; tone: TagTone }> = {
@@ -105,6 +136,9 @@ export const PRICE_WARNING_MAP: Record<PriceWarningCode, { label: string; tone: 
   REQUIRED_ADDON_MISSING: { label: 'Thiếu mục bắt buộc kèm theo', tone: 'amber' },
   OVERSIZE_FEE_ADDED: { label: 'Đã tự cộng phí khổ lớn', tone: 'blue' },
   NO_BASE_PRODUCT: { label: 'Chưa có sản phẩm cơ bản', tone: 'red' },
+  MIN_AREA_APPLIED: { label: 'Tính theo diện tích tối thiểu', tone: 'blue' },
+  WALL_THICKNESS_MISSING: { label: 'Thiếu độ dày tường', tone: 'red' },
+  NEGATIVE_TOTAL: { label: 'Tổng giá âm', tone: 'red' },
   PRICE_LIST_OUTSIDE_EFFECTIVE_DATE: { label: 'Ngoài thời hạn hiệu lực', tone: 'amber' },
   ITEM_NOT_FOUND_IN_NEW_LIST: { label: 'Không có trong bảng giá mới', tone: 'amber' },
   RECALC_FAILED: { label: 'Không tính lại được, giữ giá cũ', tone: 'red' },
@@ -124,6 +158,9 @@ export const PRICE_LIST_ERROR_MAP: Record<string, string> = {
   IMPORT_DUPLICATE: 'Tệp này đã được nhập cho nhà cung cấp.',
   SUPPLIER_TYPE_INVALID: 'Chỉ nhà cung cấp cửa nguyên bộ mới có bảng giá đại lý.',
   WRONG_STATE: 'Trạng thái bảng giá không cho phép thao tác này.',
+  CLIENT_OUTDATED: 'Bảng giá dùng tính năng mà trang đang mở chưa hỗ trợ. Hãy tải lại trang rồi thử lại.',
+  SUPPLIER_DOOR_MISMATCH: 'Có mẫu cửa áp dụng không thuộc nhà cung cấp của bảng giá.',
+  PRICE_SELECTION_INVALID: 'Lựa chọn hạng mục không hợp lệ với bảng giá này.',
 };
 
 /** Mã lỗi của endpoint "Tính lại giá vốn theo bảng giá" của vị trí cửa (`details.code`) → thông báo tiếng Việt */
@@ -137,12 +174,8 @@ export const PRICE_RECALC_ERROR_MAP: Record<string, string> = {
   PRICE_SELECTION_INVALID: 'Lựa chọn hạng mục không hợp lệ với bảng giá này.',
 };
 
-/** Hướng dẫn nhập ngưỡng giá, hiện cạnh lưới giá */
-export const PRICE_TIER_HINT =
-  'Ngưỡng trên gồm chính nó (≤). Ô để trống = "trở lên". Giá để trống = "báo giá riêng"; giá 0 là hợp lệ. Mã "dưới 2400" nhập 2399.';
-
-export const PRICE_VAT_DOUBLE_WARNING =
-  'Giá NCC đã gồm VAT: báo giá khách vẫn nhân hệ số NCC và VAT, kiểm tra tránh tính VAT hai lần.';
+/** Chú thích một dòng dưới bảng giá của trình soạn */
+export const PRICE_TIER_HINT = 'Ô giá trống = báo giá riêng · Ngưỡng gồm chính nó (≤), "dưới 2400" nhập 2399 · Giá 0 hợp lệ';
 
 /** Nhãn tình trạng giá của mẫu cửa NCC (`unknown` không hiện nhãn) */
 export const DOOR_PRICE_COVERAGE_MAP: Record<Exclude<DoorPriceCoverage, 'unknown'>, { label: string; tone: TagTone; hint: string }> = {

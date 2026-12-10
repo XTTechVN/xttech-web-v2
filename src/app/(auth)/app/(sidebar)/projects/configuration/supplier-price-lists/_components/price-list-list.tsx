@@ -34,7 +34,7 @@ const COLUMNS: Column<SupplierPriceListBrief>[] = [
     header: 'Đã gồm',
     className: 'w-64',
     wide: true,
-    render: (r) => <PriceFlags includesVat={r.includesVat} includesShipping={r.includesShipping} includesInstallation={r.includesInstallation} />,
+    render: (r) => <PriceFlags includesShipping={r.includesShipping} includesInstallation={r.includesInstallation} />,
   },
   { key: 'items', header: 'Số mục', className: 'w-24 text-right font-mono tabular-nums', render: (r) => r.itemCount },
 ];

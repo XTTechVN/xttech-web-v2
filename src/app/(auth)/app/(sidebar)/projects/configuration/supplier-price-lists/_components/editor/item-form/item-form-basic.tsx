@@ -2,26 +2,23 @@
 
 import { Input, Textarea } from '@/components';
 import { DrawerSection, Select } from '@/components-remake';
-import {
-  PRICE_ITEM_CATEGORY_OPTIONS,
-  PRICE_ITEM_KIND_MAP,
-  PRICE_UNIT_OPTIONS,
-  SUPPLIER_PRODUCT_TYPE_OPTIONS,
-} from '@/config';
-import type { PriceItemCategory, PriceItemKind, PriceUnit, SupplierPriceItem, SupplierProductType } from '@/types';
+import { PRICE_ITEM_CATEGORY_OPTIONS, PRICE_ITEM_KIND_MAP, SUPPLIER_PRODUCT_TYPE_OPTIONS } from '@/config';
+import type { PriceItemCategory, PriceItemKind, SupplierPriceItem, SupplierProductType } from '@/types';
 
 export interface ItemSectionProps {
   item: SupplierPriceItem;
+  /** Sửa trường nhập tự do (mã, tên, số...) */
   onChange: (patch: Partial<SupplierPriceItem>) => void;
+  /** Đổi một lựa chọn ảnh hưởng luật hợp lệ (loại, đơn vị, trục, biến thể, cách áp dụng): kèm dọn trường không còn hợp lệ */
+  onRuleChange: (patch: Partial<SupplierPriceItem>) => void;
 }
 
 const KIND_OPTIONS = (Object.keys(PRICE_ITEM_KIND_MAP) as PriceItemKind[]).map((value) => ({ value, label: PRICE_ITEM_KIND_MAP[value] }));
-
-// Mục 1: mã, tên, loại, nhóm, đơn vị
-export function ItemFormBasic({ item, onChange }: ItemSectionProps) {
+// Phần đầu: mã, tên, loại, loại sản phẩm / nhóm phát sinh, ghi chú
+export function ItemFormBasic({ item, onChange, onRuleChange }: ItemSectionProps) {
   const isBase = item.kind === 'base';
   return (
-    <DrawerSection title="Thông tin cơ bản">
+    <DrawerSection title="Thông tin chung">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Input label="Mã mục *" value={item.code} maxLength={60} onChange={(e) => onChange({ code: e.target.value.trim() })} placeholder="VD: BASE-STD" />
         <Select
@@ -31,7 +28,7 @@ export function ItemFormBasic({ item, onChange }: ItemSectionProps) {
           options={KIND_OPTIONS}
           onChange={(v) => {
             const kind = v as PriceItemKind;
-            onChange({
+            onRuleChange({
               kind,
               category: kind === 'surcharge' ? (item.category ?? 'other') : null,
               productType: kind === 'base' ? (item.productType ?? 'single') : item.productType,
@@ -68,7 +65,6 @@ export function ItemFormBasic({ item, onChange }: ItemSectionProps) {
             />
           </>
         )}
-        <Select side label="Đơn vị tính" value={item.unit} options={PRICE_UNIT_OPTIONS} onChange={(v) => onChange({ unit: v as PriceUnit })} />
         <div className="md:col-span-2">
           <Textarea label="Ghi chú" fullWidth rows={2} value={item.note ?? ''} onChange={(e) => onChange({ note: e.target.value || null })} />
         </div>

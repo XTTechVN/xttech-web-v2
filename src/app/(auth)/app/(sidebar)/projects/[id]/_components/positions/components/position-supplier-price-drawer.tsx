@@ -6,7 +6,7 @@ import { Calculator } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { recalculatePositionSupplierPrice } from '@/actions';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, Tag } from '@/components-remake';
-import { PriceBreakdown, formatPrice, useActivePriceCatalog } from '@/components/supplier-price';
+import { PriceBreakdown, WallThicknessInput, formatPrice, needsWallThickness, useActivePriceCatalog } from '@/components/supplier-price';
 import { useCan } from '@/hooks';
 import type { PositionPriceRecalcResult, ProjectDoorPosition } from '@/types';
 import { getPriceRecalcErrorMessage } from '@/utils/supplier-price';
@@ -33,9 +33,8 @@ function PositionSupplierPriceDrawerInner({ projectId, position, onClose }: Prop
   const { can } = useCan();
   const [preview, setPreview] = useState<PositionPriceRecalcResult | null>(null);
   const snapshot = position?.supplierPriceSnapshot ?? null;
-  const catalog = useActivePriceCatalog(position?.supplierId, !!snapshot);
-  const activeList = catalog.data?.priceList ?? null;
-  const isOldList = !!snapshot && !!activeList && activeList.id !== snapshot.priceListId;
+  // Độ dày tường điền sẵn theo giá trị đang lưu trên vị trí; null = giữ giá trị đang lưu khi tính lại
+  const [wallThicknessMm, setWallThicknessMm] = useState<number | null>(position?.wallThicknessMm ?? null);
 
   const canRecalc =
     !!position &&
@@ -44,8 +43,16 @@ function PositionSupplierPriceDrawerInner({ projectId, position, onClose }: Prop
     can('project_door_position:update') &&
     !position.isContracted;
 
+  const catalog = useActivePriceCatalog(position?.supplierId, !!snapshot || canRecalc);
+  const activeList = catalog.data?.priceList ?? null;
+  const isOldList = !!snapshot && !!activeList && activeList.id !== snapshot.priceListId;
+  // Tính lại dùng bảng giá đang hiệu lực: hỏi độ dày tường khi bảng đó cần cho mẫu cửa này
+  const chosenCodes = [snapshot?.baseItemCode, ...(snapshot?.selections ?? []).map((s) => s.itemCode)].filter((c): c is string => !!c);
+  const requiresWall = canRecalc && needsWallThickness(catalog.data, position?.supplierDoorId, chosenCodes);
+
   const recalc = useMutation({
-    mutationFn: (dryRun: boolean) => recalculatePositionSupplierPrice(projectId, position?.id ?? 0, { dryRun }),
+    mutationFn: (dryRun: boolean) =>
+      recalculatePositionSupplierPrice(projectId, position?.id ?? 0, { dryRun, wallThicknessMm: requiresWall ? wallThicknessMm : null }),
     onSuccess: (result, dryRun) => {
       if (dryRun) return setPreview(result);
       queryClient.invalidateQueries({ queryKey: ['project_positions', projectId] });
@@ -74,11 +81,22 @@ function PositionSupplierPriceDrawerInner({ projectId, position, onClose }: Prop
           </p>
 
           {snapshot ? (
-            <PriceBreakdown breakdown={snapshot} showVatWarning />
+            <PriceBreakdown breakdown={snapshot} />
           ) : (
             <p className="rounded-control border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
               Vị trí này chưa tính giá theo bảng giá nhà cung cấp (giá nhập tay hoặc theo đơn giá dự phòng).
             </p>
+          )}
+
+          {requiresWall && (
+            <WallThicknessInput
+              value={wallThicknessMm}
+              onChange={(v) => {
+                setWallThicknessMm(v);
+                setPreview(null);
+              }}
+              hint="Dùng khi tính lại theo bảng giá. Để trống thì giữ độ dày tường đang lưu trên vị trí."
+            />
           )}
 
           {preview && totals && (
@@ -102,7 +120,7 @@ function PositionSupplierPriceDrawerInner({ projectId, position, onClose }: Prop
                 {!preview.after.complete && (
                   <p className="text-xs text-amber-800">Bảng giá chưa đủ để ra tổng giá. Xem cảnh báo bên dưới trước khi xác nhận.</p>
                 )}
-                <PriceBreakdown breakdown={preview.after} showVatWarning />
+                <PriceBreakdown breakdown={preview.after} />
               </div>
             </DrawerSection>
           )}

@@ -87,7 +87,7 @@ function ImportInner({ isOpen, onClose, onImported }: Props) {
                 <DrawerSection title="2. Kết quả kiểm tra">
                   <InfoRow label="Bảng giá">{`${p.header.name} (${p.header.code})`}</InfoRow>
                   <InfoRow label="Giá đã gồm">
-                    <PriceFlags includesVat={p.header.includesVat} includesShipping={p.header.includesShipping} includesInstallation={p.header.includesInstallation} />
+                    <PriceFlags includesShipping={p.header.includesShipping} includesInstallation={p.header.includesInstallation} />
                   </InfoRow>
                   <InfoRow label="Nội dung">{`${p.itemCount} mục, ${p.tierCount} ô giá`}</InfoRow>
                   <InfoRow label="Lỗi / cảnh báo">{`${p.errorCount} lỗi, ${p.warningCount} cảnh báo`}</InfoRow>

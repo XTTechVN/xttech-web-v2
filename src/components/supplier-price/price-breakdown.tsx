@@ -10,13 +10,12 @@ interface Props {
   breakdown: PriceBreakdownData | SupplierPriceSnapshot;
   /** Ẩn khung nhãn khi nơi dùng đã tự hiện */
   compact?: boolean;
-  showVatWarning?: boolean;
 }
 
 const CELL = 'px-3 py-2 align-top';
 
 // Bảng dòng giá + dòng Tổng (token primary). Không tự cộng giá: chỉ hiển thị số Backend đã tính
-export function PriceBreakdown({ breakdown: b, compact, showVatWarning }: Props) {
+export function PriceBreakdown({ breakdown: b, compact }: Props) {
   const lines = b.lines;
   const total = b.complete ? b.calculatedTotal : b.partialSubtotal;
   const isManual = 'manualOverride' in b && b.manualOverride;
@@ -31,13 +30,20 @@ export function PriceBreakdown({ breakdown: b, compact, showVatWarning }: Props)
           </p>
           <p className="text-xs text-slate-500">
             Hiệu lực: {formatRange(b.effectiveFrom, b.effectiveTo)} · Kích thước {b.widthMm} × {b.heightMm} mm
+            {b.wallThicknessMm != null && ` · Tường ${b.wallThicknessMm} mm`}
           </p>
-          <PriceFlags
-            includesVat={b.includesVat}
-            includesShipping={b.includesShipping}
-            includesInstallation={b.includesInstallation}
-            showVatWarning={showVatWarning}
-          />
+          {b.billableAreaM2 != null && (
+            <p className="text-xs text-slate-500">
+              Diện tích tính tiền <span className="font-mono tabular-nums">{formatQuantity(b.billableAreaM2)}</span> m²
+              {b.areaM2 != null && b.areaM2 !== b.billableAreaM2 && (
+                <>
+                  {' '}
+                  (thực <span className="font-mono tabular-nums">{formatQuantity(b.areaM2)}</span> m²)
+                </>
+              )}
+            </p>
+          )}
+          <PriceFlags includesShipping={b.includesShipping} includesInstallation={b.includesInstallation} />
         </div>
       )}
 

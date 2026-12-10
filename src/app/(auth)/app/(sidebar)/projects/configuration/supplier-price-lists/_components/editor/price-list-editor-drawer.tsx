@@ -49,16 +49,28 @@ function EditorInner({ isOpen, detail, onClose, onSaved, pendingItem }: Props) {
         <DrawerBody>
           {ed.conflict && (
             <div role="alert" className="mt-3 flex flex-col gap-2 rounded-control border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between">
-              <span>Bảng giá vừa được người khác cập nhật nên không lưu được. Tải lại bản mới nhất sẽ bỏ các thay đổi đang soạn của bạn.</span>
-              <Button variant="outline" icon={<RefreshCw size={16} />} loading={ed.reload.isPending} onClick={() => ed.reload.mutate()}>
-                Tải lại bản mới nhất
-              </Button>
+              {ed.conflict === 'revision' ? (
+                <>
+                  <span>Bảng giá vừa được người khác cập nhật nên không lưu được. Tải lại bản mới nhất sẽ bỏ các thay đổi đang soạn của bạn.</span>
+                  <Button variant="outline" icon={<RefreshCw size={16} />} loading={ed.reload.isPending} onClick={() => ed.reload.mutate()}>
+                    Tải lại bản mới nhất
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <span>Bảng giá dùng tính năng mà trang đang mở chưa hỗ trợ nên không lưu được. Tải lại trang để dùng phiên bản mới; các thay đổi đang soạn sẽ mất.</span>
+                  <Button variant="outline" icon={<RefreshCw size={16} />} onClick={() => window.location.reload()}>
+                    Tải lại trang
+                  </Button>
+                </>
+              )}
             </div>
           )}
           {readOnly && <p className="mt-3 rounded-control border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">Chỉ xem: bảng giá đã kích hoạt hoặc lưu trữ không sửa được, hoặc bạn không có quyền sửa.</p>}
 
           {editingItem && editing !== null ? (
             <ItemForm
+              key={`${editing}:${ed.loadCount}`}
               item={editingItem}
               surcharges={surcharges}
               supplierId={detail.supplierId}
@@ -76,7 +88,7 @@ function EditorInner({ isOpen, detail, onClose, onSaved, pendingItem }: Props) {
                 <Tabs tabs={EDITOR_TABS} value={tab} onChange={setTab} label="Nội dung bảng giá" />
               </div>
               {tab === 'calc' ? (
-                <CalcTester priceListId={detail.id} items={ed.items} dirty={ed.dirty} />
+                <CalcTester priceListId={detail.id} supplierId={detail.supplierId} items={ed.items} dirty={ed.dirty} />
               ) : (
                 <ItemsTable
                   items={ed.items}
