@@ -116,3 +116,6 @@ export * from './task';
 
 // Finance & Accounting
 export * from './finance';
+
+// Trợ lý XT (luồng SSE nằm riêng ở './assistant/stream')
+export * from './assistant';

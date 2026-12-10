@@ -1,6 +1,7 @@
 import type { TagTone } from '@/components-remake';
 import type { AttendanceAdjustmentRequest, UserResponse } from '@/types';
-import queryClient from '@/utils/query';
+
+export { invalidateAdjustmentData } from '@/utils/attendance';
 
 export const STATUSES: Record<string, { label: string; tone: TagTone }> = {
   pending: { label: 'Chờ duyệt', tone: 'amber' },
@@ -38,22 +39,6 @@ export const personName = (u?: Pick<UserResponse, 'fullName'> | null) => u?.full
 // Loại khiếu nại quyết định đề nghị sửa giờ vào, giờ ra hay cả hai
 export const touchesIn = (t: string) => t !== 'check_out' && t !== 'early_leave';
 export const touchesOut = (t: string) => t !== 'check_in' && t !== 'late_arrival';
-
-// Duyệt / từ chối / xóa đơn có thể đổi chấm công nên làm mới cả bảng công, báo cáo và trang chủ
-export const invalidateAdjustmentData = () =>
-  [
-    'adjustments',
-    'adjustments-stats',
-    'adjustment-requests',
-    'attendances',
-    'attendances-stats',
-    'attendance-report',
-    'employee-attendance-detail',
-    'payroll-daily-logs',
-    'personal-recent-attendances',
-    'my-today-attendance',
-    'dashboard-summary',
-  ].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
 
 /** "07:30 → 08:00" cho từng mốc có đề nghị; rỗng thì "–" */
 export function changeText(r: AttendanceAdjustmentRequest) {

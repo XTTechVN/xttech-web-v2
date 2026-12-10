@@ -1,0 +1,328 @@
+// Trợ lý XT: khớp 1:1 với `app/schemas/assistant/*` của backend
+
+export type AssistantCapabilityKey =
+  | 'find_employees'
+  | 'get_my_attendance'
+  | 'get_my_leave_requests'
+  | 'get_my_tasks'
+  | 'list_leave_requests_to_review'
+  | 'draft_leave_request'
+  | 'draft_staff_task'
+  | 'draft_attendance_request'
+  | 'draft_review_leave_request'
+  | 'get_team_attendance'
+  | 'get_department_roster'
+  | 'get_attendance_requests'
+  | 'list_attendance_requests_to_review'
+  | 'draft_review_attendance_request'
+  | 'draft_delete_leave_request'
+  | 'draft_delete_attendance_request'
+  | 'get_team_tasks'
+  | 'get_task_month_report'
+  | 'draft_start_task'
+  | 'draft_complete_task'
+  | 'draft_update_task'
+  | 'get_suggestions'
+  | 'draft_suggestion'
+  | 'draft_review_suggestion'
+  | 'draft_delete_suggestion'
+  | 'get_attendance_summary'
+  | 'get_work_shifts'
+  | 'get_departments'
+  | 'get_employee_profile'
+  | 'get_department_members'
+  | 'get_overview'
+  | 'find_customers'
+  | 'get_customer_care'
+  | 'get_customer_detail'
+  | 'find_customer_providers'
+  | 'draft_customer_log'
+  | 'draft_customer'
+  | 'draft_update_customer'
+  | 'find_projects'
+  | 'get_project_progress'
+  | 'get_project_history'
+  | 'get_project_detail'
+  | 'get_project_statistics'
+  | 'get_pending_quotations'
+  | 'get_project_quotations'
+  | 'get_project_contracts'
+  | 'get_project_payments'
+  | 'draft_create_quotation'
+  | 'draft_submit_quotation'
+  | 'draft_approve_quotation'
+  | 'draft_return_quotation'
+  | 'get_door_progress'
+  | 'get_production_orders'
+  | 'get_acceptances'
+  | 'get_warranty_visits'
+  | 'draft_door_factory_done'
+  | 'draft_door_installed'
+  | 'draft_create_warranty_visit'
+  | 'draft_start_warranty_visit'
+  | 'find_stock_items'
+  | 'get_stock_history'
+  | 'get_warehouse_receipts'
+  | 'check_material_shortage'
+  | 'find_offcuts'
+  | 'find_warehouse_suppliers'
+  | 'get_supplier_detail'
+  | 'draft_create_supplier'
+  | 'draft_create_project'
+  | 'draft_change_project_status'
+  | 'get_glass_orders'
+  | 'draft_receive_glass_order'
+  | 'find_catalog_materials'
+  | 'get_finance_overview'
+  | 'get_cashflow'
+  | 'get_ledger_debts'
+  | 'get_project_profit'
+  | 'get_vat_summary'
+  | 'get_tax_deadlines'
+  | 'find_documents'
+  | 'get_rules'
+  | 'draft_review_document'
+  | 'get_subscription';
+
+export interface AssistantCapability {
+  key: AssistantCapabilityKey;
+  kind: 'read' | 'draft';
+}
+
+export interface AssistantStatus {
+  enabled: boolean;
+  available: boolean;
+  reason: 'org_disabled' | 'provider_not_configured' | null;
+  limits: {
+    perMinute: number;
+    perDay: number;
+    remainingToday: number;
+    minuteResetsInSeconds: number | null;
+  };
+  capabilities: AssistantCapability[];
+}
+
+export type AssistantMessageRole = 'user' | 'assistant';
+export type AssistantMessageStatus = 'streaming' | 'ok' | 'error' | 'cancelled' | 'blocked';
+export type AssistantFinishReason = 'stop' | 'max_tokens' | 'safety' | 'tool_limit';
+export type AssistantToolStatus = 'running' | 'done' | 'denied' | 'error';
+
+export type AssistantDraftKind =
+  | 'leave_request.create'
+  | 'staff_task.create'
+  | 'leave_request.review'
+  | 'attendance_request.create'
+  | 'attendance_request.review'
+  | 'leave_request.delete'
+  | 'attendance_request.delete'
+  | 'staff_task.start'
+  | 'staff_task.complete'
+  | 'suggestion.create'
+  | 'suggestion.review'
+  | 'suggestion.delete'
+  | 'customer.create'
+  | 'customer_log.create'
+  | 'quotation.submit'
+  | 'quotation.approve'
+  | 'quotation.return'
+  | 'door.factory_done'
+  | 'door.installed'
+  | 'warranty.create'
+  | 'warranty.start'
+  | 'glass_order.receive'
+  | 'document.review'
+  | 'staff_task.update'
+  | 'customer.update'
+  | 'supplier.create'
+  | 'project.create'
+  | 'project.status_change'
+  | 'quotation.create';
+export type AssistantDraftStatus =
+  | 'pending'
+  | 'executing'
+  | 'confirmed'
+  | 'cancelled'
+  | 'expired'
+  | 'superseded'
+  | 'failed'
+  | 'unknown';
+export type AssistantDraftWarningCode =
+  | 'overlap_pending'
+  | 'for_other_employee'
+  | 'past_date'
+  | 'possible_duplicate'
+  | 'updates_attendance'
+  | 'late_completion'
+  | 'anonymous_post'
+  | 'same_phone'
+  | 'same_name'
+  | 'sets_inactive'
+  | 'same_project_name'
+  | 'sets_customer_active'
+  | 'default_pricing'
+  | 'no_evidence_photo'
+  | 'closes_production_order'
+  | 'out_of_warranty'
+  | 'warranty_not_started'
+  | 'cannot_undo'
+  | 'glass_design_changed'
+  | 'open_file_first'
+  | 'not_designated_approver'
+  | 'no_attachment';
+export type AssistantDraftFieldKind = 'text' | 'date' | 'datetime' | 'enum' | 'person' | 'number' | 'money' | 'percent' | 'link';
+export type AssistantEnumDomain =
+  | 'leaveType'
+  | 'durationType'
+  | 'taskPriority'
+  | 'taskCategory'
+  | 'reviewDecision'
+  | 'attendanceRequestType'
+  | 'suggestionType'
+  | 'customerType'
+  | 'customerKind'
+  | 'careChannel'
+  | 'careAssessment'
+  | 'careResult'
+  | 'quotationStatus'
+  | 'contractStatus'
+  | 'contractKind'
+  | 'paymentStatus'
+  | 'doorStage'
+  | 'warrantyScope'
+  | 'stockItemType'
+  | 'stockUnit'
+  | 'receiptType'
+  | 'receiptReason'
+  | 'receiptStatus'
+  | 'catalogKind'
+  | 'partnerType'
+  | 'documentType'
+  | 'documentStatus'
+  | 'limitKey'
+  | 'projectStatus'
+  | 'supplierType';
+
+/** Nhãn mỗi module khai cho công cụ và loại phiếu của mình (`src/config/assistant/`) */
+export type AssistantCapabilityLabels = Partial<Record<AssistantCapabilityKey, { running: string; suggestions: string[] }>>;
+
+export interface AssistantDraftLabels {
+  title: string;
+  confirmLabel: string;
+  done: string;
+  linkLabel: string;
+  listPath: string;
+  danger?: boolean;
+  /** Câu cảnh báo riêng của loại phiếu, thay câu chung */
+  warnings?: Partial<Record<AssistantDraftWarningCode, string>>;
+}
+
+export type AssistantDraftKindLabels = Partial<Record<AssistantDraftKind, AssistantDraftLabels>>;
+
+export interface AssistantDraftField {
+  key: string;
+  kind: AssistantDraftFieldKind;
+  value: string | null;
+  values: string[] | null;
+  enumDomain: AssistantEnumDomain | null;
+}
+
+export interface AssistantDraft {
+  id: string;
+  kind: AssistantDraftKind;
+  status: AssistantDraftStatus;
+  fields: AssistantDraftField[];
+  warnings: Array<{ code: AssistantDraftWarningCode }>;
+  expiresAt: string;
+  result: { resourceType: 'leave_request' | 'staff_task' | 'attendance_request' | 'suggestion' | 'customer' | 'quotation' | 'door_position' | 'warranty_visit' | 'glass_order' | 'document' | 'supplier' | 'project'; resourceId: string; path: string } | null;
+  error: { code: string; message: string } | null;
+  _can: { confirm: boolean; cancel: boolean };
+}
+
+export type AssistantTableKind = 'pending_quotations' | 'project_quotations' | 'project_contracts' | 'project_payments' | 'stock_items' | 'warehouse_receipts' | 'catalog_materials' | 'finance_overview' | 'cashflow' | 'ledger_debts' | 'project_profit' | 'vat_summary' | 'documents' | 'document_rules' | 'subscription_usage' | 'employee_profile' | 'customer_profile' | 'customer_care_log' | 'project_profile' | 'supplier_profile';
+
+export interface AssistantTableColumn {
+  key: string;
+  kind: AssistantDraftFieldKind;
+  enumDomain: AssistantEnumDomain | null;
+}
+
+/** Bảng số liệu chỉ có trong luồng đang chạy: không lưu, không gửi cho AI */
+export interface AssistantTable {
+  id: string;
+  kind: AssistantTableKind;
+  subtitle: string | null;
+  columns: AssistantTableColumn[];
+  rows: Array<Array<string | null>>;
+  summary: AssistantDraftField[];
+  total: number;
+  path: string;
+}
+
+export type AssistantFeedbackRating = 'up' | 'down';
+export type AssistantFeedbackReason = 'wrong_data' | 'misunderstood' | 'cannot_do' | 'other';
+
+/** `rating: null` là bỏ chấm; lý do chỉ đi kèm `down` */
+export interface AssistantFeedback {
+  rating: AssistantFeedbackRating | null;
+  reason: AssistantFeedbackReason | null;
+}
+
+export interface AssistantMessage {
+  id: number;
+  role: AssistantMessageRole;
+  content: string;
+  status: AssistantMessageStatus;
+  drafts: AssistantDraft[];
+  hasTable: boolean;
+  feedback: AssistantFeedback | null;
+  createdAt: string;
+}
+
+export interface AssistantConversationSummary {
+  id: string;
+  title: string | null;
+  messageCount: number;
+  lastMessageAt: string | null;
+  createdAt: string;
+}
+
+export interface AssistantConversationDetail extends AssistantConversationSummary {
+  messages: AssistantMessage[];
+}
+
+export interface AssistantMessageCreate {
+  conversationId: string | null;
+  content: string;
+  clientMessageId: string;
+  context: { path: string | null };
+}
+
+// Sự kiện SSE của POST /assistant/messages
+export type AssistantStreamEvent =
+  | { event: 'meta'; data: { conversationId: string; userMessageId: number; messageId: number } }
+  | { event: 'delta'; data: { text: string } }
+  | { event: 'tool'; data: { callId: string; name: string; status: AssistantToolStatus } }
+  | { event: 'draft'; data: { draft: AssistantDraft } }
+  | { event: 'table'; data: { table: AssistantTable } }
+  | { event: 'done'; data: { messageId: number; finishReason: AssistantFinishReason } }
+  | { event: 'error'; data: { code: string; message: string; retryable: boolean; retryAfterSeconds: number | null } };
+
+// Một bong bóng trên màn hình (tin từ server hoặc tin đang gửi trong phiên này)
+export interface AssistantChatEntry {
+  key: string;
+  role: AssistantMessageRole;
+  content: string;
+  status: AssistantMessageStatus;
+  drafts: AssistantDraft[];
+  tables: AssistantTable[];
+  /** Mã tin trả lời trên máy chủ, dùng để chấm đúng/sai */
+  messageId?: number;
+  feedback?: AssistantFeedback | null;
+  /** Tin mở lại từ lịch sử từng có bảng số liệu */
+  hasTable?: boolean;
+  /** Chỉ có ở tin trả lời được gửi trong phiên này: dùng để thử lại đúng tin đó */
+  retry?: { content: string; clientMessageId: string };
+  finishReason?: AssistantFinishReason;
+  errorMessage?: string;
+  runningTool?: string | null;
+}

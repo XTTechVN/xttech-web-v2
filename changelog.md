@@ -2,6 +2,110 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-10 (Trợ lý XT: Đợt 9C-3, lập báo giá)
+### Added
+- Nhãn công cụ `draft_create_quotation`, thẻ `quotation.create`, cảnh báo `default_pricing`, nhãn trường `quotationNote`.
+
+## [Unreleased] - 2026-12-10 (Trợ lý XT: Đợt 9C-2, tạo dự án, chuyển giai đoạn dự án)
+### Added
+- Nhãn và kiểu cho 2 công cụ mới, thẻ `project.create`, `project.status_change`, hai cảnh báo mới và nhãn trường trạng thái dự án (`src/config/assistant/projects.ts`, `index.ts`, `src/types/assistant.ts`).
+
+## [Unreleased] - 2026-12-10 (Trợ lý XT: Đợt 9C-1, sửa việc, sửa khách, tạo nhà cung cấp)
+### Added
+- Nhãn và kiểu cho 3 công cụ ghi mới và 3 loại thẻ `staff_task.update`, `customer.update`, `supplier.create` (`src/types/assistant.ts`, `src/config/assistant/`).
+
+## [Unreleased] - 2026-12-10 (Trợ lý XT: Đợt 9B, hồ sơ khách, dự án, nhà cung cấp)
+### Added
+- Nhãn cho 3 công cụ mới, 4 loại thẻ (`customer_profile`, `customer_care_log`, `project_profile`, `supplier_profile`), miền enum `projectStatus`, `supplierType` và các nhãn trường trong `src/config/assistant/`.
+
+## [Unreleased] - 2026-12-09 (Trợ lý XT: Đợt 9A, hồ sơ nhân viên)
+### Added
+- Thẻ "Hồ sơ nhân viên" (`employee_profile`) và nhãn công cụ `get_employee_profile`, `get_department_members` trong `config/assistant/people.ts`, `types/assistant.ts`. Hiển thị bằng `ResultTable` có sẵn, không component mới.
+### Changed
+- Khung chat Trợ lý: nút "Dừng" thay chỗ nút "Gửi" khi đang nhận câu trả lời (`Composer` thêm `streaming`, `onStop`), bỏ nút "Dừng trả lời" nằm riêng phía trên; Enter không gửi thêm khi đang trả lời.
+
+## [Unreleased] - 2026-12-08 (Trợ lý XT: Đợt 8, vận hành)
+### Added
+- Nút đúng/sai và lý do dưới câu trả lời (`message-feedback.tsx`); thêm một dòng ở màn "Trước khi dùng".
+- Trang doanh nghiệp của quản trị nền tảng: khối "Mức dùng trợ lý" theo tháng; cài đặt nhóm chức năng và ngân sách trong khối "Trợ lý AI".
+
+## [Unreleased] - 2026-12-08 (Trợ lý XT: Đợt 7)
+
+### Added
+- Nhãn, gợi ý, bảng tài liệu/văn bản/gói dịch vụ và thẻ duyệt tài liệu (`config/assistant/documents.ts`, `subscription.ts`).
+- Dòng loại `link` trên thẻ: mở trang trong ứng dụng để xem trước khi xác nhận.
+
+### Changed
+- Câu cảnh báo có thể đặt riêng theo loại thẻ (`warnings`); lời về quyền riêng tư nêu thêm tên tài liệu.
+
+## [Unreleased] - 2026-12-08 (Trợ lý XT: Đợt 6)
+
+### Added
+- Nhãn, gợi ý và năm bảng tài chính (`config/assistant/finance.ts`); lời về quyền riêng tư nêu thêm số liệu tài chính.
+
+## [Unreleased] - 2026-12-08 (Trợ lý XT: Đợt 5)
+
+### Added
+- Nhãn, gợi ý, ba bảng và thẻ nhận kính cho kho và danh mục vật tư (`config/assistant/warehouse.ts`, `catalog.ts`).
+
+## [Unreleased] - 2026-12-08 (Trợ lý XT: Đợt 4)
+
+### Added
+- Nhãn, gợi ý và bốn thẻ cho sản xuất, lắp đặt, bảo hành (`config/assistant/production.ts`, `warranty.ts`); bốn cảnh báo mới trên thẻ.
+
+## [Unreleased] - 2026-12-08 (Trợ lý XT: Đợt 3)
+
+### Added
+- Khối bảng số liệu trong khung chat (`result-table.tsx`) cho báo giá, hợp đồng, đợt thu; mở lại lịch sử thì báo bảng không được lưu.
+- Ba thẻ trình duyệt, duyệt, trả lại báo giá; định dạng tiền và phần trăm trên thẻ.
+- Mục quyền riêng tư ghi rõ số tiền trợ lý tra cứu không gửi tới AI.
+
+### Fixed
+- Câu trả lời chỉ có bảng dài giờ hiện từ đầu (thấy số tổng) thay vì cuộn xuống cuối; câu trả lời có thẻ vẫn cuộn tới nút xác nhận.
+- Nhãn trạng thái thẻ đổi "Đang gửi"/"Đã gửi" thành "Đang thực hiện"/"Đã thực hiện" cho đúng cả thao tác duyệt, trả lại.
+- Nhãn tên báo giá trên bảng và thẻ là "Tên báo giá".
+
+## [Unreleased] - 2026-12-07 (Trợ lý XT: Đợt 2)
+
+### Added
+- Nhãn, gợi ý và thẻ cho khách hàng, đối tác giới thiệu, dự án; ba cảnh báo mới trên thẻ.
+- Mục quyền riêng tư của trợ lý ghi rõ số điện thoại được thay bằng mã trước khi gửi đi.
+
+## [Unreleased] - 2026-12-07 (Trợ lý XT: Đợt 1)
+
+### Added
+- Nhãn, gợi ý và thẻ cho công việc, đề xuất, bảng công tháng, ca làm, phòng ban, tổng quan.
+
+### Changed
+- Danh sách loại đề xuất chuyển sang `src/config/suggestion.ts`, màn Đề xuất và trợ lý dùng chung.
+- Màn trống của trợ lý hiện tối đa 6 gợi ý, lấy rải đều theo quyền.
+- Nhãn quyết định trên thẻ là "Duyệt" / "Từ chối" (dùng cho cả đơn và đề xuất).
+
+## [Unreleased] - 2026-12-07 (Trợ lý XT: nền module, Đợt 0)
+
+### Changed
+- Nhãn trợ lý tách theo module: `src/config/assistant.ts` thành `src/config/assistant/`.
+- Loại thẻ, cảnh báo chưa biết (backend mới hơn) vẫn hiện thẻ chung, không lỗi trang.
+
+## [Unreleased] - 2026-12-07 (Trợ lý XT: quản lý nhân sự)
+
+### Added
+- Nhãn và gợi ý cho 7 khả năng mới của trợ lý; thẻ duyệt khiếu nại công, thẻ xóa đơn (nút đỏ).
+
+## [Unreleased] - 2026-12-07 (Bật/tắt Trợ lý XT ở trang quản trị nền tảng)
+### Added
+- Khối "Trợ lý AI" ở `/platform/organizations/[id]`: xem trạng thái, bật/tắt, ô xác nhận đồng ý xử lý dữ liệu, cảnh báo khi máy chủ chưa có khóa AI.
+
+## [Unreleased] - 2026-12-07 (Trợ lý AI "Trợ lý XT")
+
+### Added
+- Khung chat trợ lý (`src/components/assistant/`): trả lời theo luồng, lịch sử, thẻ xác nhận phiếu. Chỉ hiện khi có `assistant:use` và doanh nghiệp đã bật.
+- Thư viện `@microsoft/fetch-event-source`, `react-markdown`.
+
+### Changed
+- Sinh lại `src/generated/permissions.ts`, `personas.ts` (quyền `assistant:use`).
+- Nhãn loại nghỉ và `invalidateAdjustmentData` đưa lên chỗ dùng chung.
+
 ## [Unreleased] - 2026-12-05 (Import Excel danh mục vật tư: bảng xem trước mượt hơn)
 
 ### Changed

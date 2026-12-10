@@ -7,6 +7,8 @@ import { ChevronRight, ClipboardList, KeyRound, Users } from 'lucide-react';
 import { StatGrid } from '@/components-remake';
 import { getPlatformOrganizations, getPlatformOrgAuditLogs, getPlatformOrgRoles } from '@/actions';
 import { AuditRow } from '../../_components/audit-row';
+import { AssistantBlock } from './_components/assistant-block';
+import { AssistantUsage } from './_components/assistant-usage';
 import { LimitBlock } from './_components/limit-block';
 import { PlanBlock } from './_components/plan-block';
 import { ListState } from '../../_components/states';
@@ -54,9 +56,11 @@ export default function PlatformOrganizationOverviewPage({ params }: { params: P
             </dl>
           </section>
           <PlanBlock orgId={orgId} standard={org.kind === 'standard'} />
+          <AssistantBlock orgId={orgId} standard={org.kind === 'standard'} />
         </div>
         <div className="flex flex-col gap-3 md:gap-4">
           <LimitBlock orgId={orgId} standard={org.kind === 'standard'} />
+          <AssistantUsage orgId={orgId} standard={org.kind === 'standard'} />
           <section aria-labelledby="org-recent" className="overflow-hidden rounded-block border border-slate-200/80 bg-white">
             <div className="flex items-center justify-between px-4">
               <h2 id="org-recent" className="py-3 text-sm font-semibold text-slate-900">

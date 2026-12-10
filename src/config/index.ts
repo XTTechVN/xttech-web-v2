@@ -25,3 +25,5 @@ export * from './contact';
 export * from './sign';
 export * from './lead';
 export * from './location-diag';
+export * from './leave-request';
+export * from './assistant';

@@ -17,6 +17,7 @@ import { usePageTransition } from '@/contexts';
 import { getSidebarSections, getActiveItemId, isRouteAllowed, DEV_TOOLS } from '@/config';
 import { useCan } from '@/hooks';
 import { AccessDenied } from '@/components/access-denied';
+import { AssistantLauncher } from '@/components/assistant';
 import dynamic from 'next/dynamic';
 
 // Chỉ dev (NEXT_PUBLIC_DEV_TOOLS=true): cột phải để chọn tài khoản mock và bật/tắt quyền; bản production không nạp
@@ -121,6 +122,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {isPending ? <PageSkeleton /> : denied ? <AccessDenied /> : children}
         </div>
       </div>
+      <AssistantLauncher />
       {DevPermissionPanel && <DevPermissionPanel />}
     </div>
   );

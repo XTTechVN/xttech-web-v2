@@ -1,5 +1,5 @@
 import api from '@/utils/api';
-import type { AuditLog, PlatformGlobalUser, PlatformOrganization, PlatformPermission, PlatformRole, PlatformUser } from '@/types';
+import type { AuditLog, PlatformAssistant, PlatformAssistantSettings, PlatformAssistantUsage, PlatformGlobalUser, PlatformOrganization, PlatformPermission, PlatformRole, PlatformUser } from '@/types';
 
 const BASE = '/api/v1/platform';
 
@@ -22,3 +22,15 @@ export const getPlatformOrgRoles = async (orgId: number): Promise<PlatformRole[]
 
 export const searchPlatformUsers = async (search: string, offset = 0, limit = 20): Promise<PlatformPage<PlatformGlobalUser>> =>
   (await api.get(`${BASE}/users`, { params: { search: search || undefined, offset, limit } })).data;
+
+export const getPlatformOrgAssistant = async (orgId: number): Promise<PlatformAssistant> =>
+  (await api.get(`${BASE}/organizations/${orgId}/assistant`)).data;
+
+export const updatePlatformOrgAssistant = async (orgId: number, body: { enabled: boolean; legalOk: boolean }): Promise<PlatformAssistant> =>
+  (await api.put(`${BASE}/organizations/${orgId}/assistant`, body)).data;
+
+export const updatePlatformOrgAssistantSettings = async (orgId: number, body: PlatformAssistantSettings): Promise<PlatformAssistant> =>
+  (await api.put(`${BASE}/organizations/${orgId}/assistant/settings`, body)).data;
+
+export const getPlatformOrgAssistantUsage = async (orgId: number, month: string): Promise<PlatformAssistantUsage> =>
+  (await api.get(`${BASE}/organizations/${orgId}/assistant/usage`, { params: { month } })).data;
