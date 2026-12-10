@@ -3,47 +3,34 @@
 import { Input } from '@/components';
 import { Chip, Select, Tag } from '@/components-remake';
 import { getPriceUnitLabel, PRICE_ITEM_CATEGORY_MAP } from '@/config';
-import type { PriceItemCategory, PriceSelection, SupplierPriceItemMeta, SupplierProductType } from '@/types';
+import type { PriceItemCategory, PriceSelection, SupplierPriceItemMeta } from '@/types';
+import { PriceQuantityInput } from './price-quantity-input';
 
 interface Props {
-  /** Mục của bảng giá (catalog `/active` hoặc nội dung bảng nháp) */
+  /** Mục của bảng giá (catalog `/active`, `/{id}/catalog` hoặc nội dung bảng nháp) */
   items: SupplierPriceItemMeta[];
-  /** Mã mẫu cửa NCC để lọc theo `appliesTo.codePrefixes`; null = hiện tất cả, Backend kiểm lại */
-  doorCode?: string | null;
+  /** Mã khoản phát sinh chọn được cho mẫu cửa (`getDoorSurchargeCodes`); null = không lọc, Backend kiểm lại */
+  allowedCodes: string[] | null;
   /** Sản phẩm cơ bản đang chọn: các mục `requiredAddonCodes` của nó được gắn nhãn bắt buộc */
   baseItem?: SupplierPriceItemMeta | null;
   selections: PriceSelection[];
   onChange: (next: PriceSelection[]) => void;
 }
 
-/** Mục có áp cho mẫu cửa này không (rỗng = áp cho mọi cửa; không biết mã cửa = không lọc) */
-export function isItemApplicable(item: SupplierPriceItemMeta, doorCode?: string | null): boolean {
-  const prefixes = item.appliesTo.codePrefixes;
-  if (prefixes.length === 0 || !doorCode) return true;
-  const code = doorCode.toLowerCase();
-  return prefixes.some((p) => code.startsWith(p.toLowerCase()));
-}
+/** Khoản phát sinh người dùng được chọn cho cửa này (khoản `auto` do BE tự cộng, không hiện để chọn) */
+const isPickable = (item: SupplierPriceItemMeta, allowedCodes: string[] | null) =>
+  item.kind === 'surcharge' && item.applyMode !== 'auto' && (allowedCodes === null || allowedCodes.includes(item.code));
 
-/** Sản phẩm cơ bản của bảng giá áp được cho mẫu cửa (đúng loại sản phẩm và đúng tiền tố mã); một nguồn cho danh sách, drawer và popup chọn cửa */
-export function getApplicableBases(
-  items: SupplierPriceItemMeta[],
-  door: { code: string; productType: SupplierProductType | null } | null | undefined,
-): SupplierPriceItemMeta[] {
-  const productType = door?.productType ?? null;
-  return items.filter(
-    (i) => i.kind === 'base' && (!productType || !i.productType || i.productType === productType) && isItemApplicable(i, door?.code),
-  );
-}
-
-/** Thêm các mục bắt buộc kèm theo của sản phẩm cơ bản vào lựa chọn (không trùng, giữ lựa chọn cũ) */
+/** Thêm các mục bắt buộc kèm theo của sản phẩm cơ bản vào lựa chọn (không trùng, giữ lựa chọn cũ; bỏ qua khoản tự cộng và mục không áp cho cửa) */
 export function withRequiredAddons(
   base: SupplierPriceItemMeta | null | undefined,
   items: SupplierPriceItemMeta[],
   selections: PriceSelection[],
+  allowedCodes: string[] | null,
 ): PriceSelection[] {
   if (!base) return selections;
   const missing = base.requiredAddonCodes.filter(
-    (code) => items.some((i) => i.code === code) && !selections.some((s) => s.itemCode === code),
+    (code) => items.some((i) => i.code === code && isPickable(i, allowedCodes)) && !selections.some((s) => s.itemCode === code),
   );
   if (missing.length === 0) return selections;
   return [
@@ -56,8 +43,8 @@ const usesLineSize = (item: SupplierPriceItemMeta) => item.xAxis === 'line_perim
 const toInt = (v: string): number | null => (v ? Number(v.replace(/\D/g, '')) || null : null);
 
 // Checklist hạng mục phát sinh (surcharge), nhóm theo category. Chỉ thu thập lựa chọn, giá do Backend tính
-export function SupplierPriceChecklist({ items, doorCode, baseItem, selections, onChange }: Props) {
-  const surcharges = items.filter((i) => i.kind === 'surcharge' && isItemApplicable(i, doorCode));
+export function SupplierPriceChecklist({ items, allowedCodes, baseItem, selections, onChange }: Props) {
+  const surcharges = items.filter((i) => isPickable(i, allowedCodes));
   const required = new Set(baseItem?.requiredAddonCodes ?? []);
   const groups = new Map<PriceItemCategory, SupplierPriceItemMeta[]>();
   surcharges.forEach((i) => {
@@ -68,12 +55,17 @@ export function SupplierPriceChecklist({ items, doorCode, baseItem, selections, 
     .map((sel) => ({ sel, item: surcharges.find((i) => i.code === sel.itemCode) }))
     .filter((p): p is { sel: PriceSelection; item: SupplierPriceItemMeta } => !!p.item);
 
-  const toggle = (item: SupplierPriceItemMeta) =>
-    onChange(
-      selections.some((s) => s.itemCode === item.code)
-        ? selections.filter((s) => s.itemCode !== item.code)
-        : [...selections, { itemCode: item.code, quantity: 1, variantKey: item.variants[0]?.key ?? null }],
-    );
+  // Chọn một mục có nhóm loại trừ thì bỏ các mục khác cùng nhóm
+  const sameGroup = (code: string, group: string) => items.some((i) => i.code === code && i.exclusiveGroup === group);
+  const toggle = (item: SupplierPriceItemMeta) => {
+    if (selections.some((s) => s.itemCode === item.code)) {
+      onChange(selections.filter((s) => s.itemCode !== item.code));
+      return;
+    }
+    const group = item.exclusiveGroup;
+    const kept = group ? selections.filter((s) => !sameGroup(s.itemCode, group)) : selections;
+    onChange([...kept, { itemCode: item.code, quantity: 1, variantKey: item.variants[0]?.key ?? null }]);
+  };
   const patch = (code: string, next: Partial<PriceSelection>) =>
     onChange(selections.map((s) => (s.itemCode === code ? { ...s, ...next } : s)));
 
@@ -101,22 +93,14 @@ export function SupplierPriceChecklist({ items, doorCode, baseItem, selections, 
       {picked.length > 0 && (
         <ul className="flex flex-col gap-3 rounded-control border border-slate-200 p-2.5" aria-label="Hạng mục đã chọn">
           {picked.map(({ sel, item }) => (
-            <li key={item.code} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_5rem_minmax(0,10rem)]">
+            <li key={item.code} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_minmax(0,10rem)]">
               <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-slate-800 [overflow-wrap:anywhere]">
                 <span>{item.name}</span>
                 <span className="font-mono text-xs text-slate-500">{item.code}</span>
                 <Tag tone="slate">{getPriceUnitLabel(item.unit)}</Tag>
                 {required.has(item.code) && <Tag tone="teal">Bắt buộc kèm</Tag>}
               </p>
-              <Input
-                label="SL"
-                type="number"
-                min={1}
-                max={99}
-                className="tabular-nums text-right"
-                value={sel.quantity}
-                onChange={(e) => patch(item.code, { quantity: Math.min(99, Math.max(1, Number(e.target.value) || 1)) })}
-              />
+              <PriceQuantityInput unit={item.unit} value={sel.quantity} onChange={(quantity) => patch(item.code, { quantity })} />
               {item.variants.length > 0 ? (
                 <Select
                   side

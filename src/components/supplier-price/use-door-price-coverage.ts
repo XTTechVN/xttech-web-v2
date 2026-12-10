@@ -6,7 +6,7 @@ import type { DoorPriceCoverage, SupplierDoorBrief } from '@/types';
 import { type CatalogLookup, getDoorPriceCoverage } from './door-price-coverage';
 import { useCanViewSupplierPrice } from './use-active-price-catalog';
 
-type DoorInput = Pick<SupplierDoorBrief, 'id' | 'supplierId' | 'code' | 'productType' | 'referenceCostPerSqm'>;
+type DoorInput = Pick<SupplierDoorBrief, 'id' | 'supplierId' | 'referenceCostPerSqm'>;
 
 const isNotFound = (err: unknown) => (err as { response?: { status?: number } } | null)?.response?.status === 404;
 

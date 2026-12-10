@@ -10,6 +10,14 @@ export const EDITOR_TABS: { value: EditorTab; label: string }[] = [
 
 export const MAX_ITEMS = 500;
 
+/** Các ô giới hạn khổ cửa của một mục giá (mm; trống = không giới hạn) */
+export const ITEM_LIMIT_FIELDS = [
+  { key: 'limitMinWidthMm', label: 'Rộng tối thiểu (mm)' },
+  { key: 'limitMaxWidthMm', label: 'Rộng tối đa (mm)' },
+  { key: 'limitMinHeightMm', label: 'Cao tối thiểu (mm)' },
+  { key: 'limitMaxHeightMm', label: 'Cao tối đa (mm)' },
+] as const;
+
 /** Mục mới: một ô giá trống ("báo giá riêng") để người dùng điền tiếp */
 export function createEmptyItem(kind: PriceItemKind, sortOrder: number): SupplierPriceItem {
   return {
@@ -26,9 +34,16 @@ export function createEmptyItem(kind: PriceItemKind, sortOrder: number): Supplie
     limitMinWidthMm: null,
     limitMaxWidthMm: null,
     limitMaxHeightMm: null,
+    limitMinHeightMm: null,
     oversizeItemCode: null,
     requiredAddonCodes: [],
-    appliesTo: { codePrefixes: [] },
+    // Theo luật suy phạm vi của BE: chưa liên kết mẫu cửa, chưa có tiền tố → áp cho mọi cửa
+    appliesScope: 'all',
+    appliesTo: { codePrefixes: [], supplierDoorIds: [] },
+    applyMode: 'manual',
+    exclusiveGroup: null,
+    minBillableQty: null,
+    minAmount: null,
     note: null,
     sortOrder,
     tiers: [{ variantKey: null, xMax: null, yMax: null, price: null }],

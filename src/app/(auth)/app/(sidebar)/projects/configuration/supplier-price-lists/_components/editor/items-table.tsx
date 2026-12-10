@@ -2,7 +2,7 @@
 
 import { Plus } from 'lucide-react';
 import { Button, DataTable, Tag, TabState, type Column } from '@/components-remake';
-import { getPriceUnitLabel, PRICE_ITEM_CATEGORY_MAP, SUPPLIER_PRODUCT_TYPE_MAP } from '@/config';
+import { getPriceUnitLabel, PRICE_APPLIES_SCOPE_MAP, PRICE_APPLY_MODE_MAP, PRICE_ITEM_CATEGORY_MAP, SUPPLIER_PRODUCT_TYPE_MAP } from '@/config';
 import type { PriceItemKind, SupplierPriceItem } from '@/types';
 
 interface Row {
@@ -30,6 +30,22 @@ const typeLabel = (it: SupplierPriceItem) =>
 
 const quoteCount = (it: SupplierPriceItem) => it.tiers.filter((t) => t.price === null).length;
 
+/** "Mọi cửa" hoặc "N mẫu" (+ số tiền tố mã cũ nếu có) */
+const scopeLabel = (it: SupplierPriceItem) => {
+  if (it.appliesScope === 'all') return PRICE_APPLIES_SCOPE_MAP.all;
+  const { supplierDoorIds, codePrefixes } = it.appliesTo;
+  const parts = [`${supplierDoorIds.length} mẫu`, ...(codePrefixes.length > 0 ? [`${codePrefixes.length} tiền tố`] : [])];
+  return parts.join(' + ');
+};
+
+const ItemTags = ({ item }: { item: SupplierPriceItem }) => (
+  <>
+    <Tag tone="blue">{item.code || 'Chưa có mã'}</Tag>
+    <Tag tone="violet">{typeLabel(item)}</Tag>
+    {item.applyMode === 'auto' && <Tag tone="teal">{PRICE_APPLY_MODE_MAP.auto}</Tag>}
+  </>
+);
+
 const COLUMNS: Column<Row>[] = [
   {
     key: 'item',
@@ -41,13 +57,13 @@ const COLUMNS: Column<Row>[] = [
           {item.name || 'Chưa đặt tên'}
         </span>
         <span className="mt-1 flex flex-wrap items-center gap-1.5">
-          <Tag tone="blue">{item.code || 'Chưa có mã'}</Tag>
-          <Tag tone="violet">{typeLabel(item)}</Tag>
+          <ItemTags item={item} />
         </span>
       </div>
     ),
   },
   { key: 'unit', header: 'ĐVT', className: 'w-24', render: ({ item }) => getPriceUnitLabel(item.unit) },
+  { key: 'scope', header: 'Áp cho', className: 'w-36 whitespace-nowrap', render: ({ item }) => scopeLabel(item) },
   { key: 'variants', header: 'Biến thể', className: 'w-24 text-right font-mono tabular-nums', wide: true, render: ({ item }) => item.variants.length || '–' },
   { key: 'tiers', header: 'Ô giá', className: 'w-24 text-right font-mono tabular-nums', render: ({ item }) => item.tiers.length },
   {
@@ -84,11 +100,10 @@ export function ItemsTable({ items, kind, canAdd, onOpen, onAdd }: Props) {
             <div className="flex flex-col gap-1.5">
               <p className="truncate text-sm font-semibold text-slate-900">{item.name || 'Chưa đặt tên'}</p>
               <p className="flex flex-wrap items-center gap-1.5">
-                <Tag tone="blue">{item.code || 'Chưa có mã'}</Tag>
-                <Tag tone="violet">{typeLabel(item)}</Tag>
+                <ItemTags item={item} />
               </p>
               <p className="text-xs text-slate-500">
-                {getPriceUnitLabel(item.unit)} · {item.tiers.length} ô giá
+                {getPriceUnitLabel(item.unit)} · {scopeLabel(item)} · {item.tiers.length} ô giá
                 {quoteCount(item) > 0 ? ` · ${quoteCount(item)} ô báo giá riêng` : ''}
               </p>
             </div>

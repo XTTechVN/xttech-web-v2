@@ -23,12 +23,13 @@ export function buildItemCode(doorCode: string, existingCodes: string[]): string
 }
 
 /**
- * Mục giá cơ bản cho một mẫu cửa. Dựa trên createEmptyItem; phạm vi áp dụng = đúng mã mẫu cửa (so khớp theo tiền tố ở Backend).
+ * Mục giá cơ bản cho một mẫu cửa. Dựa trên createEmptyItem; phạm vi áp dụng = liên kết đích danh đúng mẫu cửa này
+ * (không dùng tiền tố mã, nên mẫu A1 không khớp nhầm A10).
  * Kiểu bảng bậc để một ô "trở lên" chưa có giá, người dùng điền tiếp trong trình soạn.
  */
 export function buildPresetItem(
   preset: DoorPricePreset,
-  door: Pick<SupplierDoor, 'code' | 'name' | 'productType'>,
+  door: Pick<SupplierDoor, 'id' | 'code' | 'name' | 'productType'>,
   existingCodes: string[],
   options: Options = {},
 ): SupplierPriceItem {
@@ -41,13 +42,8 @@ export function buildPresetItem(
     productType: door.productType ?? options.productType ?? null,
     xAxis: preset === 'fixed' ? null : 'door_width',
     yAxis: preset === 'area' ? 'door_height' : null,
-    appliesTo: { codePrefixes: [door.code] },
+    appliesScope: 'listed',
+    appliesTo: { codePrefixes: [], supplierDoorIds: [door.id] },
     tiers: [{ variantKey: null, xMax: null, yMax: null, price }],
   };
-}
-
-/** Mã của các mẫu cửa khác cùng NCC sẽ khớp tiền tố `door.code` (vd A1 áp cho cả A10, A12) */
-export function findPrefixCollisions(door: Pick<SupplierDoor, 'id' | 'code'>, others: Pick<SupplierDoor, 'id' | 'code'>[]): string[] {
-  const prefix = door.code.toLowerCase();
-  return others.filter((o) => o.id !== door.id && o.code.toLowerCase().startsWith(prefix)).map((o) => o.code);
 }

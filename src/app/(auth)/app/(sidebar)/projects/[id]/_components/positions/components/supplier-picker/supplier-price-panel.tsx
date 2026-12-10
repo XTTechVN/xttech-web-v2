@@ -3,7 +3,7 @@
 import { RotateCcw } from 'lucide-react';
 import { Input } from '@/components';
 import { Select, Tag } from '@/components-remake';
-import { PriceBreakdown, PriceFlags, SupplierPriceChecklist } from '@/components/supplier-price';
+import { PriceBreakdown, PriceFlags, SupplierPriceChecklist, WallThicknessInput } from '@/components/supplier-price';
 import { SUPPLIER_PRODUCT_TYPE_MAP } from '@/config';
 import type { SupplierDoor } from '@/types';
 import { getPriceListErrorMessage } from '@/utils/supplier-price';
@@ -40,12 +40,7 @@ export function SupplierPricePanel({ supplierId, door, pricing: p }: Props) {
               {p.catalog.priceList.name} <span className="font-normal text-slate-500">· v{p.catalog.priceList.version}</span>
               {door?.productType && <Tag tone="violet">{SUPPLIER_PRODUCT_TYPE_MAP[door.productType]}</Tag>}
             </p>
-            <PriceFlags
-              includesVat={p.catalog.priceList.includesVat}
-              includesShipping={p.catalog.priceList.includesShipping}
-              includesInstallation={p.catalog.priceList.includesInstallation}
-              showVatWarning
-            />
+            <PriceFlags includesShipping={p.catalog.priceList.includesShipping} includesInstallation={p.catalog.priceList.includesInstallation} />
           </div>
 
           <Select
@@ -57,9 +52,11 @@ export function SupplierPricePanel({ supplierId, door, pricing: p }: Props) {
             onChange={p.setBaseItemCode}
           />
 
+          {p.requiresWall && <WallThicknessInput value={p.wallThicknessMm} onChange={p.setWallThicknessMm} />}
+
           <SupplierPriceChecklist
             items={p.items}
-            doorCode={door?.code}
+            allowedCodes={p.allowedCodes}
             baseItem={p.baseItem}
             selections={p.selections}
             onChange={p.setSelections}

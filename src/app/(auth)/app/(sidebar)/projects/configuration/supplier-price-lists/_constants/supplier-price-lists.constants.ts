@@ -6,6 +6,8 @@ export const PRICE_LIST_PAGE_SIZE = 30;
 export const PRICE_LIST_KEY = 'supplier-price-lists';
 export const PRICE_LIST_STATS_KEY = 'supplier-price-lists-stats';
 export const PRICE_LIST_DETAIL_KEY = 'supplier-price-list';
+/** Catalog của một bảng giá (`GET /{id}/catalog`): ['supplier-price-list-catalog', id]; làm mới khi lưu nội dung */
+export const PRICE_LIST_CATALOG_KEY = 'supplier-price-list-catalog';
 
 export const PRICE_LIST_STATUS_FILTER = SUPPLIER_PRICE_STATUS_OPTIONS;
 
@@ -15,7 +17,6 @@ export interface PriceListFormState {
   name: string;
   effectiveFrom: string;
   effectiveTo: string;
-  includesVat: boolean;
   includesShipping: boolean;
   includesInstallation: boolean;
   leadTimeNote: string;
@@ -30,7 +31,6 @@ export const EMPTY_PRICE_LIST_FORM: PriceListFormState = {
   name: '',
   effectiveFrom: '',
   effectiveTo: '',
-  includesVat: false,
   includesShipping: false,
   includesInstallation: false,
   leadTimeNote: '',

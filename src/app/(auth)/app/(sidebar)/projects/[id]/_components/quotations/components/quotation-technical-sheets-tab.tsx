@@ -134,7 +134,12 @@ export function QuotationTechnicalSheetsTab({
         >
           {displayedSheets.map((sheet, idx) => (
             <div key={sheet.positionId} className="print-page-break">
-              <ProductionSheetCard sheet={sheet} index={idx} compactHeader={true} />
+              <ProductionSheetCard
+                sheet={sheet}
+                index={idx}
+                compactHeader={true}
+                customerName={project?.customer?.name}
+              />
             </div>
           ))}
         </div>

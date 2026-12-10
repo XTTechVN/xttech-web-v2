@@ -62,15 +62,6 @@ export function OutsourcedSheetSpecPanel({ sheet }: OutsourcedSheetSpecPanelProp
         </div>
       )}
 
-      {sheet.measureNote && (
-        <div className="rounded-control border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-xs">
-          <p className="font-semibold text-slate-700">Ghi chú đo đạc</p>
-          <p className="mt-1 whitespace-pre-line leading-relaxed text-slate-600">
-            {sheet.measureNote}
-          </p>
-        </div>
-      )}
-
       <div className="flex items-start gap-2 rounded-control border border-primary/20 bg-primary/5 px-3 py-2.5 text-[11px] text-primary">
         <Info size={14} className="mt-0.5 shrink-0" />
         <span>

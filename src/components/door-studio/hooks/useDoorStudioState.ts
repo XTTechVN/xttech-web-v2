@@ -693,6 +693,7 @@ export function useDoorStudioState({
   const [h, setH] = useState<number>(1600);
   const [name, setName] = useState<string>('Vách kính cố định');
   const [code, setCode] = useState<string>('');
+  const [specification, setSpecification] = useState<string>('');
   const [type, setType] = useState<string>('ck');
   const [aluminumColor, setAluminumColor] = useState<string>('');
   const [hardwareColor, setHardwareColor] = useState<string>('#1E293B');
@@ -1294,6 +1295,7 @@ export function useDoorStudioState({
     if (door) {
       if (door.name) setName(door.name);
       if (door.code) setCode(door.code);
+      setSpecification(door.specification ?? '');
       if (door.type) setType(normalizeDoorType(door.type));
 
       const sc = (door.systemConfig || {}) as Record<string, any>;
@@ -1394,6 +1396,7 @@ export function useDoorStudioState({
 
       setName('Cửa đi mở quay');
       setCode('');
+      setSpecification('');
       setType('casement_door');
       setW(defaultW);
       setH(defaultH);
@@ -2443,6 +2446,7 @@ export function useDoorStudioState({
           colorId: matchedColorId,
           width: w,
           height: h,
+          specification: specification.trim(),
           systemConfig: sysConfig,
           imageB64,
         });
@@ -2453,7 +2457,7 @@ export function useDoorStudioState({
           type,
           doorSeriesId: effectiveSeriesId || undefined,
           imagePath: door?.imagePath || null,
-          specification: `${w}×${h}mm`,
+          specification: specification.trim(),
           systemConfig: sysConfig,
           createdAt: '',
           updatedAt: '',
@@ -2466,7 +2470,7 @@ export function useDoorStudioState({
         type,
         doorSeriesId: effectiveSeriesId || null,
         imageB64,
-        specification: `${w}×${h}mm, ${frameShape}, hệ ID:${effectiveSeriesId || 'default'}`,
+        specification: specification.trim(),
         systemConfig: sysConfig,
       };
 
@@ -2523,6 +2527,8 @@ export function useDoorStudioState({
     setName,
     code,
     setCode,
+    specification,
+    setSpecification,
     type,
     setType,
     aluminumColor: resolvedAluminumColor,

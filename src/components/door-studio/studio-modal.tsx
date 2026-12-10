@@ -55,6 +55,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
   const { isDirty, markInteraction } = useStudioDirty(isReady, door, [
     state.name,
     state.code,
+    state.specification,
     state.type,
     state.w,
     state.h,
@@ -85,6 +86,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
     else if (field === 'h' && typeof val === 'number') state.setH(val);
     else if (field === 'name') state.setName(String(val ?? ''));
     else if (field === 'code') state.setCode(String(val ?? ''));
+    else if (field === 'specification') state.setSpecification(String(val ?? ''));
     else if (field === 'type') {
       const nextType = String(val ?? '');
       state.setType(nextType);
@@ -133,6 +135,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
                     rootCell: state.rootCell,
                     aluminumColor: state.aluminumColor,
                     hardwareColor: state.hardwareColor,
+                    specification: state.specification,
                   })
               : undefined
           }
@@ -160,7 +163,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
               brandId={state.selectedBrandId ?? undefined}
               brandsList={state.availableBrands}
               seriesId={state.seriesId}
-              specification={`${state.w}×${state.h}mm, ${state.frameShape}`}
+              specification={state.specification}
               w={state.w}
               h={state.h}
               glassPrice={350000}

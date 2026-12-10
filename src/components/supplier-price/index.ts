@@ -1,3 +1,4 @@
+export * from './catalog-door';
 export * from './door-price-coverage';
 export * from './format';
 export * from './price-coverage-tag';
@@ -8,3 +9,4 @@ export * from './supplier-price-checklist';
 export * from './use-active-price-catalog';
 export * from './use-supplier-price-quote';
 export * from './use-door-price-coverage';
+export * from './wall-thickness-input';
