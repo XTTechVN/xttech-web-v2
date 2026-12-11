@@ -9,7 +9,7 @@ import {
   APEX_CONTEXT_EXTRA_PAGES,
   APEX_CONTEXT_LIMIT,
   APEX_FILES_MAX_BYTES,
-  APEX_FILES_TIME_BUDGET_MS,
+  APEX_CALL_MAX_AGE_MS, APEX_FILES_TIME_BUDGET_MS,
   APEX_POST_FAILED,
   ASSISTANT_ERROR_MAP,
 } from '@/config/assistant';
@@ -100,8 +100,6 @@ async function gatherContext(
   return { lines, pool };
 }
 
-/** Tin gọi quá chừng này kể từ lúc gửi thì máy chủ từ chối `APEX_CALL_EXPIRED` (khớp `ASSISTANT_CHAT_CALL_MAX_AGE_SECONDS`) */
-const CALL_MAX_AGE_MS = 120_000;
 /** Phần thời gian chừa lại cho việc tải lượt lên và máy chủ kiểm, sau khi tải xong tệp */
 const FILES_RESERVE_MS = 40_000;
 
@@ -148,7 +146,7 @@ async function gatherFiles(
 ): Promise<AssistantChatFile[]> {
   const replyId = call.reply?.id;
   if (!replyId) return [];
-  const budget = Math.floor(Math.min(APEX_FILES_TIME_BUDGET_MS, Date.parse(call.createdAt) + CALL_MAX_AGE_MS - FILES_RESERVE_MS - Date.now()));
+  const budget = Math.floor(Math.min(APEX_FILES_TIME_BUDGET_MS, Date.parse(call.createdAt) + APEX_CALL_MAX_AGE_MS - FILES_RESERVE_MS - Date.now()));
   let limited: AbortSignal | null = null;
   try {
     if (budget > 0) limited = AbortSignal.any([signal, AbortSignal.timeout(budget)]);
@@ -165,8 +163,11 @@ async function gatherFiles(
     const blob = await untilAborted(openAttachment({ attachmentId: pick.attachmentId, file: pick.file, load: getChatAttachment }), limited);
     // Kích thước ghi trong tin có thể sai: kiểm lại trên bản rõ để máy chủ không từ chối cả lượt (`APEX_FILES_TOO_LARGE`)
     if (blob.size > APEX_FILES_MAX_BYTES) return skip('too_large');
+    if (blob.size === 0) return skip('unavailable');
     const dataUrl = await untilAborted(blobToBase64(blob), limited);
-    const data = dataUrl.slice(dataUrl.indexOf(',') + 1);
+    // Cắt ở dấu phẩy CUỐI: base64 không có dấu phẩy, còn phần `data:<mime>` có thể có (mime do người gửi tệp đặt)
+    const comma = dataUrl.lastIndexOf(',');
+    const data = comma < 0 ? '' : dataUrl.slice(comma + 1);
     return data ? [{ messageId: pick.messageId, name: pick.name, data, skipped: null }] : skip('unavailable');
   } catch {
     return skip('unavailable');

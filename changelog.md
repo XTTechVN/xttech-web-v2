@@ -2,6 +2,19 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-11 (@APEX trong Tin nhắn đọc tệp của tin được trả lời)
+
+Kế hoạch: `docs/implementation_plan_chat_apex_attachments.md`. Cần backend cùng đợt (`files` trong `POST /assistant/chat-turns`).
+
+### Added
+- Gọi `@APEX` khi đang trả lời một tin có tệp: máy người gọi tải và giải mã tệp đó (`openAttachment`), gửi bản rõ base64 kèm lượt (`files`, tối đa 1). Đuôi không hỗ trợ, quá trần (ảnh 8 MB, tài liệu 10 MB), tải/giải mã lỗi hoặc quá ngân sách thời gian (tối đa 30 giây, để tin gọi chưa quá 2 phút) thì gửi `skipped` để APEX tự báo lý do; lượt không bị chặn.
+- `utils/chat-apex.ts`: `apexFileCap`, `apexReplyFile`. Hằng `APEX_FILES_MAX_BYTES`, `APEX_FILES_TIME_BUDGET_MS`, `APEX_CALL_MAX_AGE_MS`; mã lỗi `APEX_FILE_INVALID`, `APEX_FILES_TOO_LARGE` trong `ASSISTANT_ERROR_MAP`.
+
+### Changed
+- Chính sách quyền riêng tư của trợ lý nêu thêm: nội dung tệp của tin đang được trả lời (tối đa 10 MB, kể cả tệp người khác gửi) được gửi tới AI, chỉ dùng trong lượt đó. `ASSISTANT_PRIVACY_STORAGE_KEY` đổi sang `xt-assistant-consent-v4`: mọi người dùng phải đồng ý lại một lần.
+- Gọi lại tin gọi (`recall`) giữ phần trả lời (`reply`) nên vẫn đọc được tệp.
+- `blobToBase64` (`utils/file.ts`) được export để dùng lại.
+
 ## [Unreleased] - 2026-12-11 (Đơn đặt kính: vẽ chỉ đồng lên hình tấm kính khi xuất Excel)
 
 Kế hoạch: `docs/implementation_plan_glass_order_grille_excel.md` (thư mục `docs/` gốc workspace). Cần backend cùng đợt (mỗi ô kính của chi tiết đơn có `grilleConfig`, đã bỏ trường giá; thiếu trường thì coi như không có chỉ đồng).

@@ -308,6 +308,8 @@ export const APEX_CALL_STALE_MS = 120_000;
 export const APEX_FILES_MAX_BYTES = 10 * 1024 * 1024;
 /** Tải và giải mã tệp gửi kèm tối đa chừng này mili giây, để tin gọi chưa quá 2 phút khi máy chủ nhận lượt */
 export const APEX_FILES_TIME_BUDGET_MS = 30_000;
+/** Tin gọi quá chừng này kể từ lúc gửi thì máy chủ từ chối `APEX_CALL_EXPIRED` (khớp `ASSISTANT_CHAT_CALL_MAX_AGE_SECONDS`) */
+export const APEX_CALL_MAX_AGE_MS = 120_000;
 
 /** Nhãn trạng thái dưới tin gọi ("APEX đang trả lời…"); `answered` không có nhãn nên không hiện dòng nào */
 export const APEX_CALL_STATUS_MAP: Record<ChatApexStatus, string | null> = {
