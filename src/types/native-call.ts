@@ -16,6 +16,9 @@ export interface NativeCallPlugin {
   configure(options: { apiBaseUrl: string }): Promise<void>;
   /** Tắt thông báo và chuông native của cuộc gọi */
   cancelCall(options: { callId: string }): Promise<void>;
+  /** App đang mở có cuộc gọi đến: chuông hệ thống + rung theo chế độ Chuông / Rung / Im lặng của máy */
+  startRinging(): Promise<void>;
+  stopRinging(): Promise<void>;
   canUseFullScreenIntent(): Promise<{ value: boolean }>;
   openFullScreenIntentSettings(): Promise<void>;
   addListener(eventName: 'callAction', listener: (action: NativeCallAction) => void): Promise<{ remove: () => Promise<void> | void }>;

@@ -1,6 +1,13 @@
-// Chuông cuộc gọi tạo bằng Web Audio (không cần tệp âm thanh). Trình duyệt có thể chặn tới khi người dùng chạm vào trang: khi đó im lặng.
+import { NativeCall } from '@/utils/native-call';
+
+// Chuông cuộc gọi đến khi app đang mở.
+// App Android: chuông hệ thống + rung theo chế độ của máy (plugin NativeCall, giống thông báo khi app tắt).
+// Web, iOS, APK cũ chưa có hàm native: tiếng bíp tạo bằng Web Audio (không cần tệp âm thanh). Trình duyệt có thể chặn
+// tới khi người dùng chạm vào trang: khi đó im lặng.
 let context: AudioContext | null = null;
 let timer: ReturnType<typeof setInterval> | undefined;
+/** Tăng mỗi lần bắt đầu/dừng: kết quả native về muộn của lượt cũ không được bật chuông web */
+let generation = 0;
 
 const beep = (ctx: AudioContext, at: number) => {
   const osc = ctx.createOscillator();
@@ -14,8 +21,7 @@ const beep = (ctx: AudioContext, at: number) => {
   osc.stop(at + 0.55);
 };
 
-export const startRingtone = () => {
-  stopRingtone();
+const startWebRingtone = () => {
   try {
     context = new AudioContext();
     const ring = () => {
@@ -31,9 +37,27 @@ export const startRingtone = () => {
   }
 };
 
-export const stopRingtone = () => {
+const stopWebRingtone = () => {
   clearInterval(timer);
   timer = undefined;
   void context?.close().catch(() => undefined);
   context = null;
+};
+
+export const startRingtone = () => {
+  stopRingtone();
+  const current = generation;
+  if (!NativeCall.isSupported()) {
+    startWebRingtone();
+    return;
+  }
+  void NativeCall.startRinging().then((handled) => {
+    if (!handled && current === generation) startWebRingtone();
+  });
+};
+
+export const stopRingtone = () => {
+  generation += 1;
+  stopWebRingtone();
+  void NativeCall.stopRinging();
 };
