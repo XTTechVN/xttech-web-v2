@@ -11,3 +11,12 @@ export const openGoogleMapsNavigation = (latitude?: number | null, longitude?: n
   const url = `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`;
   window.open(url, '_blank', 'noopener,noreferrer');
 };
+
+/**
+ * Link Google Maps ghim đúng một điểm theo tọa độ (chuẩn Maps URLs `api=1`).
+ * Không dùng dạng cũ `maps?q=lat,lng`: một số bản app Google Maps (Android/iOS) mở ra nhưng không ghim điểm.
+ */
+export const googleMapsPinUrl = (latitude?: number | string | null, longitude?: number | string | null) =>
+  latitude != null && longitude != null && latitude !== '' && longitude !== ''
+    ? `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`
+    : null;

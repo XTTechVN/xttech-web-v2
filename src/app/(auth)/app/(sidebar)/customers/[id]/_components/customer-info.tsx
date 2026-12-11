@@ -13,7 +13,7 @@ import toast from 'react-hot-toast';
 import { getCustomerTypeLabel, getCustomerTypeColor } from '@/app/(auth)/app/(sidebar)/customers/config';
 
 import { Heading } from '@/components';
-import { getFileUrl } from '@/utils';
+import { getFileUrl, googleMapsPinUrl } from '@/utils';
 
 interface CustomerInfoProps {
   customer: Customer | null;
@@ -89,7 +89,7 @@ export const CustomerInfo = ({ customer }: CustomerInfoProps) => {
               <div className="flex items-center">
                 {hasCoordinates ? (
                   <a
-                    href={`https://www.google.com/maps?q=${customer.latitude},${customer.longitude}`}
+                    href={googleMapsPinUrl(customer.latitude, customer.longitude) ?? undefined}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 hover:text-primary border border-primary/20 rounded-control transition-all shadow-2xs group whitespace-nowrap"

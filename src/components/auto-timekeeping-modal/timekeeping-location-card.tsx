@@ -5,6 +5,7 @@ import { Capacitor } from '@capacitor/core';
 import { Loader2, MapPin, RefreshCw, Settings } from 'lucide-react';
 import { Button, Chip } from '@/components-remake';
 import { cn } from '@/utils/cn';
+import { googleMapsPinUrl } from '@/utils/navigation';
 import {
   COARSE_ACCURACY_BANNER,
   DIAG_SOURCE_LABELS,
@@ -63,7 +64,7 @@ export function TimekeepingLocationCard({
     Boolean(location && location.authorizationStatus === 'when_in_use');
 
   const mapsEmbedUrl = location ? `https://maps.google.com/maps?q=${location.lat},${location.lng}&z=16&output=embed` : null;
-  const mapsLinkUrl = location ? `https://www.google.com/maps?q=${location.lat},${location.lng}` : null;
+  const mapsLinkUrl = location ? googleMapsPinUrl(location.lat, location.lng) : null;
 
   const guidance = locationFailure ? getLocationErrorGuidance(locationFailure) : null;
 
