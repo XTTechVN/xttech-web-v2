@@ -2,6 +2,18 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-11 (App mobile: quay lại trong Tin nhắn và ở Dashboard)
+
+Kế hoạch: `docs/implementation_plan_mobile_back_navigation.md` (thư mục `docs/` gốc workspace).
+
+### Fixed
+- Tin nhắn: nút / cử chỉ quay lại nay đóng ngăn thông tin rồi đóng đoạn chat, về danh sách, thay vì rời hẳn trang Tin nhắn. Đoạn chat đang mở theo `?c=`, ngăn thông tin ở màn hẹp theo `?info=1` (mỗi lớp một bước lịch sử); đổi sang đoạn khác khi đang mở thì thay tại chỗ (quay lại không đi qua đoạn cũ). Link thông báo đẩy `?c=` vẫn dùng như cũ.
+- Android: Back ở Dashboard (hoặc hết lịch sử) đưa app xuống nền về màn hình chính thay vì quay lại trang trước. Bỏ `setEnabled(false)` khiến Back thoát app luôn sau lần đầu hết lịch sử.
+- iOS: tắt cử chỉ vuốt quay lại khi đang ở Dashboard (theo dõi `webView.url`, cả khi `pushState`).
+
+### Added
+- `src/utils/history-layer.ts`: `openHistoryLayer` / `closeHistoryLayers` dùng `window.history.pushState` / `replaceState` gốc (Next.js tích hợp vào router) để biến một lớp giao diện thành bước lịch sử; dùng lại được cho ngăn kéo khác.
+
 ## [Unreleased] - 2026-12-11 (Cuộc gọi đến trên iOS: CallKit + VoIP push, đợt C2)
 
 Kế hoạch: `docs/implementation_plan_ios_callkit.md` (thư mục `docs/` gốc workspace). Cần backend đợt C1 (`POST /chat/calls/status`, `platform: "ios_voip"`, VoIP push). Chỉ build được bằng GitHub Actions (`build-ios-signed.yml`).
