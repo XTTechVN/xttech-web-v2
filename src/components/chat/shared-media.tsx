@@ -5,11 +5,11 @@ import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { Image as AntdImage } from 'antd';
 import { Download, FileText, Link2 } from 'lucide-react';
 import { getChatAttachment } from '@/actions/chat';
-import { openAttachment, useAttachmentUrl } from '@/components/chat/use-attachment-url';
+import { openAttachment, useAttachmentUrl } from './use-attachment-url';
 import { formatFileSize, isAudioMime, isImageMime } from '@/utils/chat-file';
 import { downloadOrShareBlob } from '@/utils/file';
 import type { ChatConversationView, ChatMessageView } from '@/types';
-import { messagesKey, type MessagePageView } from '../../_utils/chat-cache';
+import { messagesKey, type MessagePageView } from '@/utils/chat-cache';
 
 const IMAGE_LIMIT = 6;
 const LIST_LIMIT = 3;

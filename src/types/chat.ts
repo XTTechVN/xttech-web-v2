@@ -64,6 +64,8 @@ export interface ChatFileMeta {
   duration?: number;
   /** Tin thoại: độ lớn từng đoạn (0-100) để vẽ sóng âm */
   peaks?: number[];
+  /** Video: ảnh bìa nhỏ (data URL JPEG) chụp ở máy người gửi, để hiện ngay trước khi tải và giải mã video */
+  poster?: string;
 }
 
 /** Tin được trả lời: ảnh chụp nhanh tên người gửi và đoạn đầu nội dung lúc trả lời */
@@ -113,7 +115,7 @@ export interface ChatCallMeta {
   seconds: number;
 }
 
-export type ChatCallKind = 'invite' | 'accept' | 'reject' | 'end' | 'offer' | 'answer' | 'ice';
+export type ChatCallKind = 'invite' | 'accept' | 'reject' | 'end' | 'offer' | 'answer' | 'ice' | 'upgrade' | 'upgrade_accept' | 'upgrade_reject';
 
 export interface ChatCallData {
   sdp?: RTCSessionDescriptionInit;

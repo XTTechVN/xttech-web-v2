@@ -5,7 +5,7 @@ import { getChatMessageEdits } from '@/actions/chat';
 import { Drawer, DrawerBody, DrawerHeader, TabState } from '@/components-remake';
 import { dayLabel, timeOfDay } from '@/utils/chat-format';
 import type { ChatConversationView, ChatMessageView } from '@/types';
-import { decryptEdit } from '../../_utils/chat-decrypt';
+import { decryptEdit } from '@/utils/chat-decrypt';
 
 interface Props {
   conversation: ChatConversationView;

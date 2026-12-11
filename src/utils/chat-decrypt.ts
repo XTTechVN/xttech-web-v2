@@ -1,4 +1,5 @@
-import { getConversationKey } from '@/stores/useChatKeysStore';
+import { getConversationKey, useChatKeysStore } from '@/stores/useChatKeysStore';
+import { loadUnlockedChatKey } from '@/utils/chat-key-storage';
 import { decryptText, encryptText } from '@/utils/chat-crypto';
 import { withCall } from '@/utils/chat-call';
 import { withFile } from '@/utils/chat-file';
@@ -42,4 +43,12 @@ export const decryptEdit = async (conv: ConvKeyInfo, message: ChatMessage, edit:
   if (!key) return null;
   const plain = await decryptText(key, edit.nonce, edit.ciphertext, { conversationId: message.conversationId, senderId: message.senderId, keyVersion: edit.keyVersion });
   return plain === null ? null : parseRich(plain).text;
+};
+
+/** Ngoài trang /chat: khôi phục khóa đã mở ở máy này (IndexedDB) nếu chưa có trong bộ nhớ, để giải mã được xem trước và tin */
+export const restoreChatKey = async (userId: string): Promise<void> => {
+  const keys = useChatKeysStore.getState();
+  if (keys.privateKey || !userId) return;
+  const saved = await loadUnlockedChatKey(userId);
+  if (saved) keys.setUnlocked(saved.privateKey, saved.publicKey);
 };

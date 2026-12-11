@@ -23,15 +23,17 @@ import { replyRefOf, richMessageText, withRich } from '@/utils/chat-rich';
 import type { VoiceResult } from '@/components/chat/voice-recorder';
 import { voicePeaks } from '@/utils/chat-voice';
 import { encryptFile } from '@/utils/chat-crypto';
-import { fileErrorText, fileMessageText, withFile } from '@/utils/chat-file';
+import { fileErrorText, fileMessageText, isVideoMime, withFile } from '@/utils/chat-file';
+import { videoMeta } from '@/utils/chat-video';
 import type { ChatConversationView, ChatMention, ChatMessageView, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
-import { applyMessage, clearUnread, messagesKey, replaceMessage, type MessagePageView } from '../../_utils/chat-cache';
-import { encryptForSend, RECALLED_TEXT, toMessageView } from '../../_utils/chat-decrypt';
-import { receiptText } from '../../_utils/receipts';
+import { applyMessage, clearUnread, messagesKey, replaceMessage, type MessagePageView } from '@/utils/chat-cache';
+import { encryptForSend, RECALLED_TEXT, toMessageView } from '@/utils/chat-decrypt';
+import { receiptText } from '@/utils/chat-receipts';
 import { MessageHistoryDrawer } from './message-history-drawer';
-import { avatarOf, memberCountOf, titleOf } from '../../_utils/conversation-meta';
+import { avatarOf, memberCountOf, titleOf } from '@/utils/chat-conversation';
 import { endsRun, GAP_MS, JOIN_MS, stampLabel } from '@/utils/chat-format';
-import { Composer, MessageBubble } from '@/components/chat';
+import { Composer } from './composer';
+import { MessageBubble } from './message-bubble';
 
 interface Props {
   conversation: ChatConversationView;
@@ -47,6 +49,12 @@ interface Props {
   /** Chỉ dùng cho nhóm và phòng khách: bật/tắt cột thông tin */
   infoOpen?: boolean;
   onToggleInfo?: () => void;
+  /** Cửa sổ chat nhanh tự vẽ đầu khung riêng */
+  hideHeader?: boolean;
+  /** Avatar người gửi tròn hoàn toàn (cửa sổ chat nhỏ) */
+  roundAvatars?: boolean;
+  /** Đã báo "đã đọc" lên máy chủ xong (làm mới số chưa đọc ở nơi khác) */
+  onMarkedRead?: () => void;
 }
 
 const NEAR_BOTTOM_PX = 80;
@@ -59,7 +67,7 @@ const searchProjects = async (query: string): Promise<ChatProjectRef[]> => {
 // Khớp EDIT_WINDOW ở máy chủ (chat_message.py)
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
 
-export function ConversationView({ conversation, meId, canSend, onlineIds, onBack, onCall, canViewProjects, infoOpen, onToggleInfo }: Props) {
+export function ConversationView({ conversation, meId, canSend, onlineIds, onBack, onCall, canViewProjects, infoOpen, onToggleInfo, hideHeader, roundAvatars, onMarkedRead }: Props) {
   const queryClient = useQueryClient();
   const listRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true);
@@ -152,9 +160,12 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
     if (!lastIncomingId || lastIncomingId <= markedRef.current) return;
     markedRef.current = lastIncomingId;
     clearUnread(queryClient, conversation.id);
-    markChatRead(conversation.id, lastIncomingId).catch(() => {
-      markedRef.current = 0;
-    });
+    markChatRead(conversation.id, lastIncomingId)
+      .then(() => onMarkedRead?.())
+      .catch(() => {
+        markedRef.current = 0;
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onMarkedRead chỉ là cú gọi báo ra ngoài
   }, [lastIncomingId, conversation.id, queryClient]);
 
   const onScroll = () => {
@@ -188,14 +199,15 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
   const sendFile = async (
     file: File,
     { onProgress, signal }: { onProgress: (percent: number) => void; signal: AbortSignal },
-    extra?: { duration?: number; peaks?: number[] },
+    extra?: { duration?: number; peaks?: number[]; poster?: string },
   ) => {
     setSendError('');
     try {
       const { blob, key, iv } = await encryptFile(await file.arrayBuffer());
       signal.throwIfAborted();
       const uploaded = await uploadChatAttachment(conversation.id, blob, { onProgress, signal });
-      const text = fileMessageText({ name: file.name.slice(0, 200), mime: file.type, size: file.size, key, iv, ...extra }, replyTo ?? undefined);
+      const meta = isVideoMime(file.type) ? { ...(await videoMeta(file)), ...extra } : extra;
+      const text = fileMessageText({ name: file.name.slice(0, 200), mime: file.type, size: file.size, key, iv, ...meta }, replyTo ?? undefined);
       const saved = await sendChatMessage(conversation.id, { ...(await encryptForSend(conversation, meId, text)), attachmentId: uploaded.id });
       onSent(withFile(saved, text));
     } catch (error) {
@@ -328,7 +340,8 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex flex-none items-center gap-2 border-b border-slate-200 bg-white px-2 py-2 md:px-4">
+      {!hideHeader && (
+      <header className="flex flex-none items-center gap-1 border-b border-slate-200 bg-white px-2 py-2 md:px-4">
         <button
           type="button"
           onClick={onBack}
@@ -351,23 +364,24 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
         </div>
         {onCall && (
           <>
-            <IconAction label="Gọi thoại" onClick={() => onCall(false)} className="text-primary">
+            <IconAction label="Gọi thoại" onClick={() => onCall(false)} className="size-9 text-primary">
               <Phone size={20} />
             </IconAction>
-            <IconAction label="Gọi video" onClick={() => onCall(true)} className="text-primary">
+            <IconAction label="Gọi video" onClick={() => onCall(true)} className="size-9 text-primary">
               <Video size={20} />
             </IconAction>
           </>
         )}
         {onToggleInfo && (
-          <IconAction label={infoOpen ? 'Ẩn thông tin' : 'Xem thông tin'} aria-pressed={infoOpen} onClick={onToggleInfo} className="text-primary">
+          <IconAction label={infoOpen ? 'Ẩn thông tin' : 'Xem thông tin'} aria-pressed={infoOpen} onClick={onToggleInfo} className="size-9 text-primary">
             <Info size={20} />
           </IconAction>
         )}
       </header>
+      )}
 
       <div className="relative min-h-0 flex-1">
-        <div ref={listRef} onScroll={onScroll} className="h-full overflow-y-auto px-3 py-3 md:px-4">
+        <div ref={listRef} onScroll={onScroll} className="h-full overflow-y-auto overflow-x-hidden px-3 py-3 md:px-4">
           {!readable && (
             <p className="mb-3 rounded-control bg-amber-50 px-3 py-2 text-sm text-amber-800">
               {isGroup
@@ -394,6 +408,10 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
                 const prev = messages[index - 1];
                 const stamp = !prev || +new Date(message.createdAt) - +new Date(prev.createdAt) >= GAP_MS;
                 const joined = !stamp && prev.senderId === message.senderId && +new Date(message.createdAt) - +new Date(prev.createdAt) < JOIN_MS;
+                const isLast = index === messages.length - 1;
+                const rawReceipt = message.id === lastMineId ? receiptText(conversation, message.id) : null;
+                // Nhóm: "Đã xem" đã có số người xem trên bong bóng nên không lặp lại
+                const receipt = rawReceipt && !(isGroup && !isGuestRoom && rawReceipt.startsWith('Đã xem')) ? rawReceipt : null;
                 return (
                   <div key={message.id}>
                     {stamp && <p className="my-3 text-center text-xs tabular-nums text-slate-500">{stampLabel(message.createdAt)}</p>}
@@ -410,6 +428,9 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
                       senderTag={message.senderId.startsWith('g:') ? 'Khách' : undefined}
                       avatar={senderAvatars.get(message.senderId) ?? { name: message.senderId.startsWith('g:') ? 'Khách' : 'Người dùng' }}
                       showAvatar={endsRun(messages, index)}
+                      roundAvatar={roundAvatars}
+                      showTime={isLast}
+                      timeNote={isLast ? receipt : undefined}
                       loadAttachment={getChatAttachment}
                       actions={actionsFor(message)}
                       onJumpTo={jumpTo}
@@ -422,11 +443,7 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
                       }
                       onShowHistory={isGuestRoom ? undefined : () => setHistoryOf(message)}
                     />
-                    {message.id === lastMineId &&
-                      receiptText(conversation, message.id) &&
-                      !(isGroup && !isGuestRoom && receiptText(conversation, message.id)?.startsWith('Đã xem')) && (
-                        <p className="mt-0.5 pr-1 text-right text-xs text-slate-500">{receiptText(conversation, message.id)}</p>
-                      )}
+                    {message.id === lastMineId && !isLast && receipt && <p className="mt-0.5 pr-1 text-right text-xs text-slate-500">{receipt}</p>}
                   </div>
                 );
               })}

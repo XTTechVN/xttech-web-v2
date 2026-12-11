@@ -36,7 +36,7 @@ export const endsRun = (messages: { senderId: string; createdAt: string }[], ind
 };
 
 /** Cách nhau từ mức này thì chèn mốc giờ giữa hai tin (như Messenger) */
-export const GAP_MS = 30 * 60 * 1000;
+export const GAP_MS = 15 * 60 * 1000;
 
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 

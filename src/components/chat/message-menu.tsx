@@ -33,10 +33,10 @@ interface Props {
 type Panel = 'menu' | 'emoji' | null;
 
 const BTN =
-  'inline-flex size-9 items-center justify-center rounded-full text-slate-500 transition active:bg-slate-100 md:size-8 md:hover:bg-slate-100';
+  'inline-flex size-8 items-center justify-center rounded-full text-slate-500 transition md:hover:bg-slate-100';
 
 /**
- * Thanh công cụ cạnh tin, giống Messenger: thả cảm xúc, trả lời, ⋮. Từ 768px chỉ hiện khi rê chuột vào tin.
+ * Thanh công cụ cạnh tin cho máy tính, giống Messenger: thả cảm xúc, trả lời, ⋮, chỉ hiện khi rê chuột vào tin. Điện thoại (dưới 768px) ẩn thanh này và dùng bấm giữ (MessageActionSheet).
  * Bảng mở ngay dưới nút (hoặc trên nút nếu sát đáy), canh theo nút và đổi bên nếu sẽ tràn khỏi khung tin.
  */
 export function MessageMenu({ items, onReact, myReaction }: Props) {
@@ -82,9 +82,9 @@ export function MessageMenu({ items, onReact, myReaction }: Props) {
     place.up ? 'bottom-full mb-1' : 'top-full mt-1',
   );
   return (
-    <div ref={ref} className={cn('flex flex-none items-center self-center transition-opacity', reveal)}>
+    <div ref={ref} className={cn('flex flex-none items-center self-center transition-opacity max-md:hidden', reveal)}>
       {onReact && (
-        <span className="relative max-md:hidden">
+        <span className="relative">
           <button
             type="button"
             aria-label="Thả cảm xúc"
@@ -98,7 +98,7 @@ export function MessageMenu({ items, onReact, myReaction }: Props) {
         </span>
       )}
       {reply && (
-        <button type="button" aria-label="Trả lời tin này" onClick={reply.onClick} className={cn(BTN, 'max-md:hidden')}>
+        <button type="button" aria-label="Trả lời tin này" onClick={reply.onClick} className={BTN}>
           <Reply size={16} />
         </button>
       )}
@@ -107,18 +107,13 @@ export function MessageMenu({ items, onReact, myReaction }: Props) {
           type="button"
           aria-label="Tùy chọn tin nhắn"
           aria-expanded={panel === 'menu'}
-          onClick={(e) => toggle(e, 'menu', MENU_WIDTH, items.length * 44 + (onReact ? 52 : 0) + 8)}
+          onClick={(e) => toggle(e, 'menu', MENU_WIDTH, items.length * 36 + (0) + 8)}
           className={BTN}
         >
           <MoreVertical size={16} />
         </button>
         {panel === 'menu' && (
-          <ul role="menu" className={cn(popover, 'w-44 overflow-hidden py-1', onReact && 'w-60 md:w-44')}>
-            {onReact && (
-              <li role="none" className="px-1 pb-1 md:hidden">
-                <EmojiRow mine={myReaction} onPick={pick} className="justify-between" />
-              </li>
-            )}
+          <ul role="menu" className={cn(popover, 'w-44 overflow-hidden py-1')}>
             {items.map((item) => (
               <li key={item.label} role="none">
                 <button
@@ -129,7 +124,7 @@ export function MessageMenu({ items, onReact, myReaction }: Props) {
                     item.onClick();
                   }}
                   className={cn(
-                    'flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm md:min-h-9',
+                    'flex min-h-9 w-full items-center gap-2 px-3 text-left text-sm',
                     item.danger ? 'text-red-600 active:bg-red-50 md:hover:bg-red-50' : 'text-slate-700 active:bg-slate-50 md:hover:bg-slate-50',
                   )}
                 >

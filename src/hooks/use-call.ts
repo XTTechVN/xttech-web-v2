@@ -22,6 +22,8 @@ export interface CallInfo {
   endReason?: EndReason;
   /** Cuộc gọi đến: quá mốc này (ms) thì thôi đổ chuông, kể cả khi đồng hồ trang bị đóng băng lúc ở nền */
   expiresAt?: number;
+  /** Chuyển từ thoại sang video: `sent` = mình đã xin, `received` = người kia xin và đang chờ mình trả lời */
+  upgrade?: 'sent' | 'received';
 }
 
 /** Lời mời gọi đến (từ WebSocket, từ `/chat/calls/pending` hoặc từ thông báo native) */
@@ -47,6 +49,7 @@ interface Options {
 const RING_TIMEOUT_MS = 45_000;
 const DISCONNECT_GRACE_MS = 8_000;
 const ENDED_SHOW_MS = 2_500;
+const UPGRADE_TIMEOUT_MS = 30_000;
 const MAX_HANDLED = 50;
 
 const isPageVisible = (): boolean => typeof document !== 'undefined' && document.visibilityState === 'visible';
@@ -65,7 +68,7 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
   const pcRef = useRef<Promise<RTCPeerConnection> | null>(null);
   const localRef = useRef<MediaStream | null>(null);
   const pendingIce = useRef<RTCIceCandidateInit[]>([]);
-  const timers = useRef<{ ring?: ReturnType<typeof setTimeout>; drop?: ReturnType<typeof setTimeout>; hide?: ReturnType<typeof setTimeout> }>({});
+  const timers = useRef<{ ring?: ReturnType<typeof setTimeout>; drop?: ReturnType<typeof setTimeout>; hide?: ReturnType<typeof setTimeout>; upgrade?: ReturnType<typeof setTimeout> }>({});
   const optionsRef = useRef({ onFinished });
   const ringing = useRef(false);
   const answerRef = useRef<string | null>(null);
@@ -105,6 +108,7 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     ringOff();
     clearTimeout(timers.current.ring);
     clearTimeout(timers.current.drop);
+    clearTimeout(timers.current.upgrade);
     const pc = pcRef.current;
     pcRef.current = null;
     void pc?.then((p) => p.close()).catch(() => undefined);
@@ -283,6 +287,61 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     setCamOn(track.enabled);
   };
 
+  /** Mở camera và thêm vào cuộc gọi đang có (chưa thương lượng lại, người gọi sẽ gửi offer mới). Lỗi: báo và trả false */
+  const addVideo = async (): Promise<boolean> => {
+    try {
+      const media = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+      const track = media.getVideoTracks()[0];
+      const local = localRef.current;
+      const pc = await pcRef.current;
+      if (!track || !local || !pc) {
+        track?.stop();
+        return false;
+      }
+      local.addTrack(track);
+      pc.addTrack(track, local);
+      setLocalStream(new MediaStream(local.getTracks()));
+      setCamOn(true);
+      return true;
+    } catch (e) {
+      setError(mediaErrorText(e, true));
+      return false;
+    }
+  };
+
+  const clearUpgrade = () => {
+    clearTimeout(timers.current.upgrade);
+    const c = callRef.current;
+    if (c?.upgrade) update({ ...c, upgrade: undefined });
+  };
+
+  /** Xin chuyển cuộc gọi thoại đang nói sang video; người kia đồng ý thì hai bên mới mở camera */
+  const requestVideo = () => {
+    const c = callRef.current;
+    if (!c || c.phase !== 'active' || c.video || c.upgrade) return;
+    update({ ...c, upgrade: 'sent' });
+    void signal(c, 'upgrade');
+    timers.current.upgrade = setTimeout(() => callRef.current?.upgrade === 'sent' && clearUpgrade(), UPGRADE_TIMEOUT_MS);
+  };
+
+  const acceptUpgrade = async () => {
+    const c = callRef.current;
+    if (!c || c.upgrade !== 'received') return;
+    clearTimeout(timers.current.upgrade);
+    const ok = await addVideo();
+    const cur = callRef.current;
+    if (!cur || cur.callId !== c.callId) return;
+    update({ ...cur, video: ok ? true : cur.video, upgrade: undefined });
+    await signal(cur, ok ? 'upgrade_accept' : 'upgrade_reject');
+  };
+
+  const declineUpgrade = () => {
+    const c = callRef.current;
+    if (!c || c.upgrade !== 'received') return;
+    clearUpgrade();
+    void signal(c, 'upgrade_reject');
+  };
+
   const flushIce = async (pc: RTCPeerConnection) => {
     const queued = pendingIce.current.splice(0);
     await Promise.all(queued.map((candidate) => pc.addIceCandidate(candidate).catch(() => undefined)));
@@ -307,7 +366,26 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
         }
         return;
       }
-      if (event.kind === 'accept' && c.outgoing && c.phase === 'outgoing' && localRef.current) {
+      if (event.kind === 'upgrade' && c.phase === 'active' && !c.video) {
+        if (c.upgrade === 'sent' && c.outgoing) return; // cả hai cùng xin: bên gọi giữ vai xin, bên nhận tự đồng ý bên dưới
+        update({ ...c, upgrade: 'received' });
+        clearTimeout(timers.current.upgrade);
+        timers.current.upgrade = setTimeout(() => callRef.current?.upgrade === 'received' && clearUpgrade(), UPGRADE_TIMEOUT_MS);
+        if (c.upgrade === 'sent') void acceptUpgrade();
+      } else if (event.kind === 'upgrade_reject' && c.upgrade === 'sent') {
+        clearUpgrade();
+        setError(`${c.peer.name} chưa muốn chuyển sang video.`);
+      } else if (event.kind === 'upgrade_accept' && c.upgrade === 'sent' && c.phase === 'active') {
+        clearTimeout(timers.current.upgrade);
+        const ok = await addVideo();
+        const pc = await pcRef.current;
+        if (!pc) return;
+        if (!ok) pc.addTransceiver('video', { direction: 'recvonly' }); // camera lỗi: vẫn xem được hình người kia
+        const next: CallInfo = { ...c, video: true, upgrade: undefined };
+        update(next);
+        await pc.setLocalDescription(await pc.createOffer());
+        await signal(next, 'offer', { sdp: pc.localDescription?.toJSON() });
+      } else if (event.kind === 'accept' && c.outgoing && c.phase === 'outgoing' && localRef.current) {
         clearTimeout(timers.current.ring);
         update({ ...c, phase: 'connecting' });
         const pc = await createPeer(c, localRef.current);
@@ -365,6 +443,9 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     hangup,
     toggleMic,
     toggleCam,
+    requestVideo,
+    acceptUpgrade,
+    declineUpgrade,
     handleSignal,
     receiveIncoming,
     setPageVisible,

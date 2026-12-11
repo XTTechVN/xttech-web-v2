@@ -237,12 +237,12 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
         <div className="flex items-end gap-1">
           {onAttach && !editing && (
             <>
-              <input ref={imageRef} type="file" accept="image/*" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target)} />
+              <input ref={imageRef} type="file" accept="image/*,video/*" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target)} />
               <input ref={fileRef} type="file" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target)} />
-              <button type="button" onClick={() => imageRef.current?.click()} disabled={disabled || sending} aria-label="Chọn ảnh" title="Chọn ảnh" className={TOOL_BTN}>
+              <button type="button" onClick={() => imageRef.current?.click()} disabled={disabled || sending} aria-label="Chọn ảnh hoặc video" title="Chọn ảnh hoặc video (tối đa 200MB)" className={TOOL_BTN}>
                 <ImagePlus size={22} />
               </button>
-              <button type="button" onClick={() => fileRef.current?.click()} disabled={disabled || sending} aria-label="Chọn tệp" title="Chọn tệp (tối đa 50MB)" className={TOOL_BTN}>
+              <button type="button" onClick={() => fileRef.current?.click()} disabled={disabled || sending} aria-label="Chọn tệp" title="Chọn tệp (tối đa 200MB)" className={TOOL_BTN}>
                 <Paperclip size={22} />
               </button>
             </>

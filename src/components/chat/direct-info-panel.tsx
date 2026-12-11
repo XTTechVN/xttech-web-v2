@@ -2,7 +2,7 @@ import { Lock } from 'lucide-react';
 import { Avatar } from '@/components';
 import { getFileUrl } from '@/utils/string';
 import type { ChatConversationView } from '@/types';
-import { avatarOf, titleOf } from '../../_utils/conversation-meta';
+import { avatarOf, titleOf } from '@/utils/chat-conversation';
 import { InfoActions } from './info-actions';
 import { SharedMedia } from './shared-media';
 

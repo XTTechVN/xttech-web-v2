@@ -1,5 +1,9 @@
 import type { ChatConversation } from '@/types';
 
+// Khóa truy vấn dùng chung giữa trang /chat và thanh đầu (cùng một bộ nhớ đệm)
+export const CONVERSATIONS_KEY = ['chat', 'conversations'] as const;
+export const KEYS_KEY = ['chat', 'keys'] as const;
+
 /** Tên hiển thị: tên nhóm, hoặc tên người còn lại của cuộc 1-1 */
 export const titleOf = (conv: Pick<ChatConversation, 'kind' | 'name' | 'peer'>): string =>
   conv.kind === 'direct' ? conv.peer?.fullName || 'Người dùng' : conv.name || (conv.kind === 'guest' ? 'Phòng khách' : 'Nhóm chat');
