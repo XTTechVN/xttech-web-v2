@@ -262,6 +262,8 @@ export const ASSISTANT_ERROR_MAP: Record<string, string> = {
   APEX_REPLY_NOT_READY: 'APEX chưa trả lời xong, hãy chờ thêm.',
   APEX_REPLY_POSTED: 'Câu trả lời của APEX đã được đăng.',
   APEX_CALL_CLOSED: 'Lượt gọi APEX đã kết thúc, hãy gọi lại.',
+  APEX_FILE_INVALID: 'Tệp gửi kèm cho APEX không hợp lệ, hãy tải lại cuộc trò chuyện rồi gọi lại.',
+  APEX_FILES_TOO_LARGE: 'Tổng dung lượng tệp gửi cho APEX tối đa 10 MB.',
 };
 
 export const ASSISTANT_FALLBACK_ERROR = 'Không gửi được tin. Kiểm tra mạng rồi thử lại.';
@@ -281,13 +283,14 @@ export const ASSISTANT_PRIVACY_POINTS: string[] = [
   'Số tiền báo giá, hợp đồng, công nợ, giá vật tư, số liệu tài chính và tên tài liệu do trợ lý tra cứu chỉ hiện cho bạn, không gửi tới AI. Nội dung bạn tự gõ thì vẫn được gửi.',
   'Trợ lý chỉ xem được dữ liệu theo đúng quyền của bạn. Mọi phiếu chỉ được gửi sau khi bạn bấm xác nhận.',
   'Trợ lý có thể trả lời sai, hãy kiểm tra lại thông tin quan trọng.',
-  'Khi bạn gõ @APEX trong Tin nhắn, tối đa 30 tin chữ gần nhất của cuộc trò chuyện (gồm tin của người khác) được giải mã trên máy bạn và gửi tới dịch vụ AI cùng câu hỏi. Câu trả lời hiện cho mọi thành viên dưới tên "APEX (do bạn gọi)". Máy chủ không lưu nội dung này.',
+  'Khi bạn gõ @APEX trong Tin nhắn, tối đa 30 tin chữ gần nhất của cuộc trò chuyện (gồm tin của người khác) được giải mã trên máy bạn và gửi tới dịch vụ AI cùng câu hỏi. Nếu tin gọi trả lời một tin có tệp, nội dung tệp đó (tối đa 10 MB, kể cả tệp người khác gửi) cũng được giải mã trên máy bạn và gửi đi, chỉ dùng trong lượt đó. Câu trả lời hiện cho mọi thành viên dưới tên "APEX (do bạn gọi)". Máy chủ không lưu nội dung này.',
   'Nội dung trò chuyện trong cửa sổ trợ lý tự xóa sau 30 ngày, bạn cũng có thể tự xóa bất cứ lúc nào.',
   'Đánh giá đúng/sai của bạn được lưu để cải thiện trợ lý; XTTECH không xem nội dung kèm theo.',
 ];
 
-// Đổi hậu tố khi thay đổi điều khoản: người dùng cũ sẽ được hỏi đồng ý lại (v2: thêm gửi ảnh, tài liệu; v3: gọi @APEX trong Tin nhắn)
-export const ASSISTANT_PRIVACY_STORAGE_KEY = 'xt-assistant-consent-v3';
+// Đổi hậu tố khi thay đổi điều khoản: người dùng cũ sẽ được hỏi đồng ý lại (v2: thêm gửi ảnh, tài liệu; v3: gọi @APEX trong Tin nhắn;
+// v4: gửi kèm tệp của tin được trả lời khi gọi @APEX)
+export const ASSISTANT_PRIVACY_STORAGE_KEY = 'xt-assistant-consent-v4';
 
 // --- Gọi @APEX trong Tin nhắn ---
 
@@ -301,6 +304,10 @@ export const APEX_TEXT_MAX_CHARS = 2000;
 export const APEX_REPLY_MAX_BYTES = 22000;
 /** Quá mốc này kể từ lúc tạo dòng gọi mà còn `running`/`ready` thì coi là không trả lời được (hạn 90 giây + 30 giây) */
 export const APEX_CALL_STALE_MS = 120_000;
+/** Tệp của tin được trả lời gửi kèm lượt gọi: tối đa chừng này byte bản rõ (khớp `ASSISTANT_CHAT_FILES_MAX_BYTES` của máy chủ) */
+export const APEX_FILES_MAX_BYTES = 10 * 1024 * 1024;
+/** Tải và giải mã tệp gửi kèm tối đa chừng này mili giây, để tin gọi chưa quá 2 phút khi máy chủ nhận lượt */
+export const APEX_FILES_TIME_BUDGET_MS = 30_000;
 
 /** Nhãn trạng thái dưới tin gọi ("APEX đang trả lời…"); `answered` không có nhãn nên không hiện dòng nào */
 export const APEX_CALL_STATUS_MAP: Record<ChatApexStatus, string | null> = {

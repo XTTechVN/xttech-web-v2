@@ -376,6 +376,22 @@ export interface AssistantChatTurnCreate {
   content: string;
   /** Tối đa 30 tin trước tin gọi, cũ trước mới sau */
   context: AssistantChatContextLine[];
+  /** Tệp của tin mà tin gọi đang trả lời: 0 hoặc 1 phần tử */
+  files: AssistantChatFile[];
+}
+
+/** Lý do máy người gọi không gửi được nội dung tệp (mã nội bộ, máy chủ đổi thành ghi chú cho AI, không hiện trên UI) */
+export type AssistantChatFileSkip = 'too_large' | 'unsupported' | 'unavailable';
+
+/** Tệp gửi kèm lượt gọi APEX trong Tin nhắn; đúng một trong `data` / `skipped` khác null */
+export interface AssistantChatFile {
+  /** Tin chứa tệp (máy chủ kiểm thuộc cuộc, trước tin gọi, chưa thu hồi) */
+  messageId: number;
+  /** Tên gốc trong thông tin tệp đã giải mã */
+  name: string;
+  /** Base64 chuẩn của bản rõ, không có tiền tố `data:`; null khi `skipped` */
+  data: string | null;
+  skipped: AssistantChatFileSkip | null;
 }
 
 // Sự kiện SSE của POST /assistant/messages và POST /assistant/chat-turns

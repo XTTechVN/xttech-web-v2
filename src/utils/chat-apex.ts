@@ -1,7 +1,26 @@
-// Hàm thuần của tính năng gọi @APEX trong Tin nhắn: nhận diện tin gọi, gom ngữ cảnh, dựng gói câu trả lời, tính quá hạn
-import { APEX_CALL_STALE_MS, APEX_CONTEXT_LIMIT, APEX_REPLY_MAX_BYTES, APEX_TEXT_MAX_CHARS, ASSISTANT_NAME } from '@/config/assistant';
+// Hàm thuần của tính năng gọi @APEX trong Tin nhắn: nhận diện tin gọi, gom ngữ cảnh, chọn tệp gửi kèm, dựng gói câu trả lời, tính quá hạn
+import {
+  APEX_CALL_STALE_MS,
+  APEX_CONTEXT_LIMIT,
+  APEX_FILES_MAX_BYTES,
+  APEX_REPLY_MAX_BYTES,
+  APEX_TEXT_MAX_CHARS,
+  ASSISTANT_ATTACHMENT_MAX_DOC_BYTES,
+  ASSISTANT_ATTACHMENT_MAX_IMAGE_BYTES,
+  ASSISTANT_DOC_EXTENSIONS,
+  ASSISTANT_IMAGE_EXTENSIONS,
+  ASSISTANT_NAME,
+} from '@/config/assistant';
 import { richMessageText } from '@/utils/chat-rich';
-import type { AssistantChatContextLine, ChatApexRich, ChatApexStatus, ChatApexView, ChatMessageView } from '@/types';
+import type {
+  AssistantChatContextLine,
+  AssistantChatFileSkip,
+  ChatApexRich,
+  ChatApexStatus,
+  ChatApexView,
+  ChatFileMeta,
+  ChatMessageView,
+} from '@/types';
 
 /** Chữ chèn vào ô nhập khi chọn mục APEX trong gợi ý `@` */
 export const APEX_TOKEN = `@${ASSISTANT_NAME}`;
@@ -42,6 +61,41 @@ export const collectApexContext = (messages: ChatMessageView[], callMessageId: n
     if (line) byId.set(message.id, line);
   }
   return [...byId.values()].sort((a, b) => a.messageId - b.messageId).slice(-APEX_CONTEXT_LIMIT);
+};
+
+/** Trần byte của tệp gửi kèm theo đuôi tên tệp (cùng danh sách với cửa sổ trợ lý); đuôi lạ, kể cả tin thoại và video, thì null */
+export const apexFileCap = (file: ChatFileMeta): number | null => {
+  const dot = file.name.lastIndexOf('.');
+  const ext = dot < 0 ? '' : file.name.slice(dot + 1).toLowerCase();
+  if (ASSISTANT_IMAGE_EXTENSIONS.includes(ext)) return ASSISTANT_ATTACHMENT_MAX_IMAGE_BYTES;
+  if (ASSISTANT_DOC_EXTENSIONS.includes(ext)) return ASSISTANT_ATTACHMENT_MAX_DOC_BYTES;
+  return null;
+};
+
+/** Tệp của tin được trả lời, đã chọn để gửi kèm lượt gọi; `skipped` khác null thì chỉ báo lý do, không tải tệp */
+export interface ApexFilePick {
+  messageId: number;
+  attachmentId: number;
+  file: ChatFileMeta;
+  /** Tên gửi cho máy chủ: bỏ khoảng trắng thừa, tối đa 255 ký tự (giữ phần cuối để còn đuôi) */
+  name: string;
+  skipped: AssistantChatFileSkip | null;
+}
+
+const FILE_NAME_MAX = 255;
+
+/**
+ * Chỉ đọc tệp của tin mà tin gọi đang trả lời (D16). Không có tin được trả lời, tin không kèm tệp hoặc đã thu hồi thì null.
+ * Đuôi chưa hỗ trợ: `unsupported`; quá trần theo loại hoặc quá tổng `APEX_FILES_MAX_BYTES`: `too_large`.
+ */
+export const apexReplyFile = (replyTarget: ChatMessageView | null): ApexFilePick | null => {
+  if (!replyTarget || replyTarget.recalledAt || !replyTarget.file || !replyTarget.attachmentId) return null;
+  const { file } = replyTarget;
+  const trimmed = file.name.trim();
+  const name = (trimmed.length > FILE_NAME_MAX ? trimmed.slice(-FILE_NAME_MAX) : trimmed) || 'tep';
+  const cap = apexFileCap(file);
+  const skipped: AssistantChatFileSkip | null = cap === null ? 'unsupported' : file.size > Math.min(cap, APEX_FILES_MAX_BYTES) ? 'too_large' : null;
+  return { messageId: replyTarget.id, attachmentId: replyTarget.attachmentId, file, name, skipped };
 };
 
 const utf8 = new TextEncoder();

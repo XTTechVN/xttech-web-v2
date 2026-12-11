@@ -2,16 +2,34 @@
 // chat nhanh hay sang trang khác trong app không dừng lượt. Xong lượt thì tự mã hóa và đăng câu trả lời vào cuộc trò chuyện.
 import { create } from 'zustand';
 import type { InfiniteData } from '@tanstack/react-query';
-import { getChatMessages, sendChatMessage } from '@/actions/chat';
+import { getChatAttachment, getChatMessages, sendChatMessage } from '@/actions/chat';
 import { streamAssistantChatTurn } from '@/actions/assistant/stream';
-import { APEX_CONTEXT_EXTRA_PAGES, APEX_CONTEXT_LIMIT, APEX_POST_FAILED, ASSISTANT_ERROR_MAP } from '@/config/assistant';
+import { openAttachment } from '@/components/chat/use-attachment-url';
+import {
+  APEX_CONTEXT_EXTRA_PAGES,
+  APEX_CONTEXT_LIMIT,
+  APEX_FILES_MAX_BYTES,
+  APEX_FILES_TIME_BUDGET_MS,
+  APEX_POST_FAILED,
+  ASSISTANT_ERROR_MAP,
+} from '@/config/assistant';
 import { applyStreamEvent, assistantErrorMessage } from '@/utils/assistant';
-import { APEX_DRAFTS_KEY, apexReplyText, collectApexContext, stripApexToken } from '@/utils/chat-apex';
+import { APEX_DRAFTS_KEY, apexReplyFile, apexReplyText, collectApexContext, stripApexToken, type ApexFilePick } from '@/utils/chat-apex';
 import { applyMessage, messagesKey, type MessagePageView } from '@/utils/chat-cache';
 import { encryptForSend, toMessageView } from '@/utils/chat-decrypt';
 import { withRich } from '@/utils/chat-rich';
+import { blobToBase64 } from '@/utils/file';
 import queryClient from '@/utils/query';
-import type { AssistantChatContextLine, AssistantChatEntry, AssistantTable, ChatApexTurn, ChatConversationView, ChatMessageView } from '@/types';
+import type {
+  AssistantChatContextLine,
+  AssistantChatEntry,
+  AssistantChatFile,
+  AssistantChatFileSkip,
+  AssistantTable,
+  ChatApexTurn,
+  ChatConversationView,
+  ChatMessageView,
+} from '@/types';
 
 /** `streaming`: đang nhận luồng; `posting`: đang đăng câu trả lời; `failed`: lỗi giữa luồng hoặc đăng không được */
 export type ApexRunPhase = 'streaming' | 'posting' | 'failed';
@@ -56,8 +74,14 @@ const without = (runs: Record<number, ApexRun>, id: number) => {
   return next;
 };
 
-/** Ngữ cảnh lấy từ bộ nhớ đệm tin đã giải mã; chưa đủ thì tải thêm tối đa vài trang cũ hơn (không ghi vào bộ nhớ đệm) */
-async function gatherContext(conversation: ChatConversationView, callId: number): Promise<AssistantChatContextLine[]> {
+/**
+ * Ngữ cảnh lấy từ bộ nhớ đệm tin đã giải mã; chưa đủ thì tải thêm tối đa vài trang cũ hơn (không ghi vào bộ nhớ đệm).
+ * Trả kèm `pool` (mọi tin đã giải mã đã xem qua) để tìm tin được trả lời mà không tải thêm.
+ */
+async function gatherContext(
+  conversation: ChatConversationView,
+  callId: number,
+): Promise<{ lines: AssistantChatContextLine[]; pool: ChatMessageView[] }> {
   const cache = queryClient.getQueryData<InfiniteData<MessagePageView>>(messagesKey(conversation));
   let pool = cache?.pages.flatMap((page) => page.items) ?? [];
   let hasMore = cache ? (cache.pages[cache.pages.length - 1]?.hasMore ?? false) : true;
@@ -73,7 +97,80 @@ async function gatherContext(conversation: ChatConversationView, callId: number)
     }
     lines = collectApexContext(pool, callId);
   }
-  return lines;
+  return { lines, pool };
+}
+
+/** Tin gọi quá chừng này kể từ lúc gửi thì máy chủ từ chối `APEX_CALL_EXPIRED` (khớp `ASSISTANT_CHAT_CALL_MAX_AGE_SECONDS`) */
+const CALL_MAX_AGE_MS = 120_000;
+/** Phần thời gian chừa lại cho việc tải lượt lên và máy chủ kiểm, sau khi tải xong tệp */
+const FILES_RESERVE_MS = 40_000;
+
+/** Chờ `promise` nhưng bỏ ngay khi `signal` dừng (lượt tải đang chạy vẫn chạy nốt ở nền, kết quả bị bỏ) */
+const untilAborted = <T>(promise: Promise<T>, signal: AbortSignal): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const onAbort = () => reject(signal.reason);
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+  });
+
+/** Tin được trả lời: có sẵn trong `pool` thì dùng, không thì tải đúng một tin (`before = id + 1`) rồi giải mã; lỗi coi như không có */
+async function findReplyTarget(
+  conversation: ChatConversationView,
+  replyId: number,
+  pool: ChatMessageView[],
+  signal: AbortSignal | null,
+): Promise<ChatMessageView | null> {
+  const cached = pool.find((m) => m.id === replyId);
+  if (cached || !signal) return cached ?? null;
+  try {
+    const page = await untilAborted(getChatMessages(conversation.id, replyId + 1, 1), signal);
+    const views = await untilAborted(Promise.all(page.items.map((m) => toMessageView(conversation, m))), signal);
+    return views.find((m) => m.id === replyId) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Tệp của tin mà tin gọi đang trả lời (D16): mảng 0 hoặc 1 phần tử. Tải và giải mã ngay trên máy, gửi bản rõ dạng base64.
+ * Không bao giờ ném lỗi: tải/giải mã lỗi hoặc hết ngân sách thời gian thì gửi `skipped: 'unavailable'` để APEX tự báo lý do,
+ * lượt vẫn chạy (D15). Ngân sách = min(30 giây, thời gian còn lại của tin gọi trừ phần chừa), để tin gọi không quá 2 phút (M1).
+ */
+async function gatherFiles(
+  conversation: ChatConversationView,
+  call: ChatMessageView,
+  pool: ChatMessageView[],
+  signal: AbortSignal,
+): Promise<AssistantChatFile[]> {
+  const replyId = call.reply?.id;
+  if (!replyId) return [];
+  const budget = Math.floor(Math.min(APEX_FILES_TIME_BUDGET_MS, Date.parse(call.createdAt) + CALL_MAX_AGE_MS - FILES_RESERVE_MS - Date.now()));
+  let limited: AbortSignal | null = null;
+  try {
+    if (budget > 0) limited = AbortSignal.any([signal, AbortSignal.timeout(budget)]);
+  } catch {
+    // WebView cũ chưa có `AbortSignal.any`: không tải tệp, chỉ báo không tải được
+  }
+
+  const pick: ApexFilePick | null = apexReplyFile(await findReplyTarget(conversation, replyId, pool, limited));
+  if (!pick) return [];
+  const skip = (skipped: AssistantChatFileSkip): AssistantChatFile[] => [{ messageId: pick.messageId, name: pick.name, data: null, skipped }];
+  if (pick.skipped) return skip(pick.skipped);
+  if (!limited) return skip('unavailable');
+  try {
+    const blob = await untilAborted(openAttachment({ attachmentId: pick.attachmentId, file: pick.file, load: getChatAttachment }), limited);
+    // Kích thước ghi trong tin có thể sai: kiểm lại trên bản rõ để máy chủ không từ chối cả lượt (`APEX_FILES_TOO_LARGE`)
+    if (blob.size > APEX_FILES_MAX_BYTES) return skip('too_large');
+    const dataUrl = await untilAborted(blobToBase64(blob), limited);
+    const data = dataUrl.slice(dataUrl.indexOf(',') + 1);
+    return data ? [{ messageId: pick.messageId, name: pick.name, data, skipped: null }] : skip('unavailable');
+  } catch {
+    return skip('unavailable');
+  }
 }
 
 export const useApexCallStore = create<ApexCallState>()((set, get) => {
@@ -120,7 +217,8 @@ export const useApexCallStore = create<ApexCallState>()((set, get) => {
         let finished = null as 'done' | 'error' | null;
         const run = async () => {
           try {
-            const context = await gatherContext(conversation, call.id);
+            const { lines: context, pool } = await gatherContext(conversation, call.id);
+            const files = await gatherFiles(conversation, call, pool, controller.signal);
             await streamAssistantChatTurn(
               {
                 chatConversationId: conversation.id,
@@ -128,6 +226,7 @@ export const useApexCallStore = create<ApexCallState>()((set, get) => {
                 clientMessageId: crypto.randomUUID(),
                 content: stripApexToken(call.text ?? ''),
                 context,
+                files,
               },
               {
                 signal: controller.signal,

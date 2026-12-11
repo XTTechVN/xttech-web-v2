@@ -84,7 +84,8 @@ export function useApex({ conversation, meId, canSend, readable, onNotice }: Opt
       return;
     }
     try {
-      const full = richMessageText(message.text, { mentions: message.mentions });
+      // Giữ tin được trả lời: lượt gọi lại vẫn đọc tệp của tin đó
+      const full = richMessageText(message.text, { mentions: message.mentions, reply: message.reply ?? undefined });
       const saved = await sendChatMessage(conversation.id, await encryptForSend(conversation, meId, full));
       const view = withRich({ ...saved, text: full });
       applyMessage(queryClient, conversation, view, meId, true);

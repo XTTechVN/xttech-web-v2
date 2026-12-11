@@ -10,7 +10,7 @@ import { Share } from '@capacitor/share';
 /**
  * Chuyển đổi Blob thành Base64 Data URL để lưu file qua Capacitor Filesystem
  */
-const blobToBase64 = (blob: Blob): Promise<string> => {
+export const blobToBase64 = (blob: Blob): Promise<string> => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = reject;
