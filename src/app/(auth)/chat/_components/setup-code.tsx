@@ -7,7 +7,7 @@ import { Button, CodeInput } from '@/components-remake';
 import { useChatKeysStore } from '@/stores/useChatKeysStore';
 import { createKeyBundle, unlockPrivateKey } from '@/utils/chat-crypto';
 import { saveUnlockedChatKey } from '@/utils/chat-key-storage';
-import { CONVERSATIONS_KEY, KEYS_KEY } from '../_utils/chat-cache';
+import { CONVERSATIONS_KEY, KEYS_KEY } from '@/utils/chat-cache';
 import { CODE_LENGTH, CodeShell, isValidCode } from './code-shell';
 
 interface Props {

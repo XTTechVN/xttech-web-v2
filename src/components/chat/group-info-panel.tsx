@@ -6,7 +6,7 @@ import { Avatar, Input } from '@/components';
 import { Button } from '@/components-remake';
 import { getFileUrl } from '@/utils/string';
 import type { ChatConversationView } from '@/types';
-import { avatarOf, MIN_GROUP_MEMBERS, memberCountOf } from '../../_utils/conversation-meta';
+import { avatarOf, MIN_GROUP_MEMBERS, memberCountOf } from '@/utils/chat-conversation';
 import { InfoActions } from './info-actions';
 import { SharedMedia } from './shared-media';
 

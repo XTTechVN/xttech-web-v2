@@ -1,8 +1,8 @@
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
+import { CONVERSATIONS_KEY } from '@/utils/chat-conversation';
 import type { ChatConversation, ChatConversationView, ChatMessageView, ChatSocketEvent } from '@/types';
 
-export const CONVERSATIONS_KEY = ['chat', 'conversations'] as const;
-export const KEYS_KEY = ['chat', 'keys'] as const;
+export { CONVERSATIONS_KEY, KEYS_KEY } from '@/utils/chat-conversation';
 
 export interface MessagePageView {
   items: ChatMessageView[];
@@ -49,13 +49,15 @@ export const replaceMessage = (queryClient: QueryClient, conv: ChatConversationV
   );
 };
 
+/** Gộp biên nhận mới vào danh sách của một cuộc: chỉ tiến lên, không lùi */
+export const mergeReceipt = (receipts: ChatConversationView['receipts'], event: Extract<ChatSocketEvent, { type: 'receipt' }>) => {
+  const known = receipts.find((r) => r.userId === event.userId);
+  const next = { userId: event.userId, deliveredId: Math.max(known?.deliveredId ?? 0, event.deliveredId ?? 0) || null, readId: Math.max(known?.readId ?? 0, event.readId ?? 0) || null };
+  return known ? receipts.map((r) => (r.userId === event.userId ? next : r)) : [...receipts, next];
+};
+
 /** Có người nhận/xem tới tin nào đó: chỉ tiến lên, không lùi */
 export const applyReceipt = (queryClient: QueryClient, event: Extract<ChatSocketEvent, { type: 'receipt' }>) =>
   queryClient.setQueryData<ChatConversationView[]>(CONVERSATIONS_KEY, (list) =>
-    list?.map((c) => {
-      if (c.id !== event.conversationId) return c;
-      const known = c.receipts.find((r) => r.userId === event.userId);
-      const next = { userId: event.userId, deliveredId: Math.max(known?.deliveredId ?? 0, event.deliveredId ?? 0) || null, readId: Math.max(known?.readId ?? 0, event.readId ?? 0) || null };
-      return { ...c, receipts: known ? c.receipts.map((r) => (r.userId === event.userId ? next : r)) : [...c.receipts, next] };
-    }),
+    list?.map((c) => (c.id === event.conversationId ? { ...c, receipts: mergeReceipt(c.receipts, event) } : c)),
   );

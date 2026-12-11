@@ -8,11 +8,13 @@ import { usePathname } from 'next/navigation';
 import { Bell, ChevronRight, PanelLeft } from 'lucide-react';
 
 // Components
-import { HeaderSearch, Sidebar, SidebarItemProps, SidebarMenuButton, SupportButton, UserMenu, XTLogo } from '@/components';
+import { ChatButton, HeaderSearch, Sidebar, SidebarItemProps, SidebarMenuButton, SupportButton, UserMenu, XTLogo } from '@/components';
 
 // Hooks & Actions
 import { useLocationTracker, useMyTodayAttendance } from '@/hooks';
 import { usePageTransition } from '@/contexts';
+import { MiniChatDock } from '@/components/chat-mini';
+import { useMiniChatStore } from '@/stores/useMiniChatStore';
 
 // Config
 import { getSidebarSections, getActiveItemId, isRouteAllowed, DEV_TOOLS } from '@/config';
@@ -64,6 +66,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const { navigateTo } = usePageTransition();
   const [isMobileOpen, setIsMobileOpen] = React.useState(false);
+  const openMiniChat = useMiniChatStore((s) => s.open);
   const activeMenu = path.startsWith('/app/profile') ? 'profile' : getActiveItemId(path);
 
   const { access, isReady, isPending } = useCan();
@@ -156,8 +159,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <div className="hidden min-w-0 flex-1 justify-center px-4 md:flex">
             <HeaderSearch sections={filteredSections} />
           </div>
-          <div className="ml-auto flex flex-none items-center gap-2 md:ml-0">
+          <div className="ml-auto flex flex-none items-center gap-0.5 md:ml-0 md:gap-2">
             <SupportButton />
+            <ChatButton onOpenChat={openMiniChat} />
             {/* Chưa có hệ thống thông báo: tạm đặt icon, nối chức năng sau */}
             <button
               type="button"
@@ -174,6 +178,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {isPending ? <PageSkeleton /> : denied ? <AccessDenied /> : children}
         </div>
       </div>
+      <MiniChatDock />
       {DevPermissionPanel && <DevPermissionPanel />}
     </div>
   );

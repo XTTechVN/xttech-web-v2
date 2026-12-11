@@ -1,7 +1,7 @@
 import type { ChatFileMeta, ChatMessage, ChatMessageView, ChatReplyRef } from '@/types';
 
-/** Trần mỗi tệp gửi trong tin nhắn (khớp máy chủ: 50MB tính trên bản mã, thêm 16 byte thẻ GCM) */
-export const CHAT_FILE_MAX_BYTES = 50 * 1024 * 1024 - 16;
+/** Trần mỗi tệp gửi trong tin nhắn (khớp máy chủ: 200MB tính trên bản mã, thêm 16 byte thẻ GCM) */
+export const CHAT_FILE_MAX_BYTES = 200 * 1024 * 1024 - 16;
 
 const isFileMeta = (value: unknown): value is ChatFileMeta & { t: 'file' } => {
   if (!value || typeof value !== 'object') return false;
@@ -19,15 +19,33 @@ export const withFile = (message: ChatMessage, text: string | null): ChatMessage
     const parsed: unknown = JSON.parse(text);
     if (!isFileMeta(parsed)) return { ...message, text };
     const { name, mime, size, key, iv } = parsed;
-    const { duration, reply, peaks } = parsed as { duration?: unknown; reply?: unknown; peaks?: unknown };
+    const { duration, reply, peaks, poster } = parsed as { duration?: unknown; reply?: unknown; peaks?: unknown; poster?: unknown };
     const wave = Array.isArray(peaks) && peaks.length > 0 && peaks.length <= 64 && peaks.every((p) => typeof p === 'number') ? (peaks as number[]) : undefined;
-    const file: ChatFileMeta = { name, mime, size, key, iv, ...(typeof duration === 'number' ? { duration } : {}), ...(wave ? { peaks: wave } : {}) };
-    const label = isImageMime(mime) ? 'Đã gửi một ảnh' : isAudioMime(mime) ? 'Tin nhắn thoại' : `Tệp: ${name}`;
+    const cover = typeof poster === 'string' && poster.startsWith(POSTER_PREFIX) && poster.length <= POSTER_MAX_CHARS ? poster : undefined;
+    const file: ChatFileMeta = { name, mime, size, key, iv, ...(typeof duration === 'number' ? { duration } : {}), ...(wave ? { peaks: wave } : {}), ...(cover ? { poster: cover } : {}) };
+    const label = isImageMime(mime) ? 'Đã gửi một ảnh' : isVideoMime(mime) ? 'Đã gửi một video' : isAudioMime(mime) ? 'Tin nhắn thoại' : `Tệp: ${name}`;
     const quoted = reply && typeof reply === 'object' && typeof (reply as ChatReplyRef).id === 'number' && typeof (reply as ChatReplyRef).text === 'string' ? (reply as ChatReplyRef) : null;
     return { ...message, text: label, file, reply: quoted };
   } catch {
     return { ...message, text };
   }
+};
+
+/** Ảnh bìa video nằm trong tin đã mã hóa (tối đa ~9KB chữ), nên giữ rất nhỏ */
+export const POSTER_PREFIX = 'data:image/jpeg;base64,';
+export const POSTER_MAX_CHARS = 6000;
+
+export const isVideoMime = (mime: string) => /^video\/(mp4|webm|quicktime|ogg|x-m4v|3gpp)/.test(mime);
+
+export type PreviewKind = 'word' | 'excel' | 'pdf';
+
+/** Tệp có bộ xem trước ngay trong chat: Word (docx), Excel/CSV, PDF. Nhận theo đuôi tên tệp hoặc loại tệp */
+export const previewKindOf = (name: string, mime: string): PreviewKind | null => {
+  const ext = name.split('.').pop()?.toLowerCase() ?? '';
+  if (ext === 'docx' || mime.includes('wordprocessingml')) return 'word';
+  if (['xlsx', 'xls', 'csv'].includes(ext) || mime.includes('spreadsheetml') || mime === 'application/vnd.ms-excel' || mime === 'text/csv') return 'excel';
+  if (ext === 'pdf' || mime === 'application/pdf') return 'pdf';
+  return null;
 };
 
 export const isAudioMime = (mime: string) => /^audio\//.test(mime);
@@ -41,7 +59,7 @@ export const formatFileSize = (bytes: number): string => {
 };
 
 const FILE_ERRORS: Record<string, string> = {
-  FILE_TOO_LARGE: 'Tệp quá lớn, tối đa 50MB.',
+  FILE_TOO_LARGE: 'Tệp quá lớn, tối đa 200MB.',
   QUOTA_EXCEEDED: 'Doanh nghiệp đã hết dung lượng lưu trữ.',
   CHAT_ATTACHMENT_INVALID: 'Tệp không hợp lệ, hãy chọn lại.',
 };

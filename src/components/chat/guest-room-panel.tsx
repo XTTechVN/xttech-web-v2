@@ -5,7 +5,7 @@ import { Avatar } from '@/components';
 import { Tag } from '@/components-remake';
 import { getFileUrl } from '@/utils/string';
 import type { ChatConversationView, ChatGuest } from '@/types';
-import { memberCountOf } from '../../_utils/conversation-meta';
+import { memberCountOf } from '@/utils/chat-conversation';
 
 interface Props {
   conversation: ChatConversationView;

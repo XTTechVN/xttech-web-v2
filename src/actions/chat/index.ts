@@ -53,6 +53,9 @@ export const leaveChatGroup = async (conversationId: number): Promise<void> => {
 };
 
 /** Id người có chung cuộc trò chuyện với mình đang online */
+/** Tổng tin chưa đọc của mình ở mọi cuộc trò chuyện */
+export const getChatUnread = async (): Promise<number> => (await api.get<{ unread: number }>(`${BASE}/unread`)).data.unread;
+
 export const getChatPresence = async (): Promise<{ online: string[] }> => (await api.get<{ online: string[] }>(`${BASE}/presence`)).data;
 
 export const getChatMessages = async (conversationId: number, before?: number, limit = 30): Promise<ChatMessagePage> =>
