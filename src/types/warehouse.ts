@@ -1,4 +1,4 @@
-import { ArchConfig, FrameShape } from '@/components/door-studio/studio-types';
+import { ArchConfig, FrameShape, GlassGrilleConfig } from '@/components/door-studio/studio-types';
 import type { GlassPaneArchFields } from './door';
 
 export type SupplierType = 'aluminum' | 'accessory' | 'glass' | 'consumable' | 'door_set';
@@ -380,6 +380,8 @@ export interface GlassOrderItem extends GlassPaneArchFields {
   doorName?: string | null;
   frameShape?: FrameShape | null;
   archConfig?: ArchConfig | null;
+  /** Chỉ đồng của ô kính trong bản vẽ cửa (suy ra lúc xem, không lưu vào đơn; đã bỏ trường giá). */
+  grilleConfig: GlassGrilleConfig | null;
 }
 
 export interface GlassOrderPositionVisual {

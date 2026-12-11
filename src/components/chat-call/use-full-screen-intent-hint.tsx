@@ -30,7 +30,7 @@ const rememberHinted = () => {
  */
 export function useFullScreenIntentHint(enabled: boolean) {
   useEffect(() => {
-    if (!enabled || !NativeCall.isSupported() || alreadyHinted()) return;
+    if (!enabled || !NativeCall.isAndroid() || alreadyHinted()) return;
     let active = true;
     void NativeCall.canUseFullScreenIntent().then((allowed) => {
       if (!active || allowed || alreadyHinted()) return;

@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { FileText, Pencil, X } from 'lucide-react';
+import { FileText, Pencil, Play, X } from 'lucide-react';
 import { cn } from '@/utils/cn';
-import { CHAT_FILE_MAX_BYTES, isImageMime } from '@/utils/chat-file';
+import { CHAT_FILE_MAX_BYTES, isImageMime, isVideoMime } from '@/utils/chat-file';
 import { isEditableImage } from '@/utils/chat-image';
 
 export const MAX_STAGED = 10;
@@ -27,13 +27,13 @@ export function useStagedFiles() {
     const room = MAX_STAGED - itemsRef.current.length;
     const accepted = files.filter((f) => f.size <= CHAT_FILE_MAX_BYTES);
     const messages: string[] = [];
-    if (accepted.length < files.length) messages.push('Có tệp quá lớn (tối đa 50MB) nên đã bỏ qua.');
+    if (accepted.length < files.length) messages.push('Có tệp quá lớn (tối đa 200MB) nên đã bỏ qua.');
     if (accepted.length > room) messages.push(`Mỗi lần gửi tối đa ${MAX_STAGED} tệp.`);
     setError(messages.join(' '));
     const added = accepted.slice(0, Math.max(room, 0)).map<Staged>((file) => ({
       id: nextId.current++,
       file,
-      url: isImageMime(file.type) ? URL.createObjectURL(file) : null,
+      url: isImageMime(file.type) || isVideoMime(file.type) ? URL.createObjectURL(file) : null,
       percent: 0,
       state: 'idle',
     }));
@@ -80,7 +80,16 @@ export function StagedStrip({ items, onRemove, onEdit }: StripProps) {
           )}
         >
           {s.url ? (
-            <img src={s.url} alt={s.file.name} className="size-full object-cover" />
+            isVideoMime(s.file.type) ? (
+              <>
+                <video src={s.url} muted preload="metadata" aria-label={s.file.name} className="size-full object-cover" />
+                <span aria-hidden className="absolute inset-0 flex items-center justify-center bg-slate-900/25">
+                  <Play size={18} className="fill-white text-white" />
+                </span>
+              </>
+            ) : (
+              <img src={s.url} alt={s.file.name} className="size-full object-cover" />
+            )
           ) : (
             <>
               <FileText size={20} aria-hidden className="flex-none text-primary" />

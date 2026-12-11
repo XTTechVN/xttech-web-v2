@@ -126,3 +126,6 @@ export * from './pricing';
 export * from './chat';
 export * from './native-call';
 export * from './position-preview';
+
+// APEX
+export * from './assistant';

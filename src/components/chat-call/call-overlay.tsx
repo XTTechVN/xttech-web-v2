@@ -19,6 +19,9 @@ interface Props {
   onHangup: () => void;
   onToggleMic: () => void;
   onToggleCam: () => void;
+  onRequestVideo: () => void;
+  onAcceptUpgrade: () => void;
+  onDeclineUpgrade: () => void;
 }
 
 const END_TEXT: Record<EndReason, string> = {
@@ -29,7 +32,10 @@ const END_TEXT: Record<EndReason, string> = {
   failed: 'Mất kết nối',
 };
 
-const ROUND = 'inline-flex size-14 items-center justify-center rounded-full text-white transition active:scale-95';
+const ROUND = 'inline-flex size-14 items-center justify-center rounded-full text-white shadow-lg transition active:scale-95';
+/** Sóng lan quanh avatar lúc đổ chuông: số vòng nối đuôi nhau và nhịp mỗi vòng (giây) */
+const RIPPLE_RINGS = 3;
+const RIPPLE_SECONDS = 2.4;
 
 function StreamVideo({ stream, muted, className }: { stream: MediaStream | null; muted?: boolean; className?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -48,28 +54,63 @@ function Elapsed({ since }: { since: number }) {
   return <span className="tabular-nums">{formatDuration(Math.max(0, Math.round((now - since) / 1000)))}</span>;
 }
 
+/** Avatar tròn; `ripple`: các vòng sóng màu chủ đạo lan ra rồi mờ dần (như Zalo). Tắt khi máy bật "giảm chuyển động". */
+function CallAvatar({ peer, ripple }: { peer: CallInfo['peer']; ripple: boolean }) {
+  return (
+    <div className="relative flex size-28 items-center justify-center">
+      {ripple &&
+        Array.from({ length: RIPPLE_RINGS }, (_, i) => (
+          <span
+            key={i}
+            aria-hidden
+            className="absolute inset-0 rounded-full bg-primary/25 motion-safe:animate-ping"
+            style={{ animationDuration: `${RIPPLE_SECONDS}s`, animationDelay: `${(i * RIPPLE_SECONDS) / RIPPLE_RINGS}s` }}
+          />
+        ))}
+      <Avatar src={peer.avatar ? getFileUrl(peer.avatar) : undefined} name={peer.name} size="xl" className="relative size-28 text-3xl shadow-xl ring-1 ring-slate-300" />
+    </div>
+  );
+}
+
 // Màn cuộc gọi toàn màn hình (đến, đang gọi, đang nói, vừa kết thúc). Không gắn Esc để không đóng nhầm khi đang gọi
-export function CallOverlay({ call, localStream, remoteStream, micOn, camOn, onAccept, onReject, onHangup, onToggleMic, onToggleCam }: Props) {
+export function CallOverlay({ call, localStream, remoteStream, micOn, camOn, onAccept, onReject, onHangup, onToggleMic, onToggleCam, onRequestVideo, onAcceptUpgrade, onDeclineUpgrade }: Props) {
   const { phase, video, peer } = call;
   const showVideo = video && phase === 'active';
+  // Chỉ lúc đang xem hình người kia mới nền tối; còn lại (đổ chuông, gọi thoại, kết nối) nền trắng
+  const light = !showVideo;
+  const BTN_IDLE = light ? 'bg-slate-100 text-slate-700 ring-1 ring-slate-300' : 'bg-white/15';
+  const BTN_OFF = light ? 'bg-slate-900 text-white' : 'bg-white text-slate-900';
   const kind = video ? 'video' : 'thoại';
   const status =
     phase === 'incoming' ? `Cuộc gọi ${kind} đến` : phase === 'outgoing' ? 'Đang gọi…' : phase === 'connecting' ? 'Đang kết nối…' : phase === 'ended' ? END_TEXT[call.endReason ?? 'ended'] : null;
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Cuộc gọi ${kind} với ${peer.name}`} className="fixed inset-0 z-[300] flex flex-col bg-slate-900 font-body text-white">
+    <div role="dialog" aria-modal="true" aria-label={`Cuộc gọi ${kind} với ${peer.name}`} className={cn('fixed inset-0 z-[300] flex flex-col font-body', light ? 'bg-white text-slate-900' : 'bg-slate-900 text-white')}>
       {/* Tiếng người kia: luôn có phần tử phát, cuộc gọi thoại thì ẩn hình */}
       <StreamVideo stream={remoteStream} className={showVideo ? 'absolute inset-0 size-full object-cover' : 'pointer-events-none absolute size-0 opacity-0'} />
       {showVideo && localStream && camOn && (
-        <StreamVideo stream={localStream} muted className="absolute right-3 top-3 z-10 h-32 w-24 -scale-x-100 rounded-block bg-slate-800 object-cover shadow-lg md:h-40 md:w-32" />
+        <StreamVideo stream={localStream} muted className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-10 h-32 w-24 -scale-x-100 rounded-block bg-slate-800 object-cover shadow-lg md:h-40 md:w-32" />
       )}
-      <div className={cn('relative z-10 flex flex-1 flex-col items-center px-4 pt-[max(3rem,env(safe-area-inset-top))] text-center', showVideo ? 'justify-start' : 'justify-center gap-2')}>
-        {!showVideo && <Avatar src={peer.avatar ? getFileUrl(peer.avatar) : undefined} name={peer.name} size="xl" className="size-28 text-3xl" />}
+      <div className={cn('relative z-10 flex flex-1 flex-col items-center px-4 pt-[max(3rem,env(safe-area-inset-top))] text-center', showVideo ? 'items-start justify-start gap-1.5 pl-4 pr-28 pt-[max(0.75rem,env(safe-area-inset-top))] text-left md:pr-40' : 'justify-center gap-2')}>
+        {!showVideo && <CallAvatar peer={peer} ripple={phase === 'outgoing' || phase === 'incoming'} />}
         <h2 className={cn('max-w-full truncate text-xl font-semibold', showVideo ? 'rounded-control bg-slate-900/50 px-3 py-1 text-base' : 'mt-3')}>{peer.name}</h2>
-        <p role="status" className={cn('text-sm text-white/80', showVideo && 'rounded-control bg-slate-900/50 px-3 py-0.5')}>
+        <p role="status" className={cn('text-sm', light ? 'text-slate-500' : 'rounded-control bg-slate-900/50 px-3 py-0.5 text-white/80')}>
           {status ?? (call.startedAt && <Elapsed since={call.startedAt} />)}
         </p>
       </div>
+      {call.upgrade === 'received' && (
+        <div role="alertdialog" aria-label="Yêu cầu chuyển sang video" className="relative z-10 mx-4 mb-2 rounded-block bg-slate-100 p-4 text-center">
+          <p className="text-sm">{peer.name} muốn chuyển sang cuộc gọi video</p>
+          <div className="mt-3 flex justify-center gap-3">
+            <button type="button" onClick={onDeclineUpgrade} className="min-h-11 rounded-control bg-slate-200 px-5 text-sm font-medium">
+              Từ chối
+            </button>
+            <button type="button" onClick={onAcceptUpgrade} className="min-h-11 rounded-control bg-emerald-600 px-5 text-sm font-medium text-white">
+              Chấp nhận
+            </button>
+          </div>
+        </div>
+      )}
       {phase !== 'ended' && (
         <div className="relative z-10 flex items-center justify-center gap-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4">
           {phase === 'incoming' ? (
@@ -83,11 +124,23 @@ export function CallOverlay({ call, localStream, remoteStream, micOn, camOn, onA
             </>
           ) : (
             <>
-              <button type="button" onClick={onToggleMic} aria-pressed={!micOn} aria-label={micOn ? 'Tắt micro' : 'Bật micro'} className={cn(ROUND, micOn ? 'bg-white/15' : 'bg-white text-slate-900')}>
+              <button type="button" onClick={onToggleMic} aria-pressed={!micOn} aria-label={micOn ? 'Tắt micro' : 'Bật micro'} className={cn(ROUND, micOn ? BTN_IDLE : BTN_OFF)}>
                 {micOn ? <Mic size={24} /> : <MicOff size={24} />}
               </button>
+              {!video && phase === 'active' && (
+                <button
+                  type="button"
+                  onClick={onRequestVideo}
+                  disabled={!!call.upgrade}
+                  aria-label={call.upgrade === 'sent' ? 'Đang chờ người kia đồng ý video' : 'Chuyển sang video'}
+                  title={call.upgrade === 'sent' ? 'Đang chờ người kia đồng ý' : 'Chuyển sang video'}
+                  className={cn(ROUND, BTN_IDLE, 'disabled:opacity-50')}
+                >
+                  <Video size={24} />
+                </button>
+              )}
               {video && (
-                <button type="button" onClick={onToggleCam} aria-pressed={!camOn} aria-label={camOn ? 'Tắt camera' : 'Bật camera'} className={cn(ROUND, camOn ? 'bg-white/15' : 'bg-white text-slate-900')}>
+                <button type="button" onClick={onToggleCam} aria-pressed={!camOn} aria-label={camOn ? 'Tắt camera' : 'Bật camera'} className={cn(ROUND, camOn ? BTN_IDLE : BTN_OFF)}>
                   {camOn ? <Video size={24} /> : <VideoOff size={24} />}
                 </button>
               )}

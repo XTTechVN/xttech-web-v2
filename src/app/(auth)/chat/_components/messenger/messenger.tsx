@@ -26,22 +26,20 @@ import { useCan, useMediaQuery } from '@/hooks';
 import { useMeStore } from '@/stores';
 import { useChatKeysStore } from '@/stores/useChatKeysStore';
 import { cn } from '@/utils/cn';
+import { closeHistoryLayers, openHistoryLayer } from '@/utils/history-layer';
 import { createConversationKeys, createGroupKeys, createRoomKeyForMe, newLinkSecret, shareGroupKey, wrapRoomKeyForLink } from '@/utils/chat-crypto';
 import type { ChatContact, ChatConversationView, ChatGuest, ChatGuestInvited, ChatSocketEvent } from '@/types';
-import { useChatPins } from '../../_hooks/use-chat-pins';
-import { useChatPresence } from '../../_hooks/use-chat-presence';
-import { applyMessage, applyReceipt, CONVERSATIONS_KEY, replaceMessage } from '../../_utils/chat-cache';
-import { encryptForSend, toConversationView, toMessageView } from '../../_utils/chat-decrypt';
+import { useChatPins } from '@/hooks/use-chat-pins';
+import { useChatPresence } from '@/hooks/use-chat-presence';
+import { applyMessage, applyReceipt, CONVERSATIONS_KEY, replaceMessage } from '@/utils/chat-cache';
+import { encryptForSend, toConversationView, toMessageView } from '@/utils/chat-decrypt';
 import { callMessageText, withCall } from '@/utils/chat-call';
 import type { ChatCallMeta } from '@/types';
 import { useCallFinished, useChatCall, useChatSocketEvents } from '@/components/chat-call';
 import { ConversationList } from './conversation-list';
-import { ConversationView } from './conversation-view';
+import { ConversationView, DirectInfoPanel, GroupInfoPanel, GuestRoomPanel } from '@/components/chat';
 import { AddMembersDrawer } from './add-members-drawer';
 import { confirmCopy, type ConfirmState } from './confirm-copy';
-import { DirectInfoPanel } from './direct-info-panel';
-import { GroupInfoPanel } from './group-info-panel';
-import { GuestRoomPanel } from './guest-room-panel';
 import { InviteGuestDrawer } from './invite-guest-drawer';
 import { NewGuestRoomDrawer } from './new-guest-room-drawer';
 import { NewChatDrawer } from './new-chat-drawer';
@@ -53,6 +51,8 @@ interface Props {
 }
 
 const NO_CONVERSATIONS: ChatConversationView[] = [];
+const CONVERSATION_PARAM = 'c';
+const INFO_PARAM = 'info';
 
 const peerOf = (peer: ChatContact) => ({ id: peer.id, name: peer.fullName || 'Người dùng', avatar: peer.avatar ?? undefined });
 
@@ -65,23 +65,35 @@ const parseConversationId = (value: string | null): number | null => {
 export function Messenger({ myPublicKey, meId }: Props) {
   const { can } = useCan();
   const queryClient = useQueryClient();
-  // Cuộc được chọn = lựa chọn của người dùng, hoặc cuộc trong link `?c=` (chạm vào thông báo đẩy) nếu họ chưa chọn gì
-  // kể từ khi link đó có hiệu lực. Suy ra khi render, không đồng bộ bằng effect.
-  const linkedId = parseConversationId(useSearchParams().get('c'));
-  const [pick, setPick] = useState<{ id: number | null; linkedId: number | null }>({ id: null, linkedId: null });
-  const selectedId = pick.linkedId === linkedId ? pick.id : linkedId;
-  const setSelectedId = (id: number | null) => setPick({ id, linkedId });
+  // Đoạn chat đang mở = `?c=` (cũng là link thông báo đẩy) và ngăn thông tin ở màn hẹp = `?info=1`: mỗi lớp là một bước lịch sử,
+  // nên nút / cử chỉ quay lại đóng ngăn thông tin rồi đóng đoạn chat thay vì rời trang Tin nhắn (`utils/history-layer`).
+  const searchParams = useSearchParams();
+  const selectedId = parseConversationId(searchParams.get(CONVERSATION_PARAM));
+  // Đang mở một đoạn thì đổi tại chỗ (quay lại về danh sách, không đi qua đoạn cũ); chưa mở thì thêm bước
+  const setSelectedId = (id: number) => {
+    if (id !== selectedId) openHistoryLayer(CONVERSATION_PARAM, String(id), { replace: selectedId !== null });
+  };
+  const closeConversation = () => closeHistoryLayers(INFO_PARAM, CONVERSATION_PARAM);
   // Chỉ một ngăn kéo con mở một lúc
   const [panel, setPanel] = useState<'chat' | 'group' | 'add' | 'guest-room' | 'invite' | null>(null);
   const [guestLink, setGuestLink] = useState<{ name: string; url: string } | null>(null);
-  // null = theo màn hình: desktop mở sẵn cột thông tin, màn hẹp đóng; người dùng bấm thì giữ lựa chọn
+  // Màn rộng: cột thông tin mở sẵn, người dùng bấm thì giữ lựa chọn (không cần bước lịch sử). Màn hẹp: ngăn kéo theo `?info=1`.
   const [infoPref, setInfoPref] = useState<boolean | null>(null);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [confirmPending, setConfirmPending] = useState(false);
   const [confirmError, setConfirmError] = useState('');
   const narrow = useMediaQuery({ breakpoint: '1023px' }) === true;
-  const infoOpen = infoPref ?? !narrow;
-  const setInfoOpen = (value: boolean | ((open: boolean) => boolean)) => setInfoPref(typeof value === 'function' ? value(infoOpen) : value);
+  const infoOpen = narrow ? searchParams.get(INFO_PARAM) === '1' : (infoPref ?? true);
+  const setInfoOpen = (value: boolean | ((open: boolean) => boolean)) => {
+    const next = typeof value === 'function' ? value(infoOpen) : value;
+    if (!narrow) {
+      setInfoPref(next);
+      return;
+    }
+    if (next === infoOpen) return;
+    if (next) openHistoryLayer(INFO_PARAM, '1');
+    else closeHistoryLayers(INFO_PARAM);
+  };
   const meUser = useMeStore((s) => s.me?.user);
   const openIdRef = useRef<number | null>(null);
 
@@ -197,8 +209,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
       } else {
         await (confirm.kind === 'delete' ? deleteChatGroup : leaveChatGroup)(selected.id);
         queryClient.setQueryData<ChatConversationView[]>(CONVERSATIONS_KEY, (list = []) => list.filter((c) => c.id !== selected.id));
-        setSelectedId(null);
-        setInfoOpen(false);
+        closeConversation();
       }
       setConfirm(null);
     } catch {
@@ -374,7 +385,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
             canSend={can('chat:create')}
             canViewProjects={can('project:read')}
             onlineIds={onlineIds}
-            onBack={() => setSelectedId(null)}
+            onBack={closeConversation}
             onCall={callPeer && !call ? (video) => void start(selected.id, video, callPeer) : undefined}
             infoOpen={showInfo}
             onToggleInfo={() => setInfoOpen((open) => !open)}

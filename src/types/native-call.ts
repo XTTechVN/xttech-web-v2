@@ -1,4 +1,4 @@
-/** Hành động người dùng chọn trên thông báo/giao diện cuộc gọi đến của app Android (plugin native `NativeCall`) */
+/** Hành động người dùng chọn trên thông báo/màn hình cuộc gọi đến native (Android) hoặc CallKit (iOS), plugin `NativeCall` */
 export type NativeCallActionName = 'answer' | 'decline' | 'open' | 'none';
 
 export interface NativeCallAction {
@@ -9,14 +9,46 @@ export interface NativeCallAction {
   fromName?: string;
 }
 
+/** Một dòng nhật ký chẩn đoán cuộc gọi của native iOS (không chứa token) */
+export interface NativeCallLogEntry {
+  /** ms epoch */
+  at: number;
+  event: string;
+  /** 8 ký tự đầu của callId */
+  callId?: string;
+  /** Mã HTTP / mã lỗi / lý do */
+  detail?: string;
+  /** Số lần lặp liên tiếp đã gộp */
+  count?: number;
+}
+
+export interface NativeCallListenerHandle {
+  remove: () => Promise<void> | void;
+}
+
 export interface NativeCallPlugin {
   /** Native trả hành động đang chờ rồi xóa; quá 60 giây thì coi như không có */
   getPendingAction(): Promise<NativeCallAction>;
   /** Cho native biết địa chỉ API (không gồm /api/v1) để nút Từ chối báo được cho người gọi khi app tắt */
   configure(options: { apiBaseUrl: string }): Promise<void>;
-  /** Tắt thông báo và chuông native của cuộc gọi */
+  /** Tắt thông báo và chuông native của cuộc gọi (iOS: kết thúc CallKit, không gửi từ chối) */
   cancelCall(options: { callId: string }): Promise<void>;
+  /** Android: app đang mở có cuộc gọi đến, chuông hệ thống + rung theo chế độ Chuông / Rung / Im lặng của máy */
+  startRinging(): Promise<void>;
+  stopRinging(): Promise<void>;
   canUseFullScreenIntent(): Promise<{ value: boolean }>;
   openFullScreenIntentSettings(): Promise<void>;
-  addListener(eventName: 'callAction', listener: (action: NativeCallAction) => void): Promise<{ remove: () => Promise<void> | void }>;
+  /** iOS: CallKit đang giữ cuộc gọi này (đổ chuông hoặc đã nghe) */
+  hasCall(options: { callId: string }): Promise<{ value: boolean }>;
+  /** iOS: token PushKit VoIP hiện tại (hex), "" khi chưa có */
+  getVoipToken(): Promise<{ token: string }>;
+  /** iOS: bật/tắt nhận VoIP push (tắt khi đăng xuất / phiên hết hạn) */
+  setVoipEnabled(options: { enabled: boolean }): Promise<void>;
+  /** iOS: 50 sự kiện cuộc gọi gần nhất */
+  getCallLog(): Promise<{ entries: NativeCallLogEntry[] }>;
+  addListener(eventName: 'callAction', listener: (action: NativeCallAction) => void): Promise<NativeCallListenerHandle>;
+  /** iOS: CallKit vừa nhận cuộc gọi (đã báo màn hình cuộc gọi) */
+  addListener(eventName: 'callReported', listener: (event: { callId: string }) => void): Promise<NativeCallListenerHandle>;
+  /** iOS: PushKit cấp / đổi token VoIP */
+  addListener(eventName: 'voipToken', listener: (event: { token: string }) => void): Promise<NativeCallListenerHandle>;
 }

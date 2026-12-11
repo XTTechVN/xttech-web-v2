@@ -50,6 +50,12 @@ public final class CallNotificationHelper {
     public static final String ACTION_OPEN = "open";
     public static final String ACTION_NONE = "none";
 
+    /**
+     * Broadcast nội bộ (chỉ trong gói): cuộc gọi kết thúc (hủy / từ chối / đã nghe / JS hủy)
+     * để IncomingCallActivity tự đóng. Kèm EXTRA_CALL_ID.
+     */
+    public static final String BROADCAST_CALL_DISMISS = "com.xttech.app.CALL_DISMISS";
+
     /** Hành động chờ quá hạn này (ms) thì bỏ. */
     private static final long PENDING_TTL_MS = 60_000L;
     /** Không có/thiếu expiresAt thì đổ chuông mặc định bấy nhiêu. */
@@ -61,7 +67,8 @@ public final class CallNotificationHelper {
     private static final long INTENT_STALE_GRACE_MS = 10_000L;
     private static final long CANCELLED_MEMORY_MS = 120_000L;
 
-    private static final long[] VIBRATION_PATTERN = new long[] { 0, 800, 600, 800, 600 };
+    /** Nhịp rung cuộc gọi đến: dùng chung cho kênh thông báo và CallRinger (khi app đang mở). */
+    static final long[] VIBRATION_PATTERN = new long[] { 0, 800, 600, 800, 600 };
 
     // SharedPreferences
     private static final String PREFS = "xttech_native_call";
@@ -180,9 +187,13 @@ public final class CallNotificationHelper {
         String text = context.getString(video ? R.string.xt_call_incoming_video : R.string.xt_call_incoming_voice);
         int id = notificationId(callId);
 
-        PendingIntent openIntent = activityIntent(context, id, 0, ACTION_OPEN, callId, conversationId, video, name, effectiveExpiresAt);
-        PendingIntent answerIntent = activityIntent(context, id, 1, ACTION_ANSWER, callId, conversationId, video, name, effectiveExpiresAt);
-        PendingIntent declineIntent = declineBroadcast(context, id, callId, conversationId, video, name, effectiveExpiresAt, declineToken);
+        // Bấm thân thông báo / toàn màn hình: mở màn hình cuộc gọi native (không mở app ERP)
+        PendingIntent screenIntent = PendingIntent.getActivity(
+            context, id * 3, buildScreenIntent(context, callId, conversationId, video, name, effectiveExpiresAt, declineToken), immutableUpdateFlags());
+        PendingIntent answerIntent = PendingIntent.getActivity(
+            context, id * 3 + 1, buildAnswerIntent(context, callId, conversationId, video, name, effectiveExpiresAt), immutableUpdateFlags());
+        PendingIntent declineIntent = PendingIntent.getBroadcast(
+            context, id * 3 + 2, buildDeclineIntent(context, callId, conversationId, video, name, effectiveExpiresAt, declineToken), immutableUpdateFlags());
 
         Person caller = new Person.Builder().setName(name).setImportant(true).build();
 
@@ -197,8 +208,8 @@ public final class CallNotificationHelper {
             .setOngoing(true)
             .setAutoCancel(false)
             .setOnlyAlertOnce(false)
-            .setContentIntent(openIntent)
-            .setFullScreenIntent(openIntent, true)
+            .setContentIntent(screenIntent)
+            .setFullScreenIntent(screenIntent, true)
             .setTimeoutAfter(remaining)
             .setStyle(NotificationCompat.CallStyle.forIncomingCall(caller, declineIntent, answerIntent));
 
@@ -215,7 +226,10 @@ public final class CallNotificationHelper {
         return true;
     }
 
-    /** Gỡ thông báo của một cuộc gọi (đồng thời dừng chuông vì chuông gắn với thông báo FLAG_INSISTENT). */
+    /**
+     * Gỡ thông báo của một cuộc gọi (đồng thời dừng chuông vì chuông gắn với thông báo FLAG_INSISTENT)
+     * và báo màn hình cuộc gọi native (nếu đang mở) tự đóng. Mọi đường kết thúc cuộc gọi đều đi qua đây.
+     */
     public static void cancelNotification(Context context, String callId) {
         if (TextUtils.isEmpty(callId)) return;
         try {
@@ -225,6 +239,31 @@ public final class CallNotificationHelper {
             }
         } catch (Exception e) {
             Log.w(TAG, "Không gỡ được thông báo cuộc gọi " + callId, e);
+        }
+        try {
+            Intent dismiss = new Intent(BROADCAST_CALL_DISMISS);
+            dismiss.setPackage(context.getPackageName());
+            dismiss.putExtra(EXTRA_CALL_ID, callId);
+            context.sendBroadcast(dismiss);
+        } catch (Exception e) {
+            Log.w(TAG, "Không gửi được tín hiệu đóng màn hình cuộc gọi " + callId, e);
+        }
+    }
+
+    /** Thông báo của cuộc gọi còn hiện không (còn đổ chuông). Dùng khi màn hình cuộc gọi vừa mở, phòng lỡ tín hiệu đóng. */
+    public static boolean isNotificationActive(Context context, String callId) {
+        if (TextUtils.isEmpty(callId)) return false;
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return true;
+        try {
+            int id = notificationId(callId);
+            for (android.service.notification.StatusBarNotification sbn : nm.getActiveNotifications()) {
+                if (sbn.getId() == id && NOTIFICATION_TAG.equals(sbn.getTag())) return true;
+            }
+            return false;
+        } catch (Exception e) {
+            // Không đọc được: cứ coi như còn, màn hình vẫn có hẹn giờ tự đóng
+            return true;
         }
     }
 
@@ -246,7 +285,7 @@ public final class CallNotificationHelper {
     }
 
     // ------------------------------------------------------------------
-    // PendingIntent
+    // Intent dùng chung cho thông báo và màn hình cuộc gọi native
     // ------------------------------------------------------------------
 
     private static int immutableUpdateFlags() {
@@ -270,12 +309,31 @@ public final class CallNotificationHelper {
         intent.putExtra(EXTRA_EXPIRES_AT, expiresAt);
     }
 
-    /** slot phân biệt các PendingIntent cùng đích (filterEquals bỏ qua extras): 0=open, 1=answer, 2=decline. */
-    private static PendingIntent activityIntent(
+    /**
+     * Mở màn hình cuộc gọi native (IncomingCallActivity). Mang theo declineToken để nút "Từ chối" trên màn hình
+     * gửi đúng broadcast như nút trên thông báo (Activity không export nên token không ra khỏi app).
+     */
+    public static Intent buildScreenIntent(
         Context context,
-        int notificationId,
-        int slot,
-        String action,
+        String callId,
+        String conversationId,
+        boolean video,
+        String fromName,
+        long expiresAt,
+        @Nullable String declineToken
+    ) {
+        Intent intent = new Intent(context, IncomingCallActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        putExtras(intent, ACTION_OPEN, callId, conversationId, video, fromName, expiresAt);
+        if (!TextUtils.isEmpty(declineToken)) {
+            intent.putExtra(EXTRA_DECLINE_TOKEN, declineToken);
+        }
+        return intent;
+    }
+
+    /** Mở app (MainActivity) với hành động "answer": JS trả lời cuộc gọi. */
+    public static Intent buildAnswerIntent(
+        Context context,
         String callId,
         String conversationId,
         boolean video,
@@ -284,13 +342,13 @@ public final class CallNotificationHelper {
     ) {
         Intent intent = new Intent(context, MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        putExtras(intent, action, callId, conversationId, video, fromName, expiresAt);
-        return PendingIntent.getActivity(context, notificationId * 3 + slot, intent, immutableUpdateFlags());
+        putExtras(intent, ACTION_ANSWER, callId, conversationId, video, fromName, expiresAt);
+        return intent;
     }
 
-    private static PendingIntent declineBroadcast(
+    /** Broadcast tới CallActionReceiver: tắt chuông + báo từ chối cho máy chủ, không mở app. */
+    public static Intent buildDeclineIntent(
         Context context,
-        int notificationId,
         String callId,
         String conversationId,
         boolean video,
@@ -303,7 +361,7 @@ public final class CallNotificationHelper {
         if (!TextUtils.isEmpty(declineToken)) {
             intent.putExtra(EXTRA_DECLINE_TOKEN, declineToken);
         }
-        return PendingIntent.getBroadcast(context, notificationId * 3 + 2, intent, immutableUpdateFlags());
+        return intent;
     }
 
     // ------------------------------------------------------------------

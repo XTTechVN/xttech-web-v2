@@ -7,12 +7,26 @@ import Capacitor
 class MainViewController: CAPBridgeViewController {
     /// Giữ tham chiếu mạnh: `WKWebView.navigationDelegate` chỉ là weak
     private var webViewErrorGuard: WebViewErrorGuard?
+    /// Theo dõi URL WebView (cập nhật cả khi JS pushState) để tắt vuốt quay lại ở trang gốc
+    private var urlObservation: NSKeyValueObservation?
+
+    /// Trang gốc của app (trùng server.url của Capacitor): vuốt quay lại ở đây không làm gì (iOS không cho app tự thoát)
+    private static let rootPath = "/app/dashboard"
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(NativeTrackingPlugin())
+        bridge?.registerPluginInstance(NativeCallPlugin())
         installWebViewErrorGuard()
-        // Cho phép vuốt từ mép trái/phải để quay lại/đi tới trang trước trong lịch sử WebView (mặc định WKWebView tắt)
-        webView?.allowsBackForwardNavigationGestures = true
+        // Vuốt từ mép trái/phải để quay lại/đi tới trong lịch sử WebView (mặc định WKWebView tắt), trừ ở trang gốc
+        urlObservation = webView?.observe(\.url, options: [.initial, .new]) { webView, _ in
+            webView.allowsBackForwardNavigationGestures = !MainViewController.isRootPage(webView.url)
+        }
+    }
+
+    private static func isRootPage(_ url: URL?) -> Bool {
+        guard var path = url?.path else { return false }
+        while path.count > 1 && path.hasSuffix("/") { path.removeLast() }
+        return path == rootPath
     }
 
     /// Thay delegate điều hướng của Capacitor bằng proxy có lọc lỗi (xem `WebViewErrorGuard`)

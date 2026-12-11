@@ -68,7 +68,7 @@ export function GlassPanesDetailTable({ items }: GlassPanesDetailTableProps) {
                     {item.areaM2.toFixed(3)} m²
                   </td>
                   <td className="p-2.5 text-slate-600">
-                    {GLASS_GRIND_LABEL_MAP[item.grindType || ''] || item.grindType || 'Mài xiết cạnh'}
+                    {GLASS_GRIND_LABEL_MAP[item.grindType || ''] || item.grindType || ''}
                   </td>
                   <td className="p-2.5 text-center">
                     {isManual ? (

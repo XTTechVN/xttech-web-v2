@@ -15,8 +15,8 @@ export default function ChatLayout({ children }: Readonly<{ children: React.Reac
   // Cố định theo khung nhìn thật (trừ bàn phím) để mobile bật bàn phím không đẩy cả trang lên
   return (
     <div
-      style={viewport ? { height: viewport.height, top: viewport.top } : undefined}
-      className="fixed inset-x-0 top-0 h-dvh w-full overflow-hidden bg-slate-50 font-body [&_h1]:font-heading [&_h2]:font-heading [&_h3]:font-heading"
+      style={viewport ? { height: viewport.height, transform: `translateY(${viewport.top}px)` } : undefined}
+      className="fixed inset-x-0 top-0 h-dvh w-full overflow-hidden overscroll-none bg-slate-50 font-body [&_h1]:font-heading [&_h2]:font-heading [&_h3]:font-heading"
     >
       {children}
     </div>

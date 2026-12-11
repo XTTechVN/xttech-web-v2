@@ -1,6 +1,7 @@
 import React from 'react';
 import { GlassGrilleConfig } from '../../studio-types';
-import { GrilleMotifSvg } from '../../panels/grille-motif-svgs';
+import { GrilleMotifSvg, resolveMotifDef } from '../../panels/grille-motif-svgs';
+import { resolveGrilleGeometry } from '../grille-geometry';
 
 /** Render lưới nan / viền / nan góc / hoa văn đúc trên mặt kính */
 export const renderCadGrille = (
@@ -8,42 +9,11 @@ export const renderCadGrille = (
   gy: number,
   gw: number,
   gh: number,
-  grilleConfig?: GlassGrilleConfig
+  grilleConfig?: GlassGrilleConfig | null
 ) => {
-  if (!grilleConfig || !grilleConfig.enabled) return null;
-  const {
-    hasGrid,
-    hasBorder,
-    hasCorner,
-    barColor = '#D4AF37',
-    barWidth = 6,
-    cols = 1,
-    rows = 1,
-    borderOffset = 95,
-    cornerSize = 180,
-    colPositions,
-    rowPositions,
-    motifs = [],
-  } = grilleConfig;
-
-  const origW = grilleConfig.glassW || gw || 1;
-  const origH = grilleConfig.glassH || gh || 1;
-  const scaleX = gw / origW;
-  const scaleY = gh / origH;
-  const bw = Math.max(1.2, barWidth * scaleX);
-
-  const bOffset = borderOffset * scaleX;
-  const cDist = cornerSize * scaleX; // Khoảng cách từ mép ngoài tới đường nan góc (180mm)
-
-  // Tọa độ các thanh nan dọc
-  const vBars = (colPositions && colPositions.length === cols - 1)
-    ? colPositions.map((pos) => gx + pos * scaleX)
-    : Array.from({ length: cols - 1 }).map((_, i) => gx + ((i + 1) / cols) * gw);
-
-  // Tọa độ các thanh nan ngang
-  const hBars = (rowPositions && rowPositions.length === rows - 1)
-    ? rowPositions.map((pos) => gy + pos * scaleY)
-    : Array.from({ length: rows - 1 }).map((_, i) => gy + ((i + 1) / rows) * gh);
+  const geo = resolveGrilleGeometry(gx, gy, gw, gh, grilleConfig);
+  if (!geo) return null;
+  const { hasGrid, hasBorder, hasCorner, barColor, bw, bOffset, cDist, vBars, hBars, motifs } = geo;
 
   const maskId = `grille-leaf-mask-${Math.round(gx)}-${Math.round(gy)}`;
 
@@ -54,15 +24,11 @@ export const renderCadGrille = (
           <mask id={maskId}>
             <rect x={gx - 10} y={gy - 10} width={gw + 20} height={gh + 20} fill="white" />
             {motifs.map((m) => {
-              const mx = gx + (m.x ?? origW / 2) * scaleX;
-              const my = gy + (m.y ?? origH / 2) * scaleY;
-              const mw = Math.max(8, (m.width || 100) * scaleX);
-              const mh = Math.max(8, (m.height || 100) * scaleY);
-              const motifType = m.motifType || 'flower_classic';
-              const rot = m.rotation || 0;
+              const { cx: mx, cy: my, w: mw, h: mh } = m;
+              const kind = resolveMotifDef(m.motifType).def.id;
 
               let maskShape: React.ReactNode;
-              if (motifType === 'rhombus' || motifType === 'kim_cuong_vuong' || motifType === '3') {
+              if (kind === 'rhombus') {
                 const pTop = `${mx},${my - mh / 2 + 1}`;
                 const pRight = `${mx + mw / 2 - 1},${my}`;
                 const pBottom = `${mx},${my + mh / 2 - 1}`;
@@ -74,7 +40,7 @@ export const renderCadGrille = (
                     fill="black"
                   />
                 );
-              } else if (motifType === 'lotus' || motifType === 'tram_kim_cuong' || motifType === '4') {
+              } else if (kind === 'lotus') {
                 const pTop = `${mx},${my - mh / 2 + 2}`;
                 const pRight = `${mx + mw / 2 - 2},${my}`;
                 const pBottom = `${mx},${my + mh / 2 - 2}`;
@@ -101,7 +67,7 @@ export const renderCadGrille = (
               }
 
               return (
-                <g key={`leaf-mask-g-${m.id}`} transform={`rotate(${rot}, ${mx}, ${my})`}>
+                <g key={`leaf-mask-g-${m.id}`} transform={`rotate(${m.rotation}, ${mx}, ${my})`}>
                   {maskShape}
                 </g>
               );
@@ -143,24 +109,16 @@ export const renderCadGrille = (
         </g>
       )}
       {/* 4. Hoa văn đúc tại giao điểm nan */}
-      {motifs.map((m) => {
-        const mx = gx + (m.x ?? origW / 2) * scaleX;
-        const my = gy + (m.y ?? origH / 2) * scaleY;
-        const mw = Math.max(8, (m.width || 100) * scaleX);
-        const mh = Math.max(8, (m.height || 100) * scaleY);
-        const motifType = m.motifType || 'flower_classic';
-
-        return (
-          <g key={m.id} transform={`translate(${mx - mw / 2}, ${my - mh / 2}) rotate(${m.rotation || 0}, ${mw / 2}, ${mh / 2})`}>
-            <GrilleMotifSvg
-              motifType={motifType}
-              color={barColor}
-              width={mw}
-              height={mh}
-            />
-          </g>
-        );
-      })}
+      {motifs.map((m) => (
+        <g key={m.id} transform={`translate(${m.cx - m.w / 2}, ${m.cy - m.h / 2}) rotate(${m.rotation}, ${m.w / 2}, ${m.h / 2})`}>
+          <GrilleMotifSvg
+            motifType={m.motifType}
+            color={barColor}
+            width={m.w}
+            height={m.h}
+          />
+        </g>
+      ))}
     </g>
   );
 };

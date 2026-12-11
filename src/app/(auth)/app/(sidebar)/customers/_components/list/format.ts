@@ -1,5 +1,6 @@
 import type { TagTone } from '@/components-remake';
 import type { Customer } from '@/types';
+import { googleMapsPinUrl } from '@/utils';
 
 export const TYPES: { value: string; label: string; tone: TagTone }[] = [
   { value: 'potential', label: 'Tiềm năng', tone: 'blue' },
@@ -15,5 +16,4 @@ export const fmtDate = (iso?: string | null) => (iso ? new Date(iso).toLocaleDat
 
 export const staffName = (c: Customer) => c.staff?.fullName || c.staff?.username || c.staff?.email || '–';
 
-export const mapUrl = (c: Customer) =>
-  c.latitude != null && c.longitude != null ? `https://www.google.com/maps?q=${c.latitude},${c.longitude}` : null;
+export const mapUrl = (c: Customer) => googleMapsPinUrl(c.latitude, c.longitude);

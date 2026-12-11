@@ -44,6 +44,22 @@ export const MOTIF_DEFS: MotifDefinition[] = [
   },
 ];
 
+const RHOMBUS_MOTIF_ALIASES = new Set(['rhombus', 'kim_cuong_vuong', '3']);
+const LOTUS_MOTIF_ALIASES = new Set(['lotus', 'tram_kim_cuong', '4']);
+
+export interface ResolvedMotifDef {
+  /** Định nghĩa chuẩn; `def.id` là loại hoa văn đã gom bí danh: 'flower_classic' | 'rhombus' | 'lotus'. */
+  def: MotifDefinition;
+  path: string;
+}
+
+/** Gom bí danh loại hoa văn (id catalog, mã cũ) về một định nghĩa; không khớp thì là chu_van (flower_classic). */
+export function resolveMotifDef(motifType?: string | null): ResolvedMotifDef {
+  if (motifType && RHOMBUS_MOTIF_ALIASES.has(motifType)) return { def: MOTIF_DEFS[1], path: MOTIF_PATHS.kim_cuong_vuong };
+  if (motifType && LOTUS_MOTIF_ALIASES.has(motifType)) return { def: MOTIF_DEFS[2], path: MOTIF_PATHS.tram_kim_cuong };
+  return { def: MOTIF_DEFS[0], path: MOTIF_PATHS.chu_van };
+}
+
 export const GrilleMotifSvg: React.FC<{
   motifType: string;
   color?: string;
@@ -52,55 +68,12 @@ export const GrilleMotifSvg: React.FC<{
   height?: number;
   className?: string;
 }> = ({ motifType, color = '#D4AF37', size, width, height, className }) => {
-  if (motifType === 'rhombus' || motifType === 'kim_cuong_vuong' || motifType === '3') {
-    const def = MOTIF_DEFS[1];
-    const w = width || size || def.width;
-    const h = height || size || def.height;
-    return (
-      <svg
-        viewBox={def.viewBox}
-        width={w}
-        height={h}
-        className={className}
-        style={{ overflow: 'visible' }}
-      >
-        <path
-          d={MOTIF_PATHS.kim_cuong_vuong}
-          fill={color}
-          fillRule="evenodd"
-          stroke="none"
-        />
-      </svg>
-    );
-  }
-
-  if (motifType === 'lotus' || motifType === 'tram_kim_cuong' || motifType === '4') {
-    const def = MOTIF_DEFS[2];
-    const aspect = def.height / def.width;
-    const w = width || size || def.width;
-    const h = height || (size ? size * aspect : def.height);
-    return (
-      <svg
-        viewBox={def.viewBox}
-        width={w}
-        height={h}
-        className={className}
-        style={{ overflow: 'visible' }}
-      >
-        <path
-          d={MOTIF_PATHS.tram_kim_cuong}
-          fill={color}
-          fillRule="evenodd"
-          stroke="none"
-        />
-      </svg>
-    );
-  }
-
-  // Mặc định: chu_van (flower_classic)
-  const def = MOTIF_DEFS[0];
+  const { def, path } = resolveMotifDef(motifType);
   const w = width || size || def.width;
-  const h = height || size || def.height;
+  // Hoa văn trám kim cương không vuông: khi chỉ có `size`, chiều cao giữ tỉ lệ gốc.
+  const h = def.id === 'lotus'
+    ? height || (size ? size * (def.height / def.width) : def.height)
+    : height || size || def.height;
   return (
     <svg
       viewBox={def.viewBox}
@@ -110,7 +83,7 @@ export const GrilleMotifSvg: React.FC<{
       style={{ overflow: 'visible' }}
     >
       <path
-        d={MOTIF_PATHS.chu_van}
+        d={path}
         fill={color}
         fillRule="evenodd"
         stroke="none"

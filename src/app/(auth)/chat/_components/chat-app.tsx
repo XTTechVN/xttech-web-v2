@@ -9,7 +9,7 @@ import { useCan } from '@/hooks';
 import { useAuthStore } from '@/stores';
 import { useChatKeysStore } from '@/stores/useChatKeysStore';
 import { loadUnlockedChatKey } from '@/utils/chat-key-storage';
-import { KEYS_KEY } from '../_utils/chat-cache';
+import { KEYS_KEY } from '@/utils/chat-cache';
 import { Messenger } from './messenger/messenger';
 import { SetupCode } from './setup-code';
 import { UnlockCode } from './unlock-code';

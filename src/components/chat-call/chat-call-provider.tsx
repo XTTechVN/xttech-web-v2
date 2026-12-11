@@ -64,9 +64,14 @@ export function ChatCallProvider({ children }: Readonly<{ children: React.ReactN
   });
   useFullScreenIntentHint(socketEnabled && canCall);
 
-  // App Android: cho native biết địa chỉ API để nút "Từ chối" trên thông báo báo được cho người gọi khi app tắt
+  // App Android / iOS: cho native biết địa chỉ API để "Từ chối" (thông báo Android, CallKit iOS) và hỏi trạng thái cuộc gọi
+  // (iOS) báo được cho máy chủ khi app tắt. iOS: in nhật ký cuộc gọi native một lần để dò lỗi (không có Mac xem log).
   useEffect(() => {
-    if (NativeCall.isSupported()) void NativeCall.configure(BASE_API_URL);
+    if (!NativeCall.isSupported()) return;
+    void NativeCall.configure(BASE_API_URL);
+    void NativeCall.getCallLog().then((entries) => {
+      if (entries.length > 0) console.info('[NativeCall] Nhật ký cuộc gọi iOS:', entries);
+    });
   }, []);
 
   return (
@@ -84,6 +89,9 @@ export function ChatCallProvider({ children }: Readonly<{ children: React.ReactN
           onHangup={callState.hangup}
           onToggleMic={callState.toggleMic}
           onToggleCam={callState.toggleCam}
+          onRequestVideo={callState.requestVideo}
+          onAcceptUpgrade={() => void callState.acceptUpgrade()}
+          onDeclineUpgrade={callState.declineUpgrade}
         />
       )}
       {callState.error && (

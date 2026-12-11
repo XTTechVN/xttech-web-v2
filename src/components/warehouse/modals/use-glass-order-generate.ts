@@ -32,7 +32,7 @@ function mapPreviewToEditablePanes(
     widthMm: it.widthMm,
     heightMm: it.heightMm,
     glassType: it.glassType,
-    grindType: it.grindType || 'grind_edge',
+    grindType: it.grindType || '',
     unitPrice: 0,
     isMeasured: it.isMeasured !== false,
   }));
@@ -147,7 +147,7 @@ export function useGlassOrderGenerate({ projectId, productionOrderId, onSuccess,
             sourcePositionRevision: isManual ? null : (p.sourcePositionRevision ?? 1),
             manualReason: isManual ? (p.manualReason || 'spare') : undefined,
             paneLabel: p.paneLabel, widthMm: p.widthMm, heightMm: p.heightMm,
-            glassType: p.glassType, grindType: p.grindType, unitPrice: 0,
+            glassType: p.glassType, grindType: p.grindType || null, unitPrice: 0,
           };
         }),
       });

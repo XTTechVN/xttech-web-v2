@@ -1,22 +1,7 @@
-import { DurationType, LeaveRequestStatus, LeaveType, type LeaveRequest, type User } from '@/types';
+import { DurationType, LeaveRequestStatus, type LeaveRequest, type User } from '@/types';
 import type { TagTone } from '@/components-remake';
 
-export const LEAVE_TYPES = [
-  { value: LeaveType.ANNUAL, label: 'Nghỉ phép năm' },
-  { value: LeaveType.UNPAID, label: 'Nghỉ không lương' },
-  { value: LeaveType.SICK, label: 'Nghỉ ốm đau' },
-  { value: LeaveType.MATERNITY, label: 'Nghỉ thai sản' },
-  { value: LeaveType.WEDDING, label: 'Nghỉ kết hôn' },
-  { value: LeaveType.BEREAVEMENT, label: 'Nghỉ tang chế' },
-  { value: LeaveType.OTHER, label: 'Nghỉ khác' },
-];
-
-export const DURATIONS = [
-  { value: DurationType.FULL_DAY, label: 'Cả ngày' },
-  { value: DurationType.MORNING, label: 'Nửa ngày sáng' },
-  { value: DurationType.AFTERNOON, label: 'Nửa ngày chiều' },
-  { value: DurationType.CUSTOM_SHIFT, label: 'Theo ca cụ thể' },
-];
+export { DURATIONS, LEAVE_TYPES } from '@/config/leave-request';
 
 export const STATUSES: Record<string, { label: string; tone: TagTone }> = {
   [LeaveRequestStatus.PENDING]: { label: 'Chờ duyệt', tone: 'amber' },

@@ -40,9 +40,23 @@ public class NativeCallPlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
+        CallRinger.stop();
         if (liveInstance == this) {
             liveInstance = null;
         }
+    }
+
+    /** App đang mở có cuộc gọi đến: chuông hệ thống + rung theo chế độ của máy (thay tiếng bíp của web). */
+    @PluginMethod
+    public void startRinging(PluginCall call) {
+        CallRinger.start(getContext());
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void stopRinging(PluginCall call) {
+        CallRinger.stop();
+        call.resolve();
     }
 
     @Override

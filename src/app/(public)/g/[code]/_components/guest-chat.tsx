@@ -92,6 +92,7 @@ export function GuestChat({ room }: { room: GuestRoom }) {
                   senderTag={otherGuest ? 'Khách' : undefined}
                   avatar={{ name: person?.name ?? (otherGuest ? 'Khách' : 'Nhân viên'), src: person?.avatar ? getFileUrl(person.avatar) : undefined }}
                   showAvatar={endsRun(messages, index)}
+                  showTime={index === messages.length - 1}
                   loadAttachment={loadAttachment}
                 />
               </div>

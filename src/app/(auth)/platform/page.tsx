@@ -112,7 +112,7 @@ export default function PlatformOrganizationsPage() {
       <PageHeading
         className="mb-0"
         title="Doanh nghiệp"
-        description="Chọn một doanh nghiệp để xem tổng quan, người dùng, vai trò và nhật ký. Chỉ đọc; mỗi lần xem đều được ghi lại."
+        description="Chọn một doanh nghiệp để xem tổng quan, người dùng, vai trò, nhật ký và bật/tắt Trợ lý AI. Mỗi lần xem và thay đổi đều được ghi lại."
       />
       <SearchBox value={search} onChange={setSearch} label="Tìm doanh nghiệp" placeholder="Tên hoặc mã doanh nghiệp" />
       {body}

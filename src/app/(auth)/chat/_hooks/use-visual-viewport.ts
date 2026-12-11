@@ -5,7 +5,8 @@ type Box = { height: number; top: number } | null;
 /**
  * Khung nhìn thật sự đang thấy được (đã trừ bàn phím ảo). Trên iOS bàn phím không co trang mà đẩy trang lên,
  * nên phải đo `visualViewport` rồi tự co khung chat lại để thanh tên, tin nhắn và ô nhập đều còn trong tầm nhìn.
- * Trả null khi trình duyệt không hỗ trợ (dùng 100dvh như cũ).
+ * Trả null khi không có bàn phím (hoặc trình duyệt không hỗ trợ) để khung quay về 100dvh, tránh kẹt kích thước cũ
+ * sau khi tắt bàn phím.
  */
 export function useVisualViewport(): Box {
   const [box, setBox] = useState<Box>(null);
@@ -13,17 +14,38 @@ export function useVisualViewport(): Box {
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
-    const update = () => {
-      // iOS cuộn trang khi bật bàn phím; kéo về đầu để khung cố định không lệch
-      if (window.scrollY !== 0) window.scrollTo(0, 0);
-      setBox({ height: Math.round(vv.height), top: Math.round(vv.offsetTop) });
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const keyboardOpen = window.innerHeight - vv.height > 80;
+      if (!keyboardOpen) {
+        // Bàn phím đã đóng: trả khung về mặc định và đưa trang về đầu nếu iOS để lại độ lệch
+        if (window.scrollY !== 0) window.scrollTo(0, 0);
+        setBox((prev) => (prev === null ? prev : null));
+        return;
+      }
+      const next = { height: Math.round(vv.height), top: Math.round(vv.offsetTop) };
+      setBox((prev) => (prev && prev.height === next.height && prev.top === next.top ? prev : next));
     };
-    update();
-    vv.addEventListener('resize', update);
-    vv.addEventListener('scroll', update);
+    // Gộp các sự kiện resize/scroll dồn dập của iOS vào một lần đo mỗi khung hình, tránh giật
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    // iOS đôi khi không bắn resize khi bàn phím đóng xong; đo lại sau khi mất focus
+    const onFocusOut = () => {
+      schedule();
+      window.setTimeout(schedule, 150);
+      window.setTimeout(schedule, 400);
+    };
+    measure();
+    vv.addEventListener('resize', schedule);
+    vv.addEventListener('scroll', schedule);
+    window.addEventListener('focusout', onFocusOut);
     return () => {
-      vv.removeEventListener('resize', update);
-      vv.removeEventListener('scroll', update);
+      if (frame) cancelAnimationFrame(frame);
+      vv.removeEventListener('resize', schedule);
+      vv.removeEventListener('scroll', schedule);
+      window.removeEventListener('focusout', onFocusOut);
     };
   }, []);
 

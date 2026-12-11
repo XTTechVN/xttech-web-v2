@@ -8,7 +8,7 @@ import useDebounce from '@/hooks/use-debounce';
 import { cn } from '@/utils/cn';
 import { getFileUrl } from '@/utils/string';
 import type { ChatConversationView } from '@/types';
-import { avatarOf, titleOf } from '../../_utils/conversation-meta';
+import { avatarOf, titleOf } from '@/utils/chat-conversation';
 import { listTime } from '@/utils/chat-format';
 
 interface Props {
@@ -28,7 +28,8 @@ interface Props {
 const previewOf = (conv: ChatConversationView, meId: string) => {
   if (!conv.lastMessage) return 'Chưa có tin nhắn';
   const text = conv.preview ?? 'Không đọc được tin nhắn';
-  return conv.lastMessage.senderId === meId ? `Bạn: ${text}` : text;
+  // Câu trả lời của APEX đã có tiền tố "APEX: " dù do chính mình đăng
+  return conv.lastMessage.senderId === meId && conv.lastMessage.apex?.role !== 'reply' ? `Bạn: ${text}` : text;
 };
 
 type Filter = 'all' | 'unread' | 'group';
@@ -101,7 +102,7 @@ export function ConversationList({ conversations, loading, error, onRetry, selec
                       <span className="mt-0.5 flex items-center gap-2">
                         <span className={cn('min-w-0 flex-1 truncate text-sm', unread ? 'font-medium text-slate-900' : 'text-slate-600')}>{previewOf(conv, meId)}</span>
                         {unread && (
-                          <Badge variant="primary" size="sm" pill className="h-5 min-w-5 px-1.5 py-0 text-xs font-semibold tabular-nums leading-none">
+                          <Badge variant="primary" size="sm" pill className="h-5 min-w-5 border-primary bg-primary px-1.5 py-0 text-xs font-semibold tabular-nums leading-none text-white">
                             {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
                           </Badge>
                         )}

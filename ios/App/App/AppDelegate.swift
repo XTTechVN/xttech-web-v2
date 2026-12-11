@@ -14,6 +14,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Khôi phục tracking ngay khi app khởi chạy (kể cả iOS đánh thức ngầm do Geofence / SLC / Visits).
         // Không phụ thuộc launch key `.location` vì iOS không phải lúc nào cũng gửi kèm; hàm tự kiểm tra cờ tracking.
         NativeTrackingPlugin.handleLocationWakeUp()
+
+        // Cuộc gọi đến (PushKit + CallKit): đăng ký VoIP push ngay khi khởi động, không cần WebView hay quyền thông báo.
+        // App bị PushKit đánh thức khi đang tắt cũng đi qua đây, nên phải có delegate trước khi iOS giao push.
+        CallKitManager.shared.start()
         return true
     }
 

@@ -3,7 +3,7 @@ import { renderParsedDoorCadPng } from '@/components/door-studio/utils/door-cad-
 import type { SceneCellNode } from '@/components/door-studio/studio-types';
 import { GlassOrderPositionVisual } from '@/types';
 import { DoorGlassSection, ExcelImageAsset } from './glass-excel-types';
-import { dataUrlToPngBytes } from './glass-pane-canvas';
+import { dataUrlToPngBytes } from '@/utils/svg-raster';
 
 function isRecord(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null && !Array.isArray(val);

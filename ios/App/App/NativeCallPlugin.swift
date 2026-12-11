@@ -1,0 +1,106 @@
+import Capacitor
+import Foundation
+
+/**
+ * Cầu nối JS <-> CallKit (cùng tên `NativeCall` và cùng hàm dùng chung với plugin Android).
+ *
+ * Quy tắc chuyển hành động (answer / decline) cho JS để KHÔNG trùng, giống Android:
+ *  - Plugin đang sống (WebView đã dựng): phát sự kiện "callAction" (retainUntilConsumed) và KHÔNG lưu.
+ *  - App được PushKit đánh thức khi chưa có WebView: lưu UserDefaults, JS lấy bằng getPendingAction() (hết hạn sau 60 giây).
+ *
+ * Mọi việc với CallKitManager chạy trên main thread (Capacitor gọi plugin trên hàng đợi riêng).
+ */
+@objc(NativeCallPlugin)
+public class NativeCallPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "NativeCallPlugin"
+    public let jsName = "NativeCall"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "getPendingAction", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "configure", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "cancelCall", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "hasCall", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getVoipToken", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setVoipEnabled", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getCallLog", returnType: CAPPluginReturnPromise)
+    ]
+
+    /// Plugin đang sống (chỉ đọc/ghi trên main thread)
+    static weak var live: NativeCallPlugin?
+
+    public override func load() {
+        super.load()
+        NativeCallPlugin.live = self
+    }
+
+    /// App đang chạy → phát sự kiện; chưa có WebView → lưu chờ JS đọc. Gọi trên main thread.
+    static func dispatchOrStore(_ info: NativeCallActionInfo) {
+        if let plugin = live {
+            plugin.notifyListeners("callAction", data: info.toJs(), retainUntilConsumed: true)
+            return
+        }
+        NativeCallPendingStore.save(info)
+    }
+
+    func emitCallReported(callId: String) {
+        notifyListeners("callReported", data: ["callId": callId])
+    }
+
+    func emitVoipToken(_ token: String) {
+        notifyListeners("voipToken", data: ["token": token])
+    }
+
+    @objc func getPendingAction(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            call.resolve(NativeCallPendingStore.readAndClear()?.toJs() ?? ["action": "none"])
+        }
+    }
+
+    /// Địa chỉ API (không gồm /api/v1) để Từ chối / hỏi trạng thái khi app tắt; không hợp lệ thì reject, không ghi gì
+    @objc func configure(_ call: CAPPluginCall) {
+        let apiBaseUrl = call.getString("apiBaseUrl", "")
+        DispatchQueue.main.async {
+            if CallKitManager.shared.saveApiBase(apiBaseUrl) {
+                call.resolve()
+            } else {
+                call.reject("apiBaseUrl không hợp lệ")
+            }
+        }
+    }
+
+    /// JS tiếp quản cuộc gọi: kết thúc CallKit (không gửi từ chối)
+    @objc func cancelCall(_ call: CAPPluginCall) {
+        let callId = call.getString("callId", "")
+        DispatchQueue.main.async {
+            CallKitManager.shared.cancelFromJs(callId: callId)
+            call.resolve()
+        }
+    }
+
+    /// CallKit đang giữ (đổ chuông / đã nghe) cuộc gọi này chưa
+    @objc func hasCall(_ call: CAPPluginCall) {
+        let callId = call.getString("callId", "")
+        DispatchQueue.main.async {
+            call.resolve(["value": CallKitManager.shared.hasCall(callId: callId)])
+        }
+    }
+
+    /// Token VoIP hiện tại (chuỗi hex); "" khi chưa có hoặc đang tắt
+    @objc func getVoipToken(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            call.resolve(["token": CallKitManager.shared.voipToken ?? ""])
+        }
+    }
+
+    @objc func setVoipEnabled(_ call: CAPPluginCall) {
+        let enabled = call.getBool("enabled", true)
+        DispatchQueue.main.async {
+            CallKitManager.shared.setVoipEnabled(enabled)
+            call.resolve()
+        }
+    }
+
+    /// Nhật ký chẩn đoán 50 sự kiện gần nhất (không chứa token)
+    @objc func getCallLog(_ call: CAPPluginCall) {
+        call.resolve(["entries": NativeCallLog.shared.entries()])
+    }
+}

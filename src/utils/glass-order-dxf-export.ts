@@ -112,7 +112,7 @@ function groupGlassOrderItems(items: GlassOrderItem[]): GroupedGlassPane[] {
     const halfKey = isHalfArchShape(it.paneShape)
       ? `|${it.paneShape}|${it.archRadiusMm}|${it.edgeOuterMm}|${it.edgeInnerMm}|${it.archCenterOffsetMm}|${it.archCenterHeightMm}`
       : '';
-    const key = `${it.glassType}|${it.widthMm}|${it.heightMm}|${it.grindType || 'grind_edge'}|${shape}|${radius}${halfKey}`;
+    const key = `${it.glassType}|${it.widthMm}|${it.heightMm}|${it.grindType || ''}|${shape}|${radius}${halfKey}`;
     const posLabel =
       it.positionCode ||
       it.doorName ||
@@ -132,7 +132,7 @@ function groupGlassOrderItems(items: GlassOrderItem[]): GroupedGlassPane[] {
     widthMm: entry.item.widthMm,
     heightMm: entry.item.heightMm,
     glassType: entry.item.glassType,
-    grindType: entry.item.grindType || 'grind_edge',
+    grindType: entry.item.grindType || '',
     frameShape: (entry.item.frameShape || 'rect') as FrameShape,
     archConfig: entry.item.archConfig || null,
     paneShape: entry.item.paneShape ?? null,
@@ -268,12 +268,13 @@ function renderSingleGlassGroup(group: GroupedGlassPane, x0: number, y0: number)
   );
   const grindLabel = GLASS_GRIND_LABEL_MAP[group.grindType] || group.grindType;
   const shapeLabel = resolveGroupShapeLabel(group);
+  const grindShapeText = grindLabel ? `MAI: ${grindLabel} | BIEN DANG: ${shapeLabel}` : `BIEN DANG: ${shapeLabel}`;
   const textBaseY = y0 - 105;
   entities.push(
     dxfText('TEXT_INFO', x0, textBaseY, 26, `[#${group.groupIndex}] SL: ${group.qty} TAM (${w} x ${h} mm) - ${group.totalAreaM2} m2`),
     dxfText('TEXT_INFO', x0, textBaseY - 36, 20, `LOAI KINH: ${group.glassType}`),
     dxfText('TEXT_INFO', x0, textBaseY - 68, 18, `VI TRI: ${group.positionSummary}`),
-    dxfText('TEXT_INFO', x0, textBaseY - 98, 18, `MAI: ${grindLabel} | BIEN DANG: ${shapeLabel}`),
+    dxfText('TEXT_INFO', x0, textBaseY - 98, 18, grindShapeText),
   );
   return entities;
 }

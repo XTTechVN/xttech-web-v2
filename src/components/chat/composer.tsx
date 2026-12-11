@@ -30,6 +30,8 @@ interface Props {
   onCancelReply?: () => void;
   /** Có thì gõ `@` hiện danh sách thành viên để tag (chỉ nhóm) */
   mentionables?: Mentionable[];
+  /** Gõ `@` gợi ý thêm mục gọi trợ lý APEX (phòng khách không truyền) */
+  apex?: boolean;
   /** Có thì gõ `/duan` để tìm và đính kèm dự án */
   searchProjects?: (query: string) => Promise<ChatProjectRef[]>;
   /** Báo lỗi ngoài luồng gửi (ví dụ micro bị chặn) */
@@ -39,7 +41,7 @@ interface Props {
 const TOOL_BTN =
   'inline-flex size-11 flex-none items-center justify-center rounded-full text-primary transition active:bg-primary/10 disabled:text-slate-400 md:size-10 md:hover:bg-primary/10';
 
-export function Composer({ disabled, disabledReason, error, onSend, onAttach, onSendVoice, editing, replyTo, onCancelReply, mentionables, searchProjects, onNotice }: Props) {
+export function Composer({ disabled, disabledReason, error, onSend, onAttach, onSendVoice, editing, replyTo, onCancelReply, mentionables, apex, searchProjects, onNotice }: Props) {
   const [text, setText] = useState(editing?.initialText ?? '');
   const [caret, setCaret] = useState(0);
   const [sending, setSending] = useState(false);
@@ -58,7 +60,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
   const sendVoiceRef = useRef<() => void>(() => undefined);
   const voice = useVoiceRecorder((message) => onNotice?.(message), () => sendVoiceRef.current());
 
-  const suggest = useSuggest({ text, caret, mentionables, searchProjects: editing ? undefined : searchProjects });
+  const suggest = useSuggest({ text, caret, mentionables, apex: apex && !editing, searchProjects: editing ? undefined : searchProjects });
   const popup = suggest && dismissed !== `${suggest.kind}:${text}:${caret}` ? suggest : null;
   const activeIndex = popup ? Math.min(active, Math.max(0, popup.items.length - 1)) : 0;
 
@@ -96,10 +98,10 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
 
   const applySuggestion = (item: SuggestItem) => {
     if (!popup) return;
-    if (popup.kind === 'mention' && item.mention) {
-      const insert = `@${item.mention.name} `;
+    if (popup.kind === 'mention' && (item.mention || item.apex)) {
+      const insert = `@${item.mention?.name ?? item.label} `;
       setText(text.slice(0, popup.from) + insert + text.slice(popup.to));
-      setMentions((list) => (list.some((m) => m.id === item.mention!.id) ? list : [...list, item.mention!]));
+      if (item.mention) setMentions((list) => (list.some((m) => m.id === item.mention!.id) ? list : [...list, item.mention!]));
       moveCaret(popup.from + insert.length);
     } else if (popup.kind === 'command') {
       const insert = `/${item.id} `;
@@ -237,12 +239,12 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
         <div className="flex items-end gap-1">
           {onAttach && !editing && (
             <>
-              <input ref={imageRef} type="file" accept="image/*" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target)} />
+              <input ref={imageRef} type="file" accept="image/*,video/*" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target)} />
               <input ref={fileRef} type="file" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target)} />
-              <button type="button" onClick={() => imageRef.current?.click()} disabled={disabled || sending} aria-label="Chọn ảnh" title="Chọn ảnh" className={TOOL_BTN}>
+              <button type="button" onClick={() => imageRef.current?.click()} disabled={disabled || sending} aria-label="Chọn ảnh hoặc video" title="Chọn ảnh hoặc video (tối đa 200MB)" className={TOOL_BTN}>
                 <ImagePlus size={22} />
               </button>
-              <button type="button" onClick={() => fileRef.current?.click()} disabled={disabled || sending} aria-label="Chọn tệp" title="Chọn tệp (tối đa 50MB)" className={TOOL_BTN}>
+              <button type="button" onClick={() => fileRef.current?.click()} disabled={disabled || sending} aria-label="Chọn tệp" title="Chọn tệp (tối đa 200MB)" className={TOOL_BTN}>
                 <Paperclip size={22} />
               </button>
             </>

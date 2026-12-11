@@ -191,3 +191,95 @@
 }
 .rm-side-panel { animation: rm-side-in var(--rm-dur) cubic-bezier(0.2, 0.8, 0.2, 1); }
 .rm-side-panel[data-closing] { animation: rm-side-out var(--rm-dur-fast) ease-in forwards; }
+
+/* Logo trợ lý APEX (components/assistant/apex-mark.tsx).
+   Vòng và đĩa vẽ trên CÙNG MỘT phần tử: đĩa là nền `padding-box`, vòng là nền `border-box` qua đường viền trong suốt.
+   Trình duyệt làm tròn bề dày viền về số điểm ảnh nguyên và áp đều cho cả 4 cạnh, nên khi zoom vòng luôn dày đều
+   (trước đây vòng và đĩa là hai phần tử lệch nhau theo nửa điểm ảnh nên zoom bị méo). Vòng xoay bằng góc bắt đầu của conic. */
+@property --apex-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes apex-orbit {
+  to {
+    --apex-angle: 360deg;
+  }
+}
+
+/* Dải màu đối xứng chu kỳ 180° (2 vùng sáng, 2 vùng tối đối nhau) nên xoay không bị lệch */
+@utility apex-orb {
+  border: 3px solid transparent;
+  background:
+    linear-gradient(135deg, #ffffff 0%, #e4f5f1 100%) padding-box,
+    conic-gradient(
+        from var(--apex-angle),
+        var(--hero-accent-from),
+        var(--color-primary-raw) 25%,
+        var(--hero-accent-to) 50%,
+        var(--color-primary-raw) 75%,
+        var(--hero-accent-from)
+      )
+      border-box;
+  box-shadow:
+    0 0 0 1px rgb(0 40 48 / 0.55),
+    0 1px 4px rgb(4 88 99 / 0.4),
+    inset 0 0 0 1px rgb(0 30 36 / 0.5);
+}
+
+/* Biến thể nền teal đậm cho huy hiệu có chữ trắng; chữ trắng vẫn đạt tương phản >= 4.5:1 */
+@utility apex-orb-dark {
+  border: 3px solid transparent;
+  background:
+    linear-gradient(
+        135deg,
+        var(--color-primary-raw) 0%,
+        color-mix(in oklab, var(--hero-accent-from) 60%, var(--color-primary-raw)) 100%
+      )
+      padding-box,
+    conic-gradient(
+        from var(--apex-angle),
+        color-mix(in oklab, var(--hero-accent-to) 45%, white),
+        color-mix(in oklab, var(--hero-accent-from) 55%, var(--color-primary-raw)),
+        color-mix(in oklab, var(--hero-accent-to) 45%, white) 50%,
+        color-mix(in oklab, var(--hero-accent-from) 55%, var(--color-primary-raw)) 75%,
+        color-mix(in oklab, var(--hero-accent-to) 45%, white)
+      )
+      border-box;
+  box-shadow:
+    0 1px 4px rgb(4 88 99 / 0.35),
+    inset 0 0 0 1px rgb(0 30 36 / 0.6);
+}
+
+/* Quầng sáng mờ phía sau logo lớn */
+@utility apex-glow {
+  background: conic-gradient(
+    from var(--apex-angle),
+    var(--hero-accent-from),
+    var(--color-primary-raw) 25%,
+    var(--hero-accent-to) 50%,
+    var(--color-primary-raw) 75%,
+    var(--hero-accent-from)
+  );
+}
+
+/* Chữ tô gradient cùng dải màu với logo; đầu xanh lá pha màu chủ đạo cho đủ tương phản trên nền trắng */
+@utility apex-text {
+  background: linear-gradient(
+    90deg,
+    var(--color-primary-raw),
+    var(--hero-accent-from),
+    color-mix(in oklab, var(--hero-accent-to) 75%, var(--color-primary-raw))
+  );
+  background-clip: text;
+  color: transparent;
+}
+
+@utility apex-spin {
+  animation: apex-orbit 3.2s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

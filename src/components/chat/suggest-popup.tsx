@@ -1,4 +1,5 @@
 import { Avatar } from '@/components';
+import { ApexMark } from '@/components/assistant/apex-mark';
 import { cn } from '@/utils/cn';
 import type { Suggest, SuggestItem } from './use-suggest';
 
@@ -39,7 +40,12 @@ export function SuggestPopup({ suggest, active, onPick, onHover, listId }: Props
               className={cn('flex min-h-11 w-full items-center gap-2 px-3 text-left', index === active ? 'bg-primary/10' : 'active:bg-slate-50')}
             >
               {item.avatar && <Avatar src={item.avatar.src} name={item.avatar.name} size="sm" />}
-              <span className="min-w-0 flex-1 truncate text-sm text-slate-900">{item.label}</span>
+              {item.apex && (
+                <span className="flex size-8 flex-none items-center justify-center">
+                  <ApexMark size="sm" />
+                </span>
+              )}
+              <span className={cn('min-w-0 flex-1 truncate text-sm', item.apex ? 'apex-text font-heading font-semibold' : 'text-slate-900')}>{item.label}</span>
               {item.hint && <span className="flex-none text-xs tabular-nums text-slate-500">{item.hint}</span>}
             </button>
           </li>

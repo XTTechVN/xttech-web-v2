@@ -53,14 +53,18 @@ export const leaveChatGroup = async (conversationId: number): Promise<void> => {
 };
 
 /** Id người có chung cuộc trò chuyện với mình đang online */
+/** Tổng tin chưa đọc của mình ở mọi cuộc trò chuyện */
+export const getChatUnread = async (): Promise<number> => (await api.get<{ unread: number }>(`${BASE}/unread`)).data.unread;
+
 export const getChatPresence = async (): Promise<{ online: string[] }> => (await api.get<{ online: string[] }>(`${BASE}/presence`)).data;
 
 export const getChatMessages = async (conversationId: number, before?: number, limit = 30): Promise<ChatMessagePage> =>
   (await api.get<ChatMessagePage>(`${BASE}/conversations/${conversationId}/messages`, { params: { before, limit } })).data;
 
+/** `apexCallMessageId`: đây là câu trả lời của APEX cho tin gọi đó (chỉ người gọi đăng được, khi lượt đã xong) */
 export const sendChatMessage = async (
   conversationId: number,
-  data: { keyVersion: number; nonce: string; ciphertext: string; attachmentId?: number },
+  data: { keyVersion: number; nonce: string; ciphertext: string; attachmentId?: number; apexCallMessageId?: number },
 ): Promise<ChatMessage> => (await api.post<ChatMessage>(`${BASE}/conversations/${conversationId}/messages`, data)).data;
 
 /** Tải bản mã của tệp lên (đã mã hóa ở máy); trả id để gắn vào tin */

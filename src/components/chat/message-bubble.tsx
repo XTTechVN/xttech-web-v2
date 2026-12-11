@@ -1,12 +1,21 @@
-import { Eye } from 'lucide-react';
+import { useState } from 'react';
+import { Eye, Reply } from 'lucide-react';
 import { Avatar } from '@/components';
+import { ApexMark } from '@/components/assistant/apex-mark';
 import { cn } from '@/utils/cn';
+import { APEX_MENTION } from '@/utils/chat-apex';
 import type { ChatMessageView } from '@/types';
+import { ApexCallNotice } from './apex-call-notice';
+import { ApexReplyBubble } from './apex-reply-bubble';
+import type { ApexBubbleContext } from './use-apex';
 import { timeOfDay } from '@/utils/chat-format';
 import { isAudioMime } from '@/utils/chat-file';
 import { MentionText, ProjectCard, ReplyQuote } from './message-extras';
 import { MessageFile } from './message-file';
+import { MessageActionSheet } from './message-action-sheet';
 import { MessageMenu, type MessageMenuItem } from './message-menu';
+import { useLongPress } from './use-long-press';
+import { useSwipeReply } from './use-swipe-reply';
 import { ReactionBadges } from './message-reactions';
 import { VoicePlayer } from './voice-player';
 
@@ -37,6 +46,12 @@ interface Props {
   /** Người gửi (tin của người khác): có thì chừa cột avatar bên trái; ảnh chỉ hiện ở tin cuối cụm */
   avatar?: { name: string; src?: string };
   showAvatar?: boolean;
+  /** Avatar tròn hoàn toàn (cửa sổ chat nhỏ); mặc định bo vuông kiểu Zalo */
+  roundAvatar?: boolean;
+  /** Hiện giờ gửi dưới tin (chỉ truyền cho tin cuối khung chat); các tin khác không hiện giờ */
+  showTime?: boolean;
+  /** Ghi chú cạnh giờ ở tin cuối của mình, ví dụ "Đã xem" */
+  timeNote?: string | null;
   /** Tải bản mã tệp đính kèm; không truyền thì tin tệp chỉ hiện tên */
   loadAttachment?: (attachmentId: number) => Promise<ArrayBuffer>;
   /** Tùy chọn trên tin (Trả lời, Sửa, Thu hồi): có thì hiện nút ⋮ cạnh tin */
@@ -51,17 +66,22 @@ interface Props {
   seenBy?: number;
   /** Thả/gỡ cảm xúc (chọn lại đúng cảm xúc đang có là gỡ); không truyền thì chỉ xem */
   onReact?: (emoji: string) => void;
+  /** Có thì hiện tin gọi / câu trả lời APEX (máy chủ đã xác nhận liên kết); phòng khách không truyền */
+  apex?: ApexBubbleContext;
 }
 
 export function MessageBubble({
   message,
-  mine,
+  mine: mineProp,
   meId = '',
-  joined,
+  joined: joinedProp,
   senderName,
   senderTag,
   avatar,
   showAvatar,
+  roundAvatar,
+  showTime,
+  timeNote,
   loadAttachment,
   actions,
   onShowHistory,
@@ -69,7 +89,13 @@ export function MessageBubble({
   canOpenProject = false,
   seenBy = 0,
   onReact,
+  apex,
 }: Props) {
+  const link = apex ? message.apex : null;
+  // Câu trả lời APEX nằm bên trái với mọi người (kể cả người gọi), không nối với tin liền trước
+  const apexReply = link?.role === 'reply';
+  const mine = mineProp && !apexReply;
+  const joined = joinedProp && !apexReply;
   const recalled = !!message.recalledAt;
   const unreadable = message.text === null;
   const voice = !!message.file && isAudioMime(message.file.mime);
@@ -79,7 +105,32 @@ export function MessageBubble({
   const showText = !message.project || message.text !== `Dự án ${message.project.code}`;
   const edited = !!message.editedAt && !recalled;
   const myReaction = message.reactions?.find((r) => r.userId === meId)?.emoji;
-  const menu = !recalled && actions && actions.length > 0 ? <MessageMenu items={actions} onReact={onReact} myReaction={myReaction} /> : null;
+  const hasMenu = !recalled && !!actions && actions.length > 0;
+  const menu = hasMenu ? <MessageMenu items={actions} onReact={onReact} myReaction={myReaction} /> : null;
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const press = useLongPress(() => setSheetOpen(true), hasMenu);
+  const replyAction = hasMenu ? actions.find((item) => item.label === 'Trả lời') : undefined;
+  const swipe = useSwipeReply(() => replyAction?.onClick(), !!replyAction, mine ? -1 : 1);
+  // Một phần tử chỉ nhận một bộ xử lý chạm: ghép bấm giữ với vuốt trả lời
+  const touch = {
+    ...press,
+    onTouchStart: (e: React.TouchEvent) => {
+      press.onTouchStart(e);
+      swipe.handlers.onTouchStart(e);
+    },
+    onTouchMove: (e: React.TouchEvent) => {
+      press.onTouchMove(e);
+      swipe.handlers.onTouchMove(e);
+    },
+    onTouchEnd: () => {
+      press.onTouchEnd();
+      swipe.handlers.onTouchEnd();
+    },
+    onTouchCancel: () => {
+      press.onTouchCancel();
+      swipe.handlers.onTouchCancel();
+    },
+  };
 
   const bubbleCls = cn(
     'relative rounded-[18px] px-3.5 py-2',
@@ -88,8 +139,9 @@ export function MessageBubble({
     mentionsMe && 'bg-amber-50 ring-1 ring-amber-300',
   );
 
-  // Giờ, số người đã xem và nhãn "Đã sửa" nằm ở góc dưới phải; chữ chừa chỗ bằng một khoảng trống cuối dòng
-  const footer = (
+  // Số người đã xem và nhãn "Đã sửa" nằm ở góc dưới phải bong bóng; chữ chừa chỗ bằng một khoảng trống cuối dòng. Giờ gửi ở dưới tin cuối
+  const hasFooter = edited || seenBy > 0;
+  const footer = !hasFooter ? null : (
     <span
       className={cn(
         'absolute bottom-1.5 right-3 flex items-center gap-1.5 text-[11px] leading-none tabular-nums',
@@ -112,28 +164,42 @@ export function MessageBubble({
           <Eye size={12} aria-hidden /> {seenBy}
         </span>
       )}
-      <time dateTime={message.createdAt}>{timeOfDay(message.createdAt)}</time>
     </span>
   );
-  // 3rem cho giờ; mỗi mục thêm (Đã sửa, mắt + số) cộng thêm chỗ
-  const spacer = <span aria-hidden className="inline-block" style={{ width: `${3 + (edited ? 3.25 : 0) + (seenBy > 0 ? 2.25 : 0)}rem` }} />;
+  // Mỗi mục (Đã sửa, mắt + số) cần thêm chỗ
+  const spacer = !hasFooter ? null : <span aria-hidden className="inline-block" style={{ width: `${(edited ? 3.25 : 0) + (seenBy > 0 ? 2.25 : 0)}rem` }} />;
 
   const textBlock = (
     <p className="whitespace-pre-wrap text-sm leading-[1.35] [overflow-wrap:anywhere]">
-      <MentionText text={message.text ?? ''} mentions={message.mentions} meId={meId} mine={mine} />
+      <MentionText text={message.text ?? ''} mentions={link?.role === 'call' ? [...(message.mentions ?? []), APEX_MENTION] : message.mentions} meId={meId} mine={mine} />
       {spacer}
     </p>
   );
 
-  return (
+  const row = (
     <div
       data-message-id={message.id}
-      className={cn('group relative flex items-end gap-2', mine ? 'justify-end' : 'justify-start', joined ? 'mt-[3px]' : 'mt-3')}
+      className={cn('group relative flex items-end gap-2 max-md:overflow-x-clip', mine ? 'justify-end' : 'justify-start', joined ? 'mt-[3px]' : 'mt-3')}
     >
       {mine && menu}
+      {replyAction && swipe.offset !== 0 && (
+        <span
+          aria-hidden
+          style={{ opacity: swipe.progress }}
+          className={cn('absolute top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-slate-100 text-slate-600 md:hidden', swipe.offset > 0 ? 'left-1' : 'right-1')}
+        >
+          <Reply size={16} />
+        </span>
+      )}
       {!mine && avatar && (
         <div className="w-8 flex-none">
-          {showAvatar && <Avatar src={avatar.src} name={avatar.name} size="sm" shape="square" className="!rounded-[10px]" />}
+          {apexReply ? (
+            <span className="flex justify-center">
+              <ApexMark size="sm" />
+            </span>
+          ) : (
+            showAvatar && <Avatar src={avatar.src} name={avatar.name} size="sm" shape={roundAvatar ? undefined : 'square'} className={roundAvatar ? undefined : '!rounded-[10px]'} />
+          )}
         </div>
       )}
       <div
@@ -141,9 +207,14 @@ export function MessageBubble({
           'flex max-w-[85%] flex-col md:max-w-[70%]',
           mine ? 'items-end' : 'items-start',
           !mine && avatar && 'max-w-[calc(85%-2.5rem)] md:max-w-[70%]',
+          hasMenu && 'max-md:select-none max-md:[-webkit-touch-callout:none]',
+          replyAction && 'max-md:touch-pan-y',
+          !swipe.dragging && 'transition-transform',
         )}
+        style={swipe.offset ? { transform: `translateX(${swipe.offset}px)` } : undefined}
+        {...touch}
       >
-        {senderName && !joined && (
+        {senderName && !joined && !apexReply && (
           <p className="mb-1 flex items-center gap-1.5 px-1 text-xs font-semibold leading-tight">
             <span className={cn('truncate', nameColor(message.senderId))}>{senderName}</span>
             {senderTag && (
@@ -151,7 +222,9 @@ export function MessageBubble({
             )}
           </p>
         )}
-        {recalled ? (
+        {link && apexReply && apex ? (
+          <ApexReplyBubble message={message} link={link} context={apex} />
+        ) : recalled ? (
           <p className="rounded-[18px] border border-slate-200 bg-white px-3.5 py-2 text-sm italic text-slate-500">{message.text}</p>
         ) : bare ? (
           <>
@@ -196,8 +269,22 @@ export function MessageBubble({
           </>
         )}
         {!recalled && message.reactions && <ReactionBadges reactions={message.reactions} meId={meId} align={mine ? 'end' : 'start'} onToggle={onReact} />}
+        {showTime && (
+          <p className="mt-0.5 px-1 text-[11px] tabular-nums text-slate-500">
+            <time dateTime={message.createdAt}>{timeOfDay(message.createdAt)}</time>
+            {timeNote && ` · ${timeNote}`}
+          </p>
+        )}
       </div>
       {!mine && menu}
+      {sheetOpen && hasMenu && <MessageActionSheet items={actions} onReact={onReact} myReaction={myReaction} onClose={() => setSheetOpen(false)} />}
     </div>
+  );
+  if (!apex || link?.role !== 'call') return row;
+  return (
+    <>
+      {row}
+      <ApexCallNotice message={message} link={link} context={apex} />
+    </>
   );
 }

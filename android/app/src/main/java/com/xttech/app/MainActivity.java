@@ -92,23 +92,37 @@ public class MainActivity extends BridgeActivity {
     }
 
     /**
-     * Nút/cử chỉ Back: còn lịch sử trong WebView thì quay lại trang trước, hết lịch sử mới thoát app.
+     * Nút/cử chỉ Back:
+     *  - Đang ở trang gốc (Dashboard) hoặc hết lịch sử: về màn hình chính điện thoại, app xuống nền (không đóng, như Zalo).
+     *  - Còn lại: quay lại trang trước trong WebView (kể cả bước do JS thêm bằng pushState, vd đóng đoạn chat).
      * Capacitor 8 không tự làm việc này (chỉ plugin @capacitor/app mới có), mặc định Activity bị finish() ngay.
+     * Callback luôn bật: trước đây hết lịch sử thì setEnabled(false) vĩnh viễn, mở lại app thì Back thoát luôn.
      */
     private void registerWebViewBackHandler() {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 WebView webView = getBridge() != null ? getBridge().getWebView() : null;
-                if (webView != null && webView.canGoBack()) {
+                if (webView != null && !isRootPage(webView.getUrl()) && webView.canGoBack()) {
                     webView.goBack();
                     return;
                 }
-                // Hết lịch sử: tắt callback này rồi chuyển lại cho hệ thống xử lý (thoát app)
-                setEnabled(false);
-                getOnBackPressedDispatcher().onBackPressed();
+                moveTaskToBack(true);
             }
         });
+    }
+
+    /** Trang gốc của app (trùng server.url của Capacitor): Back ở đây không quay lại trang trước. */
+    private static final String ROOT_PATH = "/app/dashboard";
+
+    private static boolean isRootPage(String url) {
+        if (url == null) return false;
+        String path = Uri.parse(url).getPath();
+        if (path == null) return false;
+        while (path.length() > 1 && path.endsWith("/")) {
+            path = path.substring(0, path.length() - 1);
+        }
+        return ROOT_PATH.equals(path);
     }
 
     @Override

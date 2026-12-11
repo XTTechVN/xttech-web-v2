@@ -91,7 +91,10 @@
 		<string>location</string>
 		<string>fetch</string>
 		<string>processing</string>
+		<string>voip</string>
 	</array>
+	<key>XTCallApiBaseUrl</key>
+	<string>https://prod-xttech-api-v2-prod.up.railway.app</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.xttech.app2.refresh</string>

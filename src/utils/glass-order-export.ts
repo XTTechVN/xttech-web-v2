@@ -21,7 +21,7 @@ export async function exportGlassOrderToExcel(fullOrder: GlassOrder): Promise<vo
     return;
   }
 
-  const paneAssets = renderAllPaneAssets(grouped.specGroups);
+  const paneAssets = await renderAllPaneAssets(grouped.specGroups);
   const doorAssets = await captureAllDoorSectionAssets(
     grouped.doorSections,
     paneAssets.size + 1,
@@ -71,7 +71,7 @@ export function printGlassOrderHtml(fullOrder: GlassOrder): void {
         <td style="text-align: right; border: 1px solid #ccc; padding: 6px; font-family: monospace;">${it.widthMm}</td>
         <td style="text-align: right; border: 1px solid #ccc; padding: 6px; font-family: monospace;">${it.heightMm}</td>
         <td style="text-align: right; border: 1px solid #ccc; padding: 6px;">${it.areaM2.toFixed(3)}</td>
-        <td style="border: 1px solid #ccc; padding: 6px;">${GLASS_GRIND_LABEL_MAP[it.grindType || ''] || it.grindType || 'Mài xiết cạnh'}</td>
+        <td style="border: 1px solid #ccc; padding: 6px;">${GLASS_GRIND_LABEL_MAP[it.grindType || ''] || it.grindType || ''}</td>
       </tr>`,
     )
     .join('');

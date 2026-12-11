@@ -5,55 +5,39 @@ import {
   DoorGlassSection,
   ExcelImageAsset,
   GroupedGlassOrderData,
-  SheetCellSpec,
   SheetDrawingAnchor,
   SheetRowSpec,
   WorksheetSpec,
 } from './glass-excel-types';
+import {
+  appendSignatureBlock,
+  colRangeRef,
+  emptyCell,
+  fCell,
+  formatOrderMeta,
+  grilleCell,
+  numCell,
+  paneHasGrille,
+  rangeRef,
+  strCell,
+} from './glass-order-sheet-cells';
 import { XLSX_STYLE } from './xlsx-openxml-packager';
 
-const strCell = (col0: number, text: string, styleId: number): SheetCellSpec => ({ col0, styleId, kind: 'str', text });
-const numCell = (col0: number, num: number, styleId: number): SheetCellSpec => ({ col0, styleId, kind: 'num', num });
-const fCell = (col0: number, formula: string, num: number, styleId: number): SheetCellSpec => ({ col0, styleId, kind: 'formula', formula, num });
-const emptyCell = (col0: number, styleId: number): SheetCellSpec => ({ col0, styleId, kind: 'empty' });
+/** Sheet 1 `Dat_Kinh_Nha_May`: 12 cột A-L. */
+const FACTORY_COL = {
+  STT: 0, CODE: 1, IMAGE: 2, GLASS: 3, SHAPE: 4, GRILLE: 5,
+  WIDTH: 6, HEIGHT: 7, QTY: 8, AREA: 9, GRIND: 10, POSITIONS: 11,
+} as const;
+const FACTORY_LAST_COL = FACTORY_COL.POSITIONS;
 
-function formatOrderMeta(order: GlassOrder): { createdStr: string; expectedStr: string; prodOrderStr: string } {
-  return {
-    createdStr: order.createdAt ? new Date(order.createdAt).toLocaleDateString('vi-VN') : '—',
-    expectedStr: order.expectedDate ? new Date(order.expectedDate).toLocaleDateString('vi-VN') : '—',
-    prodOrderStr: order.productionOrderCode || (order.productionOrderId ? `#${order.productionOrderId}` : '—'),
-  };
-}
+/** Sheet 2 `Chi_Tiet_Theo_Ma_Cua`: 11 cột A-K. */
+const DOOR_COL = {
+  CAD: 0, LABEL: 1, IMAGE: 2, GLASS: 3, SHAPE: 4, GRILLE: 5,
+  WIDTH: 6, HEIGHT: 7, AREA: 8, GRIND: 9, NOTE: 10,
+} as const;
+const DOOR_LAST_COL = DOOR_COL.NOTE;
 
-function appendSignatureBlock(rows: SheetRowSpec[], merges: string[], startRow: number): void {
-  const rTitle = startRow + 1;
-  const rSub = startRow + 2;
-  merges.push(
-    `A${rTitle}:C${rTitle}`, `E${rTitle}:G${rTitle}`, `I${rTitle}:K${rTitle}`,
-    `A${rSub}:C${rSub}`, `E${rSub}:G${rSub}`, `I${rSub}:K${rSub}`,
-  );
-  rows.push(
-    { row1: startRow, heightPt: 12, cells: [] },
-    {
-      row1: rTitle,
-      heightPt: 22,
-      cells: [
-        strCell(0, 'NGƯỜI LẬP ĐƠN', XLSX_STYLE.SIGN_TITLE),
-        strCell(4, 'PHỤ TRÁCH KỸ THUẬT / XƯỞNG', XLSX_STYLE.SIGN_TITLE),
-        strCell(8, 'XÁC NHẬN NHÀ MÁY KÍNH', XLSX_STYLE.SIGN_TITLE),
-      ],
-    },
-    {
-      row1: rSub,
-      heightPt: 18,
-      cells: [
-        strCell(0, '(Ký, ghi rõ họ tên)', XLSX_STYLE.SIGN_SUB),
-        strCell(4, '(Ký, ghi rõ họ tên)', XLSX_STYLE.SIGN_SUB),
-        strCell(8, '(Ký, ghi rõ họ tên)', XLSX_STYLE.SIGN_SUB),
-      ],
-    },
-  );
-}
+const FIRST_DATA_ROW = 6;
 
 function buildFactorySpecSheet(
   order: GlassOrder,
@@ -61,59 +45,72 @@ function buildFactorySpecSheet(
   paneAssets: Map<string, ExcelImageAsset>,
 ): WorksheetSpec {
   const { createdStr, expectedStr, prodOrderStr } = formatOrderMeta(order);
+  const orderHasGrille = grouped.specGroups.some(paneHasGrille);
   const headers = [
-    'STT', 'Mã kính', 'Hình ảnh & Kích thước', 'Chủng loại kính', 'Hình dạng',
+    'STT', 'Mã kính', 'Hình ảnh & Kích thước', 'Chủng loại kính', 'Hình dạng', 'Chỉ đồng',
     'Rộng (mm)', 'Cao (mm)', 'Số lượng (tấm)', 'Tổng diện tích (m²)', 'Mài cạnh', 'Vị trí cửa áp dụng',
   ];
+  // Khối thông tin: A-D | E (Hình dạng) - I (Số lượng) | J (Tổng m²) - L.
+  const [metaMid, metaRight] = [FACTORY_COL.SHAPE, FACTORY_COL.AREA];
   const rows: SheetRowSpec[] = [
     { row1: 1, heightPt: 34, cells: [strCell(0, `ĐƠN ĐẶT KÍNH TÔI GIA CÔNG NHÀ MÁY — MÃ ĐƠN: ${order.code}`, XLSX_STYLE.TITLE_BANNER)] },
-    { row1: 2, heightPt: 24, cells: [strCell(0, `Dự án: ${order.projectName || '—'}`, XLSX_STYLE.META_BOX), strCell(4, `Lệnh SX: ${prodOrderStr}`, XLSX_STYLE.META_BOX), strCell(8, `Nhà máy kính: ${order.supplierName || '—'}`, XLSX_STYLE.META_BOX)] },
-    { row1: 3, heightPt: 24, cells: [strCell(0, `Ngày lập: ${createdStr}   |   Hạn giao: ${expectedStr}`, XLSX_STYLE.META_HIGHLIGHT), strCell(4, `Tổng số mã: ${grouped.specGroups.length} mã   |   Tổng số tấm: ${grouped.totalPanes} tấm   |   Tổng m²: ${grouped.totalAreaM2.toFixed(3)} m²`, XLSX_STYLE.META_HIGHLIGHT), strCell(8, `Ghi chú: ${order.note || 'Gia công đúng bản vẽ kỹ thuật'}`, XLSX_STYLE.META_HIGHLIGHT)] },
+    { row1: 2, heightPt: 24, cells: [strCell(0, `Dự án: ${order.projectName || '—'}`, XLSX_STYLE.META_BOX), strCell(metaMid, `Lệnh SX: ${prodOrderStr}`, XLSX_STYLE.META_BOX), strCell(metaRight, `Nhà máy kính: ${order.supplierName || '—'}`, XLSX_STYLE.META_BOX)] },
+    { row1: 3, heightPt: 24, cells: [strCell(0, `Ngày lập: ${createdStr}   |   Hạn giao: ${expectedStr}`, XLSX_STYLE.META_HIGHLIGHT), strCell(metaMid, `Tổng số mã: ${grouped.specGroups.length} mã   |   Tổng số tấm: ${grouped.totalPanes} tấm   |   Tổng m²: ${grouped.totalAreaM2.toFixed(3)} m²`, XLSX_STYLE.META_HIGHLIGHT), strCell(metaRight, `Ghi chú: ${order.note || 'Gia công đúng bản vẽ kỹ thuật'}`, XLSX_STYLE.META_HIGHLIGHT)] },
     { row1: 4, heightPt: 8, cells: [] },
     { row1: 5, heightPt: 30, cells: headers.map((h, idx) => strCell(idx, h, XLSX_STYLE.TABLE_HEADER)) },
   ];
-  const merges: string[] = ['A1:K1', 'A2:D2', 'E2:H2', 'I2:K2', 'A3:D3', 'E3:H3', 'I3:K3'];
+  const merges: string[] = [rangeRef(0, FACTORY_LAST_COL, 1)];
+  for (const row of [2, 3]) {
+    merges.push(rangeRef(0, metaMid - 1, row), rangeRef(metaMid, metaRight - 1, row), rangeRef(metaRight, FACTORY_LAST_COL, row));
+  }
   const anchors: SheetDrawingAnchor[] = [];
 
   grouped.specGroups.forEach((g, idx) => {
-    const r = 6 + idx;
+    const r = FIRST_DATA_ROW + idx;
     const asset = paneAssets.get(g.geometryKey);
-    if (asset) anchors.push({ assetId: asset.id, col0: 2, startRow0: r - 1, endRow0: r - 1 });
+    if (asset) anchors.push({ assetId: asset.id, col0: FACTORY_COL.IMAGE, startRow0: r - 1, endRow0: r - 1 });
     rows.push({
       row1: r,
-      heightPt: 106,
+      heightPt: paneHasGrille(g) ? 150 : 106,
       cells: [
-        numCell(0, idx + 1, XLSX_STYLE.CELL_CENTER),
-        strCell(1, g.specCode, XLSX_STYLE.CELL_CODE),
-        emptyCell(2, XLSX_STYLE.CELL_CENTER),
-        strCell(3, g.glassType, XLSX_STYLE.CELL_TEXT),
-        strCell(4, formatPaneShapeSummary(g.frameShape, g.archConfig, g), XLSX_STYLE.CELL_CENTER),
-        numCell(5, g.widthMm, XLSX_STYLE.CELL_INT),
-        numCell(6, g.heightMm, XLSX_STYLE.CELL_INT),
-        numCell(7, g.qty, XLSX_STYLE.CELL_INT_BOLD),
-        numCell(8, g.totalAreaM2, XLSX_STYLE.CELL_AREA),
-        strCell(9, GLASS_GRIND_LABEL_MAP[g.grindType] || g.grindType, XLSX_STYLE.CELL_CENTER),
-        strCell(10, g.positionsSummary, XLSX_STYLE.CELL_TEXT),
+        numCell(FACTORY_COL.STT, idx + 1, XLSX_STYLE.CELL_CENTER),
+        strCell(FACTORY_COL.CODE, g.specCode, XLSX_STYLE.CELL_CODE),
+        emptyCell(FACTORY_COL.IMAGE, XLSX_STYLE.CELL_CENTER),
+        strCell(FACTORY_COL.GLASS, g.glassType, XLSX_STYLE.CELL_TEXT),
+        strCell(FACTORY_COL.SHAPE, formatPaneShapeSummary(g.frameShape, g.archConfig, g), XLSX_STYLE.CELL_CENTER),
+        grilleCell(FACTORY_COL.GRILLE, g),
+        numCell(FACTORY_COL.WIDTH, g.widthMm, XLSX_STYLE.CELL_INT),
+        numCell(FACTORY_COL.HEIGHT, g.heightMm, XLSX_STYLE.CELL_INT),
+        numCell(FACTORY_COL.QTY, g.qty, XLSX_STYLE.CELL_INT_BOLD),
+        numCell(FACTORY_COL.AREA, g.totalAreaM2, XLSX_STYLE.CELL_AREA),
+        strCell(FACTORY_COL.GRIND, GLASS_GRIND_LABEL_MAP[g.grindType] || g.grindType, XLSX_STYLE.CELL_CENTER),
+        strCell(FACTORY_COL.POSITIONS, g.positionsSummary, XLSX_STYLE.CELL_TEXT),
       ],
     });
   });
 
-  const lastDataRow = Math.max(6, 5 + grouped.specGroups.length);
-  const totalRow = 6 + grouped.specGroups.length;
-  merges.push(`A${totalRow}:G${totalRow}`, `J${totalRow}:K${totalRow}`);
+  const lastDataRow = Math.max(FIRST_DATA_ROW, FIRST_DATA_ROW - 1 + grouped.specGroups.length);
+  const totalRow = FIRST_DATA_ROW + grouped.specGroups.length;
+  merges.push(rangeRef(0, FACTORY_COL.QTY - 1, totalRow), rangeRef(FACTORY_COL.GRIND, FACTORY_LAST_COL, totalRow));
   rows.push({
     row1: totalRow,
     heightPt: 28,
     cells: [
       strCell(0, 'TỔNG CỘNG ĐƠN ĐẶT KÍNH:', XLSX_STYLE.TOTAL_LABEL),
-      fCell(7, `SUM(H6:H${lastDataRow})`, grouped.totalPanes, XLSX_STYLE.TOTAL_INT),
-      fCell(8, `SUM(I6:I${lastDataRow})`, grouped.totalAreaM2, XLSX_STYLE.TOTAL_AREA),
-      emptyCell(9, XLSX_STYLE.TOTAL_LABEL),
+      fCell(FACTORY_COL.QTY, `SUM(${colRangeRef(FACTORY_COL.QTY, FIRST_DATA_ROW, lastDataRow)})`, grouped.totalPanes, XLSX_STYLE.TOTAL_INT),
+      fCell(FACTORY_COL.AREA, `SUM(${colRangeRef(FACTORY_COL.AREA, FIRST_DATA_ROW, lastDataRow)})`, grouped.totalAreaM2, XLSX_STYLE.TOTAL_AREA),
+      emptyCell(FACTORY_COL.GRIND, XLSX_STYLE.TOTAL_LABEL),
     ],
   });
-  appendSignatureBlock(rows, merges, totalRow + 1);
+  // Chữ ký: A-C | E-H | J-L (chừa cột D và I).
+  appendSignatureBlock(rows, merges, totalRow + 1, [
+    { fromCol0: 0, toCol0: 2 },
+    { fromCol0: 4, toCol0: 7 },
+    { fromCol0: 9, toCol0: FACTORY_LAST_COL },
+  ]);
 
-  return { name: 'Dat_Kinh_Nha_May', colWidths: [6, 11, 28, 30, 20, 12, 12, 14, 17, 16, 34], freezeTopRows: 5, rows, merges, anchors };
+  const colWidths = [6, 11, orderHasGrille ? 40 : 28, 30, 20, orderHasGrille ? 36 : 14, 12, 12, 14, 17, 16, 34];
+  return { name: 'Dat_Kinh_Nha_May', colWidths, freezeTopRows: 5, rows, merges, anchors };
 }
 
 function formatDoorBannerTitle(sec: DoorGlassSection): string {
@@ -135,23 +132,30 @@ function buildDoorDetailSheet(
   doorAssets: Map<string, ExcelImageAsset>,
 ): WorksheetSpec {
   const { createdStr, expectedStr, prodOrderStr } = formatOrderMeta(order);
+  const orderHasGrille = grouped.doorSections.some((sec) => sec.panes.some((p) => paneHasGrille(p.item)));
   const headers = [
     'Bản vẽ CAD Bộ cửa', 'Ký hiệu ô kính', 'Hình vẽ & Kích thước tấm kính', 'Chủng loại kính',
-    'Hình dạng', 'Rộng (mm)', 'Cao (mm)', 'Diện tích (m²)', 'Mài cạnh', 'Ghi chú',
+    'Hình dạng', 'Chỉ đồng', 'Rộng (mm)', 'Cao (mm)', 'Diện tích (m²)', 'Mài cạnh', 'Ghi chú',
   ];
+  // Hàng 2: A-D | E (Hình dạng) - H (Cao) | I (Diện tích) - K. Hàng 3: A-G (tới Rộng) | H (Cao) - K.
+  const [meta2Mid, meta2Right, meta3Right] = [DOOR_COL.SHAPE, DOOR_COL.AREA, DOOR_COL.HEIGHT];
   const rows: SheetRowSpec[] = [
     { row1: 1, heightPt: 34, cells: [strCell(0, `CHI TIẾT Ô KÍNH THEO BẢN VẼ TỪNG MÃ CỬA — MÃ ĐƠN: ${order.code}`, XLSX_STYLE.TITLE_BANNER)] },
-    { row1: 2, heightPt: 24, cells: [strCell(0, `Dự án: ${order.projectName || '—'}`, XLSX_STYLE.META_BOX), strCell(4, `Lệnh SX: ${prodOrderStr}`, XLSX_STYLE.META_BOX), strCell(7, `Nhà máy kính: ${order.supplierName || '—'}`, XLSX_STYLE.META_BOX)] },
-    { row1: 3, heightPt: 24, cells: [strCell(0, `Ngày lập: ${createdStr}   |   Hạn giao: ${expectedStr}   |   Đối chiếu mã [K-xx] với Sheet Đặt kính`, XLSX_STYLE.META_HIGHLIGHT), strCell(6, `Tổng cộng: ${grouped.totalPanes} tấm   |   Tổng diện tích: ${grouped.totalAreaM2.toFixed(3)} m²`, XLSX_STYLE.META_HIGHLIGHT)] },
+    { row1: 2, heightPt: 24, cells: [strCell(0, `Dự án: ${order.projectName || '—'}`, XLSX_STYLE.META_BOX), strCell(meta2Mid, `Lệnh SX: ${prodOrderStr}`, XLSX_STYLE.META_BOX), strCell(meta2Right, `Nhà máy kính: ${order.supplierName || '—'}`, XLSX_STYLE.META_BOX)] },
+    { row1: 3, heightPt: 24, cells: [strCell(0, `Ngày lập: ${createdStr}   |   Hạn giao: ${expectedStr}   |   Đối chiếu mã [K-xx] với Sheet Đặt kính`, XLSX_STYLE.META_HIGHLIGHT), strCell(meta3Right, `Tổng cộng: ${grouped.totalPanes} tấm   |   Tổng diện tích: ${grouped.totalAreaM2.toFixed(3)} m²`, XLSX_STYLE.META_HIGHLIGHT)] },
     { row1: 4, heightPt: 8, cells: [] },
     { row1: 5, heightPt: 30, cells: headers.map((h, idx) => strCell(idx, h, XLSX_STYLE.TABLE_HEADER)) },
   ];
-  const merges: string[] = ['A1:J1', 'A2:D2', 'E2:G2', 'H2:J2', 'A3:F3', 'G3:J3'];
+  const merges: string[] = [
+    rangeRef(0, DOOR_LAST_COL, 1),
+    rangeRef(0, meta2Mid - 1, 2), rangeRef(meta2Mid, meta2Right - 1, 2), rangeRef(meta2Right, DOOR_LAST_COL, 2),
+    rangeRef(0, meta3Right - 1, 3), rangeRef(meta3Right, DOOR_LAST_COL, 3),
+  ];
   const anchors: SheetDrawingAnchor[] = [];
-  let curRow = 6;
+  let curRow = FIRST_DATA_ROW;
 
   for (const sec of grouped.doorSections) {
-    merges.push(`A${curRow}:J${curRow}`);
+    merges.push(rangeRef(0, DOOR_LAST_COL, curRow));
     rows.push({ row1: curRow, heightPt: 26, cells: [strCell(0, formatDoorBannerTitle(sec), XLSX_STYLE.DOOR_BANNER)] });
     curRow += 1;
 
@@ -159,48 +163,50 @@ function buildDoorDetailSheet(
     const rowHeightPt = Math.max(92, Math.ceil(180 / paneCount));
     const rStart = curRow;
     const rEnd = curRow + paneCount - 1;
-    if (paneCount > 1) merges.push(`A${rStart}:A${rEnd}`);
+    if (paneCount > 1) merges.push(colRangeRef(DOOR_COL.CAD, rStart, rEnd));
 
     const doorAsset = doorAssets.get(sec.sectionKey);
-    if (!sec.isManualGroup && doorAsset) anchors.push({ assetId: doorAsset.id, col0: 0, startRow0: rStart - 1, endRow0: rEnd - 1 });
+    if (!sec.isManualGroup && doorAsset) anchors.push({ assetId: doorAsset.id, col0: DOOR_COL.CAD, startRow0: rStart - 1, endRow0: rEnd - 1 });
 
     sec.panes.forEach((p, idx) => {
       const r = rStart + idx;
       const paneAsset = paneAssets.get(p.geometryKey);
-      if (paneAsset) anchors.push({ assetId: paneAsset.id, col0: 2, startRow0: r - 1, endRow0: r - 1 });
+      if (paneAsset) anchors.push({ assetId: paneAsset.id, col0: DOOR_COL.IMAGE, startRow0: r - 1, endRow0: r - 1 });
       rows.push({
         row1: r,
-        heightPt: rowHeightPt,
+        heightPt: paneHasGrille(p.item) ? Math.max(130, rowHeightPt) : rowHeightPt,
         cells: [
-          idx === 0 && sec.isManualGroup ? strCell(0, 'Kính lẻ ngoài cửa', XLSX_STYLE.CELL_CENTER) : emptyCell(0, XLSX_STYLE.CELL_CENTER),
-          strCell(1, `${p.paneLabel}\n[${p.specCode}]`, XLSX_STYLE.CELL_CODE),
-          emptyCell(2, XLSX_STYLE.CELL_CENTER),
-          strCell(3, p.item.glassType, XLSX_STYLE.CELL_TEXT),
-          strCell(4, formatPaneShapeSummary(p.item.frameShape, p.item.archConfig, p.item), XLSX_STYLE.CELL_CENTER),
-          numCell(5, p.item.widthMm, XLSX_STYLE.CELL_INT),
-          numCell(6, p.item.heightMm, XLSX_STYLE.CELL_INT),
-          numCell(7, Number(p.item.areaM2.toFixed(3)), XLSX_STYLE.CELL_AREA),
-          strCell(8, GLASS_GRIND_LABEL_MAP[p.item.grindType || ''] || p.item.grindType || 'Mài xiết cạnh', XLSX_STYLE.CELL_CENTER),
-          strCell(9, p.noteText, XLSX_STYLE.CELL_TEXT),
+          idx === 0 && sec.isManualGroup ? strCell(DOOR_COL.CAD, 'Kính lẻ ngoài cửa', XLSX_STYLE.CELL_CENTER) : emptyCell(DOOR_COL.CAD, XLSX_STYLE.CELL_CENTER),
+          strCell(DOOR_COL.LABEL, `${p.paneLabel}\n[${p.specCode}]`, XLSX_STYLE.CELL_CODE),
+          emptyCell(DOOR_COL.IMAGE, XLSX_STYLE.CELL_CENTER),
+          strCell(DOOR_COL.GLASS, p.item.glassType, XLSX_STYLE.CELL_TEXT),
+          strCell(DOOR_COL.SHAPE, formatPaneShapeSummary(p.item.frameShape, p.item.archConfig, p.item), XLSX_STYLE.CELL_CENTER),
+          grilleCell(DOOR_COL.GRILLE, p.item),
+          numCell(DOOR_COL.WIDTH, p.item.widthMm, XLSX_STYLE.CELL_INT),
+          numCell(DOOR_COL.HEIGHT, p.item.heightMm, XLSX_STYLE.CELL_INT),
+          numCell(DOOR_COL.AREA, Number(p.item.areaM2.toFixed(3)), XLSX_STYLE.CELL_AREA),
+          strCell(DOOR_COL.GRIND, GLASS_GRIND_LABEL_MAP[p.item.grindType || ''] || p.item.grindType || '', XLSX_STYLE.CELL_CENTER),
+          strCell(DOOR_COL.NOTE, p.noteText, XLSX_STYLE.CELL_TEXT),
         ],
       });
     });
     curRow = rEnd + 1;
   }
 
-  const lastDataRow = Math.max(6, curRow - 1);
-  merges.push(`A${curRow}:G${curRow}`, `I${curRow}:J${curRow}`);
+  const lastDataRow = Math.max(FIRST_DATA_ROW, curRow - 1);
+  merges.push(rangeRef(0, DOOR_COL.AREA - 1, curRow), rangeRef(DOOR_COL.GRIND, DOOR_LAST_COL, curRow));
   rows.push({
     row1: curRow,
     heightPt: 28,
     cells: [
       strCell(0, `TỔNG CỘNG TOÀN ĐƠN (${grouped.totalPanes} TẤM):`, XLSX_STYLE.TOTAL_LABEL),
-      fCell(7, `SUM(H6:H${lastDataRow})`, grouped.totalAreaM2, XLSX_STYLE.TOTAL_AREA),
-      emptyCell(8, XLSX_STYLE.TOTAL_LABEL),
+      fCell(DOOR_COL.AREA, `SUM(${colRangeRef(DOOR_COL.AREA, FIRST_DATA_ROW, lastDataRow)})`, grouped.totalAreaM2, XLSX_STYLE.TOTAL_AREA),
+      emptyCell(DOOR_COL.GRIND, XLSX_STYLE.TOTAL_LABEL),
     ],
   });
 
-  return { name: 'Chi_Tiet_Theo_Ma_Cua', colWidths: [34, 20, 27, 28, 19, 12, 12, 15, 16, 24], freezeTopRows: 5, rows, merges, anchors };
+  const colWidths = [34, 20, orderHasGrille ? 38 : 27, 28, 19, orderHasGrille ? 36 : 14, 12, 12, 15, 16, 24];
+  return { name: 'Chi_Tiet_Theo_Ma_Cua', colWidths, freezeTopRows: 5, rows, merges, anchors };
 }
 
 export function buildGlassOrderWorksheets(

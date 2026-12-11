@@ -1,5 +1,5 @@
 // Tên ngắn của phân hệ gói dịch vụ, dùng cho bảng và khối gọn; khoá lạ thì dùng tên đầy đủ từ API
-const SHORT: Record<string, string> = {
+export const MODULE_SHORT_NAMES: Record<string, string> = {
   hr: 'Nhân sự',
   project: 'Dự án',
   task: 'Công việc',
@@ -12,4 +12,4 @@ const SHORT: Record<string, string> = {
   accounting: 'Kế toán',
 };
 
-export const moduleShortName = (key: string, fallback = key) => SHORT[key] ?? fallback;
+export const moduleShortName = (key: string, fallback = key) => MODULE_SHORT_NAMES[key] ?? fallback;

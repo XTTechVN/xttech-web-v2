@@ -48,6 +48,22 @@
             android:name="com.capacitorjs.plugins.pushnotifications.MessagingService"
             tools:node="remove" />
 
+        <!-- Màn hình cuộc gọi đến native (đích của thông báo cuộc gọi: bấm thân + toàn màn hình).
+             Task riêng (taskAffinity rỗng, không hiện trong Gần đây) để Từ chối không kéo app ERP lên.
+             showWhenLocked/turnScreenOn khai cố định được vì màn hình chỉ có tên người gọi, không có dữ liệu ERP
+             (MainActivity vẫn chỉ bật bằng code khi được mở để nghe máy). -->
+        <activity
+            android:name=".IncomingCallActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/AppTheme.IncomingCall"
+            android:turnScreenOn="true"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity" />
+
         <!-- Nút "Từ chối" trên thông báo cuộc gọi đến (chỉ nhận PendingIntent nội bộ) -->
         <receiver
             android:name=".CallActionReceiver"
