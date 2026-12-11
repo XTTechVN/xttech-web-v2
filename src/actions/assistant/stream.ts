@@ -1,9 +1,9 @@
-// POST /assistant/messages (SSE). Nơi duy nhất dùng `@microsoft/fetch-event-source`.
+// POST /assistant/messages và /assistant/chat-turns (SSE). Nơi duy nhất dùng `@microsoft/fetch-event-source`.
 import { EventStreamContentType, fetchEventSource } from '@microsoft/fetch-event-source';
 import { BASE_API_URL } from '@/config/app';
 import { useAuthStore } from '@/stores';
 import { getMe } from '@/actions/me';
-import type { AssistantMessageCreate, AssistantStreamEvent } from '@/types';
+import type { AssistantChatTurnCreate, AssistantMessageCreate, AssistantStreamEvent } from '@/types';
 
 /** Lỗi trước khi luồng bắt đầu (HTTP status thật) */
 export class AssistantRequestError extends Error {
@@ -40,8 +40,8 @@ async function toRequestError(response: Response): Promise<AssistantRequestError
   return new AssistantRequestError(response.status, code, message);
 }
 
-function openStream(body: AssistantMessageCreate, { signal, onEvent }: StreamOptions) {
-  return fetchEventSource(`${BASE_API_URL}/api/v1/assistant/messages`, {
+function openStream(path: string, body: AssistantMessageCreate | AssistantChatTurnCreate, { signal, onEvent }: StreamOptions) {
+  return fetchEventSource(`${BASE_API_URL}/api/v1/assistant/${path}`, {
     method: 'POST',
     headers: {
       accept: EventStreamContentType,
@@ -69,14 +69,21 @@ function openStream(body: AssistantMessageCreate, { signal, onEvent }: StreamOpt
   });
 }
 
-export async function streamAssistantMessage(body: AssistantMessageCreate, options: StreamOptions): Promise<void> {
+async function streamWithRefresh(path: string, body: AssistantMessageCreate | AssistantChatTurnCreate, options: StreamOptions): Promise<void> {
   if (options.signal.aborted) return;
   try {
-    await openStream(body, options);
+    await openStream(path, body, options);
   } catch (error) {
     if (!(error instanceof AssistantRequestError) || error.status !== 401) throw error;
     // Gọi một API qua axios để interceptor làm mới token, rồi thử lại đúng một lần (an toàn nhờ clientMessageId)
     await getMe();
-    if (!options.signal.aborted) await openStream(body, options);
+    if (!options.signal.aborted) await openStream(path, body, options);
   }
 }
+
+export const streamAssistantMessage = (body: AssistantMessageCreate, options: StreamOptions): Promise<void> =>
+  streamWithRefresh('messages', body, options);
+
+/** Lượt `@APEX` trong Tin nhắn: mọi kiểm tra chạy trước khi mở luồng, lỗi là `AssistantRequestError` với HTTP status thật */
+export const streamAssistantChatTurn = (body: AssistantChatTurnCreate, options: StreamOptions): Promise<void> =>
+  streamWithRefresh('chat-turns', body, options);

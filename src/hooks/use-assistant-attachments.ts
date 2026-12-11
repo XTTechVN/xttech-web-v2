@@ -32,7 +32,7 @@ const mb = (bytes: number) => bytes / (1024 * 1024);
 export function checkAssistantFile(file: File): string {
   const ext = extensionOf(file.name);
   const isImage = ASSISTANT_IMAGE_EXTENSIONS.includes(ext);
-  if (!isImage && !ASSISTANT_DOC_EXTENSIONS.includes(ext)) return `"${file.name}": chỉ nhận ảnh và tài liệu pdf, docx, xlsx, csv, txt.`;
+  if (!isImage && !ASSISTANT_DOC_EXTENSIONS.includes(ext)) return `"${file.name}": chỉ nhận ảnh và tài liệu ${ASSISTANT_DOC_EXTENSIONS.join(', ')}.`;
   const cap = isImage ? ASSISTANT_ATTACHMENT_MAX_IMAGE_BYTES : ASSISTANT_ATTACHMENT_MAX_DOC_BYTES;
   if (file.size > cap) return `"${file.name}": quá ${mb(cap)} MB.`;
   if (file.size === 0) return `"${file.name}": tệp rỗng.`;

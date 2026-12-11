@@ -1,5 +1,6 @@
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import { CONVERSATIONS_KEY } from '@/utils/chat-conversation';
+import { previewText } from '@/utils/chat-rich';
 import type { ChatConversation, ChatConversationView, ChatMessageView, ChatSocketEvent } from '@/types';
 
 export { CONVERSATIONS_KEY, KEYS_KEY } from '@/utils/chat-conversation';
@@ -28,7 +29,7 @@ export const applyMessage = (queryClient: QueryClient, conv: ChatConversationVie
     const updated: ChatConversationView = {
       ...known,
       lastMessage: message,
-      preview: message.text,
+      preview: previewText(message),
       lastMessageAt: message.createdAt,
       unreadCount: incoming ? known.unreadCount + 1 : known.unreadCount,
     };
@@ -45,7 +46,7 @@ export const replaceMessage = (queryClient: QueryClient, conv: ChatConversationV
     data && { ...data, pages: data.pages.map((page) => ({ ...page, items: page.items.map((m) => (m.id === message.id ? message : m)) })) },
   );
   queryClient.setQueryData<ChatConversationView[]>(CONVERSATIONS_KEY, (list) =>
-    list?.map((c) => (c.id === conv.id && c.lastMessage?.id === message.id ? { ...c, lastMessage: message, preview: message.text } : c)),
+    list?.map((c) => (c.id === conv.id && c.lastMessage?.id === message.id ? { ...c, lastMessage: message, preview: previewText(message) } : c)),
   );
 };
 

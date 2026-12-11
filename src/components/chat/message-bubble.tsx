@@ -1,8 +1,13 @@
 import { useState } from 'react';
 import { Eye, Reply } from 'lucide-react';
 import { Avatar } from '@/components';
+import { ApexMark } from '@/components/assistant/apex-mark';
 import { cn } from '@/utils/cn';
+import { APEX_MENTION } from '@/utils/chat-apex';
 import type { ChatMessageView } from '@/types';
+import { ApexCallNotice } from './apex-call-notice';
+import { ApexReplyBubble } from './apex-reply-bubble';
+import type { ApexBubbleContext } from './use-apex';
 import { timeOfDay } from '@/utils/chat-format';
 import { isAudioMime } from '@/utils/chat-file';
 import { MentionText, ProjectCard, ReplyQuote } from './message-extras';
@@ -61,13 +66,15 @@ interface Props {
   seenBy?: number;
   /** Thả/gỡ cảm xúc (chọn lại đúng cảm xúc đang có là gỡ); không truyền thì chỉ xem */
   onReact?: (emoji: string) => void;
+  /** Có thì hiện tin gọi / câu trả lời APEX (máy chủ đã xác nhận liên kết); phòng khách không truyền */
+  apex?: ApexBubbleContext;
 }
 
 export function MessageBubble({
   message,
-  mine,
+  mine: mineProp,
   meId = '',
-  joined,
+  joined: joinedProp,
   senderName,
   senderTag,
   avatar,
@@ -82,7 +89,13 @@ export function MessageBubble({
   canOpenProject = false,
   seenBy = 0,
   onReact,
+  apex,
 }: Props) {
+  const link = apex ? message.apex : null;
+  // Câu trả lời APEX nằm bên trái với mọi người (kể cả người gọi), không nối với tin liền trước
+  const apexReply = link?.role === 'reply';
+  const mine = mineProp && !apexReply;
+  const joined = joinedProp && !apexReply;
   const recalled = !!message.recalledAt;
   const unreadable = message.text === null;
   const voice = !!message.file && isAudioMime(message.file.mime);
@@ -158,12 +171,12 @@ export function MessageBubble({
 
   const textBlock = (
     <p className="whitespace-pre-wrap text-sm leading-[1.35] [overflow-wrap:anywhere]">
-      <MentionText text={message.text ?? ''} mentions={message.mentions} meId={meId} mine={mine} />
+      <MentionText text={message.text ?? ''} mentions={link?.role === 'call' ? [...(message.mentions ?? []), APEX_MENTION] : message.mentions} meId={meId} mine={mine} />
       {spacer}
     </p>
   );
 
-  return (
+  const row = (
     <div
       data-message-id={message.id}
       className={cn('group relative flex items-end gap-2 max-md:overflow-x-clip', mine ? 'justify-end' : 'justify-start', joined ? 'mt-[3px]' : 'mt-3')}
@@ -180,7 +193,13 @@ export function MessageBubble({
       )}
       {!mine && avatar && (
         <div className="w-8 flex-none">
-          {showAvatar && <Avatar src={avatar.src} name={avatar.name} size="sm" shape={roundAvatar ? undefined : 'square'} className={roundAvatar ? undefined : '!rounded-[10px]'} />}
+          {apexReply ? (
+            <span className="flex justify-center">
+              <ApexMark size="sm" />
+            </span>
+          ) : (
+            showAvatar && <Avatar src={avatar.src} name={avatar.name} size="sm" shape={roundAvatar ? undefined : 'square'} className={roundAvatar ? undefined : '!rounded-[10px]'} />
+          )}
         </div>
       )}
       <div
@@ -195,7 +214,7 @@ export function MessageBubble({
         style={swipe.offset ? { transform: `translateX(${swipe.offset}px)` } : undefined}
         {...touch}
       >
-        {senderName && !joined && (
+        {senderName && !joined && !apexReply && (
           <p className="mb-1 flex items-center gap-1.5 px-1 text-xs font-semibold leading-tight">
             <span className={cn('truncate', nameColor(message.senderId))}>{senderName}</span>
             {senderTag && (
@@ -203,7 +222,9 @@ export function MessageBubble({
             )}
           </p>
         )}
-        {recalled ? (
+        {link && apexReply && apex ? (
+          <ApexReplyBubble message={message} link={link} context={apex} />
+        ) : recalled ? (
           <p className="rounded-[18px] border border-slate-200 bg-white px-3.5 py-2 text-sm italic text-slate-500">{message.text}</p>
         ) : bare ? (
           <>
@@ -258,5 +279,12 @@ export function MessageBubble({
       {!mine && menu}
       {sheetOpen && hasMenu && <MessageActionSheet items={actions} onReact={onReact} myReaction={myReaction} onClose={() => setSheetOpen(false)} />}
     </div>
+  );
+  if (!apex || link?.role !== 'call') return row;
+  return (
+    <>
+      {row}
+      <ApexCallNotice message={message} link={link} context={apex} />
+    </>
   );
 }

@@ -36,7 +36,7 @@ function AssistantWidget({ status, userKey, onOpen }: Props) {
         }}
         className="group flex size-9 flex-none cursor-pointer items-center justify-center rounded-control transition hover:bg-primary/5 active:bg-primary/10 print:hidden"
       >
-        <ApexMark spin="hover" />
+        <ApexMark ring={false} />
       </button>
       {loaded && <AssistantDrawer isOpen={isOpen} onClose={() => setIsOpen(false)} status={status} userKey={userKey} />}
     </>

@@ -11,11 +11,13 @@ import {
   ASSISTANT_REJECT_LABEL,
   ASSISTANT_WARNING_FALLBACK,
   ASSISTANT_WARNING_MAP,
+  DANGER_WARNING_CODES,
 } from '@/config/assistant';
+import { cn } from '@/utils/cn';
 import { formatCountdown, safeAppPath } from '@/utils/assistant';
 import type { AssistantDraftAction, AssistantDraftActionState } from '@/hooks/use-assistant-drafts';
 import type { AssistantDraft } from '@/types';
-import { DraftFieldRow } from './draft-field';
+import { DraftBody } from './draft-body';
 
 interface Props {
   draft: AssistantDraft;
@@ -55,16 +57,12 @@ export function DraftCard({ draft, action, onAction, onNavigate }: Props) {
         <Tag tone={view.tone}>{view.label}</Tag>
       </header>
 
-      <dl className="flex flex-col gap-2">
-        {draft.fields.map((field) => (
-          <DraftFieldRow key={field.key} field={field} requestType={requestType} onNavigate={onNavigate} />
-        ))}
-      </dl>
+      <DraftBody draft={draft} requestType={requestType} onNavigate={onNavigate} />
 
       {status === 'pending' && draft.warnings.length > 0 && (
         <ul className="mt-3 flex flex-col gap-1.5 rounded-control bg-amber-50 p-2 text-xs text-amber-800">
           {draft.warnings.map((warning) => (
-            <li key={warning.code} className="flex gap-1.5">
+            <li key={warning.code} className={cn('flex gap-1.5', kind.danger && DANGER_WARNING_CODES.includes(warning.code) && 'font-semibold text-red-700')}>
               <AlertTriangle size={14} className="mt-px flex-none" aria-hidden />
               {kind.warnings?.[warning.code] ?? ASSISTANT_WARNING_MAP[warning.code] ?? ASSISTANT_WARNING_FALLBACK}
             </li>

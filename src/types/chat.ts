@@ -31,6 +31,40 @@ export interface ChatMessage {
   recalledAt: string | null;
   /** Cảm xúc của các thành viên (API thành viên); vắng khi chưa ai thả */
   reactions?: ChatReaction[];
+  /** Tin gọi `@APEX` hoặc tin trả lời của APEX do máy chủ xác nhận liên kết; tin thường và API khách luôn null */
+  apex: ChatApexView | null;
+}
+
+export type ChatApexRole = 'call' | 'reply';
+export type ChatApexStatus = 'running' | 'ready' | 'answered' | 'failed' | 'cancelled';
+
+/** Lượt trợ lý của một lần gọi: chỉ người gọi nhận được (người khác nhận null), dùng để tải thẻ xác nhận */
+export interface ChatApexTurn {
+  /** UUID hội thoại trợ lý nối với cuộc trò chuyện */
+  conversationId: string;
+  /** Id tin trả lời của lượt trong hội thoại trợ lý (`assistant_messages.id`, số nguyên như `meta.messageId`) */
+  messageId: number;
+}
+
+/** Liên kết APEX của một tin (`chat_apex_calls`); `status` đã được máy chủ tính quá hạn thành `failed` */
+export interface ChatApexView {
+  role: ChatApexRole;
+  callMessageId: number;
+  callerId: string;
+  status: ChatApexStatus;
+  /** Số tin ngữ cảnh máy chủ đã nhận */
+  contextCount: number;
+  /** ISO: thời điểm tạo dòng gọi, giao diện tự tính quá hạn theo mốc này */
+  createdAt: string;
+  turn: ChatApexTurn | null;
+}
+
+/** Phần APEX trong gói câu trả lời đã mã hóa: không chứa id nội bộ */
+export interface ChatApexRich {
+  /** Loại các thẻ xác nhận APEX đã soạn (chuỗi chưa biết vẫn giữ để hiện nhãn dự phòng) */
+  drafts: { kind: string }[];
+  /** Có bảng số liệu: bảng chỉ hiện cho người gọi */
+  tableShown: boolean;
 }
 
 export interface ChatReaction {
@@ -94,6 +128,7 @@ export interface ChatRich {
   reply?: ChatReplyRef;
   mentions?: ChatMention[];
   project?: ChatProjectRef;
+  apex?: ChatApexRich;
 }
 
 /** Tin đã giải mã ở máy; `text` rỗng khi không giải được (khóa cũ, bản mã bị sửa) */
@@ -106,6 +141,8 @@ export interface ChatMessageView extends ChatMessage {
   reply?: ChatReplyRef | null;
   mentions?: ChatMention[];
   project?: ChatProjectRef | null;
+  /** Gói câu trả lời APEX (`ChatRich.apex`); chỉ dùng khi `apex?.role === 'reply'` */
+  apexRich?: ChatApexRich | null;
 }
 
 /** Bản ghi cuộc gọi nằm trong nội dung tin (đã mã hóa như tin thường) */

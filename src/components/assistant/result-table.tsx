@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { ASSISTANT_TABLE_FALLBACK, ASSISTANT_TABLE_MAP } from '@/config/assistant';
+import { ASSISTANT_FIELD_LABEL_BY_TABLE, ASSISTANT_TABLE_FALLBACK, ASSISTANT_TABLE_MAP } from '@/config/assistant';
 import { safeAppPath } from '@/utils/assistant';
 import type { AssistantTable } from '@/types';
 import { DraftFieldRow } from './draft-field';
@@ -9,6 +9,7 @@ import { DraftFieldRow } from './draft-field';
 export function ResultTable({ table, onNavigate }: { table: AssistantTable; onNavigate: () => void }) {
   const title = ASSISTANT_TABLE_MAP[table.kind] ?? ASSISTANT_TABLE_FALLBACK;
   const path = safeAppPath(table.path);
+  const kindLabels = ASSISTANT_FIELD_LABEL_BY_TABLE[table.kind];
 
   return (
     <section className="rounded-block border border-slate-200/80 bg-white p-3" aria-label={title}>
@@ -20,7 +21,7 @@ export function ResultTable({ table, onNavigate }: { table: AssistantTable; onNa
       {table.summary.length > 0 && (
         <dl className="mb-1 flex flex-col gap-2 rounded-control bg-slate-50 p-2">
           {table.summary.map((field) => (
-            <DraftFieldRow key={field.key} field={field} />
+            <DraftFieldRow key={field.key} field={field} kindLabels={kindLabels} />
           ))}
         </dl>
       )}
@@ -30,7 +31,7 @@ export function ResultTable({ table, onNavigate }: { table: AssistantTable; onNa
           <li key={rowIndex} className="py-2.5">
             <dl className="flex flex-col gap-1.5">
               {table.columns.map((column, index) => (
-                <DraftFieldRow key={column.key} field={{ ...column, value: row[index] ?? null, values: null }} />
+                <DraftFieldRow key={column.key} field={{ ...column, value: row[index] ?? null, values: null }} kindLabels={kindLabels} />
               ))}
             </dl>
           </li>

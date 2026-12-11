@@ -32,8 +32,10 @@ import { receiptText } from '@/utils/chat-receipts';
 import { MessageHistoryDrawer } from './message-history-drawer';
 import { avatarOf, memberCountOf, titleOf } from '@/utils/chat-conversation';
 import { endsRun, GAP_MS, JOIN_MS, stampLabel } from '@/utils/chat-format';
+import { ApexConsent } from './apex-consent';
 import { Composer } from './composer';
 import { MessageBubble } from './message-bubble';
+import { useApex } from './use-apex';
 
 interface Props {
   conversation: ChatConversationView;
@@ -115,6 +117,7 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
   const readable = !!conversation.wrappedConvKey;
   const peerOnline = !isGroup && !!conversation.peer && onlineIds.has(conversation.peer.id);
   const onlineMembers = isGroup ? conversation.members.filter((m) => onlineIds.has(m.id)).length : 0;
+  const apex = useApex({ conversation, meId, canSend, readable, onNotice: setSendError });
 
   const messagesQuery = useInfiniteQuery({
     queryKey: messagesKey(conversation),
@@ -302,11 +305,11 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
             label: 'Trả lời',
             icon: <CornerUpLeft size={16} />,
             onClick: () =>
-              setReplyTo(replyRefOf(message, message.senderId === meId ? 'Bạn' : (senderAvatars.get(message.senderId)?.name ?? 'Người dùng'))),
+              setReplyTo(replyRefOf(message, message.apex?.role === 'reply' ? 'APEX' : message.senderId === meId ? 'Bạn' : (senderAvatars.get(message.senderId)?.name ?? 'Người dùng'))),
           },
         ];
     if (message.senderId !== meId) return reply;
-    const editable = !message.file && !message.call && !message.attachmentId && now - +new Date(message.createdAt) <= EDIT_WINDOW_MS;
+    const editable = !message.apex && !message.file && !message.call && !message.attachmentId && now - +new Date(message.createdAt) <= EDIT_WINDOW_MS;
     return [
       ...reply,
       ...(editable
@@ -442,6 +445,7 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
                           : 0
                       }
                       onShowHistory={isGuestRoom ? undefined : () => setHistoryOf(message)}
+                      apex={isGuestRoom ? undefined : apex.bubble}
                     />
                     {message.id === lastMineId && !isLast && receipt && <p className="mt-0.5 pr-1 text-right text-xs text-slate-500">{receipt}</p>}
                   </div>
@@ -469,10 +473,11 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
         disabled={!canSend || !readable}
         disabledReason={!canSend ? 'Bạn chưa được phép nhắn tin.' : undefined}
         error={sendError}
-        onSend={async (text, rich) => {
+        onSend={apex.wrapSend((text, rich) => {
           setSendError('');
-          await send.mutateAsync({ text, rich });
-        }}
+          return send.mutateAsync({ text, rich });
+        })}
+        apex={apex.enabled}
         onAttach={canSend && readable ? sendFile : undefined}
         onSendVoice={canSend && readable ? sendVoice : undefined}
         replyTo={replyTo}
@@ -486,6 +491,7 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
         onNotice={setSendError}
       />
       <MessageHistoryDrawer conversation={conversation} message={historyOf} onClose={() => setHistoryOf(null)} />
+      <ApexConsent {...apex.consent} />
       <ConfirmDelete
         isOpen={!!recalling}
         title="Thu hồi tin nhắn"

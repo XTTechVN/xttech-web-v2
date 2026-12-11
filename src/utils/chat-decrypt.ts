@@ -3,7 +3,7 @@ import { loadUnlockedChatKey } from '@/utils/chat-key-storage';
 import { decryptText, encryptText } from '@/utils/chat-crypto';
 import { withCall } from '@/utils/chat-call';
 import { withFile } from '@/utils/chat-file';
-import { parseRich, withRich } from '@/utils/chat-rich';
+import { parseRich, previewText, withRich } from '@/utils/chat-rich';
 import type { ChatConversation, ChatConversationView, ChatMessage, ChatMessageEdit, ChatMessageView } from '@/types';
 
 type ConvKeyInfo = Pick<ChatConversation, 'id' | 'keyVersion' | 'wrappedConvKey'>;
@@ -26,7 +26,7 @@ export const toMessageView = async (conv: ConvKeyInfo, message: ChatMessage): Pr
 
 export const toConversationView = async (conv: ChatConversation): Promise<ChatConversationView> => ({
   ...conv,
-  preview: conv.lastMessage ? (await toMessageView(conv, conv.lastMessage)).text : null,
+  preview: conv.lastMessage ? previewText(await toMessageView(conv, conv.lastMessage)) : null,
 });
 
 export const encryptForSend = async (conv: ConvKeyInfo, senderId: string, text: string) => {

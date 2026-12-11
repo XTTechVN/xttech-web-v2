@@ -84,6 +84,17 @@ export type AssistantCapabilityKey =
   | 'get_project_profit'
   | 'get_vat_summary'
   | 'get_tax_deadlines'
+  | 'find_finance_refs'
+  | 'draft_create_voucher'
+  | 'draft_create_tax_invoice'
+  | 'get_vouchers'
+  | 'draft_update_voucher'
+  | 'draft_approve_internal_voucher'
+  | 'draft_cashier_confirm_voucher'
+  | 'draft_post_voucher'
+  | 'draft_void_voucher'
+  | 'draft_delete_voucher'
+  | 'draft_unpost_voucher'
   | 'find_documents'
   | 'get_rules'
   | 'draft_review_document'
@@ -150,7 +161,16 @@ export type AssistantDraftKind =
   | 'supplier.create'
   | 'project.create'
   | 'project.status_change'
-  | 'quotation.create';
+  | 'quotation.create'
+  | 'voucher.create'
+  | 'tax_invoice.create'
+  | 'voucher.update'
+  | 'voucher.approve'
+  | 'voucher.cashier_confirm'
+  | 'voucher.post'
+  | 'voucher.void'
+  | 'voucher.delete'
+  | 'voucher.unpost';
 export type AssistantDraftStatus =
   | 'pending'
   | 'executing'
@@ -188,7 +208,13 @@ export type AssistantDraftWarningCode =
   | 'image_shrunk'
   | 'reserves_stock'
   | 'changes_stock'
-  | 'low_stock_after';
+  | 'low_stock_after'
+  | 'guessed_account'
+  | 'cash_over_threshold'
+  | 'negative_cash'
+  | 'vat_mismatch'
+  | 'missing_invoice'
+  | 'reverses_ledger';
 export type AssistantDraftFieldKind = 'text' | 'date' | 'datetime' | 'enum' | 'person' | 'number' | 'money' | 'percent' | 'link';
 export type AssistantEnumDomain =
   | 'leaveType'
@@ -220,7 +246,12 @@ export type AssistantEnumDomain =
   | 'documentStatus'
   | 'limitKey'
   | 'projectStatus'
-  | 'supplierType';
+  | 'supplierType'
+  | 'voucherType'
+  | 'voucherStatus'
+  | 'voucherLineKind'
+  | 'invoiceEvidence'
+  | 'vatRate';
 
 /** Nhãn mỗi module khai cho công cụ và loại phiếu của mình (`src/config/assistant/`) */
 export type AssistantCapabilityLabels = Partial<Record<AssistantCapabilityKey, { running: string; suggestions: string[] }>>;
@@ -253,12 +284,12 @@ export interface AssistantDraft {
   fields: AssistantDraftField[];
   warnings: Array<{ code: AssistantDraftWarningCode }>;
   expiresAt: string;
-  result: { resourceType: 'leave_request' | 'staff_task' | 'attendance_request' | 'suggestion' | 'customer' | 'quotation' | 'door_position' | 'warranty_visit' | 'glass_order' | 'document' | 'supplier' | 'project' | 'warehouse_receipt'; resourceId: string; path: string } | null;
+  result: { resourceType: 'leave_request' | 'staff_task' | 'attendance_request' | 'suggestion' | 'customer' | 'quotation' | 'door_position' | 'warranty_visit' | 'glass_order' | 'document' | 'supplier' | 'project' | 'warehouse_receipt' | 'voucher' | 'tax_invoice'; resourceId: string; path: string } | null;
   error: { code: string; message: string } | null;
   _can: { confirm: boolean; cancel: boolean };
 }
 
-export type AssistantTableKind = 'pending_quotations' | 'project_quotations' | 'project_contracts' | 'project_payments' | 'stock_items' | 'warehouse_receipts' | 'catalog_materials' | 'finance_overview' | 'cashflow' | 'ledger_debts' | 'project_profit' | 'vat_summary' | 'documents' | 'document_rules' | 'subscription_usage' | 'employee_profile' | 'customer_profile' | 'customer_care_log' | 'project_profile' | 'supplier_profile';
+export type AssistantTableKind = 'pending_quotations' | 'project_quotations' | 'project_contracts' | 'project_payments' | 'stock_items' | 'warehouse_receipts' | 'catalog_materials' | 'finance_overview' | 'cashflow' | 'ledger_debts' | 'project_profit' | 'vat_summary' | 'documents' | 'document_rules' | 'subscription_usage' | 'employee_profile' | 'customer_profile' | 'customer_care_log' | 'project_profile' | 'supplier_profile' | 'vouchers';
 
 export interface AssistantTableColumn {
   key: string;
@@ -330,9 +361,27 @@ export interface AssistantMessageCreate {
   attachmentIds: string[];
 }
 
-// Sự kiện SSE của POST /assistant/messages
+/** Một tin chữ của cuộc trò chuyện đã giải mã ở máy người gọi, gửi kèm lượt `@APEX` */
+export interface AssistantChatContextLine {
+  messageId: number;
+  text: string;
+}
+
+/** Body của POST /assistant/chat-turns (gọi APEX trong Tin nhắn) */
+export interface AssistantChatTurnCreate {
+  chatConversationId: number;
+  /** Tin "@APEX …" vừa gửi */
+  chatMessageId: number;
+  clientMessageId: string;
+  content: string;
+  /** Tối đa 30 tin trước tin gọi, cũ trước mới sau */
+  context: AssistantChatContextLine[];
+}
+
+// Sự kiện SSE của POST /assistant/messages và POST /assistant/chat-turns
 export type AssistantStreamEvent =
-  | { event: 'meta'; data: { conversationId: string; userMessageId: number; messageId: number } }
+  /** `masked`: câu hỏi có dữ liệu nhạy cảm đã bị che (lượt trong Tin nhắn hiện thông báo riêng; cửa sổ trợ lý bỏ qua) */
+  | { event: 'meta'; data: { conversationId: string; userMessageId: number; messageId: number; masked: boolean } }
   | { event: 'delta'; data: { text: string } }
   | { event: 'tool'; data: { callId: string; name: string; status: AssistantToolStatus } }
   | { event: 'draft'; data: { draft: AssistantDraft } }

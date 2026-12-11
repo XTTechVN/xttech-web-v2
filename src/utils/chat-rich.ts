@@ -1,4 +1,5 @@
-import type { ChatMention, ChatMessageView, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
+import { ASSISTANT_NAME } from '@/config/assistant';
+import type { ChatApexRich, ChatMention, ChatMessageView, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
 
 const REPLY_PREVIEW_CHARS = 120;
 
@@ -16,10 +17,15 @@ export const projectLabel = (project: ChatProjectRef): string => `Dự án ${pro
 /** Chỉ giữ người còn được nhắc trong nội dung (người dùng có thể đã xóa `@Tên` sau khi chọn) */
 export const mentionsIn = (text: string, mentions: ChatMention[]): ChatMention[] => mentions.filter((m) => text.includes(`@${m.name}`));
 
-/** Nội dung tin (sẽ được mã hóa): tin chữ thường giữ nguyên chuỗi, có trả lời / tag / dự án thì gói thành JSON */
+/** Nội dung tin (sẽ được mã hóa): tin chữ thường giữ nguyên chuỗi, có trả lời / tag / dự án / gói APEX thì gói thành JSON */
 export const richMessageText = (text: string, rich: ChatRich): string => {
   const mentions = rich.mentions && rich.mentions.length ? mentionsIn(text, rich.mentions) : undefined;
-  const extras: ChatRich = { ...(rich.reply ? { reply: rich.reply } : {}), ...(mentions && mentions.length ? { mentions } : {}), ...(rich.project ? { project: rich.project } : {}) };
+  const extras: ChatRich = {
+    ...(rich.reply ? { reply: rich.reply } : {}),
+    ...(mentions && mentions.length ? { mentions } : {}),
+    ...(rich.project ? { project: rich.project } : {}),
+    ...(rich.apex ? { apex: rich.apex } : {}),
+  };
   return Object.keys(extras).length === 0 ? text : JSON.stringify({ t: 'msg', text, ...extras });
 };
 
@@ -27,6 +33,12 @@ const isReply = (v: unknown): v is ChatReplyRef => !!v && typeof v === 'object' 
 const isMention = (v: unknown): v is ChatMention => !!v && typeof v === 'object' && typeof (v as ChatMention).id === 'string' && typeof (v as ChatMention).name === 'string';
 const isProject = (v: unknown): v is ChatProjectRef =>
   !!v && typeof v === 'object' && typeof (v as ChatProjectRef).id === 'number' && typeof (v as ChatProjectRef).code === 'string' && typeof (v as ChatProjectRef).name === 'string' && typeof (v as ChatProjectRef).status === 'string';
+const isApexRich = (v: unknown): v is ChatApexRich =>
+  !!v && typeof v === 'object' && Array.isArray((v as ChatApexRich).drafts) && typeof (v as ChatApexRich).tableShown === 'boolean';
+const apexRichOf = (v: ChatApexRich): ChatApexRich => ({
+  drafts: v.drafts.filter((d): d is { kind: string } => !!d && typeof d === 'object' && typeof (d as { kind: unknown }).kind === 'string'),
+  tableShown: v.tableShown,
+});
 
 /** Tách nội dung chữ khỏi gói mở rộng; chuỗi không phải gói thì trả nguyên */
 export const parseRich = (raw: string): { text: string } & ChatRich => {
@@ -39,6 +51,7 @@ export const parseRich = (raw: string): { text: string } & ChatRich => {
       reply: isReply(v.reply) ? v.reply : undefined,
       mentions: Array.isArray(v.mentions) ? v.mentions.filter(isMention) : undefined,
       project: isProject(v.project) ? v.project : undefined,
+      apex: isApexRich(v.apex) ? apexRichOf(v.apex) : undefined,
     };
   } catch {
     return { text: raw };
@@ -48,10 +61,14 @@ export const parseRich = (raw: string): { text: string } & ChatRich => {
 /** Tin giải mã được là gói mở rộng thì tách ra. `text` là chữ; tin chỉ có dự án thì `text` là nhãn ngắn để xem trước */
 export const withRich = (view: ChatMessageView): ChatMessageView => {
   if (view.text === null || view.file || view.call) return view;
-  const { text, reply, mentions, project } = parseRich(view.text);
+  const { text, reply, mentions, project, apex } = parseRich(view.text);
   if (text === view.text) return view;
-  return { ...view, text: text || (project ? projectLabel(project) : ''), reply, mentions, project };
+  return { ...view, text: text || (project ? projectLabel(project) : ''), reply, mentions, project, apexRich: apex };
 };
+
+/** Dòng xem trước ở danh sách cuộc trò chuyện: câu trả lời của APEX có tiền tố "APEX: " */
+export const previewText = (view: ChatMessageView): string | null =>
+  view.apex?.role === 'reply' && !view.recalledAt && view.text !== null ? `${ASSISTANT_NAME}: ${view.text}` : view.text;
 
 /** Đoạn đầu của tin để trích dẫn khi trả lời */
 export const replyRefOf = (message: ChatMessageView, name: string): ChatReplyRef => ({

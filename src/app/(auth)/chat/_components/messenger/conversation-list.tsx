@@ -28,7 +28,8 @@ interface Props {
 const previewOf = (conv: ChatConversationView, meId: string) => {
   if (!conv.lastMessage) return 'Chưa có tin nhắn';
   const text = conv.preview ?? 'Không đọc được tin nhắn';
-  return conv.lastMessage.senderId === meId ? `Bạn: ${text}` : text;
+  // Câu trả lời của APEX đã có tiền tố "APEX: " dù do chính mình đăng
+  return conv.lastMessage.senderId === meId && conv.lastMessage.apex?.role !== 'reply' ? `Bạn: ${text}` : text;
 };
 
 type Filter = 'all' | 'unread' | 'group';

@@ -39,6 +39,66 @@ Kế hoạch: `docs/implementation_plan_glass_grind_default_empty.md` (thư mụ
 ### Changed
 - `utils/chat-ringtone.ts`: gom tạo âm về một hàm `createWebTone(pattern)` dùng chung cho chuông đến (tiếng bíp giữ nguyên) và tiếng chờ; thêm `startRingback` / `stopRingback`.
 
+## [Unreleased] - 2026-12-11 (Trợ lý AI: hủy, xóa, bỏ ghi sổ phiếu tài chính)
+
+Kế hoạch: `docs/implementation_plan_finance_assistant.md` (thư mục `docs/` gốc workspace), giai đoạn C. Cần backend cùng đợt (`draft_void_voucher`, `draft_delete_voucher`, `draft_unpost_voucher`; `get_vouchers` thêm cờ `canVoid`, `canDelete`, `canUnpost` cho model; không có route mới).
+
+### Added
+- Ba loại thẻ nháp mới, cả ba `danger` (nút xác nhận đỏ): `voucher.void` (Hủy phiếu), `voucher.delete` (Xóa phiếu), `voucher.unpost` (Bỏ ghi sổ). Thẻ hủy và xóa hiện đầu thẻ chung, ngày ghi sổ, số dòng, tổng cộng; thẻ hủy thêm lý do, thẻ xóa thêm số tệp đính kèm. Thẻ bỏ ghi sổ gom `line{N}…` thành "Dòng định khoản N" như thẻ ghi sổ (`voucher.unpost` vào `LINE_KINDS` của `groupDraftFields`), thêm người ghi sổ, ghi sổ lúc và lý do; không áp "cũ → mới" cho ba loại này.
+- Cảnh báo `reverses_ledger` ("Gỡ bút toán khỏi sổ cái, phiếu về nháp; báo cáo và tờ khai chưa nộp của kỳ này sẽ thành lỗi thời."). Ở thẻ `danger`, cảnh báo này in đậm đỏ như `cannot_undo` (`DANGER_WARNING_CODES`). Thẻ hủy và xóa có câu `cannot_undo` riêng theo loại.
+- `VoucherReasonBlock` (`components/assistant/draft-body/`): lý do hủy phiếu / bỏ ghi sổ hiện thành khối nổi bật (viền trái và nền màu chủ đạo, chữ đậm, giữ xuống dòng) thay vì một hàng thường; danh sách loại thẻ ở `VOUCHER_REASON_KINDS`.
+- Nhãn tiếng Việt cho 3 công cụ mới, khóa trường `postedBy` (Người ghi sổ), `postedAt` (Ghi sổ lúc), nhãn "Lý do hủy phiếu" / "Lý do bỏ ghi sổ" theo loại thẻ.
+
+### Changed
+- Câu `cannot_undo` của thẻ ghi sổ: bỏ ghi sổ nay nhờ trợ lý được (trước đây chỉ làm ở màn Tài chính).
+- Thẻ xóa phiếu: liên kết sau khi xác nhận mở danh sách `/app/finance/...` theo `result.path`, không dùng `result.resourceId` nên không trỏ tới bản ghi đã xóa.
+- Nhãn nút xác nhận của ba thẻ nguy hiểm đổi thành "Xác nhận hủy phiếu" / "Xác nhận xóa phiếu" / "Xác nhận bỏ ghi sổ" để không nhầm với nút "Hủy nháp" (bỏ thẻ) đứng cạnh; nhãn "Hủy nháp" giữ chung cho mọi thẻ.
+
+## [Unreleased] - 2026-12-11 (Trợ lý AI: sửa, duyệt, ghi sổ phiếu tài chính)
+
+Kế hoạch: `docs/implementation_plan_finance_assistant.md` (thư mục `docs/` gốc workspace), giai đoạn B. Cần backend cùng đợt (`get_vouchers`, `draft_update_voucher`, `draft_approve_internal_voucher`, `draft_cashier_confirm_voucher`, `draft_post_voucher`; không có route mới).
+
+### Added
+- Bốn loại thẻ nháp mới: `voucher.update` (Sửa phiếu; chỉ phiếu nháp), `voucher.approve` (Duyệt nội bộ), `voucher.cashier_confirm` (Thủ quỹ xác nhận), `voucher.post` (Ghi sổ). Đầu thẻ chung: số phiếu, loại phiếu, trạng thái (enum `voucherStatus`: Nháp, Đã ghi sổ, Đã hủy), ngày phiếu, diễn giải, đối tượng. Sau khi xác nhận, liên kết mở màn `/app/finance/cash`, `/bank` hoặc `/closing` theo `result.path`.
+- Thẻ sửa phiếu hiện trường đã đổi dạng "cũ → mới": giá trị cũ gạch ngang, mờ; giá trị mới đậm; trường bị xóa trắng hiện "Đã xóa", trường chưa có giá trị trước đó hiện "Chưa có". Khóa `previous{Khóa}` được ghép vào hàng của khóa mới, không còn hiện như hàng riêng; `changedFields` chỉ dùng để tô nổi bật (hàng đổi có viền màu chủ đạo), không hiện thành hàng. Trường không đổi hiện bình thường. Dòng định khoản ghép theo số thứ tự: dòng giữ nguyên hiện bình thường, dòng sửa chỉ hiện "cũ → mới" ở trường đổi (tag "Đã sửa"), dòng thêm (tag "Dòng mới"), dòng bị bỏ (mờ, gạch ngang, tag "Dòng bị xóa"). Mới: `VoucherChangeRow` (`components/assistant/draft-body/`); `groupDraftFields` (`utils/assistant.ts`) gom thêm khối `change` và dòng có `change`/`previous`.
+- Thẻ ghi sổ gom `line{N}…` như thẻ lập phiếu (dùng lại `VoucherLineGroup`); nút xác nhận "Ghi sổ" màu đỏ (`danger`), cảnh báo `cannot_undo` của loại thẻ danger in đậm đỏ, nội dung riêng cho ghi sổ sổ cái.
+- Bảng số liệu `vouchers` (Phiếu tài chính): số phiếu, loại, trạng thái, ngày, đối tượng, diễn giải, tổng cộng. Nhãn cột riêng theo loại bảng qua `ASSISTANT_FIELD_LABEL_BY_TABLE` ("Diễn giải" thay "Mô tả").
+- Nhãn tiếng Việt cho 5 công cụ mới và khóa trường (`voucherNo`, `voucherStatus`, `postingDate`, `partner`, `attachmentCount`, `createdBy`, `approvalNote`, `approvedBy`, `cashierConfirmedAt`, `changedFields`; `config/assistant/finance.ts`).
+
+### Changed
+- `ResultTable` truyền nhãn riêng theo loại bảng cho `DraftFieldRow`.
+
+## [Unreleased] - 2026-12-11 (Trợ lý AI: thẻ phiếu tài chính và hóa đơn đầu vào)
+
+Kế hoạch: `docs/implementation_plan_finance_assistant.md` (thư mục `docs/` gốc workspace), giai đoạn A. Cần backend cùng đợt (`draft_create_voucher`, `draft_create_tax_invoice`, `find_finance_refs`, cho phép tệp `.xml`).
+
+### Added
+- Hai loại thẻ nháp mới: `voucher.create` (lập phiếu thu, chi tiền mặt, thu, chi ngân hàng, kế toán tổng hợp; luôn là phiếu nháp, chưa ghi sổ) và `tax_invoice.create` (nhập hóa đơn đầu vào, đọc được từ tệp XML của Tổng cục Thuế). Sau khi xác nhận, liên kết mở đúng màn `/app/finance/cash`, `/bank`, `/closing` hoặc `/tax` theo `result.path`.
+- Thẻ phiếu gom các trường `line{N}…` thành từng khối "Dòng định khoản N" (loại dòng ở tiêu đề; diễn giải, Nợ, Có, hạng mục, số tiền bên dưới). Trường nằm trong `needsCheck` (đối tượng, dự án, tài khoản, hạng mục do trợ lý suy ra) được tô vàng kèm nhãn "Cần kiểm". Mới: `DraftBody`, `VoucherLineGroup` (`components/assistant/draft-body/`), `groupDraftFields` (`utils/assistant.ts`).
+- Cảnh báo mới: `guessed_account`, `cash_over_threshold`, `negative_cash`, `vat_mismatch`, `missing_invoice`. Nhãn tiếng Việt cho loại thẻ, 3 công cụ mới, enum `voucherType`, `voucherLineKind`, `invoiceEvidence`, `vatRate` và các khóa trường (`config/assistant/finance.ts`; nhãn riêng theo loại thẻ qua `ASSISTANT_FIELD_LABEL_BY_KIND`).
+- Ô đính kèm của cửa sổ trợ lý nhận thêm tệp `.xml` (hóa đơn điện tử).
+
+### Changed
+- Trường tiền trên mọi thẻ nháp căn phải (`tabular-nums text-right`).
+- Thông báo "chỉ nhận ảnh và tài liệu…" lấy danh sách đuôi tệp từ `ASSISTANT_DOC_EXTENSIONS`, không còn viết cứng.
+
+## [Unreleased] - 2026-12-11 (Gọi @APEX trong Tin nhắn)
+
+Kế hoạch: `docs/implementation_plan_chat_apex.md` (thư mục `docs/` gốc workspace). Cần backend cùng đợt (`POST /assistant/chat-turns`, `apexCallMessageId`, `ChatMessageResponse.apex`, `meta.masked`).
+
+### Added
+- Gõ `@APEX` trong ô nhập (nhóm và 1-1) để gọi trợ lý. Gợi ý `@` có mục APEX đứng đầu (cả cuộc 1-1 không có danh sách tag), chỉ hiện khi có `assistant:use` + doanh nghiệp đã bật, có `chat:create`, đọc được khóa. Phòng khách và trang khách `/g/...` không có tính năng.
+- Lần đầu gọi phải đồng ý chính sách riêng tư (`ApexConsent`: Drawer + `PrivacyNotice`). Tin gọi gửi như tin thường, rồi máy người gọi tự giải mã tối đa 30 tin chữ trước đó (bỏ tin thu hồi, tệp, tin thoại, cuộc gọi; thiếu thì tải thêm tối đa 2 trang) và mở luồng `streamAssistantChatTurn`.
+- Lượt chạy trong `useApexCallStore` (zustand, ngoài component): chuyển cuộc trò chuyện, đóng cửa sổ chat nhanh hay sang trang khác không dừng lượt. Xong thì mã hóa gói `{"t":"msg","text","apex":{"drafts":[{"kind"}],"tableShown"}}` (cắt cả gói ≤ 22000 byte UTF-8, thêm "…") và đăng kèm `apexCallMessageId`.
+- Dòng thông báo dưới tin gọi cho cả nhóm ("A đã gọi APEX · N tin gần nhất được gửi cho trợ lý", trạng thái theo `APEX_CALL_STATUS_MAP`, tự hiện "không trả lời được" khi quá `createdAt + 120s`). Người gọi có nút Dừng / Gọi lại và bản đang soạn (`ApexLiveReply`, thông báo che dữ liệu riêng khi `meta.masked`).
+- Bong bóng APEX bên trái với mọi người (`ApexReplyBubble`: logo, "do A gọi", markdown). Thẻ xác nhận đầy đủ chỉ người gọi thấy (`useApexDrafts`, id lấy từ `ChatApexView.turn`); người khác chỉ thấy loại thẻ. Bảng số liệu chỉ người gọi thấy trong phiên. Tin thu hồi vẫn giữ khung APEX; người gọi đã rời nhóm hiện "một thành viên cũ". Xem trước ở danh sách: "APEX: …".
+- Mã lỗi mới trong `ASSISTANT_ERROR_MAP` (`APEX_CALL_*`, `APEX_CONTEXT_INVALID`, `APEX_CLIENT_ID_REUSED`, `CHAT_REKEY_REQUIRED`, `APEX_REPLY_*`).
+
+### Changed
+- Tin gọi và câu trả lời APEX không sửa được (vẫn thu hồi được).
+- Chính sách riêng tư thêm ý về @APEX; ý "tự xóa sau 30 ngày" ghi rõ chỉ cho cửa sổ trợ lý. Khóa đồng ý đổi thành `xt-assistant-consent-v3` (mọi người đọc lại một lần).
+- `openStream` nhận đường dẫn; tách `invalidateAssistantWorkData` (`utils/assistant.ts`) dùng chung cho `useAssistantDrafts` và `useApexDrafts`.
+
 ## [Unreleased] - 2026-12-11 (App mobile: quay lại trong Tin nhắn và ở Dashboard)
 
 Kế hoạch: `docs/implementation_plan_mobile_back_navigation.md` (thư mục `docs/` gốc workspace).

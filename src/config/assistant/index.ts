@@ -13,6 +13,7 @@ import type {
   AssistantFinishReason,
   AssistantMessageStatus,
   AssistantTableKind,
+  ChatApexStatus,
 } from '@/types';
 import type { TagTone } from '@/components-remake';
 import { attendanceCapabilities, attendanceDrafts, attendanceEnums, attendanceFields } from './attendance';
@@ -20,7 +21,7 @@ import { catalogCapabilities, catalogEnums, catalogFields, catalogTables } from 
 import { contractCapabilities, contractEnums, contractFields, contractTables } from './contracts';
 import { customerCapabilities, customerDrafts, customerEnums, customerFields, customerTables } from './customers';
 import { documentCapabilities, documentDrafts, documentEnums, documentFields, documentTables } from './documents';
-import { financeCapabilities, financeEnums, financeFields, financeTables } from './finance';
+import { financeCapabilities, financeDrafts, financeEnums, financeFields, financeFieldsByKind, financeFieldsByTable, financeTables, financeWarnings } from './finance';
 import { leaveCapabilities, leaveDrafts, leaveEnums, leaveFields } from './leave';
 import { overviewCapabilities } from './overview';
 import { peopleCapabilities, peopleFields, peopleTables } from './people';
@@ -34,6 +35,7 @@ import { warehouseCapabilities, warehouseDrafts, warehouseEnums, warehouseFields
 import { warrantyCapabilities, warrantyDrafts, warrantyEnums, warrantyFields } from './warranty';
 
 export { ASSISTANT_FIELD_LABEL_BY_REQUEST_TYPE } from './attendance';
+export { CHANGE_ARROW_LABEL, CHANGE_EMPTY_LABEL, CHANGE_REMOVED_LABEL, DANGER_WARNING_CODES, LINE_CHANGE_LABEL, NEEDS_CHECK_LABEL, VOUCHER_LINE_FIELD_LABEL, VOUCHER_LINE_TITLE, VOUCHER_REASON_KINDS } from './finance';
 
 export const ASSISTANT_NAME = 'APEX';
 
@@ -71,6 +73,7 @@ export const ASSISTANT_DRAFT_KIND_MAP: Record<AssistantDraftKind, NonNullable<As
   ...productionDrafts,
   ...warrantyDrafts,
   ...warehouseDrafts,
+  ...financeDrafts,
   ...documentDrafts,
 };
 
@@ -142,6 +145,7 @@ export const ASSISTANT_WARNING_MAP: Record<AssistantDraftWarningCode, string> = 
   same_project_name: 'Khách này đã có dự án trùng tên, hãy kiểm tra trước khi tạo.',
   default_pricing: 'Giá tính theo cấu hình mặc định của màn Báo giá (nhân công, chi phí quản lý, lãi, VAT). Muốn chỉnh giá hãy mở màn Báo giá sau khi lập.',
   sets_customer_active: 'Tạo dự án sẽ chuyển khách này sang trạng thái Đang hợp tác.',
+  ...financeWarnings,
 };
 
 export const ASSISTANT_WARNING_FALLBACK = 'Phiếu có cảnh báo, hãy kiểm tra kỹ trước khi xác nhận.';
@@ -169,6 +173,16 @@ export const ASSISTANT_FIELD_LABEL: Record<string, string> = {
   ...subscriptionFields,
   ...peopleFields,
   ...projectFields,
+};
+
+/** Nhãn riêng theo loại thẻ, thắng nhãn chung `ASSISTANT_FIELD_LABEL` */
+export const ASSISTANT_FIELD_LABEL_BY_KIND: Partial<Record<AssistantDraftKind, Record<string, string>>> = {
+  ...financeFieldsByKind,
+};
+
+/** Nhãn riêng theo loại bảng số liệu, thắng nhãn chung `ASSISTANT_FIELD_LABEL` */
+export const ASSISTANT_FIELD_LABEL_BY_TABLE: Partial<Record<AssistantTableKind, Record<string, string>>> = {
+  ...financeFieldsByTable,
 };
 
 export const ASSISTANT_ENUM_MAPS: Record<AssistantEnumDomain, Record<string, string>> = {
@@ -212,7 +226,7 @@ export const ASSISTANT_ERROR_MAP: Record<string, string> = {
   ASSISTANT_QUOTA_EXCEEDED: 'Đã hết hạn mức sử dụng trợ lý.',
   ASSISTANT_UNAVAILABLE: 'Trợ lý đang gặp sự cố, bạn thử lại sau ít phút.',
   ATTACHMENT_TOO_LARGE: 'Tệp quá lớn: ảnh tối đa 8 MB, tài liệu tối đa 10 MB.',
-  ATTACHMENT_TYPE_NOT_ALLOWED: 'Chỉ nhận ảnh (jpg, png, webp, heic) và tài liệu (pdf, docx, xlsx, csv, txt).',
+  ATTACHMENT_TYPE_NOT_ALLOWED: 'Chỉ nhận ảnh (jpg, png, webp, heic) và tài liệu (pdf, docx, xlsx, csv, txt, xml).',
   ATTACHMENT_UNREADABLE: 'Không đọc được tệp này.',
   ATTACHMENT_LIMIT: 'Bạn đang có quá nhiều tệp chưa gửi, hãy gửi hoặc xóa bớt.',
   ATTACHMENT_NOT_FOUND: 'Tệp đính kèm không còn dùng được, hãy tải lại.',
@@ -237,6 +251,17 @@ export const ASSISTANT_ERROR_MAP: Record<string, string> = {
   DRAFT_FAILED: 'Bản nháp này đã gửi không thành công, hãy nhờ trợ lý soạn lại.',
   DRAFT_CONFIRMED: 'Phiếu đã được gửi, không hủy được ở đây.',
   DRAFT_OUTCOME_UNKNOWN: 'Chưa rõ thao tác đã thực hiện hay chưa, hãy kiểm tra ở danh sách.',
+  // Gọi @APEX trong Tin nhắn
+  APEX_CALL_INVALID: 'Tin này không gọi được APEX (tin kèm tệp, đã thu hồi, của người khác hoặc ở phòng khách).',
+  APEX_CALL_EXPIRED: 'Tin gọi APEX đã quá 2 phút, hãy gõ @APEX lại.',
+  APEX_CONTEXT_INVALID: 'Tin nhắn gửi kèm cho APEX không hợp lệ, hãy tải lại cuộc trò chuyện rồi gọi lại.',
+  APEX_CALL_USED: 'Tin này đã gọi APEX rồi.',
+  APEX_CLIENT_ID_REUSED: 'Lượt gọi APEX bị trùng, hãy gõ @APEX lại.',
+  CHAT_REKEY_REQUIRED: 'Khóa của cuộc trò chuyện đã đổi, hãy tải lại trang rồi gọi lại APEX.',
+  APEX_REPLY_INVALID: 'Không đăng được câu trả lời của APEX vào cuộc trò chuyện.',
+  APEX_REPLY_NOT_READY: 'APEX chưa trả lời xong, hãy chờ thêm.',
+  APEX_REPLY_POSTED: 'Câu trả lời của APEX đã được đăng.',
+  APEX_CALL_CLOSED: 'Lượt gọi APEX đã kết thúc, hãy gọi lại.',
 };
 
 export const ASSISTANT_FALLBACK_ERROR = 'Không gửi được tin. Kiểm tra mạng rồi thử lại.';
@@ -256,12 +281,41 @@ export const ASSISTANT_PRIVACY_POINTS: string[] = [
   'Số tiền báo giá, hợp đồng, công nợ, giá vật tư, số liệu tài chính và tên tài liệu do trợ lý tra cứu chỉ hiện cho bạn, không gửi tới AI. Nội dung bạn tự gõ thì vẫn được gửi.',
   'Trợ lý chỉ xem được dữ liệu theo đúng quyền của bạn. Mọi phiếu chỉ được gửi sau khi bạn bấm xác nhận.',
   'Trợ lý có thể trả lời sai, hãy kiểm tra lại thông tin quan trọng.',
-  'Nội dung trò chuyện tự xóa sau 30 ngày, bạn cũng có thể tự xóa bất cứ lúc nào.',
+  'Khi bạn gõ @APEX trong Tin nhắn, tối đa 30 tin chữ gần nhất của cuộc trò chuyện (gồm tin của người khác) được giải mã trên máy bạn và gửi tới dịch vụ AI cùng câu hỏi. Câu trả lời hiện cho mọi thành viên dưới tên "APEX (do bạn gọi)". Máy chủ không lưu nội dung này.',
+  'Nội dung trò chuyện trong cửa sổ trợ lý tự xóa sau 30 ngày, bạn cũng có thể tự xóa bất cứ lúc nào.',
   'Đánh giá đúng/sai của bạn được lưu để cải thiện trợ lý; XTTECH không xem nội dung kèm theo.',
 ];
 
-// Đổi hậu tố khi thay đổi điều khoản: người dùng cũ sẽ được hỏi đồng ý lại (v2: thêm gửi ảnh, tài liệu)
-export const ASSISTANT_PRIVACY_STORAGE_KEY = 'xt-assistant-consent-v2';
+// Đổi hậu tố khi thay đổi điều khoản: người dùng cũ sẽ được hỏi đồng ý lại (v2: thêm gửi ảnh, tài liệu; v3: gọi @APEX trong Tin nhắn)
+export const ASSISTANT_PRIVACY_STORAGE_KEY = 'xt-assistant-consent-v3';
+
+// --- Gọi @APEX trong Tin nhắn ---
+
+/** Số tin chữ gần nhất gửi kèm lượt gọi (khớp `ASSISTANT_CHAT_CONTEXT_MESSAGES` của máy chủ) */
+export const APEX_CONTEXT_LIMIT = 30;
+/** Bộ nhớ đệm chưa đủ tin thì tải thêm tối đa chừng này trang cũ hơn */
+export const APEX_CONTEXT_EXTRA_PAGES = 2;
+/** Giới hạn chữ mỗi tin ngữ cảnh và câu hỏi (khớp `MessageContent` của máy chủ) */
+export const APEX_TEXT_MAX_CHARS = 2000;
+/** Cả gói câu trả lời (JSON) tối đa chừng này byte UTF-8, để bản mã dưới trần 32000 ký tự base64 */
+export const APEX_REPLY_MAX_BYTES = 22000;
+/** Quá mốc này kể từ lúc tạo dòng gọi mà còn `running`/`ready` thì coi là không trả lời được (hạn 90 giây + 30 giây) */
+export const APEX_CALL_STALE_MS = 120_000;
+
+/** Nhãn trạng thái dưới tin gọi ("APEX đang trả lời…"); `answered` không có nhãn nên không hiện dòng nào */
+export const APEX_CALL_STATUS_MAP: Record<ChatApexStatus, string | null> = {
+  running: 'đang trả lời…',
+  ready: 'đang trả lời…',
+  answered: null,
+  failed: 'không trả lời được',
+  cancelled: 'đã dừng',
+};
+
+/** Câu hỏi có dữ liệu nhạy cảm đã bị che: chỉ hiện cho người gọi, không đăng vào nhóm */
+export const APEX_MASKED_NOTICE = 'Mình đã ẩn dãy số hoặc mật khẩu nhạy cảm trong câu hỏi của bạn trước khi gửi cho trợ lý.';
+export const APEX_SUGGEST_HINT = 'Trợ lý AI · đọc 30 tin gần nhất';
+export const APEX_FORMER_MEMBER = 'một thành viên cũ';
+export const APEX_POST_FAILED = 'Không đăng được câu trả lời vào cuộc trò chuyện.';
 
 /** Máy chủ lưu chữ này khi người dùng chỉ gửi tệp, không gõ gì */
 export const ASSISTANT_NO_TEXT = '(Gửi tệp đính kèm)';
@@ -269,5 +323,6 @@ export const ASSISTANT_ATTACHMENT_MAX_COUNT = 4;
 export const ASSISTANT_ATTACHMENT_MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 export const ASSISTANT_ATTACHMENT_MAX_DOC_BYTES = 10 * 1024 * 1024;
 export const ASSISTANT_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif'];
-export const ASSISTANT_DOC_EXTENSIONS = ['pdf', 'docx', 'xlsx', 'csv', 'txt'];
+/** `xml`: hóa đơn điện tử của Tổng cục Thuế, để trợ lý soạn thẻ hóa đơn đầu vào */
+export const ASSISTANT_DOC_EXTENSIONS = ['pdf', 'docx', 'xlsx', 'csv', 'txt', 'xml'];
 export const ASSISTANT_ATTACHMENT_ACCEPT = [...ASSISTANT_IMAGE_EXTENSIONS, ...ASSISTANT_DOC_EXTENSIONS].map((e) => `.${e}`).join(',');
