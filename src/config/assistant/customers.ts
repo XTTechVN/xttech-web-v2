@@ -1,4 +1,4 @@
-// Trợ lý XT, module Khách hàng: nhãn tương ứng gói `modules/customers` của backend
+// APEX, module Khách hàng: nhãn tương ứng gói `modules/customers` của backend
 import type { AssistantCapabilityLabels, AssistantDraftKindLabels } from '@/types';
 import { CUSTOMER_LOG_CHANNEL_OPTIONS, CUSTOMER_LOG_STATUS_OPTIONS, CUSTOMER_LOG_TYPE_OPTIONS, CUSTOMER_TYPE_OPTIONS } from '../customer';
 import { toEnumMap } from './to-enum-map';

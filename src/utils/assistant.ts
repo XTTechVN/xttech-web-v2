@@ -1,17 +1,18 @@
-// Hàm thuần của Trợ lý XT: dựng bong bóng, áp sự kiện luồng, định dạng giá trị thẻ nháp
+// Hàm thuần của APEX: dựng bong bóng, áp sự kiện luồng, định dạng giá trị thẻ nháp
 import { isAxiosError } from 'axios';
-import { ASSISTANT_ENUM_MAPS, ASSISTANT_ERROR_MAP, ASSISTANT_FALLBACK_ERROR } from '@/config/assistant';
+import { ASSISTANT_ENUM_MAPS, ASSISTANT_ERROR_MAP, ASSISTANT_FALLBACK_ERROR, ASSISTANT_NO_TEXT } from '@/config/assistant';
 import { formatCurrency } from '@/utils/currency';
 import type { AssistantChatEntry, AssistantDraft, AssistantDraftField, AssistantMessage, AssistantStreamEvent } from '@/types';
 
 export const toChatEntry = (message: AssistantMessage): AssistantChatEntry => ({
   key: `m-${message.id}`,
   role: message.role,
-  content: message.content,
+  content: message.attachments.length && message.content === ASSISTANT_NO_TEXT ? '' : message.content,
   status: message.status,
   drafts: message.drafts,
   tables: [],
   hasTable: message.hasTable,
+  attachments: message.attachments,
   messageId: message.id,
   feedback: message.feedback,
 });

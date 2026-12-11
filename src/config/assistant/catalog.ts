@@ -1,4 +1,4 @@
-// Trợ lý XT, module Danh mục vật tư: nhãn tương ứng gói `modules/catalog` của backend
+// APEX, module Danh mục vật tư: nhãn tương ứng gói `modules/catalog` của backend
 import type { AssistantCapabilityLabels } from '@/types';
 
 export const catalogCapabilities = {

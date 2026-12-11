@@ -1,4 +1,4 @@
-// Trợ lý XT: bản đồ mã tiếng Anh của backend sang nhãn tiếng Việt.
+// APEX: bản đồ mã tiếng Anh của backend sang nhãn tiếng Việt.
 // Phần riêng của từng module nằm ở tệp cùng tên module; thêm module thì thêm tệp rồi ghép ở đây (thiếu mã, TypeScript báo lỗi).
 import type {
   AssistantCapabilityKey,
@@ -35,7 +35,7 @@ import { warrantyCapabilities, warrantyDrafts, warrantyEnums, warrantyFields } f
 
 export { ASSISTANT_FIELD_LABEL_BY_REQUEST_TYPE } from './attendance';
 
-export const ASSISTANT_NAME = 'Trợ lý XT';
+export const ASSISTANT_NAME = 'APEX';
 
 export const ASSISTANT_CAPABILITY_MAP: Record<AssistantCapabilityKey, NonNullable<AssistantCapabilityLabels[AssistantCapabilityKey]>> = {
   ...peopleCapabilities,
@@ -133,6 +133,12 @@ export const ASSISTANT_WARNING_MAP: Record<AssistantDraftWarningCode, string> = 
   open_file_first: 'Trợ lý không đọc nội dung tệp: hãy mở tài liệu xem trước khi duyệt.',
   not_designated_approver: 'Bạn không phải người được chỉ định duyệt tài liệu này.',
   no_attachment: 'Tài liệu này không có tệp đính kèm.',
+  private_draft_document: 'Tài liệu được lưu riêng cho bạn, chưa gửi duyệt và chưa chia sẻ cho ai.',
+  replaces_current_file: 'Tệp này trở thành phiên bản hiện hành; các bản cũ vẫn xem được trong lịch sử phiên bản.',
+  image_shrunk: 'Ảnh gửi trong chat đã được thu nhỏ nên tài liệu lưu bản thu nhỏ, không phải ảnh gốc.',
+  reserves_stock: 'Lập phiếu xuất sẽ giữ chỗ vật tư ngay (chưa trừ tồn). Chưa duyệt phiếu thì vật tư vẫn bị giữ.',
+  changes_stock: 'Duyệt xong, tồn kho đổi thật và phiếu không huỷ được; sai thì phải lập phiếu điều chỉnh trên màn Kho.',
+  low_stock_after: 'Sau khi xuất, có vật tư chạm mức tồn tối thiểu.',
   same_project_name: 'Khách này đã có dự án trùng tên, hãy kiểm tra trước khi tạo.',
   default_pricing: 'Giá tính theo cấu hình mặc định của màn Báo giá (nhân công, chi phí quản lý, lãi, VAT). Muốn chỉnh giá hãy mở màn Báo giá sau khi lập.',
   sets_customer_active: 'Tạo dự án sẽ chuyển khách này sang trạng thái Đang hợp tác.',
@@ -205,6 +211,13 @@ export const ASSISTANT_ERROR_MAP: Record<string, string> = {
   ASSISTANT_RATE_LIMITED: 'Bạn gửi quá nhanh, thử lại sau ít giây.',
   ASSISTANT_QUOTA_EXCEEDED: 'Đã hết hạn mức sử dụng trợ lý.',
   ASSISTANT_UNAVAILABLE: 'Trợ lý đang gặp sự cố, bạn thử lại sau ít phút.',
+  ATTACHMENT_TOO_LARGE: 'Tệp quá lớn: ảnh tối đa 8 MB, tài liệu tối đa 10 MB.',
+  ATTACHMENT_TYPE_NOT_ALLOWED: 'Chỉ nhận ảnh (jpg, png, webp, heic) và tài liệu (pdf, docx, xlsx, csv, txt).',
+  ATTACHMENT_UNREADABLE: 'Không đọc được tệp này.',
+  ATTACHMENT_LIMIT: 'Bạn đang có quá nhiều tệp chưa gửi, hãy gửi hoặc xóa bớt.',
+  ATTACHMENT_NOT_FOUND: 'Tệp đính kèm không còn dùng được, hãy tải lại.',
+  ATTACHMENT_EXPIRED: 'Tệp đính kèm đã hết hạn, hãy tải lại.',
+  MODEL_NO_VISION: 'Mô hình AI đang dùng chưa đọc được ảnh. Hãy gửi tài liệu chữ hoặc mô tả ảnh bằng lời.',
   ASSISTANT_SELF_REVIEW_BLOCKED: 'Trợ lý không duyệt đơn của chính bạn. Nếu được phép, hãy thao tác ở màn hình danh sách.',
   NO_PERMISSION: 'Bạn không còn quyền thực hiện thao tác này.',
   NOT_OWNER: 'Bạn chỉ thao tác được trên dữ liệu của mình.',
@@ -238,6 +251,7 @@ export const ASSISTANT_FEEDBACK_REASON_MAP: Record<AssistantFeedbackReason, stri
 export const ASSISTANT_PRIVACY_POINTS: string[] = [
   'Nội dung bạn nhắn và dữ liệu trợ lý tra cứu (trừ mục ghi bên dưới) được gửi tới dịch vụ AI của Google để xử lý.',
   'Không nhập mật khẩu, số căn cước công dân, số thẻ hay số tài khoản ngân hàng.',
+  'Ảnh và tài liệu bạn đính kèm (tối đa 4 tệp mỗi tin) cũng được gửi tới dịch vụ AI để đọc. Đừng gửi giấy tờ tuỳ thân, sao kê ngân hàng hay hợp đồng nhạy cảm. Tệp được lưu cùng cuộc trò chuyện và xóa sau 30 ngày hoặc khi bạn xóa cuộc trò chuyện.',
   'Số điện thoại bạn nhập được thay bằng mã trước khi gửi đi.',
   'Số tiền báo giá, hợp đồng, công nợ, giá vật tư, số liệu tài chính và tên tài liệu do trợ lý tra cứu chỉ hiện cho bạn, không gửi tới AI. Nội dung bạn tự gõ thì vẫn được gửi.',
   'Trợ lý chỉ xem được dữ liệu theo đúng quyền của bạn. Mọi phiếu chỉ được gửi sau khi bạn bấm xác nhận.',
@@ -246,4 +260,14 @@ export const ASSISTANT_PRIVACY_POINTS: string[] = [
   'Đánh giá đúng/sai của bạn được lưu để cải thiện trợ lý; XTTECH không xem nội dung kèm theo.',
 ];
 
-export const ASSISTANT_PRIVACY_STORAGE_KEY = 'xt-assistant-consent';
+// Đổi hậu tố khi thay đổi điều khoản: người dùng cũ sẽ được hỏi đồng ý lại (v2: thêm gửi ảnh, tài liệu)
+export const ASSISTANT_PRIVACY_STORAGE_KEY = 'xt-assistant-consent-v2';
+
+/** Máy chủ lưu chữ này khi người dùng chỉ gửi tệp, không gõ gì */
+export const ASSISTANT_NO_TEXT = '(Gửi tệp đính kèm)';
+export const ASSISTANT_ATTACHMENT_MAX_COUNT = 4;
+export const ASSISTANT_ATTACHMENT_MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+export const ASSISTANT_ATTACHMENT_MAX_DOC_BYTES = 10 * 1024 * 1024;
+export const ASSISTANT_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif'];
+export const ASSISTANT_DOC_EXTENSIONS = ['pdf', 'docx', 'xlsx', 'csv', 'txt'];
+export const ASSISTANT_ATTACHMENT_ACCEPT = [...ASSISTANT_IMAGE_EXTENSIONS, ...ASSISTANT_DOC_EXTENSIONS].map((e) => `.${e}`).join(',');

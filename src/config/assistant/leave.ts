@@ -1,4 +1,4 @@
-// Trợ lý XT, module Nghỉ phép: nhãn tương ứng gói `modules/leave` của backend
+// APEX, module Nghỉ phép: nhãn tương ứng gói `modules/leave` của backend
 import type { AssistantCapabilityLabels, AssistantDraftKindLabels } from '@/types';
 import { DURATIONS, LEAVE_TYPES } from '../leave-request';
 import { toEnumMap } from './to-enum-map';

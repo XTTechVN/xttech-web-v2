@@ -1,4 +1,4 @@
-// Trợ lý XT, module Tài chính (chỉ tra cứu): nhãn tương ứng gói `modules/finance` của backend
+// APEX, module Tài chính (chỉ tra cứu): nhãn tương ứng gói `modules/finance` của backend
 import type { AssistantCapabilityLabels } from '@/types';
 import { PARTNER_TYPE_MAP } from '../finance';
 import { fromStatusMap } from './to-enum-map';

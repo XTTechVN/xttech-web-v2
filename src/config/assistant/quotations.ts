@@ -1,4 +1,4 @@
-// Trợ lý XT, module Báo giá: nhãn tương ứng gói `modules/quotations` của backend
+// APEX, module Báo giá: nhãn tương ứng gói `modules/quotations` của backend
 import type { AssistantCapabilityLabels, AssistantDraftKindLabels } from '@/types';
 import { QUOTATION_STATUS_MAP } from '../quotation-contract';
 import { fromStatusMap } from './to-enum-map';

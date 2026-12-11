@@ -1,4 +1,4 @@
-// Nhãn loại nghỉ và thời lượng: dùng chung cho trang Nghỉ phép và Trợ lý XT
+// Nhãn loại nghỉ và thời lượng: dùng chung cho trang Nghỉ phép và APEX
 import { DurationType, LeaveType } from '@/types';
 
 export const LEAVE_TYPES = [

@@ -1,4 +1,4 @@
-// Trợ lý XT, module Chấm công và đơn công: nhãn tương ứng gói `modules/attendance` của backend
+// APEX, module Chấm công và đơn công: nhãn tương ứng gói `modules/attendance` của backend
 import type { AssistantCapabilityLabels, AssistantDraftKindLabels } from '@/types';
 import { REQUEST_TYPE_LABELS } from '@/types/attendance';
 

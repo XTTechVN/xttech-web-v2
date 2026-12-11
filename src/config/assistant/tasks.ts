@@ -1,4 +1,4 @@
-// Trợ lý XT, module Công việc được giao: nhãn tương ứng gói `modules/tasks` của backend
+// APEX, module Công việc được giao: nhãn tương ứng gói `modules/tasks` của backend
 import type { AssistantCapabilityLabels, AssistantDraftKindLabels } from '@/types';
 import { TASK_CATEGORY_MAP, TASK_PRIORITY_MAP } from '../task';
 

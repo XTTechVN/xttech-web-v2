@@ -1,4 +1,4 @@
-// Trợ lý XT, module Tổng quan: nhãn tương ứng gói `modules/overview` của backend
+// APEX, module Tổng quan: nhãn tương ứng gói `modules/overview` của backend
 import type { AssistantCapabilityLabels } from '@/types';
 
 export const overviewCapabilities = {

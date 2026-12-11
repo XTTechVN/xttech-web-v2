@@ -1,4 +1,4 @@
-// Trợ lý XT, module Hồ sơ nhân sự: nhãn tương ứng gói `modules/people` của backend
+// APEX, module Hồ sơ nhân sự: nhãn tương ứng gói `modules/people` của backend
 import type { AssistantCapabilityLabels } from '@/types';
 
 export const peopleCapabilities = {

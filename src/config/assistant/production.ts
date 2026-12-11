@@ -1,4 +1,4 @@
-// Trợ lý XT, module Sản xuất, lắp đặt, nghiệm thu: nhãn tương ứng gói `modules/production` của backend
+// APEX, module Sản xuất, lắp đặt, nghiệm thu: nhãn tương ứng gói `modules/production` của backend
 import type { AssistantCapabilityLabels, AssistantDraftKindLabels } from '@/types';
 import { DOOR_STATUS_MAP } from '../project';
 import { fromStatusMap } from './to-enum-map';

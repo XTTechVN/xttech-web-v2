@@ -1,4 +1,4 @@
-// Trợ lý XT: khớp 1:1 với `app/schemas/assistant/*` của backend
+// APEX: khớp 1:1 với `app/schemas/assistant/*` của backend
 
 export type AssistantCapabilityKey =
   | 'find_employees'
@@ -72,6 +72,11 @@ export type AssistantCapabilityKey =
   | 'draft_change_project_status'
   | 'get_glass_orders'
   | 'draft_receive_glass_order'
+  | 'draft_create_receipt'
+  | 'draft_approve_receipt'
+  | 'draft_cancel_receipt'
+  | 'draft_create_glass_order'
+  | 'draft_send_glass_order'
   | 'find_catalog_materials'
   | 'get_finance_overview'
   | 'get_cashflow'
@@ -82,6 +87,8 @@ export type AssistantCapabilityKey =
   | 'find_documents'
   | 'get_rules'
   | 'draft_review_document'
+  | 'draft_upload_document'
+  | 'draft_add_document_version'
   | 'get_subscription';
 
 export interface AssistantCapability {
@@ -130,7 +137,14 @@ export type AssistantDraftKind =
   | 'warranty.create'
   | 'warranty.start'
   | 'glass_order.receive'
+  | 'glass_order.create'
+  | 'glass_order.send'
+  | 'warehouse_receipt.create'
+  | 'warehouse_receipt.approve'
+  | 'warehouse_receipt.cancel'
   | 'document.review'
+  | 'document.upload'
+  | 'document.version'
   | 'staff_task.update'
   | 'customer.update'
   | 'supplier.create'
@@ -168,7 +182,13 @@ export type AssistantDraftWarningCode =
   | 'glass_design_changed'
   | 'open_file_first'
   | 'not_designated_approver'
-  | 'no_attachment';
+  | 'no_attachment'
+  | 'private_draft_document'
+  | 'replaces_current_file'
+  | 'image_shrunk'
+  | 'reserves_stock'
+  | 'changes_stock'
+  | 'low_stock_after';
 export type AssistantDraftFieldKind = 'text' | 'date' | 'datetime' | 'enum' | 'person' | 'number' | 'money' | 'percent' | 'link';
 export type AssistantEnumDomain =
   | 'leaveType'
@@ -233,7 +253,7 @@ export interface AssistantDraft {
   fields: AssistantDraftField[];
   warnings: Array<{ code: AssistantDraftWarningCode }>;
   expiresAt: string;
-  result: { resourceType: 'leave_request' | 'staff_task' | 'attendance_request' | 'suggestion' | 'customer' | 'quotation' | 'door_position' | 'warranty_visit' | 'glass_order' | 'document' | 'supplier' | 'project'; resourceId: string; path: string } | null;
+  result: { resourceType: 'leave_request' | 'staff_task' | 'attendance_request' | 'suggestion' | 'customer' | 'quotation' | 'door_position' | 'warranty_visit' | 'glass_order' | 'document' | 'supplier' | 'project' | 'warehouse_receipt'; resourceId: string; path: string } | null;
   error: { code: string; message: string } | null;
   _can: { confirm: boolean; cancel: boolean };
 }
@@ -267,6 +287,17 @@ export interface AssistantFeedback {
   reason: AssistantFeedbackReason | null;
 }
 
+export type AssistantAttachmentKind = 'image' | 'document';
+
+export interface AssistantAttachment {
+  id: string;
+  fileName: string;
+  kind: AssistantAttachmentKind;
+  mimeType: string;
+  sizeBytes: number;
+  expiresAt: string;
+}
+
 export interface AssistantMessage {
   id: number;
   role: AssistantMessageRole;
@@ -274,6 +305,7 @@ export interface AssistantMessage {
   status: AssistantMessageStatus;
   drafts: AssistantDraft[];
   hasTable: boolean;
+  attachments: AssistantAttachment[];
   feedback: AssistantFeedback | null;
   createdAt: string;
 }
@@ -295,6 +327,7 @@ export interface AssistantMessageCreate {
   content: string;
   clientMessageId: string;
   context: { path: string | null };
+  attachmentIds: string[];
 }
 
 // Sự kiện SSE của POST /assistant/messages
@@ -315,13 +348,15 @@ export interface AssistantChatEntry {
   status: AssistantMessageStatus;
   drafts: AssistantDraft[];
   tables: AssistantTable[];
+  /** Tệp đính kèm của tin người dùng */
+  attachments?: AssistantAttachment[];
   /** Mã tin trả lời trên máy chủ, dùng để chấm đúng/sai */
   messageId?: number;
   feedback?: AssistantFeedback | null;
   /** Tin mở lại từ lịch sử từng có bảng số liệu */
   hasTable?: boolean;
   /** Chỉ có ở tin trả lời được gửi trong phiên này: dùng để thử lại đúng tin đó */
-  retry?: { content: string; clientMessageId: string };
+  retry?: { content: string; clientMessageId: string; attachments: AssistantAttachment[] };
   finishReason?: AssistantFinishReason;
   errorMessage?: string;
   runningTool?: string | null;

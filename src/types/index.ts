@@ -123,5 +123,5 @@ export * from './pricing';
 export * from './chat';
 export * from './position-preview';
 
-// Trợ lý XT
+// APEX
 export * from './assistant';

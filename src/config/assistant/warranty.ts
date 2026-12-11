@@ -1,4 +1,4 @@
-// Trợ lý XT, module Bảo hành: nhãn tương ứng gói `modules/warranty` của backend
+// APEX, module Bảo hành: nhãn tương ứng gói `modules/warranty` của backend
 import type { AssistantCapabilityLabels, AssistantDraftKindLabels } from '@/types';
 
 export const warrantyCapabilities = {

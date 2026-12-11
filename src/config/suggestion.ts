@@ -1,4 +1,4 @@
-// Loại đề xuất: dùng chung cho màn Đề xuất và thẻ của Trợ lý XT
+// Loại đề xuất: dùng chung cho màn Đề xuất và thẻ của APEX
 import type { TagTone } from '@/components-remake';
 import { SuggestionType } from '@/types';
 

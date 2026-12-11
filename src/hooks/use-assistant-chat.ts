@@ -7,7 +7,7 @@ import { getAssistantConversation } from '@/actions/assistant';
 import { AssistantRequestError, streamAssistantMessage } from '@/actions/assistant/stream';
 import { ASSISTANT_ERROR_MAP } from '@/config/assistant';
 import { applyStreamEvent, assistantErrorMessage, toChatEntry } from '@/utils/assistant';
-import type { AssistantChatEntry, AssistantFeedback } from '@/types';
+import type { AssistantAttachment, AssistantChatEntry, AssistantFeedback } from '@/types';
 import { useAssistantDrafts } from './use-assistant-drafts';
 import { ASSISTANT_STATUS_KEY } from './use-assistant-status';
 
@@ -17,6 +17,7 @@ interface Turn {
   content: string;
   clientMessageId: string;
   replyKey: string;
+  attachments: AssistantAttachment[];
 }
 
 interface TurnOutcome {
@@ -25,14 +26,14 @@ interface TurnOutcome {
   error: string;
 }
 
-const replyPlaceholder = ({ content, clientMessageId, replyKey }: Turn): AssistantChatEntry => ({
+const replyPlaceholder = ({ content, clientMessageId, replyKey, attachments }: Turn): AssistantChatEntry => ({
   key: replyKey,
   role: 'assistant',
   content: '',
   status: 'streaming',
   drafts: [],
   tables: [],
-  retry: { content, clientMessageId },
+  retry: { content, clientMessageId, attachments },
 });
 
 export function useAssistantChat() {
@@ -47,7 +48,7 @@ export function useAssistantChat() {
   const controllerRef = useRef<AbortController | null>(null);
   const loadRef = useRef(0);
   // Tin gửi hỏng trước khi server nhận: gửi lại đúng nội dung thì giữ clientMessageId để không nhân đôi
-  const unsentRef = useRef<{ content: string; conversationId: string | null; clientMessageId: string } | null>(null);
+  const unsentRef = useRef<{ content: string; conversationId: string | null; clientMessageId: string; files: string } | null>(null);
 
   const { draftActions, runDraftAction, refreshDrafts } = useAssistantDrafts(conversationRef, setEntries);
 
@@ -87,6 +88,7 @@ export function useAssistantChat() {
             content: turn.content,
             clientMessageId: turn.clientMessageId,
             context: { path: pathname.slice(0, 200) },
+            attachmentIds: turn.attachments.map((a) => a.id),
           },
           {
             signal: controller.signal,
@@ -133,7 +135,7 @@ export function useAssistantChat() {
 
   /** Xong khi server đã nhận tin; ném lỗi khi chưa nhận để ô nhập giữ nguyên nội dung */
   const send = useCallback(
-    (content: string) =>
+    (content: string, attachments: AssistantAttachment[] = []) =>
       new Promise<void>((resolve, reject) => {
         if (controllerRef.current) {
           setSendError('Trợ lý đang trả lời, hãy chờ xong hoặc bấm Dừng trả lời.');
@@ -141,18 +143,19 @@ export function useAssistantChat() {
           return;
         }
         const previous = unsentRef.current;
-        const reuse = previous && previous.content === content && previous.conversationId === conversationRef.current;
+        const files = attachments.map((a) => a.id).join(',');
+        const reuse = previous && previous.content === content && previous.files === files && previous.conversationId === conversationRef.current;
         const clientMessageId = reuse ? previous.clientMessageId : crypto.randomUUID();
         unsentRef.current = null;
-        const turn: Turn = { content, clientMessageId, replyKey: `a-${clientMessageId}` };
+        const turn: Turn = { content, clientMessageId, replyKey: `a-${clientMessageId}`, attachments };
         const userKey = `u-${clientMessageId}`;
         const startedIn = conversationRef.current;
-        setEntries((list) => [...list, { key: userKey, role: 'user', content, status: 'ok', drafts: [], tables: [] }, replyPlaceholder(turn)]);
+        setEntries((list) => [...list, { key: userKey, role: 'user', content, status: 'ok', drafts: [], tables: [], attachments }, replyPlaceholder(turn)]);
 
         void runTurn(turn, resolve).then((outcome) => {
           if (outcome.accepted) return;
           setEntries((list) => list.filter((e) => e.key !== userKey && e.key !== turn.replyKey));
-          unsentRef.current = { content, conversationId: startedIn, clientMessageId };
+          unsentRef.current = { content, conversationId: startedIn, clientMessageId, files };
           if (!outcome.aborted) setSendError(outcome.error);
           reject(new Error(outcome.error || 'aborted'));
         });

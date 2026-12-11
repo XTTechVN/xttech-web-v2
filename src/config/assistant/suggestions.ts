@@ -1,4 +1,4 @@
-// Trợ lý XT, module Đề xuất: nhãn tương ứng gói `modules/suggestions` của backend
+// APEX, module Đề xuất: nhãn tương ứng gói `modules/suggestions` của backend
 import type { AssistantCapabilityLabels, AssistantDraftKindLabels } from '@/types';
 import { SUGGESTION_TYPES } from '../suggestion';
 import { toEnumMap } from './to-enum-map';
@@ -23,4 +23,5 @@ export const suggestionFields = {
   content: 'Nội dung',
   sentOn: 'Ngày gửi',
   attachmentCount: 'Số tệp đính kèm',
+  attachmentNames: 'Tệp đính kèm',
 };

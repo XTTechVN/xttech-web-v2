@@ -1,6 +1,13 @@
 import api from '@/utils/api';
 import type { BaseResponseWithPagination } from '@/components';
-import type { AssistantConversationDetail, AssistantConversationSummary, AssistantDraft, AssistantFeedback, AssistantStatus } from '@/types';
+import type {
+  AssistantAttachment,
+  AssistantConversationDetail,
+  AssistantConversationSummary,
+  AssistantDraft,
+  AssistantFeedback,
+  AssistantStatus,
+} from '@/types';
 
 const BASE = '/api/v1/assistant';
 
@@ -38,5 +45,31 @@ export const cancelAssistantDraft = async (id: string): Promise<AssistantDraft> 
 
 export const updateAssistantFeedback = async (messageId: number, body: AssistantFeedback): Promise<AssistantFeedback> => {
   const response = await api.put(`${BASE}/messages/${messageId}/feedback`, body);
+  return response.data;
+};
+
+export const uploadAssistantAttachment = async (
+  file: File,
+  options: { signal?: AbortSignal; onProgress?: (percent: number) => void } = {},
+): Promise<AssistantAttachment> => {
+  const form = new FormData();
+  form.append('file', file);
+  const response = await api.post(`${BASE}/attachments`, form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    signal: options.signal,
+    onUploadProgress: (event) => {
+      if (event.total) options.onProgress?.(Math.round((event.loaded / event.total) * 100));
+    },
+  });
+  return response.data;
+};
+
+export const deleteAssistantAttachment = async (id: string): Promise<void> => {
+  await api.delete(`${BASE}/attachments/${id}`);
+};
+
+/** Tệp có xác thực nên không dùng được thẻ img trỏ thẳng: tải về dạng blob */
+export const getAssistantAttachmentBlob = async (id: string): Promise<Blob> => {
+  const response = await api.get(`${BASE}/attachments/${id}/content`, { responseType: 'blob' });
   return response.data;
 };

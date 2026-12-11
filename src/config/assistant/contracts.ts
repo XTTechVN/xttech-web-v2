@@ -1,4 +1,4 @@
-// Trợ lý XT, module Hợp đồng và thu tiền: nhãn tương ứng gói `modules/contracts` của backend (chỉ tra cứu)
+// APEX, module Hợp đồng và thu tiền: nhãn tương ứng gói `modules/contracts` của backend (chỉ tra cứu)
 import type { AssistantCapabilityLabels } from '@/types';
 import { CONTRACT_KIND_MAP, CONTRACT_STATUS_MAP, PAYMENT_MILESTONE_STATUS_MAP } from '../quotation-contract';
 import { fromStatusMap } from './to-enum-map';

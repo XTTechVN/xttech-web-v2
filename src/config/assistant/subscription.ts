@@ -1,4 +1,4 @@
-// Trợ lý XT, module Gói dịch vụ (chỉ tra cứu): nhãn tương ứng gói `modules/subscription` của backend
+// APEX, module Gói dịch vụ (chỉ tra cứu): nhãn tương ứng gói `modules/subscription` của backend
 import type { AssistantCapabilityLabels } from '@/types';
 import { MODULE_SHORT_NAMES } from '@/utils/module-name';
 

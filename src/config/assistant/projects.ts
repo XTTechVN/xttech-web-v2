@@ -1,4 +1,4 @@
-// Trợ lý XT, module Dự án: nhãn tương ứng gói `modules/projects` của backend (chỉ tra cứu)
+// APEX, module Dự án: nhãn tương ứng gói `modules/projects` của backend (chỉ tra cứu)
 import type { AssistantCapabilityLabels, AssistantDraftKindLabels } from '@/types';
 import { PROJECT_STATUS_OPTIONS } from '../project';
 import { toEnumMap } from './to-enum-map';

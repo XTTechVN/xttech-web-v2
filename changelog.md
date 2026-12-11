@@ -2,6 +2,23 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-11 (APEX 10B: phiếu kho và đơn kính)
+### Added
+- Nhãn thẻ `warehouse_receipt.create|approve|cancel`, `glass_order.create|send`, công cụ `draft_create_receipt`, `draft_approve_receipt`, `draft_cancel_receipt`, `draft_create_glass_order`, `draft_send_glass_order`; trường `receiptLines`, `totalAmount`, `unitPrice`, `cancelReason`, `productionOrder`, `note`; cảnh báo `reserves_stock`, `changes_stock`, `low_stock_after`; kiểu kết quả `warehouse_receipt`.
+
+## [Unreleased] - 2026-12-10 (APEX 10A: dùng tệp trong chat để ghi)
+### Added
+- Nhãn thẻ `document.upload`, `document.version`, công cụ `draft_upload_document`, `draft_add_document_version`; trường `fileSize`, `previousFile`, `changeSummary`, `attachmentNames`; cảnh báo `private_draft_document`, `replaces_current_file`, `image_shrunk`.
+
+## [Unreleased] - 2026-12-10 (APEX: gửi ảnh và tài liệu trong chat)
+### Added
+- Ô nhập có nút kẹp giấy, kéo thả, dán ảnh; hiện tệp đang tải (tiến trình, lỗi, bỏ tệp); bong bóng tin hiện ảnh nhỏ và tên tài liệu (tải qua API có xác thực). Hook `use-assistant-attachments`, component `attachment-view`, actions tải lên/xóa/lấy blob, nhãn lỗi `ATTACHMENT_*`, `MODEL_NO_VISION`.
+- Điều khoản riêng tư thêm mục tệp đính kèm; khóa đồng ý đổi sang `xt-assistant-consent-v2` nên người dùng cũ sẽ được hỏi lại.
+
+## [Unreleased] - 2026-12-10 (Đổi tên trợ lý AI thành APEX)
+### Changed
+- `ASSISTANT_NAME` và các chú thích đổi từ "Trợ lý XT" sang "APEX".
+
 ## [Unreleased] - 2026-12-10 (Trợ lý XT: Đợt 9C-3, lập báo giá)
 ### Added
 - Nhãn công cụ `draft_create_quotation`, thẻ `quotation.create`, cảnh báo `default_pricing`, nhãn trường `quotationNote`.

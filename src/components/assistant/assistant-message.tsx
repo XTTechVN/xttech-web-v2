@@ -6,6 +6,7 @@ import { ASSISTANT_FINISH_NOTE, ASSISTANT_MESSAGE_STATUS_NOTE, ASSISTANT_TABLE_G
 import type { AssistantDraftAction, AssistantDraftActionState } from '@/hooks/use-assistant-drafts';
 import type { AssistantChatEntry, AssistantFeedback } from '@/types';
 import { AssistantMarkdown } from './assistant-markdown';
+import { MessageAttachments } from './attachment-view';
 import { DraftCard } from './draft-card';
 import { MessageFeedback } from './message-feedback';
 import { ResultTable } from './result-table';
@@ -26,7 +27,10 @@ export function AssistantMessageItem({ entry, isStreaming, draftActions, onDraft
   if (entry.role === 'user') {
     return (
       <div className="flex justify-end">
-        <p className="max-w-[85%] whitespace-pre-wrap rounded-block bg-primary px-3 py-2 text-sm text-white [overflow-wrap:anywhere]">{entry.content}</p>
+        <div className="flex max-w-[85%] flex-col gap-2 rounded-block bg-primary px-3 py-2 text-sm text-white">
+          {entry.attachments && <MessageAttachments attachments={entry.attachments} />}
+          {entry.content && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{entry.content}</p>}
+        </div>
       </div>
     );
   }
