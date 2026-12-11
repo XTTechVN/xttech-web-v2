@@ -1,97 +1,15 @@
-import { computeArchMetrics } from '@/components/door-studio/cad-engine/cad-geometry';
-import { ArchConfig, FrameShape } from '@/components/door-studio/studio-types';
+import { ArchConfig, FrameShape, GlassGrilleConfig } from '@/components/door-studio/studio-types';
 import type { GlassPaneArchFields } from '@/types';
+import { dataUrlToPngBytes } from '@/utils/svg-raster';
 import { ExcelImageAsset, GroupedSpecPane } from './glass-excel-types';
-import {
-  formatHalfArchEdges,
-  formatHalfArchTitle,
-  resolveHalfArchGeometry,
-  traceHalfArchOutline,
-} from './glass-pane-half-arch';
+import { resolvePaneGrilleGeometry } from './glass-grille-summary';
+import { drawGrilleOverlay, PANE_PIXEL_RATIO, PANE_VIEW_H, PANE_VIEW_W } from './glass-pane-grille-overlay';
+import { ArchOverlayMeta, BoxRect, tracePaneShape } from './glass-pane-shapes';
 
-const PANE_CANVAS_W = 320;
-const PANE_CANVAS_H = 220;
+const PANE_CANVAS_W = PANE_VIEW_W * PANE_PIXEL_RATIO;
+const PANE_CANVAS_H = PANE_VIEW_H * PANE_PIXEL_RATIO;
 
-interface BoxRect { x: number; y: number; w: number; h: number }
-interface ArchOverlayMeta { legMm: number; label: string; radiusMm: number; ySpringPx: number }
-
-export function dataUrlToPngBytes(dataUrl: string): Uint8Array {
-  const commaIdx = dataUrl.indexOf(',');
-  const binary = atob(commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes;
-}
-
-function formatArchHeights(legMm: number, archMm: number): string {
-  return `H_chân:${Math.round(legMm)} | H_vòm:${Math.round(archMm)}`;
-}
-
-function traceArchOutline(
-  ctx: CanvasRenderingContext2D, box: BoxRect, wMm: number, hMm: number, shape: FrameShape, archConfig: ArchConfig | null,
-): ArchOverlayMeta {
-  const m = computeArchMetrics(shape, wMm, hMm, 0, archConfig || undefined);
-  const isPointed = shape === 'arch_pointed' || shape === 'arch_pointed_leg';
-  const halfW = wMm / 2;
-  const rRaw = Math.max(halfW, m.rOuter);
-  const sagitta = rRaw - Math.sqrt(Math.max(0, rRaw * rRaw - halfW * halfW));
-  const archMm = isPointed ? Math.max(1, Math.min(hMm, m.archH)) : (sagitta <= hMm ? sagitta : hMm);
-  const legMm = Math.max(0, hMm - archMm);
-  const archPx = Math.max(8, (archMm / Math.max(1, hMm)) * box.h);
-  const ySpring = box.y + archPx;
-
-  ctx.beginPath();
-  ctx.moveTo(box.x, box.y + box.h);
-  ctx.lineTo(box.x, ySpring);
-  if (isPointed) {
-    const rPx = box.w / 4 + (archPx * archPx) / Math.max(1, box.w);
-    const dx = Math.max(0.01, rPx - box.w / 2);
-    const theta = Math.atan2(archPx, dx);
-    ctx.arc(box.x + box.w / 2 + dx, ySpring, rPx, Math.PI, Math.PI + theta, false);
-    ctx.arc(box.x + box.w / 2 - dx, ySpring, rPx, -theta, 0, false);
-    ctx.lineTo(box.x + box.w, box.y + box.h);
-    ctx.closePath();
-    return { legMm, label: formatArchHeights(legMm, archMm), radiusMm: Math.round(wMm / 4 + (archMm * archMm) / Math.max(1, wMm)), ySpringPx: ySpring };
-  }
-  const halfWPx = box.w / 2;
-  const rPx = archPx / 2 + (halfWPx * halfWPx) / (2 * Math.max(1, archPx));
-  const cy = box.y + rPx;
-  ctx.arc(box.x + halfWPx, cy, rPx, Math.atan2(ySpring - cy, -halfWPx), Math.atan2(ySpring - cy, halfWPx), false);
-  ctx.lineTo(box.x + box.w, box.y + box.h);
-  ctx.closePath();
-  return { legMm, label: formatArchHeights(legMm, archMm), radiusMm: Math.round(sagitta <= hMm ? rRaw : hMm / 2 + (wMm * wMm) / (8 * Math.max(1, hMm))), ySpringPx: ySpring };
-}
-
-function traceRoundedShape(
-  ctx: CanvasRenderingContext2D, box: BoxRect, wMm: number, hMm: number, shape: FrameShape, archConfig: ArchConfig | null,
-): number {
-  if (shape === 'quad_circle') {
-    ctx.beginPath();
-    ctx.moveTo(box.x, box.y + box.h);
-    ctx.lineTo(box.x, box.y);
-    ctx.quadraticCurveTo(box.x + box.w, box.y, box.x + box.w, box.y + box.h);
-    ctx.closePath();
-    return Math.round(Math.min(wMm, hMm));
-  }
-  const [minMm, minPx] = [Math.min(wMm, hMm), Math.min(box.w, box.h)];
-  const rMm = Math.min(minMm * 0.45, archConfig?.radiusMm || Math.round(minMm * 0.2));
-  const rPx = Math.min(minPx * 0.42, Math.max(8, (rMm / Math.max(1, minMm)) * minPx));
-  const [rTL, rTR] = [shape === 'round_top_right' ? 0 : rPx, shape === 'round_top_left' ? 0 : rPx];
-  const rBottom = shape === 'round_4_corner' ? rPx : 0;
-
-  ctx.beginPath();
-  ctx.moveTo(box.x + rTL, box.y);
-  ctx.lineTo(box.x + box.w - rTR, box.y);
-  if (rTR > 0) ctx.quadraticCurveTo(box.x + box.w, box.y, box.x + box.w, box.y + rTR);
-  ctx.lineTo(box.x + box.w, box.y + box.h - rBottom);
-  if (rBottom > 0) ctx.quadraticCurveTo(box.x + box.w, box.y + box.h, box.x + box.w - rBottom, box.y + box.h);
-  ctx.lineTo(box.x + rBottom, box.y + box.h);
-  if (rBottom > 0) ctx.quadraticCurveTo(box.x, box.y + box.h, box.x, box.y + box.h - rBottom);
-  ctx.lineTo(box.x, box.y + rTL);
-  if (rTL > 0) ctx.quadraticCurveTo(box.x, box.y, box.x + rTL, box.y);
-  ctx.closePath();
-  return Math.round(rMm);
-}
+export interface GlassPanePngResult { bytes: Uint8Array; widthPx: number; heightPx: number }
 
 function drawArrow(ctx: CanvasRenderingContext2D, x: number, y: number, dx: number, dy: number): void {
   ctx.beginPath();
@@ -139,10 +57,75 @@ function drawPaneDimensions(ctx: CanvasRenderingContext2D, box: BoxRect, wMm: nu
   ctx.restore();
 }
 
-export function renderGlassPanePng(
+/** Tô nền kính trong đường viền tấm. */
+function drawGlassFill(ctx: CanvasRenderingContext2D, tracePane: () => void): void {
+  tracePane();
+  ctx.fillStyle = '#E0F2FE';
+  ctx.fill();
+}
+
+/** Hai vạch phản quang trên mặt kính (chỉ vẽ khi tấm không có chỉ đồng). */
+function drawGlassReflection(ctx: CanvasRenderingContext2D, box: BoxRect, tracePane: () => void): void {
+  ctx.save();
+  tracePane();
+  ctx.clip();
+  ctx.strokeStyle = '#BAE6FD';
+  ctx.lineWidth = 1.5;
+  const [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2];
+  ctx.beginPath();
+  ctx.moveTo(cx - 18, cy + 14); ctx.lineTo(cx + 8, cy - 16);
+  ctx.moveTo(cx - 6, cy + 18); ctx.lineTo(cx + 18, cy - 10);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Nét viền tấm kính. */
+function drawPaneOutline(ctx: CanvasRenderingContext2D, tracePane: () => void): void {
+  tracePane();
+  ctx.strokeStyle = '#0284C7';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function drawArchOverlay(ctx: CanvasRenderingContext2D, box: BoxRect, archMeta: ArchOverlayMeta | null): void {
+  if (!archMeta || archMeta.legMm <= 1) return;
+  ctx.save();
+  ctx.setLineDash([4, 3]);
+  ctx.strokeStyle = '#0369A1';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(box.x, archMeta.ySpringPx);
+  ctx.lineTo(box.x + box.w, archMeta.ySpringPx);
+  ctx.stroke();
+  ctx.restore();
+  if (archMeta.label) {
+    ctx.fillStyle = '#0369A1';
+    ctx.font = 'bold 9.5px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(archMeta.label, box.x + box.w / 2, Math.min(box.y + box.h - 4, archMeta.ySpringPx + 13));
+  }
+}
+
+function drawBadge(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, fontPx: number): void {
+  if (!text) return;
+  ctx.fillStyle = '#0369A1';
+  ctx.font = `bold ${fontPx}px Arial, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillText(text, x, y);
+}
+
+/**
+ * Vẽ hình một tấm kính (viền theo hình dạng, nền kính, chỉ đồng nếu có, kích thước) ra PNG 2x.
+ * Chỉ đồng lỗi/quá thời gian: vẽ tấm thường và báo qua `onGrilleError`, không làm hỏng ảnh.
+ */
+export async function renderGlassPanePng(
   widthMm: number, heightMm: number, frameShape: FrameShape, archConfig: ArchConfig | null,
   archFields?: GlassPaneArchFields | null,
-): { bytes: Uint8Array; widthPx: number; heightPx: number } {
+  grilleConfig?: GlassGrilleConfig | null,
+  onGrilleError?: (error: unknown) => void,
+): Promise<GlassPanePngResult> {
   const canvas = document.createElement('canvas');
   canvas.width = PANE_CANVAS_W;
   canvas.height = PANE_CANVAS_H;
@@ -150,88 +133,34 @@ export function renderGlassPanePng(
   try {
     const ctx = canvas.getContext('2d');
     if (!ctx) return { bytes: new Uint8Array(), widthPx: PANE_CANVAS_W, heightPx: PANE_CANVAS_H };
+    ctx.scale(PANE_PIXEL_RATIO, PANE_PIXEL_RATIO);
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, PANE_CANVAS_W, PANE_CANVAS_H);
+    ctx.fillRect(0, 0, PANE_VIEW_W, PANE_VIEW_H);
 
     const [safeW, safeH] = [Math.max(50, widthMm), Math.max(50, heightMm)];
     const scale = Math.min(196 / safeW, 136 / safeH);
     const [drawW, drawH] = [Math.max(48, Math.min(196, Math.round(safeW * scale))), Math.max(42, Math.min(136, Math.round(safeH * scale)))];
-    const box: BoxRect = { x: Math.round((PANE_CANVAS_W - 38 - drawW) / 2) + 8, y: Math.round((PANE_CANVAS_H - 36 - drawH) / 2) + 8, w: drawW, h: drawH };
+    const box: BoxRect = { x: Math.round((PANE_VIEW_W - 38 - drawW) / 2) + 8, y: Math.round((PANE_VIEW_H - 36 - drawH) / 2) + 8, w: drawW, h: drawH };
+    const tracePane = () => tracePaneShape(ctx, box, safeW, safeH, frameShape, archConfig, archFields);
+    const { archMeta, badge, subBadge } = tracePane();
 
-    const halfArch = resolveHalfArchGeometry(safeW, safeH, archFields);
-    let archMeta: ArchOverlayMeta | null = null;
-    let badge = '';
-    let subBadge = '';
-    if (halfArch) {
-      const ySpringPx = traceHalfArchOutline(ctx, box, halfArch);
-      archMeta = { legMm: halfArch.outerMm, label: '', radiusMm: Math.round(halfArch.radiusMm), ySpringPx };
-      badge = `${formatHalfArchTitle(halfArch)} · R=${archMeta.radiusMm} mm`;
-      subBadge = formatHalfArchEdges(halfArch);
-    } else if (frameShape === 'circle' || frameShape === 'ellipse') {
-      ctx.beginPath();
-      ctx.ellipse(box.x + box.w / 2, box.y + box.h / 2, box.w / 2, box.h / 2, 0, 0, Math.PI * 2);
-      ctx.closePath();
-      if (frameShape === 'circle') badge = `Ø=${Math.round(Math.min(safeW, safeH))} mm`;
-    } else if (frameShape.startsWith('arch_') || frameShape === 'round_top_open') {
-      archMeta = traceArchOutline(ctx, box, safeW, safeH, frameShape, archConfig);
-      badge = `R=${archMeta.radiusMm} mm`;
-    } else if (frameShape.startsWith('round_') || frameShape === 'quad_circle') {
-      badge = `R=${traceRoundedShape(ctx, box, safeW, safeH, frameShape, archConfig)} mm`;
-    } else {
-      ctx.beginPath();
-      ctx.rect(box.x, box.y, box.w, box.h);
-      ctx.closePath();
-    }
-
-    ctx.fillStyle = '#E0F2FE';
-    ctx.fill();
-    ctx.save();
-    ctx.clip();
-    ctx.strokeStyle = '#BAE6FD';
-    ctx.lineWidth = 1.5;
-    const [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2];
-    ctx.beginPath();
-    ctx.moveTo(cx - 18, cy + 14); ctx.lineTo(cx + 8, cy - 16);
-    ctx.moveTo(cx - 6, cy + 18); ctx.lineTo(cx + 18, cy - 10);
-    ctx.stroke();
-    ctx.restore();
-    ctx.strokeStyle = '#0284C7';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    if (archMeta && archMeta.legMm > 1) {
-      ctx.save();
-      ctx.setLineDash([4, 3]);
-      ctx.strokeStyle = '#0369A1';
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.moveTo(box.x, archMeta.ySpringPx);
-      ctx.lineTo(box.x + box.w, archMeta.ySpringPx);
-      ctx.stroke();
-      ctx.restore();
-      if (archMeta.label) {
-        ctx.fillStyle = '#0369A1';
-        ctx.font = 'bold 9.5px Arial, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        ctx.fillText(archMeta.label, cx, Math.min(box.y + box.h - 4, archMeta.ySpringPx + 13));
+    drawGlassFill(ctx, tracePane);
+    let grilleDrawn = false;
+    if (grilleConfig && resolvePaneGrilleGeometry(grilleConfig, widthMm, heightMm, archFields)) {
+      try {
+        await drawGrilleOverlay(ctx, box, grilleConfig, tracePane);
+        grilleDrawn = true;
+      } catch (error) {
+        onGrilleError?.(error);
       }
     }
-    if (badge) {
-      ctx.fillStyle = '#0369A1';
-      ctx.font = 'bold 10px Arial, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillText(badge, cx, 4);
-    }
-    if (subBadge) {
-      ctx.fillStyle = '#0369A1';
-      ctx.font = 'bold 9.5px Arial, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillText(subBadge, cx, 17);
-    }
+    if (!grilleDrawn) drawGlassReflection(ctx, box, tracePane);
+    drawPaneOutline(ctx, tracePane);
 
+    const cx = box.x + box.w / 2;
+    drawArchOverlay(ctx, box, archMeta);
+    drawBadge(ctx, badge, cx, 4, 10);
+    drawBadge(ctx, subBadge, cx, 17, 9.5);
     drawPaneDimensions(ctx, box, safeW, safeH);
     return { bytes: dataUrlToPngBytes(canvas.toDataURL('image/png')), widthPx: PANE_CANVAS_W, heightPx: PANE_CANVAS_H };
   } finally {
@@ -240,12 +169,21 @@ export function renderGlassPanePng(
   }
 }
 
-export function renderAllPaneAssets(specGroups: GroupedSpecPane[]): Map<string, ExcelImageAsset> {
+/** Vẽ hình cho mỗi nhóm hình học một lần. Lỗi chỉ đồng chỉ ghi log một lần cho cả lượt xuất. */
+export async function renderAllPaneAssets(specGroups: GroupedSpecPane[]): Promise<Map<string, ExcelImageAsset>> {
   const assetMap = new Map<string, ExcelImageAsset>();
   let nextIdx = 1;
+  let grilleErrorLogged = false;
+  const onGrilleError = (error: unknown): void => {
+    if (grilleErrorLogged) return;
+    grilleErrorLogged = true;
+    console.warn('[glass-excel] Không vẽ được chỉ đồng lên hình tấm kính, dùng hình tấm thường.', error);
+  };
   for (const group of specGroups) {
     if (assetMap.has(group.geometryKey)) continue;
-    const rendered = renderGlassPanePng(group.widthMm, group.heightMm, group.frameShape, group.archConfig, group);
+    const rendered = await renderGlassPanePng(
+      group.widthMm, group.heightMm, group.frameShape, group.archConfig, group, group.grilleConfig, onGrilleError,
+    );
     if (rendered.bytes.length > 0) {
       assetMap.set(group.geometryKey, { id: `pane_${nextIdx}`, fileName: `image${nextIdx}.png`, ...rendered });
       nextIdx += 1;

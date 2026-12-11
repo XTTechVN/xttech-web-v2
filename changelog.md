@@ -2,6 +2,34 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-11 (Đơn đặt kính: vẽ chỉ đồng lên hình tấm kính khi xuất Excel)
+
+Kế hoạch: `docs/implementation_plan_glass_order_grille_excel.md` (thư mục `docs/` gốc workspace). Cần backend cùng đợt (mỗi ô kính của chi tiết đơn có `grilleConfig`, đã bỏ trường giá; thiếu trường thì coi như không có chỉ đồng).
+
+### Added
+- Excel đơn đặt kính: hình từng tấm kính (sheet `Dat_Kinh_Nha_May` và `Chi_Tiet_Theo_Ma_Cua`) vẽ chỉ đồng của tấm (nan lưới, nan viền, nan góc, hoa văn đúc) bằng đúng bộ vẽ CAD Door Studio (`renderCadGrille`), cắt theo hình tấm (vòm, nửa vòm, tròn); tấm có chỉ đồng bỏ 2 vạch phản quang. Ảnh tấm kính vẽ ở độ phân giải gấp đôi (640×440).
+- Cột "Chỉ đồng" (cột F, sau "Hình dạng") ở cả 2 sheet: màu (tên theo `GRILLE_COLORS`) và bề rộng nan, lưới cột × hàng kèm vị trí từng nan (mm, cách mép trái / mép trên), nan viền, nan góc, hoa văn gom theo tên + mã linh kiện. Tấm không có chỉ đồng ghi "—". Sheet 1 thành 12 cột A-L, sheet 2 thành 11 cột A-K; hàng có chỉ đồng cao hơn (sheet 1: 150pt, sheet 2: tối thiểu 130pt), cột hình và cột "Chỉ đồng" rộng hơn khi đơn có chỉ đồng.
+- `utils/svg-raster.ts`: `rasterizeReactSvg` / `withRenderedSvgImage` (vẽ React SVG ra ảnh trên trình duyệt, có giới hạn thời gian nạp ảnh) và `dataUrlToPngBytes` (chuyển từ `glass-pane-canvas.ts`).
+- `utils/glass-excel/glass-grille-summary.ts`: `buildGrilleSignature`, `formatGrilleSummary`, `resolvePaneGrilleGeometry` (quy về mm thật của tấm; nửa vòm theo hình chữ nhật bao `boxHeightMm`).
+- `door-studio/cad-engine/grille-geometry.ts`: `resolveGrilleGeometry` (tính tọa độ chỉ đồng, tách nguyên văn từ `cad-grille.tsx`); `resolveMotifDef` trong `panels/grille-motif-svgs.tsx` (gom bí danh loại hoa văn), dùng chung cho `GrilleMotifSvg`, mask của `cad-grille.tsx` và `grille-canvas.tsx`.
+
+### Changed
+- Gom mã kính K-xx: tấm cùng kích thước nhưng khác chỉ đồng tách thành mã riêng (chữ ký chỉ đồng nối vào khóa hình học chỉ khi tấm có chỉ đồng; đơn không có chỉ đồng giữ nguyên mã như cũ).
+- `renderGlassPanePng` / `renderAllPaneAssets` thành async (tách `drawGlassFill`, `drawGrilleOverlay`, `drawPaneOutline`; đường viền tấm ở `glass-pane-shapes.ts`). Vẽ chỉ đồng lỗi hoặc quá thời gian thì vẽ tấm thường, ghi log một lần, không làm hỏng file Excel. Viền xanh của tấm kính nay được vẽ đúng theo hình tấm (trước đây nét viền vô tình vẽ đè lên 2 vạch phản quang).
+- Sheet Excel sinh chữ cột bằng `colIndexToLetters` thay vì gõ cứng; ô dùng chung tách sang `glass-order-sheet-cells.ts`.
+- `renderParsedDoorCadPng` dùng `rasterizeReactSvg`; ảnh CAD cửa (sheet 2) và ảnh xem trước gửi backend không đổi.
+- Kiểu `GlassOrderItem.grilleConfig: GlassGrilleConfig | null`, `GroupedSpecPane.grilleConfig`.
+- DXF và bản in HTML không đổi.
+
+## [Unreleased] - 2026-12-11 (Đơn đặt kính: Mài cạnh mặc định để trống)
+
+Kế hoạch: `docs/implementation_plan_glass_grind_default_empty.md` (thư mục `docs/` gốc workspace). Cần backend cùng đợt (mặc định `grind_type` là `null` khi xem trước ô kính và tạo đơn).
+
+### Changed
+- Tạo đơn đặt kính: cột "Mài cạnh" của mọi tấm (bóc tách từ cửa và kính lẻ thêm tay) để trống, không tự chọn "Mài xiết cạnh". Chưa chọn thì ô trống trơn (không chữ, không placeholder); khi đã chọn, danh sách có thêm "— Bỏ chọn —" để xóa lại (`GLASS_GRIND_EMPTY_OPTION`, `config/warehouse.ts`). Tấm để trống gửi `grindType: null`.
+- Tấm không có kiểu mài: xuất Excel, phiếu in, DXF và bảng chi tiết ô kính không in gì ở ô mài cạnh (bỏ fallback "Mài xiết cạnh"). DXF bỏ phần `MAI: …`, chỉ còn `BIEN DANG: …`. Gom nhóm Excel/DXF tách tấm để trống khỏi tấm "Mài xiết cạnh".
+- Đơn cũ đã lưu `grind_edge` vẫn in "Mài xiết cạnh" như trước.
+
 ## [Unreleased] - 2026-12-11 (Cuộc gọi: tiếng chờ "tút… tút…" cho người gọi)
 
 ### Added

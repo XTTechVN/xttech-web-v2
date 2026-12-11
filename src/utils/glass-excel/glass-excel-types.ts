@@ -1,4 +1,4 @@
-import { ArchConfig, FrameShape } from '@/components/door-studio/studio-types';
+import { ArchConfig, FrameShape, GlassGrilleConfig } from '@/components/door-studio/studio-types';
 import { GlassOrderItem, GlassOrderPositionVisual, GlassPaneArchFields } from '@/types';
 
 export interface GroupedSpecPane extends GlassPaneArchFields {
@@ -11,6 +11,8 @@ export interface GroupedSpecPane extends GlassPaneArchFields {
   grindType: string;
   frameShape: FrameShape;
   archConfig: ArchConfig | null;
+  /** Chỉ đồng của tấm đại diện nhóm (cùng chữ ký chỉ đồng trong cả nhóm). */
+  grilleConfig: GlassGrilleConfig | null;
   qty: number;
   totalAreaM2: number;
   positionsSummary: string;

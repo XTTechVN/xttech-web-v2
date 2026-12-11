@@ -3,8 +3,10 @@
 import React from 'react';
 import { AlertCircle, Plus, Trash2 } from 'lucide-react';
 import { Button, Input, Select } from '@/components';
-import { GLASS_GRIND_OPTIONS, GLASS_MANUAL_REASON_OPTIONS } from '@/config/warehouse';
+import { GLASS_GRIND_EMPTY_OPTION, GLASS_GRIND_OPTIONS, GLASS_MANUAL_REASON_OPTIONS } from '@/config/warehouse';
 import { ManualReason } from '@/types/warehouse';
+
+const GRIND_SELECT_OPTIONS = [GLASS_GRIND_EMPTY_OPTION, ...GLASS_GRIND_OPTIONS];
 
 export interface EditablePaneItem {
   tempId: string;
@@ -95,7 +97,7 @@ export function GlassOrderPanesEditor({
         paneLabel: `Kính lẻ ${panes.length + 1}`,
         widthMm: 1000, heightMm: 1000,
         glassType: fallbackGlass,
-        grindType: 'grind_edge',
+        grindType: '',
         unitPrice: 0,
         isMeasured: true,
       },
@@ -248,7 +250,8 @@ export function GlassOrderPanesEditor({
                       <Select
                         value={pane.grindType}
                         onChange={(e) => handleUpdateField(idx, 'grindType', e.target.value)}
-                        options={GLASS_GRIND_OPTIONS}
+                        options={pane.grindType ? GRIND_SELECT_OPTIONS : GLASS_GRIND_OPTIONS}
+                        placeholder=" "
                         className="text-xs h-8 pl-2.5"
                       />
                     </td>

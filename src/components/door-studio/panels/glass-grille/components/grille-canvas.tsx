@@ -3,7 +3,7 @@
 import React from 'react';
 import { ZoomIn, ZoomOut } from 'lucide-react';
 import { GlassGrilleMotif } from '../../../studio-types';
-import { GrilleMotifSvg } from '../../grille-motif-svgs';
+import { GrilleMotifSvg, resolveMotifDef } from '../../grille-motif-svgs';
 import { DragTarget } from '../types';
 import { GrilleCadDimensions } from './grille-cad-dimensions';
 
@@ -175,9 +175,10 @@ export const GrilleCanvas: React.FC<GrilleCanvasProps> = ({
                 const mw = m.width || 100;
                 const mh = m.height || 100;
                 const rot = m.rotation || 0;
+                const kind = resolveMotifDef(m.motifType).def.id;
 
                 let maskShape: React.ReactNode;
-                if (m.motifType === 'rhombus' || m.motifType === 'kim_cuong_vuong' || m.motifType === '3') {
+                if (kind === 'rhombus') {
                   const pTop = `${m.x},${m.y - mh / 2 + 2}`;
                   const pRight = `${m.x + mw / 2 - 2},${m.y}`;
                   const pBottom = `${m.x},${m.y + mh / 2 - 2}`;
@@ -189,7 +190,7 @@ export const GrilleCanvas: React.FC<GrilleCanvasProps> = ({
                       fill="black"
                     />
                   );
-                } else if (m.motifType === 'lotus' || m.motifType === 'tram_kim_cuong' || m.motifType === '4') {
+                } else if (kind === 'lotus') {
                   const pTop = `${m.x},${m.y - mh / 2 + 3}`;
                   const pRight = `${m.x + mw / 2 - 3},${m.y}`;
                   const pBottom = `${m.x},${m.y + mh / 2 - 3}`;

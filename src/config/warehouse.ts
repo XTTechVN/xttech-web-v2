@@ -117,6 +117,8 @@ export const GLASS_GRIND_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'no_grind', label: 'Không mài' },
 ];
 
+export const GLASS_GRIND_EMPTY_OPTION = { value: '', label: '— Bỏ chọn —' };
+
 export const GLASS_MANUAL_REASON_MAP: Record<ManualReason, string> = {
   spare: 'Kính dự phòng',
   replacement: 'Kính thay thế (vỡ/lỗi)',

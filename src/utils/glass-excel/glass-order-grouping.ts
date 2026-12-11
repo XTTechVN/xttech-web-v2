@@ -1,4 +1,4 @@
-import { ArchConfig, FrameShape } from '@/components/door-studio/studio-types';
+import { ArchConfig, FrameShape, GlassGrilleConfig } from '@/components/door-studio/studio-types';
 import { GLASS_MANUAL_REASON_MAP } from '@/config/warehouse';
 import { GlassOrder, GlassOrderItem, GlassOrderPositionVisual, GlassPaneArchFields } from '@/types';
 import {
@@ -7,6 +7,7 @@ import {
   GroupedGlassOrderData,
   GroupedSpecPane,
 } from './glass-excel-types';
+import { buildGrilleSignature } from './glass-grille-summary';
 import { isHalfArchShape } from './glass-pane-half-arch';
 
 const EXCLUDED_ITEM_STATUSES = new Set(['cancelled', 'scrapped']);
@@ -27,8 +28,22 @@ export function buildPaneGeometryKey(
   heightMm?: number,
   archConfig?: ArchConfig | null,
   archFields?: GlassPaneArchFields | null,
+  grilleConfig?: GlassGrilleConfig | null,
 ): string {
   const shape = (frameShape || 'rect') as FrameShape;
+  const shapeKey = buildShapeGeometryKey(shape, widthMm, heightMm, archConfig, archFields);
+  // Chỉ nối chữ ký khi tấm có chỉ đồng: đơn không có chỉ đồng giữ nguyên mã K-xx như cũ.
+  const grilleSig = buildGrilleSignature(grilleConfig, Number(widthMm) || 0, Number(heightMm) || 0, archFields);
+  return grilleSig ? `${shapeKey}|g:${grilleSig}` : shapeKey;
+}
+
+function buildShapeGeometryKey(
+  shape: FrameShape,
+  widthMm?: number,
+  heightMm?: number,
+  archConfig?: ArchConfig | null,
+  archFields?: GlassPaneArchFields | null,
+): string {
   const baseKey = `${shape}|${Math.round(Number(widthMm) || 0)}|${Math.round(Number(heightMm) || 0)}|${canonicalizeArchConfig(archConfig)}`;
   if (!archFields || !isHalfArchShape(archFields.paneShape)) return baseKey;
   const halfParts = [
@@ -73,8 +88,8 @@ function buildSpecGroups(
   }>();
 
   for (const item of activeItems) {
-    const geometryKey = buildPaneGeometryKey(item.frameShape, item.widthMm, item.heightMm, item.archConfig, item);
-    const grind = item.grindType || 'grind_edge';
+    const geometryKey = buildPaneGeometryKey(item.frameShape, item.widthMm, item.heightMm, item.archConfig, item, item.grilleConfig);
+    const grind = item.grindType || '';
     const groupKey = `${item.glassType.trim()}|${grind}|${geometryKey}`;
     const doorCode = resolveDoorCodeLabel(item, positionMap);
     const paneText = item.paneLabel?.trim() || '';
@@ -109,9 +124,10 @@ function buildSpecGroups(
       widthMm: acc.firstItem.widthMm,
       heightMm: acc.firstItem.heightMm,
       glassType: acc.firstItem.glassType,
-      grindType: acc.firstItem.grindType || 'grind_edge',
+      grindType: acc.firstItem.grindType || '',
       frameShape: (acc.firstItem.frameShape || 'rect') as FrameShape,
       archConfig: acc.firstItem.archConfig || null,
+      grilleConfig: acc.firstItem.grilleConfig ?? null,
       paneShape: acc.firstItem.paneShape ?? null,
       archRadiusMm: acc.firstItem.archRadiusMm ?? null,
       edgeOuterMm: acc.firstItem.edgeOuterMm ?? null,
@@ -139,7 +155,7 @@ function mapDoorPanes(
     return {
       item: it,
       specCode: ref?.specCode || 'K-01',
-      geometryKey: ref?.geometryKey || buildPaneGeometryKey(it.frameShape, it.widthMm, it.heightMm, it.archConfig, it),
+      geometryKey: ref?.geometryKey || buildPaneGeometryKey(it.frameShape, it.widthMm, it.heightMm, it.archConfig, it, it.grilleConfig),
       paneLabel: it.paneLabel || (isManual ? `Kính lẻ ${idx + 1}` : `Ô kính ${idx + 1}`),
       noteText,
     };
