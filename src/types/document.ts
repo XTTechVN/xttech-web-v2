@@ -57,6 +57,20 @@ export interface DocumentRecipientsResponse {
   recipients: DocumentRecipient[];
 }
 
+// Tuỳ chọn người nhận khi chia sẻ tài liệu (GET /api/v1/document-share-options/users)
+export interface DocumentShareUser {
+  id: string;
+  fullName: string;
+  email: string | null;
+}
+
+// GET /api/v1/document-share-options/departments
+export interface DocumentShareDepartment {
+  id: number;
+  name: string;
+  code: string | null;
+}
+
 export interface DocumentItem {
   id: number;
   code: string;

@@ -12,6 +12,8 @@ import type {
   ShareFolderPayload,
   DocumentRecipientsResponse,
   PublishDocumentPayload,
+  DocumentShareUser,
+  DocumentShareDepartment,
 } from '@/types';
 
 export * from './rules';
@@ -498,6 +500,30 @@ export const shareDocument = async (
     return res.data?.data ?? res.data;
   } catch (error: any) {
     throw new Error(extractErrorMessage(error, 'Không thể chia sẻ tài liệu'));
+  }
+};
+
+// Danh sách người nhận khi chia sẻ: GET /api/v1/document-share-options/users (tối đa 200)
+// approverOnly=true: chỉ người có quyền duyệt tài liệu
+export const getDocumentShareUsers = async (params?: {
+  search?: string;
+  approverOnly?: boolean;
+}): Promise<DocumentShareUser[]> => {
+  try {
+    const res = await api.get('/api/v1/document-share-options/users', { params });
+    return res.data?.data ?? res.data;
+  } catch (error) {
+    throw new Error(extractErrorMessage(error, 'Không thể tải danh sách người nhận'));
+  }
+};
+
+// Danh sách phòng ban khi chia sẻ: GET /api/v1/document-share-options/departments
+export const getDocumentShareDepartments = async (): Promise<DocumentShareDepartment[]> => {
+  try {
+    const res = await api.get('/api/v1/document-share-options/departments');
+    return res.data?.data ?? res.data;
+  } catch (error) {
+    throw new Error(extractErrorMessage(error, 'Không thể tải danh sách phòng ban'));
   }
 };
 
