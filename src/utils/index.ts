@@ -30,3 +30,5 @@ export * from './late-early';
 export * from './company-letterhead';
 export * from './hardware-pricing';
 export * from './history-layer';
+export * from './attendance';
+export * from './assistant';

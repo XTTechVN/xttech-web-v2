@@ -20,6 +20,7 @@ import { useMiniChatStore } from '@/stores/useMiniChatStore';
 import { getSidebarSections, getActiveItemId, isRouteAllowed, DEV_TOOLS } from '@/config';
 import { useCan } from '@/hooks';
 import { AccessDenied } from '@/components/access-denied';
+import { AssistantLauncher } from '@/components/assistant';
 import dynamic from 'next/dynamic';
 
 // Sidebar thu gọn thành thanh icon (desktop), nhớ theo trình duyệt
@@ -179,6 +180,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       </div>
       <MiniChatDock />
+      <AssistantLauncher />
       {DevPermissionPanel && <DevPermissionPanel />}
     </div>
   );

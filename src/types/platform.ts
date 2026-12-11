@@ -1,3 +1,5 @@
+import type { AssistantFeedbackReason } from './assistant';
+
 export interface PlatformOrganization {
   id: number;
   code: string;
@@ -50,4 +52,44 @@ export interface PlatformRole {
   isSystem: boolean;
   memberCount: number;
   grants: PlatformGrant[];
+}
+
+export type PlatformAssistantBlockedReason = 'not_standard' | 'inactive';
+
+export interface PlatformAssistant {
+  enabled: boolean;
+  requiresConsent: boolean; // ngoài doanh nghiệp nội bộ: bật phải kèm legalOk
+  blockedReason: PlatformAssistantBlockedReason | null; // khác null: không được bật
+  providerConfigured: boolean;
+  modules: PlatformAssistantModule[]; // các nhóm tắt được (không gồm nhóm lõi)
+  disabledModules: string[];
+  monthlyBudgetUsd: number | null; // null: theo mức chung
+  defaultMonthlyBudgetUsd: number;
+}
+
+export interface PlatformAssistantModule {
+  key: string;
+  label: string;
+  lockedOff: boolean; // đang bị tắt khẩn ở máy chủ
+}
+
+export interface PlatformAssistantSettings {
+  disabledModules: string[];
+  monthlyBudgetUsd: number | null;
+}
+
+// Chỉ có số đếm: không nội dung, không tên người
+export interface PlatformAssistantUsage {
+  month: string;
+  userMessages: number;
+  activeUsers: number;
+  costUsd: number;
+  budgetUsd: number;
+  answers: number;
+  failedAnswers: number;
+  averageLatencyMs: number | null;
+  ratedUp: number;
+  ratedDown: number;
+  downReasons: Array<{ reason: AssistantFeedbackReason | null; count: number }>;
+  tools: Array<{ name: string; calls: number; errors: number; ratedDown: number }>;
 }

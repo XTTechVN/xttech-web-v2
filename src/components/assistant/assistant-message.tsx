@@ -1,0 +1,79 @@
+'use client';
+
+import { RotateCcw } from 'lucide-react';
+import { Button } from '@/components-remake';
+import { ASSISTANT_FINISH_NOTE, ASSISTANT_MESSAGE_STATUS_NOTE, ASSISTANT_TABLE_GONE } from '@/config/assistant';
+import type { AssistantDraftAction, AssistantDraftActionState } from '@/hooks/use-assistant-drafts';
+import type { AssistantChatEntry, AssistantFeedback } from '@/types';
+import { AssistantMarkdown } from './assistant-markdown';
+import { MessageAttachments } from './attachment-view';
+import { DraftCard } from './draft-card';
+import { MessageFeedback } from './message-feedback';
+import { ResultTable } from './result-table';
+import { ToolProgress } from './tool-progress';
+
+interface Props {
+  entry: AssistantChatEntry;
+  /** Đang có luồng chạy trong cửa sổ này */
+  isStreaming: boolean;
+  draftActions: Record<string, AssistantDraftActionState>;
+  onDraftAction: (draftId: string, action: AssistantDraftAction) => void;
+  onRetry: (entry: AssistantChatEntry) => void;
+  onRated: (key: string, feedback: AssistantFeedback) => void;
+  onNavigate: () => void;
+}
+
+export function AssistantMessageItem({ entry, isStreaming, draftActions, onDraftAction, onRetry, onRated, onNavigate }: Props) {
+  if (entry.role === 'user') {
+    return (
+      <div className="flex justify-end">
+        <div className="flex max-w-[85%] flex-col gap-2 rounded-block bg-primary px-3 py-2 text-sm text-white">
+          {entry.attachments && <MessageAttachments attachments={entry.attachments} />}
+          {entry.content && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{entry.content}</p>}
+        </div>
+      </div>
+    );
+  }
+
+  // `streaming` lấy từ lịch sử (không phải luồng của cửa sổ này) thì chỉ ghi chú, không quay vòng chờ
+  const live = entry.status === 'streaming' && !!entry.retry;
+  const note =
+    entry.errorMessage ||
+    (!live && ASSISTANT_MESSAGE_STATUS_NOTE[entry.status]) ||
+    (entry.finishReason && ASSISTANT_FINISH_NOTE[entry.finishReason]) ||
+    '';
+  const canRetry = !!entry.retry && (entry.status === 'error' || entry.status === 'cancelled') && !isStreaming;
+  // Chỉ chấm được câu trả lời đã xong, đúng như máy chủ
+  const rateable = entry.status === 'ok' || entry.status === 'blocked';
+
+  return (
+    <div className="flex flex-col items-start gap-2">
+      {(entry.content || live || note) && (
+        <div className="flex max-w-[92%] flex-col gap-2 rounded-block border border-slate-200/80 bg-white px-3 py-2">
+          {entry.content && <AssistantMarkdown text={entry.content} onNavigate={onNavigate} />}
+          {live && (entry.runningTool || !entry.content) && <ToolProgress tool={entry.runningTool} />}
+          {note && <p className={entry.status === 'error' ? 'text-sm text-red-600' : 'text-xs text-slate-500'}>{note}</p>}
+        </div>
+      )}
+      {canRetry && (
+        <Button variant="outline" icon={<RotateCcw size={14} />} onClick={() => onRetry(entry)}>
+          Thử lại
+        </Button>
+      )}
+      {entry.tables.map((table) => (
+        <div key={table.id} className="w-full">
+          <ResultTable table={table} onNavigate={onNavigate} />
+        </div>
+      ))}
+      {entry.hasTable && <p className="text-xs text-slate-500">{ASSISTANT_TABLE_GONE}</p>}
+      {entry.drafts.map((draft) => (
+        <div key={draft.id} className="w-full">
+          <DraftCard draft={draft} action={draftActions[draft.id]} onAction={onDraftAction} onNavigate={onNavigate} />
+        </div>
+      ))}
+      {rateable && entry.messageId !== undefined && (
+        <MessageFeedback messageId={entry.messageId} feedback={entry.feedback} onSaved={(feedback) => onRated(entry.key, feedback)} />
+      )}
+    </div>
+  );
+}

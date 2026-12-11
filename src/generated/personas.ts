@@ -23,6 +23,7 @@ export const PERSONAS: Persona[] = [
       { code: 'acceptance:read', scope: 'org' },
       { code: 'acceptance:send', scope: 'org' },
       { code: 'acceptance:sign', scope: 'org' },
+      { code: 'assistant:use', scope: 'org' },
       { code: 'attendance:checkin', scope: 'org' },
       { code: 'attendance:checkout', scope: 'org' },
       { code: 'attendance:create', scope: 'org' },
@@ -250,6 +251,7 @@ export const PERSONAS: Persona[] = [
     permissions: [
       { code: 'acceptance:create', scope: 'org' },
       { code: 'acceptance:read', scope: 'org' },
+      { code: 'assistant:use', scope: 'org' },
       { code: 'attendance:create', scope: 'org' },
       { code: 'attendance:read', scope: 'org' },
       { code: 'attendance_report:read', scope: 'org' },
@@ -334,6 +336,7 @@ export const PERSONAS: Persona[] = [
     roles: ['viewer'],
     permissions: [
       { code: 'acceptance:read', scope: 'org' },
+      { code: 'assistant:use', scope: 'org' },
       { code: 'attendance:read', scope: 'org' },
       { code: 'attendance_report:read', scope: 'org' },
       { code: 'attendance_request:read', scope: 'org' },
@@ -383,6 +386,7 @@ export const PERSONAS: Persona[] = [
     label: 'Nhân sự + Nhân viên',
     roles: ['hr', 'employee'],
     permissions: [
+      { code: 'assistant:use', scope: 'org' },
       { code: 'attendance:checkin', scope: 'org' },
       { code: 'attendance:checkout', scope: 'org' },
       { code: 'attendance:create', scope: 'org' },
@@ -541,6 +545,7 @@ export const PERSONAS: Persona[] = [
       { code: 'acceptance:read', scope: 'org' },
       { code: 'acceptance:send', scope: 'org' },
       { code: 'acceptance:sign', scope: 'org' },
+      { code: 'assistant:use', scope: 'org' },
       { code: 'attendance:checkin', scope: 'own' },
       { code: 'attendance:checkout', scope: 'own' },
       { code: 'attendance:read', scope: 'own' },
@@ -661,6 +666,7 @@ export const PERSONAS: Persona[] = [
       { code: 'acceptance:read', scope: 'org' },
       { code: 'acceptance:send', scope: 'org' },
       { code: 'acceptance:sign', scope: 'org' },
+      { code: 'assistant:use', scope: 'org' },
       { code: 'attendance:checkin', scope: 'own' },
       { code: 'attendance:checkout', scope: 'own' },
       { code: 'attendance:read', scope: 'own' },
@@ -780,6 +786,7 @@ export const PERSONAS: Persona[] = [
     roles: ['accountant', 'employee'],
     permissions: [
       { code: 'acceptance:read', scope: 'org' },
+      { code: 'assistant:use', scope: 'org' },
       { code: 'attendance:checkin', scope: 'own' },
       { code: 'attendance:checkout', scope: 'own' },
       { code: 'attendance:read', scope: 'own' },
@@ -908,6 +915,7 @@ export const PERSONAS: Persona[] = [
     label: 'Thợ xưởng + Nhân viên',
     roles: ['workshop', 'employee'],
     permissions: [
+      { code: 'assistant:use', scope: 'org' },
       { code: 'attendance:checkin', scope: 'own' },
       { code: 'attendance:checkout', scope: 'own' },
       { code: 'attendance:read', scope: 'own' },
@@ -998,6 +1006,7 @@ export const PERSONAS: Persona[] = [
       { code: 'acceptance:read', scope: 'org' },
       { code: 'acceptance:send', scope: 'org' },
       { code: 'acceptance:sign', scope: 'org' },
+      { code: 'assistant:use', scope: 'org' },
       { code: 'attendance:checkin', scope: 'own' },
       { code: 'attendance:checkout', scope: 'own' },
       { code: 'attendance:read', scope: 'own' },
@@ -1075,6 +1084,7 @@ export const PERSONAS: Persona[] = [
     roles: ['warranty', 'employee'],
     permissions: [
       { code: 'acceptance:read', scope: 'org' },
+      { code: 'assistant:use', scope: 'org' },
       { code: 'attendance:checkin', scope: 'own' },
       { code: 'attendance:checkout', scope: 'own' },
       { code: 'attendance:read', scope: 'own' },
@@ -1146,6 +1156,7 @@ export const PERSONAS: Persona[] = [
     label: 'Nhân viên',
     roles: ['employee'],
     permissions: [
+      { code: 'assistant:use', scope: 'org' },
       { code: 'attendance:checkin', scope: 'own' },
       { code: 'attendance:checkout', scope: 'own' },
       { code: 'attendance:read', scope: 'own' },
