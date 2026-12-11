@@ -67,9 +67,10 @@ export function IconAction({
 }
 
 interface DrawerHeaderProps {
-  title: string;
+  /** Thường là chuỗi; được truyền phần tử (vd huy hiệu tên) khi cần */
+  title: React.ReactNode;
   description?: string;
-  /** Avatar hoặc icon chồng lên mép banner (bọc bằng DrawerMedia) */
+  /** Avatar hoặc icon chồng lên mép banner (bọc bằng DrawerMedia); dạng gọn: icon nhỏ đứng trước tiêu đề */
   media?: React.ReactNode;
   /** Nút icon nhỏ trên banner, bên trái nút đóng (IconAction) */
   actions?: React.ReactNode;
@@ -89,6 +90,7 @@ export function DrawerHeader({ title, description, media, actions, onClose, comp
   if (compact) {
     return (
       <header className="flex flex-none items-center gap-1 border-b border-slate-200 px-4 py-2">
+        {media && <span className="mr-1.5 flex flex-none">{media}</span>}
         <h2 className="min-w-0 flex-1 truncate font-heading text-base font-semibold text-slate-900">{title}</h2>
         {actions}
         {close}

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { History, MessageSquare, SquarePen } from 'lucide-react';
 import { Drawer, DrawerHeader, IconAction } from '@/components-remake';
+import { ApexBadge, ApexMark } from './apex-mark';
 import { AssistantComposer } from './assistant-composer';
 import { ASSISTANT_NAME, ASSISTANT_PRIVACY_STORAGE_KEY } from '@/config/assistant';
 import { useAssistantChat } from '@/hooks/use-assistant-chat';
@@ -60,7 +61,8 @@ export function AssistantDrawer({ isOpen, onClose, status, userKey }: Props) {
     <Drawer isOpen={isOpen} onClose={close} label={ASSISTANT_NAME}>
       <DrawerHeader
         compact
-        title={showHistory ? 'Lịch sử trò chuyện' : ASSISTANT_NAME}
+        media={showHistory ? <ApexMark /> : undefined}
+        title={showHistory ? 'Lịch sử trò chuyện' : <ApexBadge />}
         onClose={close}
         actions={
           consented && (

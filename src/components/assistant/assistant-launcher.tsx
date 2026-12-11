@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Sparkles } from 'lucide-react';
 import { ASSISTANT_NAME } from '@/config/assistant';
 import { useAssistantStatus } from '@/hooks/use-assistant-status';
 import type { AssistantStatus } from '@/types';
+import { ApexMark } from './apex-mark';
 
 // Chỉ nạp cửa sổ chat (kèm bộ dựng markdown) khi người dùng mở lần đầu
 const AssistantDrawer = dynamic(() => import('./assistant-drawer').then((m) => m.AssistantDrawer), { ssr: false });
@@ -22,22 +22,22 @@ function AssistantWidget({ status, userKey, onOpen }: Props) {
 
   return (
     <>
-      {!isOpen && (
-        // Điện thoại: nằm trên thanh đầu trang (không che nút trong nội dung); từ 768px: nút nổi góc dưới phải
-        <button
-          type="button"
-          aria-label={`Mở ${ASSISTANT_NAME}`}
-          title={ASSISTANT_NAME}
-          onClick={() => {
-            setLoaded(true);
-            setIsOpen(true);
-            onOpen();
-          }}
-          className="fixed right-2 top-0.5 z-20 flex size-11 cursor-pointer items-center justify-center rounded-full text-primary transition active:scale-95 active:bg-primary/10 md:bottom-4 md:right-4 md:top-auto md:bg-primary md:text-white md:shadow-lg md:active:bg-primary/90 md:hover:bg-primary/90 print:hidden"
-        >
-          <Sparkles size={20} />
-        </button>
-      )}
+      {/* Nút trên thanh đầu trang, cạnh "Hỗ trợ" (không nổi trên nội dung nên không tranh góc với chat nhanh) */}
+      <button
+        type="button"
+        aria-label={`Mở ${ASSISTANT_NAME}`}
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        title={ASSISTANT_NAME}
+        onClick={() => {
+          setLoaded(true);
+          setIsOpen(true);
+          onOpen();
+        }}
+        className="group flex size-9 flex-none cursor-pointer items-center justify-center rounded-control transition hover:bg-primary/5 active:bg-primary/10 print:hidden"
+      >
+        <ApexMark spin="hover" />
+      </button>
       {loaded && <AssistantDrawer isOpen={isOpen} onClose={() => setIsOpen(false)} status={status} userKey={userKey} />}
     </>
   );

@@ -162,6 +162,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
           <div className="ml-auto flex flex-none items-center gap-0.5 md:ml-0 md:gap-2">
             <SupportButton />
+            <AssistantLauncher />
             <ChatButton onOpenChat={openMiniChat} />
             {/* Chưa có hệ thống thông báo: tạm đặt icon, nối chức năng sau */}
             <button
@@ -180,7 +181,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       </div>
       <MiniChatDock />
-      <AssistantLauncher />
       {DevPermissionPanel && <DevPermissionPanel />}
     </div>
   );
