@@ -252,9 +252,10 @@ export interface GuestVerified extends GuestRoomInfo {
   sessionToken: string;
 }
 
-export type ChatPushPlatform = 'android' | 'ios';
+/** `ios_voip`: token PushKit (chỉ nhận lời mời gọi qua CallKit, không nhận thông báo tin nhắn) */
+export type ChatPushPlatform = 'android' | 'ios' | 'ios_voip';
 
-/** Thiết bị đăng ký nhận thông báo đẩy (token FCM ở Android, APNs/FCM ở iOS) */
+/** Thiết bị đăng ký nhận thông báo đẩy (token FCM ở Android, APNs ở iOS, PushKit VoIP ở iOS) */
 export interface ChatPushDeviceInput {
   token: string;
   platform: ChatPushPlatform;

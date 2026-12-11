@@ -2,6 +2,25 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-11 (Cuộc gọi đến trên iOS: CallKit + VoIP push, đợt C2)
+
+Kế hoạch: `docs/implementation_plan_ios_callkit.md` (thư mục `docs/` gốc workspace). Cần backend đợt C1 (`POST /chat/calls/status`, `platform: "ios_voip"`, VoIP push). Chỉ build được bằng GitHub Actions (`build-ios-signed.yml`).
+
+### Added
+- iOS native `CallKitManager.swift`: PushKit (`.voIP`) đăng ký ngay ở `AppDelegate.didFinishLaunching`; mọi VoIP push đều báo CallKit (push thiếu dữ liệu / hết hạn / cuộc vừa kết thúc: báo rồi kết thúc ngay). UUID v5 cố định theo `callId`. Hỏi `POST /api/v1/chat/calls/status` mỗi 2 giây (cả sau khi bấm Nghe) tới khi JS tiếp quản hoặc hết `expiresAt`; `ringing:false` / 400 thì tắt, 429 / 5xx / mất mạng thì giữ chuông. Chỉ bấm Từ chối khi chưa nghe mới gửi `/calls/decline` (lỗi mạng: lưu hành động `decline` cho JS như Android). Nhật ký chẩn đoán 50 sự kiện gần nhất (không ghi token).
+- iOS `NativeCallPlugin.swift` (`NativeCall`): `getPendingAction`, `configure`, `cancelCall`, `hasCall`, `getVoipToken`, `setVoipEnabled`, `getCallLog`; sự kiện `callAction`, `callReported`, `voipToken`. Đăng ký ở `MainViewController`.
+- `Info.plist`: chế độ nền `voip`, khóa `XTCallApiBaseUrl` (địa chỉ API dự phòng khi JS chưa `configure`). Icon `CallKitIcon` = logo công ty (bánh răng + XT từ `public/favicon.svg`) trắng trên nền trong suốt, 40/80/120 px.
+- QA vòng 1: bấm Nghe trên CallKit rồi Kết thúc trước khi vào app nay hủy hành động `answer` đang chờ và gửi `/calls/decline` (trước đó người gọi vẫn đổ chuông và mở app lại sẽ tự nghe cuộc vừa tắt).
+- Workflow `build-ios-signed.yml`: input `server_url` (trống = `vars.CAPACITOR_SERVER_URL`) và `api_base_url` (mặc định `https://prod-xttech-api-v2-prod.up.railway.app`, ghi vào `XTCallApiBaseUrl` bằng PlistBuddy) để build bản trỏ máy chủ dev.
+- JS: `NativeCall.ownsRinging` (iOS chờ CallKit tối đa 3 giây; Android luôn `false`), `getVoipToken`, `onVoipToken`, `setVoipEnabled`, `getCallLog`; `ChatPushPlatform` thêm `ios_voip`.
+
+### Changed
+- `NativeCall.isSupported()` đúng cả Android lẫn iOS (`configure`, `getPendingAction`, `cancelCall`, `onCallAction` chạy trên iOS); hàm chỉ Android tự kiểm bên trong. Nhắc quyền toàn màn hình chỉ kiểm Android.
+- `use-call.ts`: trang đang hiện mà CallKit đã reo cuộc gọi này thì JS không reo và không `cancelCall` (một chuông duy nhất); ngược lại giữ hành vi cũ. Kiểm lại cuộc gọi vẫn đang đổ chuông sau khi chờ native.
+- `use-push-notifications.ts`: iOS đăng ký token VoIP (`platform: 'ios_voip'`, khóa `xt-voip-token`) khi đã đăng nhập và có quyền gọi (`chat:read` + `chat:call` + `chat:create`), không chờ quyền thông báo.
+- `clearPushRegistration`: luôn tắt PushKit trên iOS (kể cả phiên hết hạn); đăng xuất thường hủy cả token thông báo lẫn token VoIP trên máy chủ.
+- Mở app trên iOS in nhật ký cuộc gọi native ra `console.info` một lần (chẩn đoán).
+
 ## [Unreleased] - 2026-12-11 (Màn hình cuộc gọi đến native trên Android)
 
 Kế hoạch: `docs/implementation_plan_native_incoming_call_screen.md` (thư mục `docs/` gốc workspace). Chỉ Android, không đổi backend/JS/payload FCM.

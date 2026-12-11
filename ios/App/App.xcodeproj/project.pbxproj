@@ -20,6 +20,8 @@
 		9582B6872FE993A70072D4E8 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6862FE993A50072D4E8 /* MainViewController.swift */; };
 		9582B68B2FE993A70072D4E8 /* TrackingDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B68A2FE993A50072D4E8 /* TrackingDiagnostics.swift */; };
 		9582B68D2FE993A70072D4E8 /* WebViewErrorGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B68C2FE993A50072D4E8 /* WebViewErrorGuard.swift */; };
+		9582B68F2FE993A70072D4E8 /* CallKitManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B68E2FE993A50072D4E8 /* CallKitManager.swift */; };
+		9582B6912FE993A70072D4E8 /* NativeCallPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6902FE993A50072D4E8 /* NativeCallPlugin.swift */; };
 		9582B6892FE993A70072D4E8 /* nhac_out_app.wav in Resources */ = {isa = PBXBuildFile; fileRef = 9582B6882FE993A50072D4E8 /* nhac_out_app.wav */; };
 /* End PBXBuildFile section */
 
@@ -38,6 +40,8 @@
 		9582B6862FE993A50072D4E8 /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
 		9582B68A2FE993A50072D4E8 /* TrackingDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackingDiagnostics.swift; sourceTree = "<group>"; };
 		9582B68C2FE993A50072D4E8 /* WebViewErrorGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebViewErrorGuard.swift; sourceTree = "<group>"; };
+		9582B68E2FE993A50072D4E8 /* CallKitManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallKitManager.swift; sourceTree = "<group>"; };
+		9582B6902FE993A50072D4E8 /* NativeCallPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeCallPlugin.swift; sourceTree = "<group>"; };
 		9582B6882FE993A50072D4E8 /* nhac_out_app.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = nhac_out_app.wav; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
@@ -79,6 +83,8 @@
 				9582B6862FE993A50072D4E8 /* MainViewController.swift */,
 				9582B68A2FE993A50072D4E8 /* TrackingDiagnostics.swift */,
 				9582B68C2FE993A50072D4E8 /* WebViewErrorGuard.swift */,
+				9582B68E2FE993A50072D4E8 /* CallKitManager.swift */,
+				9582B6902FE993A50072D4E8 /* NativeCallPlugin.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -180,6 +186,8 @@
 				9582B6872FE993A70072D4E8 /* MainViewController.swift in Sources */,
 				9582B68B2FE993A70072D4E8 /* TrackingDiagnostics.swift in Sources */,
 				9582B68D2FE993A70072D4E8 /* WebViewErrorGuard.swift in Sources */,
+				9582B68F2FE993A70072D4E8 /* CallKitManager.swift in Sources */,
+				9582B6912FE993A70072D4E8 /* NativeCallPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -7,7 +7,8 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { registerPushDevice } from '@/actions/chat';
 import { APP_VERSION } from '@/config';
 import { useAuthStore } from '@/stores';
-import { savePushToken } from '@/utils/push-notifications';
+import { NativeCall } from '@/utils/native-call';
+import { savePushToken, saveVoipToken } from '@/utils/push-notifications';
 import { useCan } from './use-can';
 
 const CHAT_CHANNEL = { id: 'chat', name: 'Tin nhắn', importance: 5 } as const;
@@ -15,12 +16,46 @@ const CHAT_CHANNEL = { id: 'chat', name: 'Tin nhắn', importance: 5 } as const;
 /**
  * Đăng ký nhận thông báo đẩy tin nhắn trên app Android/iOS (mount một lần ở AuthClientLayout).
  * Chỉ chạy khi là app native, đã đăng nhập và có quyền đọc chat; người dùng từ chối quyền thì bỏ qua êm.
+ * iOS: thêm token PushKit VoIP (cuộc gọi đến qua CallKit), không phụ thuộc quyền thông báo.
  */
 export function usePushNotifications() {
   const router = useRouter();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { can, isReady } = useCan();
   const enabled = isAuthenticated && isReady && can('chat:read') && Capacitor.isNativePlatform();
+  // Cùng điều kiện nhận cuộc gọi của ChatCallProvider (chat:call + chat:create): không có quyền gọi thì CallKit cũng không reo
+  const voipEnabled = enabled && can('chat:call') && can('chat:create') && Capacitor.getPlatform() === 'ios';
+
+  useEffect(() => {
+    if (!voipEnabled) return;
+    let active = true;
+    let registered = '';
+    let removeListener: (() => void) | null = null;
+
+    const register = (token: string) => {
+      if (!active || token === registered) return;
+      registered = token;
+      saveVoipToken(token);
+      void registerPushDevice({ token, platform: 'ios_voip', appVersion: APP_VERSION }).catch(() => undefined);
+    };
+
+    const start = async () => {
+      // Đăng nhập lại sau khi đăng xuất / phiên hết hạn: bật lại PushKit (đã tắt ở clearPushRegistration)
+      await NativeCall.setVoipEnabled(true);
+      const remove = await NativeCall.onVoipToken(register);
+      if (!active) return remove();
+      removeListener = remove;
+      // Token có sẵn thì đăng ký ngay; chưa có thì chờ sự kiện voipToken
+      const token = await NativeCall.getVoipToken();
+      if (token) register(token);
+    };
+    void start();
+
+    return () => {
+      active = false;
+      removeListener?.();
+    };
+  }, [voipEnabled]);
 
   useEffect(() => {
     if (!enabled) return;

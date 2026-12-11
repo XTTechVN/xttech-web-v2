@@ -187,6 +187,19 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
   };
 
   /**
+   * Trang đang hiện có cuộc gọi đến. iOS: CallKit đang reo cuộc này thì để nguyên (một chuông duy nhất, không `cancelCall`).
+   * Còn lại: tắt thông báo native (tránh reo đôi) và tự reo, trừ khi đã được yêu cầu trả lời tự động.
+   * Chờ native có thể mất tới 3 giây: kiểm lại cuộc gọi vẫn đang đổ chuông trước khi làm gì.
+   */
+  const ringWhenVisible = async (callId: string, ring: boolean) => {
+    const owned = await NativeCall.ownsRinging(callId);
+    const c = callRef.current;
+    if (owned || c?.callId !== callId || c.phase !== 'incoming' || !isPageVisible()) return;
+    void NativeCall.cancelCall(callId);
+    if (ring && answerRef.current !== callId) ringOn();
+  };
+
+  /**
    * Nhận lời mời gọi đến. Chuông chỉ phát khi trang đang nhìn thấy; đang ở nền thì chỉ giữ trạng thái
    * (thông báo native lo phần reo) và sẽ reo khi trang hiện lại (`setPageVisible`). Trùng `callId` thì bỏ qua.
    */
@@ -213,10 +226,7 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
       startedAt: null,
       expiresAt,
     });
-    if (isPageVisible()) {
-      void NativeCall.cancelCall(incoming.callId); // tránh reo đôi: màn hình trong app đã hiện
-      if (ring) ringOn();
-    }
+    if (isPageVisible()) void ringWhenVisible(incoming.callId, ring);
     timers.current.ring = setTimeout(() => callRef.current?.callId === incoming.callId && finish('missed', false), expiresAt - now);
   };
 
@@ -226,8 +236,7 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     if (!c || c.phase !== 'incoming') return;
     if (!visible) return ringOff();
     if (c.expiresAt && Date.now() >= c.expiresAt) return finish('missed', false);
-    void NativeCall.cancelCall(c.callId);
-    if (answerRef.current !== c.callId) ringOn();
+    void ringWhenVisible(c.callId, true);
   };
 
   /** Trả lời tự động cuộc gọi đến này ngay khi WebSocket đã mở (màn hình hiện "Đang kết nối…" trong lúc chờ) */
