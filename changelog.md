@@ -2,6 +2,15 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-11 (Cuộc gọi: tiếng chờ "tút… tút…" cho người gọi)
+
+### Added
+- Người gọi nghe tiếng chờ trong lúc đợi bắt máy theo chuẩn tổng đài Việt Nam (ITU-T E.180: 425 Hz, 1 giây kêu / 4 giây nghỉ), tạo bằng Web Audio, mọi nền tảng. Dừng khi người kia nhận, từ chối, hết 45 giây, tự hủy hoặc rời khu vực đăng nhập (`release`).
+- Màn cuộc gọi: lúc đang gọi đi và lúc có cuộc gọi đến, avatar tròn có 3 vòng sóng màu chủ đạo lan ra rồi mờ dần (như Zalo). Dùng `animate-ping` sẵn có của Tailwind (chậm lại 2,4 giây, 3 vòng nối đuôi), không thêm CSS; tắt khi máy bật "giảm chuyển động".
+
+### Changed
+- `utils/chat-ringtone.ts`: gom tạo âm về một hàm `createWebTone(pattern)` dùng chung cho chuông đến (tiếng bíp giữ nguyên) và tiếng chờ; thêm `startRingback` / `stopRingback`.
+
 ## [Unreleased] - 2026-12-11 (App mobile: quay lại trong Tin nhắn và ở Dashboard)
 
 Kế hoạch: `docs/implementation_plan_mobile_back_navigation.md` (thư mục `docs/` gốc workspace).

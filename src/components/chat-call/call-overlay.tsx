@@ -33,6 +33,9 @@ const END_TEXT: Record<EndReason, string> = {
 };
 
 const ROUND = 'inline-flex size-14 items-center justify-center rounded-full text-white shadow-lg transition active:scale-95';
+/** Sóng lan quanh avatar lúc đổ chuông: số vòng nối đuôi nhau và nhịp mỗi vòng (giây) */
+const RIPPLE_RINGS = 3;
+const RIPPLE_SECONDS = 2.4;
 
 function StreamVideo({ stream, muted, className }: { stream: MediaStream | null; muted?: boolean; className?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -49,6 +52,24 @@ function Elapsed({ since }: { since: number }) {
     return () => clearInterval(id);
   }, []);
   return <span className="tabular-nums">{formatDuration(Math.max(0, Math.round((now - since) / 1000)))}</span>;
+}
+
+/** Avatar tròn; `ripple`: các vòng sóng màu chủ đạo lan ra rồi mờ dần (như Zalo). Tắt khi máy bật "giảm chuyển động". */
+function CallAvatar({ peer, ripple }: { peer: CallInfo['peer']; ripple: boolean }) {
+  return (
+    <div className="relative flex size-28 items-center justify-center">
+      {ripple &&
+        Array.from({ length: RIPPLE_RINGS }, (_, i) => (
+          <span
+            key={i}
+            aria-hidden
+            className="absolute inset-0 rounded-full bg-primary/25 motion-safe:animate-ping"
+            style={{ animationDuration: `${RIPPLE_SECONDS}s`, animationDelay: `${(i * RIPPLE_SECONDS) / RIPPLE_RINGS}s` }}
+          />
+        ))}
+      <Avatar src={peer.avatar ? getFileUrl(peer.avatar) : undefined} name={peer.name} size="xl" className="relative size-28 text-3xl shadow-xl ring-1 ring-slate-300" />
+    </div>
+  );
 }
 
 // Màn cuộc gọi toàn màn hình (đến, đang gọi, đang nói, vừa kết thúc). Không gắn Esc để không đóng nhầm khi đang gọi
@@ -71,7 +92,7 @@ export function CallOverlay({ call, localStream, remoteStream, micOn, camOn, onA
         <StreamVideo stream={localStream} muted className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-10 h-32 w-24 -scale-x-100 rounded-block bg-slate-800 object-cover shadow-lg md:h-40 md:w-32" />
       )}
       <div className={cn('relative z-10 flex flex-1 flex-col items-center px-4 pt-[max(3rem,env(safe-area-inset-top))] text-center', showVideo ? 'items-start justify-start gap-1.5 pl-4 pr-28 pt-[max(0.75rem,env(safe-area-inset-top))] text-left md:pr-40' : 'justify-center gap-2')}>
-        {!showVideo && <Avatar src={peer.avatar ? getFileUrl(peer.avatar) : undefined} name={peer.name} size="xl" className="size-28 text-3xl shadow-xl ring-1 ring-slate-300" />}
+        {!showVideo && <CallAvatar peer={peer} ripple={phase === 'outgoing' || phase === 'incoming'} />}
         <h2 className={cn('max-w-full truncate text-xl font-semibold', showVideo ? 'rounded-control bg-slate-900/50 px-3 py-1 text-base' : 'mt-3')}>{peer.name}</h2>
         <p role="status" className={cn('text-sm', light ? 'text-slate-500' : 'rounded-control bg-slate-900/50 px-3 py-0.5 text-white/80')}>
           {status ?? (call.startedAt && <Elapsed since={call.startedAt} />)}

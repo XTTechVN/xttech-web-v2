@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getChatIceServers, sendChatCallSignal } from '@/actions/chat';
 import { mediaErrorText, newCallId } from '@/utils/chat-call';
-import { startRingtone, stopRingtone } from '@/utils/chat-ringtone';
+import { startRingback, startRingtone, stopRingback, stopRingtone } from '@/utils/chat-ringtone';
 import { NativeCall } from '@/utils/native-call';
 import type { ChatCallData, ChatCallKind, ChatCallMeta, ChatSocketEvent } from '@/types';
 
@@ -106,6 +106,7 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
 
   const release = () => {
     ringOff();
+    stopRingback();
     clearTimeout(timers.current.ring);
     clearTimeout(timers.current.drop);
     clearTimeout(timers.current.upgrade);
@@ -186,6 +187,7 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     if (!stream) return;
     const c: CallInfo = { callId: newCallId(), conversationId, peer, video, outgoing: true, phase: 'outgoing', startedAt: null };
     update(c);
+    startRingback(); // "tút… tút…" trong lúc đợi bắt máy; dừng khi người kia nhận hoặc cuộc gọi kết thúc (release)
     await signal(c, 'invite');
     timers.current.ring = setTimeout(() => finish('missed', true), RING_TIMEOUT_MS);
   };
@@ -387,6 +389,7 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
         await signal(next, 'offer', { sdp: pc.localDescription?.toJSON() });
       } else if (event.kind === 'accept' && c.outgoing && c.phase === 'outgoing' && localRef.current) {
         clearTimeout(timers.current.ring);
+        stopRingback();
         update({ ...c, phase: 'connecting' });
         const pc = await createPeer(c, localRef.current);
         await pc.setLocalDescription(await pc.createOffer());
