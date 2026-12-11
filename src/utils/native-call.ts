@@ -42,6 +42,27 @@ export const NativeCall = {
     }
   },
 
+  /** Đổ chuông + rung native. `false` khi không làm được (không phải Android, APK cũ chưa có hàm, lỗi) để nơi gọi tự phát chuông web */
+  async startRinging(): Promise<boolean> {
+    if (!isAndroid()) return false;
+    try {
+      await plugin.startRinging();
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  /** Dừng chuông + rung native; không bao giờ ném lỗi */
+  async stopRinging(): Promise<void> {
+    if (!isAndroid()) return;
+    try {
+      await plugin.stopRinging();
+    } catch {
+      // APK cũ chưa có hàm: không có gì để dừng
+    }
+  },
+
   /** `true` khi không áp dụng (không phải Android) để không nhắc nhầm */
   async canUseFullScreenIntent(): Promise<boolean> {
     if (!isAndroid()) return true;

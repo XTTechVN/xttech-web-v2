@@ -2,6 +2,20 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-11 (Màn hình cuộc gọi đến native trên Android)
+
+Kế hoạch: `docs/implementation_plan_native_incoming_call_screen.md` (thư mục `docs/` gốc workspace). Chỉ Android, không đổi backend/JS/payload FCM.
+
+### Added
+- `IncomingCallActivity`: màn hình cuộc gọi đến native (chữ cái đầu, tên người gọi, loại cuộc gọi, nút Từ chối / Nghe), sáng màn hình và hiện trên màn hình khóa, chạy task riêng (`taskAffinity=""`, `excludeFromRecents`). Là đích của cả `fullScreenIntent` lẫn bấm thân thông báo (trước đây mở `MainActivity` = cả app ERP ở `/app/dashboard`).
+
+### Fixed
+- Bấm "Từ chối" khi app đang tắt không còn để lại trang dashboard: Từ chối trên màn hình native gửi đúng broadcast của nút trên thông báo tới `CallActionReceiver` rồi đóng, app ERP không mở. "Nghe" mở `MainActivity` với hành động `answer` như cũ.
+- Cuộc gọi đến khi app đang mở (Android) nay rung và reo chuông hệ thống theo chế độ Chuông / Rung / Im lặng của máy, thay tiếng bíp Web Audio (trước không rung, kêu theo âm lượng media). `CallRinger` native (tự dừng sau 60 giây) + `NativeCall.startRinging/stopRinging`; `chat-ringtone.ts` dùng native trên Android, web/iOS/APK cũ chưa có hàm vẫn phát tiếng bíp.
+
+### Changed
+- `CallNotificationHelper`: tách `buildScreenIntent` / `buildAnswerIntent` / `buildDeclineIntent` dùng chung cho thông báo và màn hình; `cancelNotification` gửi thêm broadcast nội bộ `com.xttech.app.CALL_DISMISS` để màn hình tự đóng khi cuộc gọi bị hủy / từ chối / đã nghe; thêm `isNotificationActive`. Màn hình còn tự đóng khi hết hạn đổ chuông.
+
 ## [Unreleased] - 2026-12-10 (Bảng giá NCC đợt 2a + 2b: soạn và dùng giá kiểu mới)
 
 Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. Phát hành cùng backend đợt 1 + 2 (FE này cần `doors` ở `GET /supplier-price-lists/active` và `GET /supplier-price-lists/{id}/catalog`).

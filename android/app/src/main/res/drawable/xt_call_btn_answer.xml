@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nút "Nghe" tròn trên màn hình cuộc gọi đến -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#4DFFFFFF">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/xt_call_answer" />
+        </shape>
+    </item>
+</ripple>

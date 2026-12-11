@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Màu màn hình cuộc gọi đến native (IncomingCallActivity) -->
+<resources>
+    <color name="xt_call_screen_bg">#0B2E33</color>
+    <color name="xt_call_text_muted">#B3FFFFFF</color>
+    <color name="xt_call_answer">#22C55E</color>
+    <color name="xt_call_decline">#EF4444</color>
+</resources>

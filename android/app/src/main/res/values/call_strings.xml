@@ -5,4 +5,6 @@
     <string name="xt_call_incoming_voice">Cuộc gọi thoại đến</string>
     <string name="xt_call_incoming_video">Cuộc gọi video đến</string>
     <string name="xt_call_unknown_caller">Cuộc gọi đến</string>
+    <string name="xt_call_answer">Nghe</string>
+    <string name="xt_call_decline">Từ chối</string>
 </resources>
