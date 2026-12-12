@@ -18,9 +18,19 @@ let listening = false;
 
 const pushEntry = () => window.history.pushState({ [HISTORY_MARK]: true }, '');
 
+const waiting: Array<() => void> = [];
+
+/** Chạy khi các lần lùi lịch sử do đóng lớp đã về (ngay nếu không có): chuyển trang sớm hơn sẽ bị chính lần lùi đó hủy */
+export function afterLayerBack(run: () => void) {
+  if (ownBacks === 0) run();
+  else waiting.push(run);
+}
+
 function onPopState() {
   if (ownBacks > 0) {
     ownBacks--;
+    // Hoãn một nhịp để mọi trình nghe `popstate` khác (bộ định tuyến) xử lý xong trước
+    if (ownBacks === 0) waiting.splice(0).forEach((run) => setTimeout(run, 0));
     return;
   }
   for (let i = stack.length - 1; i >= 0; i--) {

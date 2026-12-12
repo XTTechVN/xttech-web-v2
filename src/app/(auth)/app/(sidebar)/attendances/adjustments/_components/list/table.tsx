@@ -164,7 +164,7 @@ export default function AdjustmentTable() {
           <div className="ml-auto flex flex-none items-center gap-2">
             <FilterDrawer groups={groups} value={filters} onChange={setFilters} />
             {can('attendance_request:create') && (
-              <Button icon={<Plus size={18} />} iconOnly="mobile" onClick={() => setAdding(true)}>
+              <Button data-guide="attendance_request.add" icon={<Plus size={18} />} iconOnly="mobile" onClick={() => setAdding(true)}>
                 Tạo khiếu nại
               </Button>
             )}

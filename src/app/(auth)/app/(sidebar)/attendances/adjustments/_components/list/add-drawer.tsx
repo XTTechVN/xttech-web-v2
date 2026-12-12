@@ -39,7 +39,7 @@ export default function AddAdjustmentDrawer({ open, onClose, onSuccess, data }: 
           <Button variant="outline" className="flex-1 md:flex-none" disabled={pending} onClick={onClose}>
             Hủy
           </Button>
-          <Button type="submit" form={ADJUSTMENT_FORM_ID} className="flex-1 md:flex-none" loading={pending}>
+          <Button data-guide="attendance_request.submit" type="submit" form={ADJUSTMENT_FORM_ID} className="flex-1 md:flex-none" loading={pending}>
             Gửi khiếu nại
           </Button>
         </div>

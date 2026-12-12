@@ -246,7 +246,7 @@ export default function TaskTable() {
               after={<TaskDateRangeFilters value={filters} onChange={setFilters} />}
             />
             {canCreate && (
-              <Button icon={<Plus size={18} />} iconOnly="mobile" onClick={() => setAdding(true)}>
+              <Button data-guide="task.add" icon={<Plus size={18} />} iconOnly="mobile" onClick={() => setAdding(true)}>
                 Giao việc
               </Button>
             )}

@@ -1,21 +1,26 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { History, MessageSquare, SquarePen } from 'lucide-react';
 import { Drawer, DrawerHeader, IconAction } from '@/components-remake';
 import { ApexBadge, ApexMark } from './apex-mark';
 import { AssistantComposer } from './assistant-composer';
 import { ASSISTANT_NAME, ASSISTANT_PRIVACY_STORAGE_KEY } from '@/config/assistant';
+import { useAssistantAttachments } from '@/hooks/use-assistant-attachments';
 import { useAssistantChat } from '@/hooks/use-assistant-chat';
 import { useAssistantThinking } from '@/hooks/use-assistant-thinking';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { useGuideStore } from '@/stores/useGuideStore';
 import type { AssistantStatus } from '@/types';
 import { ConversationHistory } from './conversation-history';
+import { GuidePanel, GuideRunner } from './guide';
 import { MessageList } from './message-list';
 import { PrivacyNotice } from './privacy-notice';
 import { QuotaRing } from './quota-ring';
 
 interface Props {
   isOpen: boolean;
+  onOpen: () => void;
   onClose: () => void;
   status: AssistantStatus;
   userKey: string;
@@ -36,7 +41,7 @@ const disabledReasonOf = ({ available, limits }: AssistantStatus) => {
 };
 
 // Giữ nguyên trên cây sau khi đóng để cuộc trò chuyện và luồng đang chạy không mất
-export function AssistantDrawer({ isOpen, onClose, status, userKey }: Props) {
+export function AssistantDrawer({ isOpen, onOpen, onClose, status, userKey }: Props) {
   const thinking = useAssistantThinking(userKey, status);
   const chat = useAssistantChat(thinking.requested);
   const [showHistory, setShowHistory] = useState(false);
@@ -45,6 +50,32 @@ export function AssistantDrawer({ isOpen, onClose, status, userKey }: Props) {
   const blockedReason = disabledReasonOf(status);
   const canSend = !blockedReason && !chat.isLoading && !chat.loadFailed;
   const { limits } = status;
+  // Chữ đang soạn và tệp đính kèm giữ ở đây để không mất khi đổi giữa khung lớn và khung nhỏ
+  const [text, setText] = useState('');
+  const files = useAssistantAttachments();
+
+  // Đang được hướng dẫn (chỉ từ 768px): khung lớn nhường chỗ cho khung nhỏ, `isOpen` là mở rộng hay thu gọn
+  const hasTour = useGuideStore((s) => !!s.tour);
+  const run = useGuideStore((s) => s.run);
+  const isNarrow = useMediaQuery({ breakpoint: '767px' });
+  const guiding = hasTour && isNarrow === false;
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
+  useEffect(() => {
+    // Hết kịch bản (xong hoặc thoát) thì không bật khung lớn lên che trang
+    const unsubscribe = useGuideStore.subscribe((now, before) => {
+      if (before.tour && !now.tour) onCloseRef.current();
+    });
+    // Rời khu vực (sidebar), đổi tài khoản hoặc mất quyền dùng trợ lý
+    return () => {
+      unsubscribe();
+      useGuideStore.getState().stop();
+    };
+  }, []);
 
   const close = () => {
     setShowHistory(false);
@@ -60,67 +91,83 @@ export function AssistantDrawer({ isOpen, onClose, status, userKey }: Props) {
     setConsented(true);
   };
 
-  return (
-    <Drawer isOpen={isOpen} onClose={close} label={ASSISTANT_NAME}>
-      <DrawerHeader
-        compact
-        media={showHistory ? <ApexMark /> : undefined}
-        title={showHistory ? 'Lịch sử trò chuyện' : <ApexBadge />}
-        onClose={close}
-        actions={
-          consented && (
-            <>
-              <IconAction
-                label="Cuộc trò chuyện mới"
-                onClick={() => {
-                  chat.newConversation();
-                  setShowHistory(false);
-                }}
-              >
-                <SquarePen size={18} />
-              </IconAction>
-              <IconAction label={showHistory ? 'Quay lại trò chuyện' : 'Lịch sử trò chuyện'} onClick={() => setShowHistory((v) => !v)}>
-                {showHistory ? <MessageSquare size={18} /> : <History size={18} />}
-              </IconAction>
-            </>
-          )
-        }
+  const conversation = (
+    <>
+      <MessageList
+        chat={chat}
+        capabilities={status.capabilities}
+        canSend={canSend}
+        onPick={(value) => void chat.send(value).catch(() => undefined)}
+        onNavigate={close}
       />
+      <AssistantComposer
+        draft={{ text, setText, files }}
+        disabled={!canSend}
+        disabledReason={blockedReason}
+        error={chat.sendError}
+        onSend={chat.send}
+        streaming={chat.isStreaming}
+        onStop={chat.stop}
+        thinking={thinking}
+        quota={<QuotaRing limits={limits} />}
+      />
+    </>
+  );
 
-      {!consented ? (
-        <PrivacyNotice onAccept={accept} />
-      ) : showHistory ? (
-        <ConversationHistory
-          userKey={userKey}
-          currentId={chat.conversationId}
-          onOpen={(id) => {
-            // Đang xem đúng cuộc này thì chỉ quay lại, không cắt luồng đang chạy
-            if (id !== chat.conversationId) chat.openConversation(id);
-            setShowHistory(false);
-          }}
-          onDeleted={(id) => id === chat.conversationId && chat.newConversation()}
+  return (
+    <>
+      <Drawer isOpen={isOpen && !guiding} onClose={close} label={ASSISTANT_NAME}>
+        <DrawerHeader
+          compact
+          media={showHistory ? <ApexMark /> : undefined}
+          title={showHistory ? 'Lịch sử trò chuyện' : <ApexBadge />}
+          onClose={close}
+          actions={
+            consented && (
+              <>
+                <IconAction
+                  label="Cuộc trò chuyện mới"
+                  onClick={() => {
+                    chat.newConversation();
+                    setShowHistory(false);
+                  }}
+                >
+                  <SquarePen size={18} />
+                </IconAction>
+                <IconAction label={showHistory ? 'Quay lại trò chuyện' : 'Lịch sử trò chuyện'} onClick={() => setShowHistory((v) => !v)}>
+                  {showHistory ? <MessageSquare size={18} /> : <History size={18} />}
+                </IconAction>
+              </>
+            )
+          }
         />
-      ) : (
+
+        {!consented ? (
+          <PrivacyNotice onAccept={accept} />
+        ) : showHistory ? (
+          <ConversationHistory
+            userKey={userKey}
+            currentId={chat.conversationId}
+            onOpen={(id) => {
+              // Đang xem đúng cuộc này thì chỉ quay lại, không cắt luồng đang chạy
+              if (id !== chat.conversationId) chat.openConversation(id);
+              setShowHistory(false);
+            }}
+            onDeleted={(id) => id === chat.conversationId && chat.newConversation()}
+          />
+        ) : (
+          conversation
+        )}
+      </Drawer>
+
+      {guiding && (
         <>
-          <MessageList
-            chat={chat}
-            capabilities={status.capabilities}
-            canSend={canSend}
-            onPick={(text) => void chat.send(text).catch(() => undefined)}
-            onNavigate={close}
-          />
-          <AssistantComposer
-            disabled={!canSend}
-            disabledReason={blockedReason}
-            error={chat.sendError}
-            onSend={chat.send}
-            streaming={chat.isStreaming}
-            onStop={chat.stop}
-            thinking={thinking}
-            quota={<QuotaRing limits={limits} />}
-          />
+          <GuideRunner key={run} />
+          <GuidePanel expanded={isOpen} onExpand={onOpen} onCollapse={close}>
+            {conversation}
+          </GuidePanel>
         </>
       )}
-    </Drawer>
+    </>
   );
 }

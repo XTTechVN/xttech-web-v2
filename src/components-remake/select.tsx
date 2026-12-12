@@ -155,7 +155,12 @@ export function Select({ label, value, options, onChange, placeholder = 'Chọn.
       if (!menuRef.current?.contains(t) && !triggerRef.current?.contains(t)) close();
     };
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && isTopLayer(layer) && close();
-    const onScroll = (e: Event) => !menuRef.current?.contains(e.target as Node) && close();
+    // Vùng `data-scroll-isolated` (khung nhỏ APEX tự cuộn khi đang trả lời) không làm đóng menu
+    const onScroll = (e: Event) => {
+      const t = e.target;
+      if (menuRef.current?.contains(t as Node) || (t instanceof Element && t.closest('[data-scroll-isolated]'))) return;
+      close();
+    };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
     window.addEventListener('resize', close);

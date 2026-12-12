@@ -184,7 +184,7 @@ export default function LeaveTable() {
           <div className="ml-auto flex flex-none items-center gap-2">
             <FilterDrawer groups={groups} value={filters} onChange={setFilters} />
             {can('leave_request:create') && (
-              <Button icon={<Plus size={18} />} iconOnly="mobile" onClick={() => setAdding(true)}>
+              <Button data-guide="leave.add" icon={<Plus size={18} />} iconOnly="mobile" onClick={() => setAdding(true)}>
                 Tạo đơn nghỉ phép
               </Button>
             )}

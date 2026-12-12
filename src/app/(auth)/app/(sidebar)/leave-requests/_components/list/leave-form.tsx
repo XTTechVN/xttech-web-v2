@@ -10,6 +10,7 @@ import { DateTimeField, Select } from '@/components-remake';
 import { useCan } from '@/hooks';
 import { getLocalDateString } from '@/hooks/use-local-today';
 import { useAuthStore } from '@/stores';
+import { reportGuideSubmit } from '@/stores/useGuideStore';
 import { DurationType, type LeaveRequest } from '@/types';
 import { getFileUrl, showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
@@ -99,6 +100,7 @@ export function LeaveForm({ initial, onDone, onPendingChange }: Props) {
     },
     onSuccess: () => {
       ['leave-requests', 'leave-requests-stats'].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
+      if (!initial) reportGuideSubmit('leave.submit');
       toast.success(initial ? 'Cập nhật đơn nghỉ phép thành công' : 'Gửi đơn nghỉ phép thành công');
       onDone();
     },
@@ -135,7 +137,7 @@ export function LeaveForm({ initial, onDone, onPendingChange }: Props) {
   return (
     <form id={LEAVE_FORM_ID} onSubmit={submit} className="flex flex-col gap-4">
       {pickUser && (
-        <div>
+        <div data-guide="leave.user">
           <Select
             label="Nhân sự *"
             placeholder="Chọn nhân sự"
@@ -152,10 +154,14 @@ export function LeaveForm({ initial, onDone, onPendingChange }: Props) {
           {error('userId')}
         </div>
       )}
-      <Select label="Loại nghỉ" value={leaveType} options={LEAVE_TYPES} onChange={setLeaveType} />
-      <Select label="Thời lượng" value={duration} options={DURATIONS} onChange={setDuration} />
+      <div data-guide="leave.type">
+        <Select label="Loại nghỉ" value={leaveType} options={LEAVE_TYPES} onChange={setLeaveType} />
+      </div>
+      <div data-guide="leave.duration">
+        <Select label="Thời lượng" value={duration} options={DURATIONS} onChange={setDuration} />
+      </div>
       {byShift && (
-        <div>
+        <div data-guide="leave.shift">
           <Select
             label="Ca làm việc *"
             placeholder={departmentId ? 'Chọn ca' : 'Nhân sự chưa thuộc phòng ban'}
@@ -170,7 +176,7 @@ export function LeaveForm({ initial, onDone, onPendingChange }: Props) {
           {error('shift')}
         </div>
       )}
-      <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
+      <div data-guide="leave.date" className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
         <div className={fullDay ? undefined : 'col-span-2'}>
           <DateTimeField
             label={fullDay ? 'Từ ngày *' : 'Ngày nghỉ *'}
@@ -198,17 +204,19 @@ export function LeaveForm({ initial, onDone, onPendingChange }: Props) {
         )}
       </div>
       {days !== null && days > 0 && <p className="-mt-2 text-xs text-slate-500">Tổng {days} ngày nghỉ</p>}
-      <Textarea
-        label="Lý do *"
-        placeholder="Nhập lý do nghỉ"
-        rows={3}
-        fullWidth
-        value={reason}
-        onChange={(e) => {
-          setReason(e.target.value);
-          touch('reason');
-        }}
-      />
+      <div data-guide="leave.reason">
+        <Textarea
+          label="Lý do *"
+          placeholder="Nhập lý do nghỉ"
+          rows={3}
+          fullWidth
+          value={reason}
+          onChange={(e) => {
+            setReason(e.target.value);
+            touch('reason');
+          }}
+        />
+      </div>
       {error('reason')}
       <div className="flex flex-col gap-1.5">
         <span className="text-xs font-medium text-slate-500">Tệp đính kèm</span>

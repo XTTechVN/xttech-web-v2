@@ -8,6 +8,7 @@ import { Textarea } from '@/components';
 import { DateTimeField, Select } from '@/components-remake';
 import { useCan } from '@/hooks';
 import { useAuthStore } from '@/stores';
+import { reportGuideSubmit } from '@/stores/useGuideStore';
 import type { Attendance, AttendanceAdjustmentRequest, RequestType } from '@/types';
 import { isLateEarlyType, showErrorToast } from '@/utils';
 import { fmtDate, hhmm, invalidateAdjustmentData, personName, TYPES, touchesIn, touchesOut } from './format';
@@ -83,6 +84,7 @@ export function AdjustmentForm({ initial, attendance, onDone, onPendingChange }:
     },
     onSuccess: () => {
       invalidateAdjustmentData();
+      if (!initial) reportGuideSubmit('attendance_request.submit');
       toast.success(initial ? 'Cập nhật khiếu nại thành công' : 'Gửi khiếu nại thành công');
       onDone();
     },
@@ -108,7 +110,7 @@ export function AdjustmentForm({ initial, attendance, onDone, onPendingChange }:
   return (
     <form id={ADJUSTMENT_FORM_ID} onSubmit={submit} className="flex flex-col gap-4">
       {pickUser && (
-        <div>
+        <div data-guide="attendance_request.user">
           <Select
             label="Nhân sự *"
             placeholder="Chọn nhân sự"
@@ -125,22 +127,28 @@ export function AdjustmentForm({ initial, attendance, onDone, onPendingChange }:
       )}
       {attendance && <p className="text-sm text-slate-600">Chấm công ngày {fmtDate(attendance.workDate)}</p>}
       {attendance && <Select label="Loại khiếu nại" value={type} options={FROM_ATTENDANCE} onChange={(v) => setType(v as RequestType)} />}
-      {!initial && !attendance && <Select label="Loại khiếu nại" value={type} options={FREE_CREATE} onChange={(v) => setType(v as RequestType)} />}
+      {!initial && !attendance && (
+        <div data-guide="attendance_request.type">
+          <Select label="Loại khiếu nại" value={type} options={FREE_CREATE} onChange={(v) => setType(v as RequestType)} />
+        </div>
+      )}
       {initial && <Select label="Loại khiếu nại" value={type} options={editTypeOptions(initial.requestType)} onChange={(v) => setType(v as RequestType)} />}
       {!fixedDate && (
-        <DateTimeField
-          label={lateEarly ? 'Ngày bắt đầu ca *' : 'Ngày làm việc *'}
-          value={workDate}
-          onChange={(v) => {
-            setWorkDate(v);
-            touch('workDate');
-          }}
-          error={errors.workDate}
-        />
+        <div data-guide="attendance_request.date">
+          <DateTimeField
+            label={lateEarly ? 'Ngày bắt đầu ca *' : 'Ngày làm việc *'}
+            value={workDate}
+            onChange={(v) => {
+              setWorkDate(v);
+              touch('workDate');
+            }}
+            error={errors.workDate}
+          />
+        </div>
       )}
       <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
         {needIn && (
-          <div className={needOut ? undefined : 'col-span-2'}>
+          <div data-guide="attendance_request.check_in" className={needOut ? undefined : 'col-span-2'}>
             <DateTimeField
               label={`${inLabel} *`}
               mode="time"
@@ -154,7 +162,7 @@ export function AdjustmentForm({ initial, attendance, onDone, onPendingChange }:
           </div>
         )}
         {needOut && (
-          <div className={needIn ? undefined : 'col-span-2'}>
+          <div data-guide="attendance_request.check_out" className={needIn ? undefined : 'col-span-2'}>
             <DateTimeField
               label={`${outLabel} *`}
               mode="time"
@@ -169,17 +177,19 @@ export function AdjustmentForm({ initial, attendance, onDone, onPendingChange }:
         )}
       </div>
       {old && <p className="-mt-2 text-xs text-slate-500">Hiện tại: {old}</p>}
-      <Textarea
-        label="Lý do *"
-        placeholder="Nhập lý do khiếu nại"
-        rows={3}
-        fullWidth
-        value={reason}
-        onChange={(e) => {
-          setReason(e.target.value);
-          touch('reason');
-        }}
-      />
+      <div data-guide="attendance_request.reason">
+        <Textarea
+          label="Lý do *"
+          placeholder="Nhập lý do khiếu nại"
+          rows={3}
+          fullWidth
+          value={reason}
+          onChange={(e) => {
+            setReason(e.target.value);
+            touch('reason');
+          }}
+        />
+      </div>
       {errors.reason && <span className="-mt-3 block text-xs text-red-500">{errors.reason}</span>}
     </form>
   );

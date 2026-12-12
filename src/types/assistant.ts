@@ -335,6 +335,27 @@ export interface AssistantAttachment {
   expiresAt: string;
 }
 
+/** `click`: người dùng bấm phần tử; `next`: đọc xong bấm "Tiếp" */
+export type AssistantTourAdvance = 'click' | 'next';
+
+export interface AssistantTourStep {
+  /** Giá trị thuộc tính `data-guide` của phần tử cần tô */
+  target: string;
+  title: string;
+  text: string;
+  advance: AssistantTourAdvance;
+  /** Ô chỉ có với một số loại đơn hoặc phạm vi quyền: không thấy thì bỏ qua */
+  optional: boolean;
+}
+
+/** Kịch bản chỉ dẫn trên màn hình: bước đầu là nút mở biểu mẫu, bước cuối là nút gửi, các bước giữa nằm trong drawer */
+export interface AssistantTour {
+  id: string;
+  title: string;
+  path: string;
+  steps: AssistantTourStep[];
+}
+
 export interface AssistantMessage {
   id: number;
   role: AssistantMessageRole;
@@ -342,6 +363,7 @@ export interface AssistantMessage {
   status: AssistantMessageStatus;
   drafts: AssistantDraft[];
   hasTable: boolean;
+  tours: AssistantTour[];
   attachments: AssistantAttachment[];
   feedback: AssistantFeedback | null;
   createdAt: string;
@@ -363,7 +385,8 @@ export interface AssistantMessageCreate {
   conversationId: string | null;
   content: string;
   clientMessageId: string;
-  context: { path: string | null };
+  /** `guide`: kịch bản đang chạy và bước hiện tại (từ 0) */
+  context: { path: string | null; guide?: { id: string; step: number } };
   attachmentIds: string[];
   /** Bỏ trống khi người dùng chưa chọn: máy chủ dùng mức mặc định */
   thinkingLevel?: AssistantThinkingLevel;
@@ -410,6 +433,7 @@ export type AssistantStreamEvent =
   | { event: 'tool'; data: { callId: string; name: string; status: AssistantToolStatus } }
   | { event: 'draft'; data: { draft: AssistantDraft } }
   | { event: 'table'; data: { table: AssistantTable } }
+  | { event: 'tour'; data: { tour: AssistantTour } }
   | { event: 'done'; data: { messageId: number; finishReason: AssistantFinishReason } }
   | { event: 'error'; data: { code: string; message: string; retryable: boolean; retryAfterSeconds: number | null } };
 
@@ -421,6 +445,7 @@ export interface AssistantChatEntry {
   status: AssistantMessageStatus;
   drafts: AssistantDraft[];
   tables: AssistantTable[];
+  tours: AssistantTour[];
   /** Tệp đính kèm của tin người dùng */
   attachments?: AssistantAttachment[];
   /** Mã tin trả lời trên máy chủ, dùng để chấm đúng/sai */

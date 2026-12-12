@@ -1,9 +1,9 @@
 'use client';
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowUp, FileText, Loader2, Paperclip, Square, X } from 'lucide-react';
 import { ASSISTANT_ATTACHMENT_ACCEPT, ASSISTANT_ATTACHMENT_MAX_COUNT } from '@/config/assistant';
-import { useAssistantAttachments, type PendingAttachment } from '@/hooks/use-assistant-attachments';
+import type { PendingAttachment, useAssistantAttachments } from '@/hooks/use-assistant-attachments';
 import type { AssistantThinking } from '@/hooks/use-assistant-thinking';
 import type { AssistantAttachment } from '@/types';
 import { cn } from '@/utils/cn';
@@ -14,7 +14,15 @@ const MAX_CHARS = 2000;
 const ROUND_BUTTON =
   'flex size-11 flex-none cursor-pointer items-center justify-center rounded-full outline-none transition focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-60 md:size-8';
 
+/** Nội dung đang soạn, do nơi gọi giữ để không mất khi đổi giữa khung chat lớn và khung nhỏ */
+export interface ComposerDraft {
+  text: string;
+  setText: (text: string) => void;
+  files: ReturnType<typeof useAssistantAttachments>;
+}
+
 interface Props {
+  draft: ComposerDraft;
   disabled?: boolean;
   disabledReason?: string;
   error?: string;
@@ -61,20 +69,20 @@ function PendingChip({ item, onRemove }: { item: PendingAttachment; onRemove: ()
   );
 }
 
-export function AssistantComposer({ disabled, disabledReason, error, onSend, streaming, onStop, thinking, quota }: Props) {
-  const [text, setText] = useState('');
+export function AssistantComposer({ draft, disabled, disabledReason, error, onSend, streaming, onStop, thinking, quota }: Props) {
+  const { text, setText, files } = draft;
   const [sending, setSending] = useState(false);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const files = useAssistantAttachments();
 
-  const grow = () => {
+  // Ô nhập cao theo nội dung, kể cả khi dựng lại với chữ đang soạn dở
+  useEffect(() => {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
-  };
+  }, [text]);
 
   const hasContent = !!text.trim() || files.ready.length > 0;
   const canSend = hasContent && !files.isUploading && !disabled;
@@ -87,7 +95,6 @@ export function AssistantComposer({ disabled, disabledReason, error, onSend, str
       await onSend(value, files.ready);
       setText('');
       files.reset();
-      if (inputRef.current) inputRef.current.style.height = 'auto';
     } catch {
       // lỗi hiện ở dòng `error` do nơi gọi đặt; giữ nội dung và tệp để thử lại
     } finally {
@@ -163,10 +170,7 @@ export function AssistantComposer({ disabled, disabledReason, error, onSend, str
           disabled={disabled}
           aria-label="Nhập tin nhắn"
           placeholder="Nhập tin nhắn"
-          onChange={(e) => {
-            setText(e.target.value);
-            grow();
-          }}
+          onChange={(e) => setText(e.target.value)}
           onPaste={(e) => {
             const pasted = Array.from(e.clipboardData.files);
             if (pasted.length) {

@@ -24,7 +24,7 @@ export default function LeaveFormDrawer({ isOpen, onClose }: Props) {
           <Button variant="outline" className="flex-1 md:flex-none" disabled={pending} onClick={onClose}>
             Hủy
           </Button>
-          <Button type="submit" form={LEAVE_FORM_ID} className="flex-1 md:flex-none" loading={pending}>
+          <Button data-guide="leave.submit" type="submit" form={LEAVE_FORM_ID} className="flex-1 md:flex-none" loading={pending}>
             Gửi đơn
           </Button>
         </div>

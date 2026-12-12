@@ -211,7 +211,7 @@ export const useApexCallStore = create<ApexCallState>()((set, get) => {
         }
         const controller = new AbortController();
         controllers.set(call.id, controller);
-        const entry: AssistantChatEntry = { key: `apex-${call.id}`, role: 'assistant', content: '', status: 'streaming', drafts: [], tables: [] };
+        const entry: AssistantChatEntry = { key: `apex-${call.id}`, role: 'assistant', content: '', status: 'streaming', drafts: [], tables: [], tours: [] };
         set((s) => ({ runs: { ...s.runs, [call.id]: { callMessageId: call.id, chatConversationId: conversation.id, entry, turn: null, masked: false, phase: 'streaming' } } }));
 
         let accepted = false;

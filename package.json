@@ -1,6 +1,6 @@
 {
   "name": "XTTech-ERM",
-  "version": "2.1.2",
+  "version": "2.3.3",
   "private": true,
   "packageManager": "pnpm@11.9.0",
   "scripts": {
@@ -32,6 +32,7 @@
     "clsx": "^2.1.1",
     "dayjs": "^1.11.20",
     "docx-preview": "^0.4.1",
+    "driver.js": "^1.14.0",
     "leaflet": "^1.9.4",
     "leaflet-geosearch": "^4.4.0",
     "lucide-react": "^1.0.1",

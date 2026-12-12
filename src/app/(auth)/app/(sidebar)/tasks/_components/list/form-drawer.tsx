@@ -24,7 +24,7 @@ export default function TaskFormDrawer({ isOpen, onClose }: Props) {
           <Button variant="outline" className="flex-1 md:flex-none" disabled={pending} onClick={onClose}>
             Hủy
           </Button>
-          <Button type="submit" form={TASK_FORM_ID} className="flex-1 md:flex-none" loading={pending}>
+          <Button data-guide="task.submit" type="submit" form={TASK_FORM_ID} className="flex-1 md:flex-none" loading={pending}>
             Giao việc
           </Button>
         </div>

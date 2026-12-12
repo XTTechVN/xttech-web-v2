@@ -17,7 +17,7 @@ export class AssistantRequestError extends Error {
   }
 }
 
-const EVENT_NAMES: ReadonlyArray<string> = ['meta', 'delta', 'tool', 'draft', 'table', 'done', 'error'];
+const EVENT_NAMES: ReadonlyArray<string> = ['meta', 'delta', 'tool', 'draft', 'table', 'tour', 'done', 'error'];
 
 interface StreamOptions {
   signal: AbortSignal;

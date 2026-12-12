@@ -13,6 +13,7 @@ export const toChatEntry = (message: AssistantMessage): AssistantChatEntry => ({
   status: message.status,
   drafts: message.drafts,
   tables: [],
+  tours: message.tours,
   hasTable: message.hasTable,
   attachments: message.attachments,
   messageId: message.id,
@@ -32,6 +33,8 @@ export function applyStreamEvent(entry: AssistantChatEntry, { event, data }: Ass
       return { ...entry, drafts: upsertById(entry.drafts, data.draft) };
     case 'table':
       return { ...entry, tables: upsertById(entry.tables, data.table) };
+    case 'tour':
+      return { ...entry, tours: upsertById(entry.tours, data.tour) };
     case 'done':
       return { ...entry, status: 'ok', finishReason: data.finishReason, runningTool: null };
     case 'error':

@@ -1,0 +1,35 @@
+/* Không làm tối nền: phần cần thao tác có viền màu chủ đạo dày và quầng nhạt (giữ nguyên nền của chính phần tử) */
+.driver-active .driver-active-element {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+
+.driver-popover.apex-guide {
+  --driver-popover-font-family: var(--font-body);
+  max-width: 280px;
+  min-width: 220px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 25%, transparent);
+  border-radius: var(--radius-block);
+}
+
+.driver-popover.apex-guide .driver-popover-title {
+  padding-right: 24px;
+  font-size: 15px;
+}
+
+.driver-popover.apex-guide .driver-popover-progress-text {
+  font-variant-numeric: tabular-nums;
+}
+
+.driver-popover.apex-guide .driver-popover-footer-btn {
+  border-radius: var(--radius-control);
+  padding: 6px 12px;
+}
+
+.driver-popover.apex-guide .driver-popover-next-btn {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary);
+  color: #fff;
+}
