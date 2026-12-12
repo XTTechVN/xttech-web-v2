@@ -2,6 +2,11 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-12 (Trợ lý AI: nhãn nút thẻ Ghi sổ)
+
+### Changed
+- Thẻ `voucher.post`: nút xác nhận đổi từ "Ghi sổ" thành "Xác nhận ghi sổ", đồng bộ với ba thẻ nguy hiểm hủy, xóa, bỏ ghi sổ.
+
 ## [Unreleased] - 2026-12-11 (@APEX trong Tin nhắn đọc tệp của tin được trả lời)
 
 Kế hoạch: `docs/implementation_plan_chat_apex_attachments.md`. Cần backend cùng đợt (`files` trong `POST /assistant/chat-turns`).
