@@ -2,6 +2,27 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-12 (APEX: vòng tròn hạn mức tin)
+
+### Changed
+- Dòng "Còn x/y tin hôm nay" dưới khung soạn thay bằng vòng tròn cạnh nút gửi; rê chuột hoặc chạm để xem chi tiết. Vòng chuyển vàng khi sắp hết hoặc chạm giới hạn mỗi phút, đỏ khi hết.
+
+## [Unreleased] - 2026-12-12 (APEX: thiết kế lại khung soạn tin)
+
+### Changed
+- Khung soạn tin của APEX gộp thành một khối: ô nhập phía trên, thanh công cụ phía dưới gồm đính kèm, viên chọn mức suy nghĩ và nút gửi / dừng tròn. Dòng hạn mức ngày chuyển xuống dưới khung. Mức `none` hiển thị là "Tắt".
+
+## [Unreleased] - 2026-12-12 (APEX: chọn mức suy nghĩ)
+
+Kế hoạch: `docs/implementation_plan_assistant_thinking_level.md` (thư mục `docs/` gốc workspace). Cần backend cùng đợt (`thinkingLevels`, `defaultThinkingLevel` trong `GET /assistant/status`; `thinkingLevel` trong `POST /assistant/messages`); backend cũ thì nút chọn tự ẩn.
+
+### Added
+- Nút "Suy nghĩ" dưới ô nhập của khung APEX (`thinking-picker.tsx`): chỉ liệt kê các mức máy chủ trả, đánh dấu mức mặc định, ghi chú mức cao chậm và tốn phí hơn; điện thoại mở ngăn kéo từ đáy. Khóa trong lúc APEX đang trả lời.
+- Lựa chọn nhớ trên thiết bị theo từng tài khoản (`use-assistant-thinking.ts`, khóa `xt-assistant-thinking:<org>-<user>`). Chưa chọn, hoặc mức đã lưu không còn trong danh sách, thì không gửi `thinkingLevel`. Gửi lại một tin dùng mức đang chọn. `@APEX` trong Tin nhắn không đổi.
+
+### Changed
+- `Select` (`components-remake`) nhận thêm `triggerClassName`.
+
 ## [Unreleased] - 2026-12-12 (Trợ lý AI: nhãn nút thẻ Ghi sổ)
 
 ### Changed

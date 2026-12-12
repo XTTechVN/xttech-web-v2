@@ -107,6 +107,9 @@ export interface AssistantCapability {
   kind: 'read' | 'draft';
 }
 
+/** Mức suy nghĩ của mô hình; nhà cung cấp đang chạy chỉ nhận các mức nằm trong `thinkingLevels` */
+export type AssistantThinkingLevel = 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'max';
+
 export interface AssistantStatus {
   enabled: boolean;
   available: boolean;
@@ -118,6 +121,9 @@ export interface AssistantStatus {
     minuteResetsInSeconds: number | null;
   };
   capabilities: AssistantCapability[];
+  /** Backend cũ không trả hai trường này: giao diện ẩn nút chọn mức */
+  thinkingLevels?: AssistantThinkingLevel[];
+  defaultThinkingLevel?: AssistantThinkingLevel;
 }
 
 export type AssistantMessageRole = 'user' | 'assistant';
@@ -359,6 +365,8 @@ export interface AssistantMessageCreate {
   clientMessageId: string;
   context: { path: string | null };
   attachmentIds: string[];
+  /** Bỏ trống khi người dùng chưa chọn: máy chủ dùng mức mặc định */
+  thinkingLevel?: AssistantThinkingLevel;
 }
 
 /** Một tin chữ của cuộc trò chuyện đã giải mã ở máy người gọi, gửi kèm lượt `@APEX` */

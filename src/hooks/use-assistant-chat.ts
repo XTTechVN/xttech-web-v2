@@ -7,7 +7,7 @@ import { getAssistantConversation } from '@/actions/assistant';
 import { AssistantRequestError, streamAssistantMessage } from '@/actions/assistant/stream';
 import { ASSISTANT_ERROR_MAP } from '@/config/assistant';
 import { applyStreamEvent, assistantErrorMessage, toChatEntry } from '@/utils/assistant';
-import type { AssistantAttachment, AssistantChatEntry, AssistantFeedback } from '@/types';
+import type { AssistantAttachment, AssistantChatEntry, AssistantFeedback, AssistantThinkingLevel } from '@/types';
 import { useAssistantDrafts } from './use-assistant-drafts';
 import { ASSISTANT_STATUS_KEY } from './use-assistant-status';
 
@@ -36,7 +36,8 @@ const replyPlaceholder = ({ content, clientMessageId, replyKey, attachments }: T
   retry: { content, clientMessageId, attachments },
 });
 
-export function useAssistantChat() {
+/** `thinkingLevel`: mức người dùng đã chọn, áp dụng cho cả tin gửi mới lẫn gửi lại */
+export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
   const queryClient = useQueryClient();
   const pathname = usePathname();
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -89,6 +90,7 @@ export function useAssistantChat() {
             clientMessageId: turn.clientMessageId,
             context: { path: pathname.slice(0, 200) },
             attachmentIds: turn.attachments.map((a) => a.id),
+            thinkingLevel,
           },
           {
             signal: controller.signal,
@@ -130,7 +132,7 @@ export function useAssistantChat() {
       void queryClient.invalidateQueries({ queryKey: [ASSISTANT_CONVERSATIONS_KEY] });
       return { accepted, aborted, error };
     },
-    [pathname, queryClient, refreshDrafts, switchConversation],
+    [pathname, queryClient, refreshDrafts, switchConversation, thinkingLevel],
   );
 
   /** Xong khi server đã nhận tin; ném lỗi khi chưa nhận để ô nhập giữ nguyên nội dung */

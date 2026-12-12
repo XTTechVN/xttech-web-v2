@@ -34,6 +34,8 @@ interface SelectProps {
   searchable?: boolean;
   /** Lớp CSS thêm cho nhãn, ví dụ ẩn nhãn khi ô nằm trong bảng */
   labelClassName?: string;
+  /** Lớp CSS thêm cho ô chọn, ví dụ hạ chiều cao trong thanh công cụ gọn */
+  triggerClassName?: string;
   /** Từ 768px: menu rộng tối thiểu (px) khi ô hẹp, vẫn nằm trong màn hình */
   menuMinWidth?: number;
 }
@@ -115,7 +117,7 @@ function Options({ options, value, onPick, searchable, focusSearch }: { options:
 }
 
 // Ô chọn: từ 768px mở menu thả xuống ngay dưới ô; điện thoại mở ngăn kéo từ đáy.
-export function Select({ label, value, options, onChange, placeholder = 'Chọn...', loading, disabled, clearLabel, side, searchable, labelClassName, menuMinWidth }: SelectProps) {
+export function Select({ label, value, options, onChange, placeholder = 'Chọn...', loading, disabled, clearLabel, side, searchable, labelClassName, triggerClassName, menuMinWidth }: SelectProps) {
   const [open, setOpen] = useState<'menu' | 'sheet' | 'side' | null>(null);
   const [pos, setPos] = useState({ top: 0, left: 0, width: 0, up: false });
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -180,6 +182,7 @@ export function Select({ label, value, options, onChange, placeholder = 'Chọn.
         className={cn(
           'flex h-11 w-full cursor-pointer items-center gap-2 rounded-control border px-3 text-left text-sm transition disabled:cursor-not-allowed disabled:opacity-60 md:h-10',
           open ? 'border-primary bg-white ring-2 ring-primary/20' : 'border-transparent bg-slate-100 md:hover:bg-slate-200/70',
+          triggerClassName,
         )}
       >
         {!loading && current?.icon}

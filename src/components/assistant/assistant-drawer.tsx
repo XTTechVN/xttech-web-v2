@@ -7,10 +7,12 @@ import { ApexBadge, ApexMark } from './apex-mark';
 import { AssistantComposer } from './assistant-composer';
 import { ASSISTANT_NAME, ASSISTANT_PRIVACY_STORAGE_KEY } from '@/config/assistant';
 import { useAssistantChat } from '@/hooks/use-assistant-chat';
+import { useAssistantThinking } from '@/hooks/use-assistant-thinking';
 import type { AssistantStatus } from '@/types';
 import { ConversationHistory } from './conversation-history';
 import { MessageList } from './message-list';
 import { PrivacyNotice } from './privacy-notice';
+import { QuotaRing } from './quota-ring';
 
 interface Props {
   isOpen: boolean;
@@ -35,7 +37,8 @@ const disabledReasonOf = ({ available, limits }: AssistantStatus) => {
 
 // Giữ nguyên trên cây sau khi đóng để cuộc trò chuyện và luồng đang chạy không mất
 export function AssistantDrawer({ isOpen, onClose, status, userKey }: Props) {
-  const chat = useAssistantChat();
+  const thinking = useAssistantThinking(userKey, status);
+  const chat = useAssistantChat(thinking.requested);
   const [showHistory, setShowHistory] = useState(false);
   const consentKey = `${ASSISTANT_PRIVACY_STORAGE_KEY}:${userKey}`;
   const [consented, setConsented] = useState(() => readConsent(consentKey));
@@ -106,10 +109,6 @@ export function AssistantDrawer({ isOpen, onClose, status, userKey }: Props) {
             onPick={(text) => void chat.send(text).catch(() => undefined)}
             onNavigate={close}
           />
-          <p className="flex-none border-t border-slate-100 px-3 pt-1.5 text-xs text-slate-500">
-            Còn <span className="tabular-nums">{limits.remainingToday}/{limits.perDay}</span> tin hôm nay
-            {limits.minuteResetsInSeconds !== null && `. Đã đạt ${limits.perMinute} tin/phút, hãy chờ một chút`}
-          </p>
           <AssistantComposer
             disabled={!canSend}
             disabledReason={blockedReason}
@@ -117,6 +116,8 @@ export function AssistantDrawer({ isOpen, onClose, status, userKey }: Props) {
             onSend={chat.send}
             streaming={chat.isStreaming}
             onStop={chat.stop}
+            thinking={thinking}
+            quota={<QuotaRing limits={limits} />}
           />
         </>
       )}

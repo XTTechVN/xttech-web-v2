@@ -37,6 +37,8 @@ import { warrantyCapabilities, warrantyDrafts, warrantyEnums, warrantyFields } f
 export { ASSISTANT_FIELD_LABEL_BY_REQUEST_TYPE } from './attendance';
 export { CHANGE_ARROW_LABEL, CHANGE_EMPTY_LABEL, CHANGE_REMOVED_LABEL, DANGER_WARNING_CODES, LINE_CHANGE_LABEL, NEEDS_CHECK_LABEL, VOUCHER_LINE_FIELD_LABEL, VOUCHER_LINE_TITLE, VOUCHER_REASON_KINDS } from './finance';
 
+export { ASSISTANT_THINKING_DEFAULT_NOTE, ASSISTANT_THINKING_LEVEL_MAP, ASSISTANT_THINKING_STORAGE_KEY } from './thinking';
+
 export const ASSISTANT_NAME = 'APEX';
 
 export const ASSISTANT_CAPABILITY_MAP: Record<AssistantCapabilityKey, NonNullable<AssistantCapabilityLabels[AssistantCapabilityKey]>> = {
