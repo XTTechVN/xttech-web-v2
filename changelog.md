@@ -2,6 +2,12 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-12 (Android: xin quyền cuộc gọi bằng hộp thoại)
+
+### Changed
+- Lần đầu trên app Android: tự hiện hộp thoại xin quyền thông báo và micro; ngăn kiểm tra tự mở một lần khi thiếu quyền bắt buộc hoặc máy thuộc hãng có "Tự khởi chạy". Máy đã được nhắc ở bản trước sẽ thấy lại một lần.
+- Mục thông báo và pin có nút "Cho phép" hiện hộp thoại ngay; thông báo đã bị từ chối hẳn thì mở Cài đặt.
+
 ## [Unreleased] - 2026-12-12 (Android: kiểm tra quyền nhận cuộc gọi)
 
 Kế hoạch: `docs/implementation_plan_android_call_notification.md` (thư mục `docs/` gốc workspace). Cần phát hành APK mới.

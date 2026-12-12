@@ -3,6 +3,7 @@
 import { Button, Drawer, DrawerBody, DrawerHeader, Tag } from '@/components-remake';
 import type { CallReadiness, CallSettingsTarget } from '@/types';
 import { NativeCall } from '@/utils/native-call';
+import { requestNotificationPermission } from './call-permissions';
 import { AUTO_START_BRANDS, AUTO_START_DESCRIPTION, AUTO_START_TITLE, READINESS_ITEMS, XIAOMI_BRANDS, XIAOMI_HINT } from './call-readiness.constants';
 
 interface RowProps {
@@ -11,10 +12,18 @@ interface RowProps {
   target: CallSettingsTarget;
   /** Bỏ trống khi không đọc được trạng thái */
   passed?: boolean;
+  popup?: boolean;
   hint?: string;
 }
 
-function ReadinessRow({ title, description, target, passed, hint }: RowProps) {
+function ReadinessRow({ title, description, target, passed, popup, hint }: RowProps) {
+  const allow = async () => {
+    // Thông báo: hỏi bằng hộp thoại trước, hệ thống không hỏi nữa thì mới mở Cài đặt
+    if (target === 'notifications' && passed === false && (await requestNotificationPermission())) return;
+    await NativeCall.openCallSettings(target);
+  };
+  const actionLabel = popup && passed === false ? 'Cho phép' : 'Mở cài đặt';
+
   return (
     <li className="flex flex-col gap-2 border-b border-slate-100 py-3 last:border-0">
       <div className="flex items-start justify-between gap-2">
@@ -26,10 +35,10 @@ function ReadinessRow({ title, description, target, passed, hint }: RowProps) {
       <Button
         variant={passed === false ? 'primary' : 'outline'}
         className="self-start"
-        aria-label={`Mở cài đặt: ${title}`}
-        onClick={() => void NativeCall.openCallSettings(target)}
+        aria-label={`${actionLabel}: ${title}`}
+        onClick={() => void allow()}
       >
-        Mở cài đặt
+        {actionLabel}
       </Button>
     </li>
   );
@@ -52,7 +61,7 @@ export function CallReadinessDrawer({ isOpen, onClose, readiness }: Props) {
       <DrawerBody>
         <ul>
           {READINESS_ITEMS.map((item) => (
-            <ReadinessRow key={item.key} title={item.title} description={item.description} target={item.target} passed={readiness[item.key]} />
+            <ReadinessRow key={item.key} title={item.title} description={item.description} target={item.target} passed={readiness[item.key]} popup={item.popup} />
           ))}
           {hasAutoStart && (
             <ReadinessRow title={AUTO_START_TITLE} description={AUTO_START_DESCRIPTION} target="autoStart" hint={isXiaomi ? XIAOMI_HINT : undefined} />

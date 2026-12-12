@@ -1,7 +1,7 @@
 import type { CallReadiness, CallSettingsTarget } from '@/types';
 
-/** Cờ localStorage: đã tự mở Drawer một lần */
-export const PROMPTED_KEY = 'xt-call-readiness-prompted';
+/** Cờ localStorage: đã tự xin quyền / tự mở Drawer một lần */
+export const PROMPTED_KEY = 'xt-call-readiness-prompted-v2';
 
 type ReadinessFlag = Exclude<keyof CallReadiness, 'manufacturer'>;
 
@@ -12,12 +12,15 @@ export interface ReadinessItem {
   description: string;
   /** Chưa đạt thì Drawer tự mở (một lần) */
   required: boolean;
+  /** Cho phép được ngay trên hộp thoại hệ thống */
+  popup?: boolean;
 }
 
 export const READINESS_ITEMS: readonly ReadinessItem[] = [
   {
     key: 'notifications',
     target: 'notifications',
+    popup: true,
     title: 'Thông báo của ứng dụng',
     description: 'Phải bật thì cuộc gọi đến mới hiện được khi không mở app.',
     required: true,
@@ -39,6 +42,7 @@ export const READINESS_ITEMS: readonly ReadinessItem[] = [
   {
     key: 'batteryUnrestricted',
     target: 'battery',
+    popup: true,
     title: 'Không tối ưu pin',
     description: 'Tránh máy tắt ứng dụng khi chạy nền.',
     required: false,
