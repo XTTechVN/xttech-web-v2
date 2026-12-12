@@ -22,6 +22,8 @@ export function NotificationBell() {
   const isMobile = useMediaQuery({ breakpoint: '767px' });
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   // Hỏi mỗi 60 giây và khi quay lại app; push tới lúc đang mở app thì use-push-notifications làm mới ngay
   const { data: unread = 0 } = useQuery({
@@ -43,7 +45,13 @@ export function NotificationBell() {
   useEffect(() => {
     if (!open || isMobile) return;
     const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      buttonRef.current?.focus();
+    };
+    // Đưa focus vào hộp để đi tiếp bằng bàn phím; Esc trả focus về nút chuông
+    panelRef.current?.focus();
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -59,7 +67,7 @@ export function NotificationBell() {
       if (path) router.push(path);
     };
     // Drawer đang giữ một mục lịch sử: chờ nó lùi xong rồi mới chuyển trang, nếu không lệnh lùi kéo ngược về trang cũ
-    if (path && (window.history.state as { xtLayer?: boolean } | null)?.xtLayer) {
+    if (isMobile && path && (window.history.state as { xtLayer?: boolean } | null)?.xtLayer) {
       window.addEventListener('popstate', go, { once: true });
       setOpen(false);
       return;
@@ -87,6 +95,7 @@ export function NotificationBell() {
   return (
     <div ref={ref} className="relative flex-none">
       <button
+        ref={buttonRef}
         type="button"
         aria-label={unread > 0 ? `${TITLE}, ${unread} chưa đọc` : TITLE}
         aria-haspopup="dialog"
@@ -104,7 +113,7 @@ export function NotificationBell() {
       </button>
 
       {open && !isMobile && (
-        <div role="dialog" aria-label={TITLE} className="absolute right-0 top-full z-50 mt-2 w-100 overflow-hidden rounded-block border border-slate-200/80 bg-white shadow-xl shadow-slate-900/10">
+        <div ref={panelRef} tabIndex={-1} role="dialog" aria-label={TITLE} className="outline-none absolute right-0 top-full z-50 mt-2 w-100 overflow-hidden rounded-block border border-slate-200/80 bg-white shadow-xl shadow-slate-900/10">
           <div className="flex min-h-12 items-center gap-2 border-b border-slate-100 py-1.5 pl-4 pr-2">
             <p className="font-heading text-[15px] font-semibold text-slate-900">{TITLE}</p>
             {unread > 0 && (
