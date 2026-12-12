@@ -31,13 +31,15 @@ interface Props {
   error: boolean;
   onRetry: () => void;
   onCreate: () => void;
+  /** Phiếu đang mở; trang giữ để mở được từ liên kết ?id= */
+  selectedId: number | null;
+  onSelect: (receiptId: number | null) => void;
 }
 
-export function ReceiptsTab({ receipts, loading, error, onRetry, onCreate }: Props) {
+export function ReceiptsTab({ receipts, loading, error, onRetry, onCreate, selectedId, onSelect: setSelectedId }: Props) {
   const { can } = useCan();
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>({});
-  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [cancelling, setCancelling] = useState<WarehouseReceipt | null>(null);
   const [returningId, setReturningId] = useState<number | null>(null);
 

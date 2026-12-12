@@ -37,6 +37,8 @@ import { warrantyCapabilities, warrantyDrafts, warrantyEnums, warrantyFields } f
 export { ASSISTANT_FIELD_LABEL_BY_REQUEST_TYPE } from './attendance';
 export { CHANGE_ARROW_LABEL, CHANGE_EMPTY_LABEL, CHANGE_REMOVED_LABEL, DANGER_WARNING_CODES, LINE_CHANGE_LABEL, NEEDS_CHECK_LABEL, VOUCHER_LINE_FIELD_LABEL, VOUCHER_LINE_TITLE, VOUCHER_REASON_KINDS } from './finance';
 
+export { ASSISTANT_THINKING_DEFAULT_NOTE, ASSISTANT_THINKING_LEVEL_MAP, ASSISTANT_THINKING_STORAGE_KEY } from './thinking';
+
 export const ASSISTANT_NAME = 'APEX';
 
 export const ASSISTANT_CAPABILITY_MAP: Record<AssistantCapabilityKey, NonNullable<AssistantCapabilityLabels[AssistantCapabilityKey]>> = {
@@ -308,6 +310,8 @@ export const APEX_CALL_STALE_MS = 120_000;
 export const APEX_FILES_MAX_BYTES = 10 * 1024 * 1024;
 /** Tải và giải mã tệp gửi kèm tối đa chừng này mili giây, để tin gọi chưa quá 2 phút khi máy chủ nhận lượt */
 export const APEX_FILES_TIME_BUDGET_MS = 30_000;
+/** Tin gọi quá chừng này kể từ lúc gửi thì máy chủ từ chối `APEX_CALL_EXPIRED` (khớp `ASSISTANT_CHAT_CALL_MAX_AGE_SECONDS`) */
+export const APEX_CALL_MAX_AGE_MS = 120_000;
 
 /** Nhãn trạng thái dưới tin gọi ("APEX đang trả lời…"); `answered` không có nhãn nên không hiện dòng nào */
 export const APEX_CALL_STATUS_MAP: Record<ChatApexStatus, string | null> = {

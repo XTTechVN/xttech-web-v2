@@ -61,7 +61,7 @@ export const financeDrafts = {
   },
   'voucher.post': {
     title: 'Ghi sổ phiếu',
-    confirmLabel: 'Ghi sổ',
+    confirmLabel: 'Xác nhận ghi sổ',
     done: 'Đã ghi sổ cái.',
     linkLabel: 'Mở trang Tài chính',
     listPath: '/app/finance/cash',

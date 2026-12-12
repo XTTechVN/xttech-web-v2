@@ -9,6 +9,7 @@ import { Input, Textarea } from '@/components';
 import { TASK_CATEGORY_OPTIONS, TASK_PRIORITY_OPTIONS } from '@/config';
 import { Chip, DateTimeField, SearchField, Select } from '@/components-remake';
 import { useCan, useDepartmentOptions } from '@/hooks';
+import { reportGuideSubmit } from '@/stores/useGuideStore';
 import type { StaffTask, StaffTaskCategory, StaffTaskPriority } from '@/types';
 import { cn, includesSearchText, showErrorToast } from '@/utils';
 import { DUE_PRESETS, fmtDateTime, initials, presetValue, refreshTasks, toInputValue } from './format';
@@ -99,6 +100,7 @@ export function TaskForm({ initial, onDone, onPendingChange }: Props) {
     },
     onSuccess: (count) => {
       refreshTasks();
+      if (!initial) reportGuideSubmit('task.submit');
       toast.success(initial ? 'Đã cập nhật công việc' : `Đã giao việc cho ${count} nhân sự`);
       onDone();
     },
@@ -125,18 +127,22 @@ export function TaskForm({ initial, onDone, onPendingChange }: Props) {
 
   return (
     <form id={TASK_FORM_ID} onSubmit={submit} className="flex flex-col gap-4">
-      <Input
-        label="Tiêu đề *"
-        placeholder="Ví dụ: Kiểm tra bản lề, nghiệm thu cửa tầng 2"
-        fullWidth
-        value={title}
-        error={errors.title}
-        onChange={(e) => {
-          setTitle(e.target.value);
-          touch('title');
-        }}
-      />
-      <Select label="Phân loại" value={category} options={TASK_CATEGORY_OPTIONS} onChange={setCategory} />
+      <div data-guide="task.title">
+        <Input
+          label="Tiêu đề *"
+          placeholder="Ví dụ: Kiểm tra bản lề, nghiệm thu cửa tầng 2"
+          fullWidth
+          value={title}
+          error={errors.title}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            touch('title');
+          }}
+        />
+      </div>
+      <div data-guide="task.category">
+        <Select label="Phân loại" value={category} options={TASK_CATEGORY_OPTIONS} onChange={setCategory} />
+      </div>
       <Select
         label="Dự án"
         value={projectId}
@@ -158,7 +164,7 @@ export function TaskForm({ initial, onDone, onPendingChange }: Props) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div data-guide="task.due" className="flex flex-col gap-2">
         <DateTimeField
           label="Hạn hoàn thành *"
           mode="datetime"
@@ -209,7 +215,7 @@ export function TaskForm({ initial, onDone, onPendingChange }: Props) {
         onChange={(e) => setManagerNote(e.target.value)}
       />
 
-      <fieldset className="flex min-w-0 flex-col gap-2">
+      <fieldset data-guide="task.assignees" className="flex min-w-0 flex-col gap-2">
         <legend className="mb-1 flex w-full items-center justify-between gap-2 text-xs font-medium text-slate-500">
           <span>Nhân sự nhận việc * ({assigneeIds.length})</span>
           {!initial && people.length > 0 && (

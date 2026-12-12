@@ -2,7 +2,6 @@ package com.xttech.app;
 
 import android.Manifest;
 import android.app.Activity;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -1065,46 +1064,15 @@ public class NativeTrackingPlugin extends Plugin {
             return;
         }
 
-        String manufacturer = Build.MANUFACTURER != null ? Build.MANUFACTURER.toLowerCase() : "";
-        Intent intent = new Intent();
-        boolean customIntentFound = false;
-
-        try {
-            if (manufacturer.contains("xiaomi") || manufacturer.contains("redmi")) {
-                intent.setComponent(new ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"));
-                customIntentFound = true;
-            } else if (manufacturer.contains("oppo") || manufacturer.contains("realme")) {
-                intent.setComponent(new ComponentName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"));
-                customIntentFound = true;
-            } else if (manufacturer.contains("vivo")) {
-                intent.setComponent(new ComponentName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.PurviewTabActivity"));
-                customIntentFound = true;
-            } else if (manufacturer.contains("huawei") || manufacturer.contains("honor")) {
-                intent.setComponent(new ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"));
-                customIntentFound = true;
-            } else if (manufacturer.contains("samsung")) {
-                intent.setComponent(new ComponentName("com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"));
-                customIntentFound = true;
-            }
-        } catch (Exception ignored) {}
-
-        try {
-            if (!customIntentFound || context.getPackageManager().resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) == null) {
-                // Fallback nếu máy không hỗ trợ màn hình riêng của hãng
-                intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-                intent.setData(Uri.fromParts("package", context.getPackageName(), null));
-            }
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            context.startActivity(intent);
-
-            JSObject ret = new JSObject();
-            ret.put("success", true);
-            ret.put("manufacturer", manufacturer);
-            call.resolve(ret);
-        } catch (Exception e) {
-            Log.e(TAG, "Failed to open auto start settings", e);
-            call.reject("Failed to open auto-start settings: " + e.getMessage());
+        if (!OemSettings.openAutoStart(context)) {
+            call.reject("Failed to open auto-start settings");
+            return;
         }
+
+        JSObject ret = new JSObject();
+        ret.put("success", true);
+        ret.put("manufacturer", Build.MANUFACTURER != null ? Build.MANUFACTURER.toLowerCase() : "");
+        call.resolve(ret);
     }
 
     @PluginMethod

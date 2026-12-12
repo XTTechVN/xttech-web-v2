@@ -2,6 +2,8 @@
 
 import React, { useCallback, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { getVoucher } from '@/actions/finance';
+import { useLinkedRecord } from '@/hooks/use-linked-record';
 import { FinanceModalsHost } from './finance-modals-host';
 import { INITIAL_FINANCE_MODALS_STATE, type FinanceModalsState } from './finance-modals-state';
 import { FinanceShellContext, type FinanceShellValue } from './finance-shell-context';
@@ -41,6 +43,16 @@ export function FinanceShellProvider({ children }: { children: React.ReactNode }
   const openVoucherDetail = useCallback((voucherId: number) => {
     setModals((m) => ({ ...m, detailVoucherId: voucherId }));
   }, []);
+
+  // ?id= từ chuông / thông báo đẩy (cash, bank, closing); nạp sẵn cache để hộp chi tiết không hiện bản cũ
+  useLinkedRecord({
+    queryKey: ['finance', 'linked-voucher'],
+    fetcher: getVoucher,
+    onLoaded: (voucher) => {
+      queryClient.setQueryData(['finance', 'voucher', voucher.id], voucher);
+      openVoucherDetail(voucher.id);
+    },
+  });
 
   const openVoidVoucher = useCallback<FinanceShellValue['openVoidVoucher']>((voucher) => {
     setModals((m) => ({ ...m, voidVoucher: voucher }));

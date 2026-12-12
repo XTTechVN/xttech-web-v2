@@ -2,6 +2,81 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-12 (Thông báo công việc: chuông và đẩy, đợt 1)
+
+Kế hoạch: `docs/implementation_plan_work_notifications.md` (thư mục `docs/` gốc workspace). Cần backend cùng đợt (`/api/v1/notifications`, đẩy kênh `work`). Không cần APK mới.
+
+### Added
+- Chuông trên header: số chưa đọc, danh sách (máy tính: hộp thả xuống; điện thoại: drawer), tải thêm, đánh dấu đã đọc tất cả. Số được hỏi mỗi 60 giây, khi quay lại app và khi có thông báo đẩy tới lúc đang mở app.
+- Thông báo đẩy công việc trên app Android/iOS: kênh "Công việc và phê duyệt"; chạm vào thì đánh dấu đã đọc và mở đúng trang.
+- Liên kết `?id=` mở đúng bản ghi ở Công việc, Thu chi (tiền mặt, ngân hàng, kết chuyển), Kho, Nghỉ phép, Khiếu nại công, Đề xuất (`useLinkedRecord`).
+
+### Changed
+- Đăng ký thiết bị nhận thông báo đẩy không còn đòi quyền `chat:read`; cuộc gọi iPhone vẫn giữ `chat:read` + `chat:call` + `chat:create`.
+
+### Fixed
+- `getAdjustmentRequestById` gọi đúng đường dẫn `/api/v1/attendance-request/{id}`.
+
+## [Unreleased] - 2026-12-12 (Android: xin quyền cuộc gọi bằng hộp thoại)
+
+### Changed
+- Lần đầu trên app Android: tự hiện hộp thoại xin quyền thông báo và micro; ngăn kiểm tra tự mở một lần khi thiếu quyền bắt buộc hoặc máy thuộc hãng có "Tự khởi chạy". Máy đã được nhắc ở bản trước sẽ thấy lại một lần.
+- Mục thông báo và pin có nút "Cho phép" hiện hộp thoại ngay; thông báo đã bị từ chối hẳn thì mở Cài đặt.
+
+## [Unreleased] - 2026-12-12 (Android: kiểm tra quyền nhận cuộc gọi)
+
+Kế hoạch: `docs/implementation_plan_android_call_notification.md` (thư mục `docs/` gốc workspace). Cần phát hành APK mới.
+
+### Added
+- Ngăn "Kiểm tra nhận cuộc gọi" (app Android): trạng thái thông báo, kênh "Cuộc gọi", toàn màn hình, tối ưu pin, kèm nút mở đúng màn cài đặt và mục "Tự khởi chạy". Tự mở một lần khi thiếu quyền bắt buộc; mở lại bằng nút cạnh tiêu đề "Tin nhắn".
+
+### Changed
+- Kênh thông báo "Cuộc gọi" được tạo ngay khi mở app, không chờ cuộc gọi đầu tiên.
+- Android gửi phiên bản thật của APK (`{versionName}+{versionCode}`) khi đăng ký nhận thông báo đẩy.
+- Mở màn "Tự khởi chạy" gom về một chỗ (`OemSettings.java`).
+
+### Removed
+- Lời nhắc toàn màn hình dạng toast (`use-full-screen-intent-hint.tsx`), thay bằng ngăn kiểm tra.
+
+## [Unreleased] - 2026-12-12 (APEX: vòng tròn hạn mức tin)
+
+### Changed
+- Dòng "Còn x/y tin hôm nay" dưới khung soạn thay bằng vòng tròn cạnh nút gửi; rê chuột hoặc chạm để xem chi tiết. Vòng chuyển vàng khi sắp hết hoặc chạm giới hạn mỗi phút, đỏ khi hết.
+
+## [Unreleased] - 2026-12-12 (APEX: thiết kế lại khung soạn tin)
+
+### Changed
+- Khung soạn tin của APEX gộp thành một khối: ô nhập phía trên, thanh công cụ phía dưới gồm đính kèm, viên chọn mức suy nghĩ và nút gửi / dừng tròn. Dòng hạn mức ngày chuyển xuống dưới khung. Mức `none` hiển thị là "Tắt".
+
+## [Unreleased] - 2026-12-12 (APEX: chọn mức suy nghĩ)
+
+Kế hoạch: `docs/implementation_plan_assistant_thinking_level.md` (thư mục `docs/` gốc workspace). Cần backend cùng đợt (`thinkingLevels`, `defaultThinkingLevel` trong `GET /assistant/status`; `thinkingLevel` trong `POST /assistant/messages`); backend cũ thì nút chọn tự ẩn.
+
+### Added
+- Nút "Suy nghĩ" dưới ô nhập của khung APEX (`thinking-picker.tsx`): chỉ liệt kê các mức máy chủ trả, đánh dấu mức mặc định, ghi chú mức cao chậm và tốn phí hơn; điện thoại mở ngăn kéo từ đáy. Khóa trong lúc APEX đang trả lời.
+- Lựa chọn nhớ trên thiết bị theo từng tài khoản (`use-assistant-thinking.ts`, khóa `xt-assistant-thinking:<org>-<user>`). Chưa chọn, hoặc mức đã lưu không còn trong danh sách, thì không gửi `thinkingLevel`. Gửi lại một tin dùng mức đang chọn. `@APEX` trong Tin nhắn không đổi.
+
+### Changed
+- `Select` (`components-remake`) nhận thêm `triggerClassName`.
+
+## [Unreleased] - 2026-12-12 (Trợ lý AI: nhãn nút thẻ Ghi sổ)
+
+### Changed
+- Thẻ `voucher.post`: nút xác nhận đổi từ "Ghi sổ" thành "Xác nhận ghi sổ", đồng bộ với ba thẻ nguy hiểm hủy, xóa, bỏ ghi sổ.
+
+## [Unreleased] - 2026-12-11 (@APEX trong Tin nhắn đọc tệp của tin được trả lời)
+
+Kế hoạch: `docs/implementation_plan_chat_apex_attachments.md`. Cần backend cùng đợt (`files` trong `POST /assistant/chat-turns`).
+
+### Added
+- Gọi `@APEX` khi đang trả lời một tin có tệp: máy người gọi tải và giải mã tệp đó (`openAttachment`), gửi bản rõ base64 kèm lượt (`files`, tối đa 1). Đuôi không hỗ trợ, quá trần (ảnh 8 MB, tài liệu 10 MB), tải/giải mã lỗi hoặc quá ngân sách thời gian (tối đa 30 giây, để tin gọi chưa quá 2 phút) thì gửi `skipped` để APEX tự báo lý do; lượt không bị chặn.
+- `utils/chat-apex.ts`: `apexFileCap`, `apexReplyFile`. Hằng `APEX_FILES_MAX_BYTES`, `APEX_FILES_TIME_BUDGET_MS`, `APEX_CALL_MAX_AGE_MS`; mã lỗi `APEX_FILE_INVALID`, `APEX_FILES_TOO_LARGE` trong `ASSISTANT_ERROR_MAP`.
+
+### Changed
+- Chính sách quyền riêng tư của trợ lý nêu thêm: nội dung tệp của tin đang được trả lời (tối đa 10 MB, kể cả tệp người khác gửi) được gửi tới AI, chỉ dùng trong lượt đó. `ASSISTANT_PRIVACY_STORAGE_KEY` đổi sang `xt-assistant-consent-v4`: mọi người dùng phải đồng ý lại một lần.
+- Gọi lại tin gọi (`recall`) giữ phần trả lời (`reply`) nên vẫn đọc được tệp.
+- `blobToBase64` (`utils/file.ts`) được export để dùng lại.
+
 ## [Unreleased] - 2026-12-11 (Đơn đặt kính: vẽ chỉ đồng lên hình tấm kính khi xuất Excel)
 
 Kế hoạch: `docs/implementation_plan_glass_order_grille_excel.md` (thư mục `docs/` gốc workspace). Cần backend cùng đợt (mỗi ô kính của chi tiết đơn có `grilleConfig`, đã bỏ trường giá; thiếu trường thì coi như không có chỉ đồng).

@@ -38,7 +38,9 @@ function AssistantWidget({ status, userKey, onOpen }: Props) {
       >
         <ApexMark ring={false} />
       </button>
-      {loaded && <AssistantDrawer isOpen={isOpen} onClose={() => setIsOpen(false)} status={status} userKey={userKey} />}
+      {loaded && (
+        <AssistantDrawer isOpen={isOpen} onOpen={() => setIsOpen(true)} onClose={() => setIsOpen(false)} status={status} userKey={userKey} />
+      )}
     </>
   );
 }

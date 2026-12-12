@@ -1,5 +1,12 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import type { NativeCallAction, NativeCallListenerHandle, NativeCallLogEntry, NativeCallPlugin } from '@/types';
+import type {
+  CallReadiness,
+  CallSettingsTarget,
+  NativeCallAction,
+  NativeCallListenerHandle,
+  NativeCallLogEntry,
+  NativeCallPlugin,
+} from '@/types';
 
 // Plugin tự viết: Android (thông báo/màn hình cuộc gọi đến) và iOS (CallKit + PushKit). Web không có: mọi hàm là no-op an toàn.
 // Không hàm nào ném lỗi: APK/IPA cũ thiếu hàm thì trả giá trị mặc định.
@@ -106,22 +113,34 @@ export const NativeCall = {
     }
   },
 
-  /** `true` khi không áp dụng (không phải Android) để không nhắc nhầm */
-  async canUseFullScreenIntent(): Promise<boolean> {
-    if (!isAndroid()) return true;
+  /** Android: trạng thái quyền nhận cuộc gọi; `null` khi không phải Android, APK cũ chưa có hàm hoặc lỗi */
+  async getCallReadiness(): Promise<CallReadiness | null> {
+    if (!isAndroid()) return null;
     try {
-      return (await plugin.canUseFullScreenIntent()).value;
+      return await plugin.getCallReadiness();
     } catch {
-      return true;
+      return null;
     }
   },
 
-  async openFullScreenIntentSettings(): Promise<void> {
+  /** Android: nghe lúc app trở lại phía trước; trả hàm gỡ (no-op nếu không có plugin) */
+  async onAppResume(listener: () => void): Promise<() => void> {
+    if (!isAndroid()) return () => undefined;
+    try {
+      const handle = await plugin.addListener('appResume', listener);
+      return () => removeHandle(handle);
+    } catch {
+      return () => undefined;
+    }
+  },
+
+  /** Android: mở màn cài đặt của một mục; không bao giờ ném lỗi */
+  async openCallSettings(target: CallSettingsTarget): Promise<void> {
     if (!isAndroid()) return;
     try {
-      await plugin.openFullScreenIntentSettings();
+      await plugin.openCallSettings({ target });
     } catch {
-      // Máy không mở được màn cài đặt này: bỏ qua
+      // APK cũ chưa có hàm hoặc máy không mở được màn cài đặt: bỏ qua
     }
   },
 

@@ -5,11 +5,11 @@ import { useSearchParams } from 'next/navigation';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, ClipboardList, Clock, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { deleteStaffTask, getProjectWarranty, getStaffTaskSummary, getStaffTasks } from '@/actions';
+import { deleteStaffTask, getProjectWarranty, getStaffTask, getStaffTaskSummary, getStaffTasks } from '@/actions';
 import { CompleteVisitModal, Skeleton } from '@/components';
 import { TASK_SOURCE_TYPE_OPTIONS } from '@/config';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, StatGrid, Tabs } from '@/components-remake';
-import { useCan, useDebounce } from '@/hooks';
+import { useCan, useDebounce, useLinkedRecord } from '@/hooks';
 import { useAuthStore } from '@/stores';
 import type {
   StaffTask,
@@ -98,7 +98,13 @@ export default function TaskTable() {
   });
   const rows = useMemo(() => list.data?.pages.flatMap((p) => p?.items ?? []) ?? [], [list.data]);
   const total = list.data?.pages[0]?.meta?.total ?? rows.length;
-  const selected = useMemo(() => rows.find((r) => r.id === selectedId) ?? null, [rows, selectedId]);
+  // ?id= từ chuông / thông báo đẩy: lấy bằng API chi tiết, việc có thể không nằm trong trang đang tải
+  const linked = useLinkedRecord({ queryKey: ['staff-tasks', 'linked'], fetcher: getStaffTask });
+  const selected = useMemo(() => linked.record ?? rows.find((r) => r.id === selectedId) ?? null, [linked.record, rows, selectedId]);
+  const closeTask = () => {
+    setSelectedId(null);
+    linked.close();
+  };
 
   const summary = useQuery({
     queryKey: ['staff-tasks-summary', scope, assigneeId, departmentId],
@@ -120,7 +126,7 @@ export default function TaskTable() {
       refreshTasks();
       toast.success('Đã xóa công việc');
       setDeleting(null);
-      setSelectedId(null);
+      closeTask();
     },
     onError: (e) => showErrorToast(e, 'Không xóa được công việc'),
   });
@@ -130,7 +136,7 @@ export default function TaskTable() {
     try {
       const visit = (await getProjectWarranty(t.projectId)).visits.find((v) => v.id === t.warrantyVisitId);
       if (!visit) return void toast.error('Không tìm thấy phiếu bảo hành tương ứng');
-      setSelectedId(null);
+      closeTask();
       setWarranty({ projectId: t.projectId, visit });
     } catch (e) {
       showErrorToast(e, 'Không tải được thông tin phiếu bảo hành');
@@ -240,7 +246,7 @@ export default function TaskTable() {
               after={<TaskDateRangeFilters value={filters} onChange={setFilters} />}
             />
             {canCreate && (
-              <Button icon={<Plus size={18} />} iconOnly="mobile" onClick={() => setAdding(true)}>
+              <Button data-guide="task.add" icon={<Plus size={18} />} iconOnly="mobile" onClick={() => setAdding(true)}>
                 Giao việc
               </Button>
             )}
@@ -266,7 +272,7 @@ export default function TaskTable() {
         canEdit={canManage}
         canDelete={canManage && can('staff_task:delete')}
         canAct={canAct}
-        onClose={() => setSelectedId(null)}
+        onClose={closeTask}
         onDelete={setDeleting}
         onWarranty={openWarranty}
       />

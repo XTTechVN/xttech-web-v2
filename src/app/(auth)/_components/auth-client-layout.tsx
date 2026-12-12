@@ -9,7 +9,7 @@ import { useAuthStore } from '@/stores';
 export function AuthClientLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { isAuthenticated } = useAuthStore();
   const [hasHydrated, setHasHydrated] = useState(false);
-  // Thông báo đẩy tin nhắn (chỉ app native): đăng ký một lần cho mọi trang của khu vực đã đăng nhập
+  // Thông báo đẩy công việc và tin nhắn (chỉ app native): đăng ký một lần cho mọi trang của khu vực đã đăng nhập
   usePushNotifications();
 
   useEffect(() => {

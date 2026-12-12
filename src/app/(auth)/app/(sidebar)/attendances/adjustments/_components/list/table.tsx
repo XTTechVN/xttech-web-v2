@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Clock, FileEdit, Plus, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { deleteAdjustmentRequest, getAdjustmentRequests } from '@/actions';
+import { deleteAdjustmentRequest, getAdjustmentRequestById, getAdjustmentRequests } from '@/actions';
 import { Skeleton } from '@/components';
 import {
   Button,
@@ -17,7 +17,7 @@ import {
   type FilterGroup,
   type RequestTab,
 } from '@/components-remake';
-import { useCan, useDebounce } from '@/hooks';
+import { useCan, useDebounce, useLinkedRecord } from '@/hooks';
 import { useAuthStore } from '@/stores';
 import { getRequestTypeLabel, type AdjustmentStatus, type AttendanceAdjustmentRequest, type RequestType } from '@/types';
 import { showErrorToast } from '@/utils';
@@ -72,7 +72,13 @@ export default function AdjustmentTable() {
   });
   const rows = useMemo(() => list.data?.pages.flatMap((p) => p?.items ?? []) ?? [], [list.data]);
   const total = list.data?.pages[0]?.meta?.total ?? rows.length;
-  const selected = useMemo(() => rows.find((r) => r.id === selectedId) ?? null, [rows, selectedId]);
+  // ?id= từ chuông / thông báo đẩy: lấy bằng API chi tiết, đơn có thể không nằm trong trang đang tải
+  const linked = useLinkedRecord({ queryKey: ['adjustments', 'linked'], fetcher: getAdjustmentRequestById });
+  const selected = useMemo(() => linked.record ?? rows.find((r) => r.id === selectedId) ?? null, [linked.record, rows, selectedId]);
+  const closeDetail = () => {
+    setSelectedId(null);
+    linked.close();
+  };
 
   // Thống kê chỉ cho người xem được đơn của người khác
   const statsQuery = useQuery({ queryKey: ['adjustments-stats'], queryFn: () => getAdjustmentRequests({ limit: 1000 }), enabled: readWide });
@@ -93,7 +99,7 @@ export default function AdjustmentTable() {
       invalidateAdjustmentData();
       toast.success('Đã xóa khiếu nại');
       setDeleting(null);
-      setSelectedId(null);
+      closeDetail();
     },
     onError: (e) => showErrorToast(e, 'Không thể xóa khiếu nại'),
   });
@@ -158,7 +164,7 @@ export default function AdjustmentTable() {
           <div className="ml-auto flex flex-none items-center gap-2">
             <FilterDrawer groups={groups} value={filters} onChange={setFilters} />
             {can('attendance_request:create') && (
-              <Button icon={<Plus size={18} />} iconOnly="mobile" onClick={() => setAdding(true)}>
+              <Button data-guide="attendance_request.add" icon={<Plus size={18} />} iconOnly="mobile" onClick={() => setAdding(true)}>
                 Tạo khiếu nại
               </Button>
             )}
@@ -170,10 +176,10 @@ export default function AdjustmentTable() {
 
       <AdjustmentDrawer
         request={selected}
-        showUser={showUser}
+        showUser={linked.record ? linked.record.userId !== meId : showUser}
         canManage={(r) => !!r._can?.update}
         canReview={(r) => !!r._can?.review}
-        onClose={() => setSelectedId(null)}
+        onClose={closeDetail}
         onDelete={setDeleting}
       />
       <AddAdjustmentDrawer open={adding} onClose={() => setAdding(false)} />

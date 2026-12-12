@@ -8,6 +8,7 @@ import type { AssistantChatEntry, AssistantFeedback } from '@/types';
 import { AssistantMarkdown } from './assistant-markdown';
 import { MessageAttachments } from './attachment-view';
 import { DraftCard } from './draft-card';
+import { TourCard } from './guide';
 import { MessageFeedback } from './message-feedback';
 import { ResultTable } from './result-table';
 import { ToolProgress } from './tool-progress';
@@ -60,6 +61,9 @@ export function AssistantMessageItem({ entry, isStreaming, draftActions, onDraft
           Thử lại
         </Button>
       )}
+      {entry.tours.map((tour) => (
+        <TourCard key={tour.id} tour={tour} onStart={onNavigate} />
+      ))}
       {entry.tables.map((table) => (
         <div key={table.id} className="w-full">
           <ResultTable table={table} onNavigate={onNavigate} />

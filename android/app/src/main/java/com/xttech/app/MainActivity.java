@@ -3,7 +3,6 @@ package com.xttech.app;
 import android.Manifest;
 import android.app.AlertDialog;
 import android.app.NotificationManager;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -67,6 +66,8 @@ public class MainActivity extends BridgeActivity {
         // Chỉ hiện trên màn hình khóa khi Activity được mở bởi cuộc gọi (không đặt cố định trong manifest)
         applyCallLockScreenMode(getIntent());
         super.onCreate(savedInstanceState);
+        // Tạo sẵn kênh "Cuộc gọi" để người dùng chỉnh được trong Cài đặt trước cả cuộc gọi đầu tiên
+        CallNotificationHelper.ensureChannel(this);
 
         if (savedInstanceState != null) {
             // Activity được OS tạo lại (vd low-RAM khi chụp ảnh Camera gốc): không bật lại popup quyền
@@ -450,29 +451,8 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void openAutoStartSettings() {
-        String manufacturer = Build.MANUFACTURER != null ? Build.MANUFACTURER.toLowerCase() : "";
-        Intent intent = new Intent();
-        try {
-            if (manufacturer.contains("xiaomi") || manufacturer.contains("redmi") || manufacturer.contains("poco")) {
-                intent.setComponent(new ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"));
-            } else if (manufacturer.contains("oppo") || manufacturer.contains("realme") || manufacturer.contains("oneplus")) {
-                intent.setComponent(new ComponentName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"));
-            } else if (manufacturer.contains("vivo") || manufacturer.contains("iqoo")) {
-                intent.setComponent(new ComponentName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.PurviewTabActivity"));
-            } else if (manufacturer.contains("huawei") || manufacturer.contains("honor")) {
-                intent.setComponent(new ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"));
-            } else if (manufacturer.contains("samsung")) {
-                intent.setComponent(new ComponentName("com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"));
-            }
-            startActivity(intent);
-        } catch (Exception e) {
-            try {
-                Intent fallback = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-                fallback.setData(Uri.fromParts("package", getPackageName(), null));
-                startActivity(fallback);
-            } catch (Exception inner) {
-                awaitingSettingsReturn = false;
-            }
+        if (!OemSettings.openAutoStart(this)) {
+            awaitingSettingsReturn = false;
         }
     }
 
