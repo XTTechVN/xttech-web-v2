@@ -15,6 +15,8 @@ export type CallFinishedHandler = (conversationId: number, meta: ChatCallMeta) =
 export interface ChatCallContextValue {
   /** Cuộc gọi hiện tại (đến, đi, đang nói, vừa kết thúc), ở bất kỳ trang nào */
   call: CallInfo | null;
+  /** Mở "Kiểm tra nhận cuộc gọi"; `null` khi không áp dụng (không phải app Android, APK cũ, không có quyền gọi) */
+  openCallReadiness: (() => void) | null;
   /** Có quyền gọi (chat:call + chat:create) */
   canCall: boolean;
   /** Gọi đi: trang chat biết người đối diện nên truyền vào */

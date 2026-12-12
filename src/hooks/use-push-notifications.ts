@@ -8,6 +8,7 @@ import { registerPushDevice } from '@/actions/chat';
 import { APP_VERSION } from '@/config';
 import { useAuthStore } from '@/stores';
 import { NativeCall } from '@/utils/native-call';
+import { getDeviceAppVersion } from '@/utils/app-update';
 import { savePushToken, saveVoipToken } from '@/utils/push-notifications';
 import { useCan } from './use-can';
 
@@ -75,7 +76,9 @@ export function usePushNotifications() {
         await listen(
           PushNotifications.addListener('registration', ({ value }) => {
             savePushToken(value);
-            void registerPushDevice({ token: value, platform, appVersion: APP_VERSION }).catch(() => undefined);
+            void getDeviceAppVersion()
+              .then((appVersion) => registerPushDevice({ token: value, platform, appVersion }))
+              .catch(() => undefined);
           }),
         );
         // Lỗi đăng ký (chưa có cấu hình Firebase/APNs, không có mạng): chỉ ghi log, không báo người dùng

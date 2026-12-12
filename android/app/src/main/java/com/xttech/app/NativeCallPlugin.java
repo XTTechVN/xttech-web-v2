@@ -1,13 +1,18 @@
 package com.xttech.app;
 
+import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.Log;
+
+import androidx.annotation.Nullable;
+import androidx.core.app.NotificationManagerCompat;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -36,6 +41,12 @@ public class NativeCallPlugin extends Plugin {
     @Override
     public void load() {
         liveInstance = this;
+    }
+
+    /** Cả khi vừa đóng hộp thoại hệ thống (WebView không phát visibilitychange): JS đọc lại trạng thái quyền. */
+    @Override
+    protected void handleOnResume() {
+        notifyListeners("appResume", new JSObject());
     }
 
     @Override
@@ -131,40 +142,96 @@ public class NativeCallPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Trạng thái các quyền quyết định cuộc gọi đến có hiện được khi app không mở hay không. */
     @PluginMethod
-    public void canUseFullScreenIntent(PluginCall call) {
-        boolean allowed = true;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            NotificationManager nm = (NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
-            allowed = nm == null || nm.canUseFullScreenIntent();
-        }
+    public void getCallReadiness(PluginCall call) {
+        Context context = getContext();
         JSObject ret = new JSObject();
-        ret.put("value", allowed);
+        ret.put("notifications", NotificationManagerCompat.from(context).areNotificationsEnabled());
+        ret.put("callChannel", isCallChannelReady(context));
+        ret.put("fullScreenIntent", canUseFullScreenIntent(context));
+        ret.put("batteryUnrestricted", isBatteryUnrestricted(context));
+        ret.put("manufacturer", Build.MANUFACTURER != null ? Build.MANUFACTURER : "");
         call.resolve(ret);
     }
 
+    /** Mở màn cài đặt ứng với một mục của getCallReadiness; không mở được thì mở thông tin ứng dụng. */
     @PluginMethod
-    public void openFullScreenIntentSettings(PluginCall call) {
+    public void openCallSettings(PluginCall call) {
         Context context = getContext();
+        String target = call.getString("target", "");
+        boolean opened;
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                Intent intent = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT);
-                intent.setData(Uri.parse("package:" + context.getPackageName()));
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                context.startActivity(intent);
+            if ("autoStart".equals(target)) {
+                opened = OemSettings.openAutoStart(context);
+            } else {
+                Intent intent = callSettingsIntent(context, target);
+                if (intent == null) {
+                    opened = OemSettings.openAppDetails(context);
+                } else {
+                    OemSettings.start(context, intent);
+                    opened = true;
+                }
             }
-            call.resolve();
         } catch (Exception e) {
-            Log.w(TAG, "Không mở được màn hình cấp quyền full-screen, mở thông tin ứng dụng", e);
-            try {
-                Intent fallback = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-                fallback.setData(Uri.fromParts("package", context.getPackageName(), null));
-                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                context.startActivity(fallback);
-                call.resolve();
-            } catch (Exception inner) {
-                call.reject("Không mở được cài đặt: " + inner.getMessage());
-            }
+            Log.w(TAG, "Không mở được màn cài đặt " + target + ", mở thông tin ứng dụng", e);
+            opened = OemSettings.openAppDetails(context);
         }
+        if (opened) {
+            call.resolve();
+        } else {
+            call.reject("Không mở được cài đặt");
+        }
+    }
+
+    /** null = máy không có màn riêng cho mục này. */
+    @Nullable
+    private static Intent callSettingsIntent(Context context, String target) {
+        String packageName = context.getPackageName();
+        Uri packageUri = Uri.parse("package:" + packageName);
+        switch (target) {
+            case "notifications":
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null;
+                return new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName);
+            case "callChannel":
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null;
+                CallNotificationHelper.ensureChannel(context);
+                return new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    .putExtra(Settings.EXTRA_CHANNEL_ID, CallNotificationHelper.CHANNEL_ID);
+            case "fullScreenIntent":
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null;
+                return new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, packageUri);
+            case "battery":
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return null;
+                // Đã được miễn thì hộp thoại xin quyền không hiện gì: mở danh sách tối ưu pin
+                return isBatteryUnrestricted(context)
+                    ? new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                    : new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri);
+            default:
+                return null;
+        }
+    }
+
+    private static boolean isCallChannelReady(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true;
+        CallNotificationHelper.ensureChannel(context);
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return true;
+        NotificationChannel channel = nm.getNotificationChannel(CallNotificationHelper.CHANNEL_ID);
+        return channel != null && channel.getImportance() >= NotificationManager.IMPORTANCE_HIGH;
+    }
+
+    private static boolean canUseFullScreenIntent(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return true;
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        return nm == null || nm.canUseFullScreenIntent();
+    }
+
+    private static boolean isBatteryUnrestricted(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
+        PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        return pm == null || pm.isIgnoringBatteryOptimizations(context.getPackageName());
     }
 }

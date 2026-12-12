@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, DoorOpen, MessageCircle, Plus, Users } from 'lucide-react';
+import { ArrowLeft, DoorOpen, MessageCircle, PhoneIncoming, Plus, Users } from 'lucide-react';
 import {
   addChatGroupMembers,
   createChatConversation,
@@ -121,7 +121,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
   };
 
   // Cuộc gọi và WebSocket do ChatCallProvider (AuthClientLayout) giữ để chuông reo ở mọi trang; ở đây chỉ đăng ký nhận
-  const { call, canCall, start } = useChatCall();
+  const { call, canCall, start, openCallReadiness } = useChatCall();
   const { pins, toggle: togglePin } = useChatPins(meId);
 
   // Người gọi ghi lại cuộc gọi như một tin thường (mã hóa như mọi tin); lỗi ghi thì bỏ qua, không ảnh hưởng cuộc gọi
@@ -340,6 +340,11 @@ export function Messenger({ myPublicKey, meId }: Props) {
             <ArrowLeft size={20} />
           </Link>
           <h1 className="min-w-0 flex-1 truncate text-lg font-semibold text-slate-900">Tin nhắn</h1>
+          {openCallReadiness && (
+            <IconAction label="Kiểm tra nhận cuộc gọi" onClick={openCallReadiness}>
+              <PhoneIncoming size={20} />
+            </IconAction>
+          )}
           {can('chat:create_group') && can('chat:create') && (
             <IconAction label="Tạo nhóm chat" onClick={() => {
                 if (narrow) setInfoOpen(false);

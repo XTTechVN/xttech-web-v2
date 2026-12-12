@@ -2,6 +2,21 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-12 (Android: kiểm tra quyền nhận cuộc gọi)
+
+Kế hoạch: `docs/implementation_plan_android_call_notification.md` (thư mục `docs/` gốc workspace). Cần phát hành APK mới.
+
+### Added
+- Ngăn "Kiểm tra nhận cuộc gọi" (app Android): trạng thái thông báo, kênh "Cuộc gọi", toàn màn hình, tối ưu pin, kèm nút mở đúng màn cài đặt và mục "Tự khởi chạy". Tự mở một lần khi thiếu quyền bắt buộc; mở lại bằng nút cạnh tiêu đề "Tin nhắn".
+
+### Changed
+- Kênh thông báo "Cuộc gọi" được tạo ngay khi mở app, không chờ cuộc gọi đầu tiên.
+- Android gửi phiên bản thật của APK (`{versionName}+{versionCode}`) khi đăng ký nhận thông báo đẩy.
+- Mở màn "Tự khởi chạy" gom về một chỗ (`OemSettings.java`).
+
+### Removed
+- Lời nhắc toàn màn hình dạng toast (`use-full-screen-intent-hint.tsx`), thay bằng ngăn kiểm tra.
+
 ## [Unreleased] - 2026-12-12 (APEX: vòng tròn hạn mức tin)
 
 ### Changed

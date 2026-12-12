@@ -7,8 +7,8 @@ import { useAuthStore } from '@/stores';
 import type { ChatCallMeta, ChatSocketEvent } from '@/types';
 import { NativeCall } from '@/utils/native-call';
 import { CallOverlay } from './call-overlay';
+import { CallReadinessDrawer, useCallReadiness } from './call-readiness';
 import { ChatCallContext, type CallFinishedHandler, type ChatSocketListener } from './chat-call-context';
-import { useFullScreenIntentHint } from './use-full-screen-intent-hint';
 import { usePendingCallSync } from './use-pending-call-sync';
 
 /**
@@ -62,7 +62,7 @@ export function ChatCallProvider({ children }: Readonly<{ children: React.ReactN
     answerWhenReady: callState.answerWhenReady,
     setPageVisible: callState.setPageVisible,
   });
-  useFullScreenIntentHint(socketEnabled && canCall);
+  const callReadiness = useCallReadiness(socketEnabled && canCall);
 
   // App Android / iOS: cho native biết địa chỉ API để "Từ chối" (thông báo Android, CallKit iOS) và hỏi trạng thái cuộc gọi
   // (iOS) báo được cho máy chủ khi app tắt. iOS: in nhật ký cuộc gọi native một lần để dò lỗi (không có Mac xem log).
@@ -75,8 +75,11 @@ export function ChatCallProvider({ children }: Readonly<{ children: React.ReactN
   }, []);
 
   return (
-    <ChatCallContext.Provider value={{ call: callState.call, canCall, start: callState.start, subscribeSocket, subscribeFinished }}>
+    <ChatCallContext.Provider value={{ call: callState.call, canCall, start: callState.start, subscribeSocket, subscribeFinished, openCallReadiness: callReadiness.open }}>
       {children}
+      {callReadiness.readiness && (
+        <CallReadinessDrawer isOpen={callReadiness.isOpen} onClose={callReadiness.close} readiness={callReadiness.readiness} />
+      )}
       {callState.call && (
         <CallOverlay
           call={callState.call}

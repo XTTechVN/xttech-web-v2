@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor } from '@capacitor/core';
 import { ArrowDownToLine, CheckCircle2, AlertTriangle, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { BASE_API_URL } from '@/config';
+import { AppUpdate } from '@/utils/app-update';
 
 export interface AppVersionResponse {
   platform: string;
@@ -14,18 +15,6 @@ export interface AppVersionResponse {
   changelog: string[];
   releaseDate?: string | null;
 }
-
-interface AppUpdateNativePlugin {
-  getAppVersion(): Promise<{ versionCode: number; versionName: string }>;
-  canInstall(): Promise<{ canInstall: boolean }>;
-  openInstallPermissionSettings(): Promise<{ success: boolean }>;
-  downloadAndInstall(options: { url: string }): Promise<{ success: boolean; needPermission?: boolean; installedTriggered?: boolean }>;
-  installDownloadedApk(): Promise<{ success: boolean }>;
-  addListener(eventName: 'downloadProgress', listenerFunc: (data: { percent: number; loaded: number; total: number }) => void): Promise<{ remove: () => void }>;
-  addListener(eventName: 'downloadError', listenerFunc: (data: { message: string }) => void): Promise<{ remove: () => void }>;
-}
-
-const AppUpdate = registerPlugin<AppUpdateNativePlugin>('AppUpdate');
 
 type UpdateStatus = 'IDLE' | 'DOWNLOADING' | 'NEED_PERMISSION' | 'READY_TO_INSTALL' | 'ERROR';
 

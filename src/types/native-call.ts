@@ -26,6 +26,17 @@ export interface NativeCallListenerHandle {
   remove: () => Promise<void> | void;
 }
 
+export interface CallReadiness {
+  notifications: boolean;
+  /** Kênh "Cuộc gọi" tồn tại và còn mức ưu tiên cao */
+  callChannel: boolean;
+  fullScreenIntent: boolean;
+  batteryUnrestricted: boolean;
+  manufacturer: string;
+}
+
+export type CallSettingsTarget = 'notifications' | 'callChannel' | 'fullScreenIntent' | 'battery' | 'autoStart';
+
 export interface NativeCallPlugin {
   /** Native trả hành động đang chờ rồi xóa; quá 60 giây thì coi như không có */
   getPendingAction(): Promise<NativeCallAction>;
@@ -36,8 +47,12 @@ export interface NativeCallPlugin {
   /** Android: app đang mở có cuộc gọi đến, chuông hệ thống + rung theo chế độ Chuông / Rung / Im lặng của máy */
   startRinging(): Promise<void>;
   stopRinging(): Promise<void>;
-  canUseFullScreenIntent(): Promise<{ value: boolean }>;
-  openFullScreenIntentSettings(): Promise<void>;
+  /** Android: trạng thái các quyền quyết định cuộc gọi đến có hiện được hay không */
+  getCallReadiness(): Promise<CallReadiness>;
+  /** Android: mở màn cài đặt của một mục; không có màn riêng thì mở thông tin ứng dụng */
+  openCallSettings(options: { target: CallSettingsTarget }): Promise<void>;
+  /** Android: Activity trở lại phía trước (kể cả sau hộp thoại hệ thống) */
+  addListener(eventName: 'appResume', listener: () => void): Promise<NativeCallListenerHandle>;
   /** iOS: CallKit đang giữ cuộc gọi này (đổ chuông hoặc đã nghe) */
   hasCall(options: { callId: string }): Promise<{ value: boolean }>;
   /** iOS: token PushKit VoIP hiện tại (hex), "" khi chưa có */
