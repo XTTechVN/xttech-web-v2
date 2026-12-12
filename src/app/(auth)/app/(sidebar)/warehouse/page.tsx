@@ -1,13 +1,13 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { Suspense, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Layers, Package, RefreshCw, Sparkles } from 'lucide-react';
-import { getAllWarehouseItems, getWarehouseOffcuts,getWarehouseReceipts, getWarehouseSuppliers } from '@/actions';
+import { getAllWarehouseItems, getWarehouseOffcuts, getWarehouseReceiptDetail, getWarehouseReceipts, getWarehouseSuppliers } from '@/actions';
 import { AccessDenied } from '@/components/access-denied';
 import ReceiptFormModal from '@/components/warehouse/modals/receipt-form-modal';
 import { Button, PageHeading, StatGrid, Tabs } from '@/components-remake';
-import { useCan } from '@/hooks';
+import { useCan, useLinkedRecord } from '@/hooks';
 import type { WarehouseReceiptItemCreatePayload } from '@/types';
 import { GlassOrdersTab } from './_components/glass-orders-tab';
 import { refreshWarehouse } from './_components/format';
@@ -34,12 +34,25 @@ const TAB_PERMISSION: Record<string, string> = {
   glass: 'glass_order:read',
 };
 
-export default function WarehouseManagementPage() {
+function WarehouseView() {
   const { can, isReady } = useCan();
   const tabs = WAREHOUSE_TABS.filter((t) => can(TAB_PERMISSION[t.value]));
   const [requestedTab, setActiveTab] = useState<string>('stock');
   const activeTab = tabs.some((t) => t.value === requestedTab) ? requestedTab : (tabs[0]?.value ?? requestedTab);
   const [receiptForm, setReceiptForm] = useState<{ open: boolean; items?: WarehouseReceiptItemCreatePayload[] }>({ open: false });
+  const [receiptId, setReceiptId] = useState<number | null>(null);
+  const queryClient = useQueryClient();
+
+  // ?id= từ chuông / thông báo đẩy: sang tab phiếu và mở đúng phiếu
+  useLinkedRecord({
+    queryKey: ['warehouse', 'linked-receipt'],
+    fetcher: getWarehouseReceiptDetail,
+    onLoaded: (receipt) => {
+      queryClient.setQueryData(['warehouse', 'receipt', receipt.id], receipt);
+      setActiveTab('receipts');
+      setReceiptId(receipt.id);
+    },
+  });
 
   const items = useQuery({
     queryKey: ['warehouse', 'items'],
@@ -114,6 +127,8 @@ export default function WarehouseManagementPage() {
             error={receipts.isError}
             onRetry={() => receipts.refetch()}
             onCreate={() => setReceiptForm({ open: true })}
+            selectedId={receiptId}
+            onSelect={setReceiptId}
           />
         )}
         {activeTab === 'offcuts' && (
@@ -139,5 +154,14 @@ export default function WarehouseManagementPage() {
         />
       </div>
     </div>
+  );
+}
+
+export default function WarehouseManagementPage() {
+  // useSearchParams (liên kết ?id=) cần Suspense
+  return (
+    <Suspense fallback={null}>
+      <WarehouseView />
+    </Suspense>
   );
 }

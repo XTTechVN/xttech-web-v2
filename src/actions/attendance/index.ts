@@ -74,8 +74,9 @@ export const getAdjustmentRequests = async (
 
     return res.data;
 };
-export const getAdjustmentRequestById = async (id: number) => {
-    return api.get<AttendanceAdjustmentRequest>(`${baseVersion1}/attendances/requests/${id}`);
+export const getAdjustmentRequestById = async (id: number): Promise<AttendanceAdjustmentRequest> => {
+    const res = await api.get<AttendanceAdjustmentRequest>(`${baseVersion1}/attendance-request/${id}`);
+    return res.data;
 }
 export const createAdjustmentRequest = async (
     data: AttendanceAdjustmentRequestCreate

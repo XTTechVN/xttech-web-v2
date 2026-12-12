@@ -122,3 +122,6 @@ export * from './finance';
 
 // APEX (luồng SSE nằm riêng ở './assistant/stream')
 export * from './assistant';
+
+// Thông báo công việc
+export * from './notification';

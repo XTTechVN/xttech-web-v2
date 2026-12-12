@@ -2,6 +2,21 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-12 (Thông báo công việc: chuông và đẩy, đợt 1)
+
+Kế hoạch: `docs/implementation_plan_work_notifications.md` (thư mục `docs/` gốc workspace). Cần backend cùng đợt (`/api/v1/notifications`, đẩy kênh `work`). Không cần APK mới.
+
+### Added
+- Chuông trên header: số chưa đọc, danh sách (máy tính: hộp thả xuống; điện thoại: drawer), tải thêm, đánh dấu đã đọc tất cả. Số được hỏi mỗi 60 giây, khi quay lại app và khi có thông báo đẩy tới lúc đang mở app.
+- Thông báo đẩy công việc trên app Android/iOS: kênh "Công việc và phê duyệt"; chạm vào thì đánh dấu đã đọc và mở đúng trang.
+- Liên kết `?id=` mở đúng bản ghi ở Công việc, Thu chi (tiền mặt, ngân hàng, kết chuyển), Kho, Nghỉ phép, Khiếu nại công, Đề xuất (`useLinkedRecord`).
+
+### Changed
+- Đăng ký thiết bị nhận thông báo đẩy không còn đòi quyền `chat:read`; cuộc gọi iPhone vẫn giữ `chat:read` + `chat:call` + `chat:create`.
+
+### Fixed
+- `getAdjustmentRequestById` gọi đúng đường dẫn `/api/v1/attendance-request/{id}`.
+
 ## [Unreleased] - 2026-12-12 (Android: xin quyền cuộc gọi bằng hộp thoại)
 
 ### Changed

@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { CalendarDays, CheckCircle2, Clock, Plus, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { deleteLeaveRequest, getLeaveRequests, getWorkShifts } from '@/actions';
+import { deleteLeaveRequest, getLeaveRequest, getLeaveRequests, getWorkShifts } from '@/actions';
 import { Skeleton } from '@/components';
 import {
   Button,
@@ -17,7 +17,7 @@ import {
   type FilterGroup,
   type RequestTab,
 } from '@/components-remake';
-import { useCan, useDebounce } from '@/hooks';
+import { useCan, useDebounce, useLinkedRecord } from '@/hooks';
 import { useAuthStore } from '@/stores';
 import { LeaveRequestStatus, type LeaveRequest } from '@/types';
 import { showErrorToast } from '@/utils';
@@ -28,6 +28,8 @@ import { LEAVE_TYPES, STATUSES, fmtRange, personName } from './format';
 import { LeaveList } from './list';
 
 const PAGE = 20;
+
+const fetchLeaveRequest = (id: number) => getLeaveRequest(String(id));
 
 const TYPE_GROUP: FilterGroup = { key: 'leaveType', label: 'Loại nghỉ', options: LEAVE_TYPES };
 const STATUS_GROUP: FilterGroup = {
@@ -77,7 +79,13 @@ export default function LeaveTable() {
   });
   const rows = useMemo(() => list.data?.pages.flatMap((p) => p?.items ?? []) ?? [], [list.data]);
   const total = list.data?.pages[0]?.meta?.total ?? rows.length;
-  const selected = useMemo(() => rows.find((r) => r.id === selectedId) ?? null, [rows, selectedId]);
+  // ?id= từ chuông / thông báo đẩy: lấy bằng API chi tiết, đơn có thể không nằm trong trang đang tải
+  const linked = useLinkedRecord({ queryKey: ['leave-requests', 'linked'], fetcher: fetchLeaveRequest });
+  const selected = useMemo(() => linked.record ?? rows.find((r) => r.id === selectedId) ?? null, [linked.record, rows, selectedId]);
+  const closeDetail = () => {
+    setSelectedId(null);
+    linked.close();
+  };
 
   const shifts = useQuery({
     queryKey: ['work-shifts', 'leave-list'],
@@ -111,7 +119,7 @@ export default function LeaveTable() {
       ['leave-requests', 'leave-requests-stats'].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
       toast.success('Đã xóa đơn nghỉ phép');
       setDeleting(null);
-      setSelectedId(null);
+      closeDetail();
     },
     onError: (e) => showErrorToast(e, 'Không thể xóa đơn nghỉ phép'),
   });
@@ -186,7 +194,13 @@ export default function LeaveTable() {
 
       {body}
 
-      <LeaveDrawer request={selected} showUser={showUser} shiftName={shiftName} onClose={() => setSelectedId(null)} onDelete={setDeleting} />
+      <LeaveDrawer
+        request={selected}
+        showUser={linked.record ? linked.record.userId !== meId : showUser}
+        shiftName={shiftName}
+        onClose={closeDetail}
+        onDelete={setDeleting}
+      />
       <LeaveFormDrawer isOpen={adding} onClose={() => setAdding(false)} />
       <ConfirmDelete
         isOpen={!!deleting}

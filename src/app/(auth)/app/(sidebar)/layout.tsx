@@ -5,10 +5,10 @@ import React from 'react';
 
 // Next.js
 import { usePathname } from 'next/navigation';
-import { Bell, ChevronRight, PanelLeft } from 'lucide-react';
+import { ChevronRight, PanelLeft } from 'lucide-react';
 
 // Components
-import { ChatButton, HeaderSearch, Sidebar, SidebarItemProps, SidebarMenuButton, SupportButton, UserMenu, XTLogo } from '@/components';
+import { ChatButton, HeaderSearch, NotificationBell, Sidebar, SidebarItemProps, SidebarMenuButton, SupportButton, UserMenu, XTLogo } from '@/components';
 
 // Hooks & Actions
 import { useLocationTracker, useMyTodayAttendance } from '@/hooks';
@@ -164,15 +164,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <SupportButton />
             <AssistantLauncher />
             <ChatButton onOpenChat={openMiniChat} />
-            {/* Chưa có hệ thống thông báo: tạm đặt icon, nối chức năng sau */}
-            <button
-              type="button"
-              aria-label="Thông báo"
-              title="Thông báo"
-              className="flex size-9 flex-none cursor-pointer items-center justify-center rounded-control text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
-            >
-              <Bell size={18} />
-            </button>
+            <NotificationBell />
             <UserMenu />
           </div>
         </header>

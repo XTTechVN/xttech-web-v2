@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Clock, Lightbulb, Plus, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { deleteSuggestion, getSuggestions } from '@/actions';
+import { deleteSuggestion, getSuggestion, getSuggestions } from '@/actions';
 import { Skeleton } from '@/components';
 import {
   Button,
@@ -17,7 +17,7 @@ import {
   type FilterGroup,
   type RequestTab,
 } from '@/components-remake';
-import { useCan, useDebounce } from '@/hooks';
+import { useCan, useDebounce, useLinkedRecord } from '@/hooks';
 import { useAuthStore } from '@/stores';
 import type { Suggestion } from '@/types';
 import { showErrorToast } from '@/utils';
@@ -28,6 +28,8 @@ import { STATUSES, TYPES } from './format';
 import { SuggestionList } from './list';
 
 const PAGE = 20;
+
+const fetchSuggestion = (id: number): Promise<Suggestion> => getSuggestion(String(id));
 
 const TYPE_GROUP: FilterGroup = { key: 'type', label: 'Loại đề xuất', options: TYPES };
 const STATUS_GROUP: FilterGroup = {
@@ -74,7 +76,13 @@ export default function SuggestionTable() {
   });
   const rows = useMemo(() => list.data?.pages.flatMap((p) => p?.items ?? []) ?? [], [list.data]);
   const total = list.data?.pages[0]?.meta?.total ?? rows.length;
-  const selected = useMemo(() => rows.find((r) => r.id === selectedId) ?? null, [rows, selectedId]);
+  // ?id= từ chuông / thông báo đẩy: lấy bằng API chi tiết, đề xuất có thể không nằm trong trang đang tải
+  const linked = useLinkedRecord({ queryKey: ['suggestions', 'linked'], fetcher: fetchSuggestion });
+  const selected = useMemo(() => linked.record ?? rows.find((r) => r.id === selectedId) ?? null, [linked.record, rows, selectedId]);
+  const closeDetail = () => {
+    setSelectedId(null);
+    linked.close();
+  };
 
   // Thống kê chỉ cho người có quyền duyệt
   const statsQuery = useQuery({ queryKey: ['suggestions-stats'], queryFn: () => getSuggestions({ limit: 1000 }), enabled: canReview });
@@ -95,7 +103,7 @@ export default function SuggestionTable() {
       ['suggestions', 'suggestions-stats'].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
       toast.success('Đã xóa đề xuất');
       setDeleting(null);
-      setSelectedId(null);
+      closeDetail();
     },
     onError: (e) => showErrorToast(e, 'Không thể xóa đề xuất'),
   });
@@ -172,11 +180,11 @@ export default function SuggestionTable() {
 
       <SuggestionDrawer
         suggestion={selected}
-        showUser={showUser}
+        showUser={linked.record ? linked.record.userId !== meId : showUser}
         canEdit={(s) => !!s._can?.update}
         canDelete={(s) => !!s._can?.delete}
         canReview={(s) => !!s._can?.review}
-        onClose={() => setSelectedId(null)}
+        onClose={closeDetail}
         onDelete={setDeleting}
       />
       <SuggestionFormDrawer isOpen={adding} onClose={() => setAdding(false)} />
