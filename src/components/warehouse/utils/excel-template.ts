@@ -25,7 +25,7 @@ interface ColumnMap {
 }
 
 /**
- * Tải xuống biểu mẫu Excel (.xlsx) 2 Sheet chuẩn XTTECH ERP cho Phiếu Nhập / Xuất Kho
+ * Tải xuống biểu mẫu Excel (.xlsx) 2 Sheet cho Phiếu Nhập / Xuất Kho
  */
 export function downloadReceiptTemplateExcel(
   receiptType: ReceiptType = 'import',
@@ -37,7 +37,7 @@ export function downloadReceiptTemplateExcel(
   const blob = new Blob([blobBuffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
-  const fileName = receiptType === 'export' ? 'Mau_Phieu_Xuat_Kho_XTTech.xlsx' : 'Mau_Phieu_Nhap_Kho_XTTech.xlsx';
+  const fileName = receiptType === 'export' ? 'Mau_Phieu_Xuat_Kho.xlsx' : 'Mau_Phieu_Nhap_Kho.xlsx';
 
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

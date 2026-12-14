@@ -21,6 +21,7 @@ import { getSidebarSections, getActiveItemId, isRouteAllowed, DEV_TOOLS } from '
 import { useCan } from '@/hooks';
 import { AccessDenied } from '@/components/access-denied';
 import { AssistantLauncher } from '@/components/assistant';
+import { RowHighlighter } from '@/components/row-highlighter';
 import dynamic from 'next/dynamic';
 
 // Sidebar thu gọn thành thanh icon (desktop), nhớ theo trình duyệt
@@ -173,6 +174,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       </div>
       <MiniChatDock />
+      {/* useSearchParams cần Suspense */}
+      <React.Suspense fallback={null}>
+        <RowHighlighter />
+      </React.Suspense>
       {DevPermissionPanel && <DevPermissionPanel />}
     </div>
   );

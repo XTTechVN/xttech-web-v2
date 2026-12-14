@@ -2,6 +2,7 @@ import type {
   StaffTaskCategory,
   StaffTaskDeadlineState,
   StaffTaskPriority,
+  StaffTaskSelfReportStatus,
   StaffTaskSourceType,
   StaffTaskStatus,
 } from '@/types';
@@ -83,10 +84,17 @@ export const TASK_CATEGORY_OPTIONS: { value: StaffTaskCategory; label: string }[
 export const TASK_SOURCE_TYPE_MAP: Record<StaffTaskSourceType, string> = {
   manual: 'Giao trực tiếp',
   warranty: 'Từ lịch Bảo hành',
+  self_report: 'Tự báo cáo',
 };
 
 export const TASK_SOURCE_TYPE_OPTIONS: { value: StaffTaskSourceType; label: string }[] = [
   { value: 'manual', label: 'Giao trực tiếp' },
   { value: 'warranty', label: 'Từ lịch Bảo hành' },
+  { value: 'self_report', label: 'Tự báo cáo' },
+];
+
+export const SELF_REPORT_STATUS_OPTIONS: { value: StaffTaskSelfReportStatus; label: string }[] = [
+  { value: 'in_progress', label: 'Đang làm' },
+  { value: 'completed', label: 'Đã xong' },
 ];
 

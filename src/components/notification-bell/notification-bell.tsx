@@ -6,6 +6,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Bell, CheckCheck } from 'lucide-react';
 import { getUnreadNotificationCount, markAllNotificationsRead } from '@/actions/notification';
 import { Button, Drawer, DrawerBody, DrawerHeader, IconAction } from '@/components-remake';
+import { closeLayerThenGo } from '@/components-remake/layers';
 import { useMediaQuery } from '@/hooks';
 import { useAuthStore } from '@/stores';
 import type { AppNotification } from '@/types';
@@ -63,17 +64,8 @@ export function NotificationBell() {
   const openNotification = (n: AppNotification) => {
     if (!n.readAt) readNotification(n.id);
     const path = toAppPath(n.url);
-    const go = () => {
-      if (path) router.push(path);
-    };
-    // Drawer đang giữ một mục lịch sử: chờ nó lùi xong rồi mới chuyển trang, nếu không lệnh lùi kéo ngược về trang cũ
-    if (isMobile && path && (window.history.state as { xtLayer?: boolean } | null)?.xtLayer) {
-      window.addEventListener('popstate', go, { once: true });
-      setOpen(false);
-      return;
-    }
-    setOpen(false);
-    go();
+    if (path) closeLayerThenGo(() => setOpen(false), () => router.push(path));
+    else setOpen(false);
   };
 
   const toggle = () => {

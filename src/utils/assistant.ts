@@ -44,7 +44,14 @@ export function applyStreamEvent(entry: AssistantChatEntry, { event, data }: Ass
   }
 }
 
-const WORK_QUERY_KEYS = ['leave-requests', 'leave-requests-stats', 'staff-tasks', 'staff-tasks-summary', 'staff-tasks-report'];
+const WORK_QUERY_KEYS = [
+  'leave-requests', 'leave-requests-stats', 'staff-tasks', 'staff-tasks-summary', 'staff-tasks-report',
+  'customers', 'suggestions', 'suggestions-stats', 'warehouse', 'finance', 'documents',
+  'projects', 'project', 'project_overview', 'project_contracts', 'project_ledger_summary', 'project_transactions',
+  'project_quotation_active', 'project_quotation_sheet', 'project_quotation_material_analysis', 'design_options',
+  'project_warranty', 'project_positions', 'progress_matrix', 'production_orders',
+  'project_glass_orders', 'project_quotations', 'quotation_overview', 'global_warranty_queue', 'global_warranty_badge',
+];
 
 /** Một thẻ nháp vừa được thực hiện: làm mới dữ liệu công việc đang hiện ở các màn khác */
 export function invalidateAssistantWorkData() {

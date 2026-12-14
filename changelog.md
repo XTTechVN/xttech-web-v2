@@ -2,6 +2,77 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-14 (Kho: đầu phiếu nhập/xuất lấy theo hồ sơ doanh nghiệp)
+
+Cần backend cùng đợt (`GET /api/v1/warehouse/letterhead`), deploy backend trước.
+
+### Changed
+- File mẫu nhập liệu phiếu kho bỏ chữ thương hiệu ở tiêu đề và tên file.
+
+### Fixed
+- In phiếu và xuất Excel phiếu kho dùng tên pháp nhân, địa chỉ, ĐT/DĐ/Email/MST (bản in thêm logo) thay cho thông tin ghi cứng. Không lấy được thì báo lỗi, không in/xuất.
+
+## [Unreleased] - 2026-12-14 (Công việc: gọn bảng danh sách)
+
+### Changed
+- Thêm cột "Ưu tiên" riêng và chia lại độ rộng cột.
+- Bỏ hàng nút lọc nhanh, lọc theo tình trạng hạn dùng nút "Lọc"; "Xem việc quá hạn" đặt luôn bộ lọc đó.
+
+## [Unreleased] - 2026-12-14 (APEX: bôi vàng dòng vừa tạo khi bấm "Mở trang")
+
+### Added
+- "Mở trang…" trên thẻ phiếu nháp kèm `?highlight=<id>`: màn danh sách cuộn tới dòng đó, bôi vàng nhạt khoảng 1,5 giây rồi tự bỏ tham số. Áp dụng: Khiếu nại công, Nghỉ phép, Công việc, Đề xuất, Khách hàng, Kho (phiếu, nhà cung cấp), Tiền mặt. Trang Kho tự mở tab Phiếu hoặc Nhà cung cấp tương ứng. Dòng không nằm ở tab hoặc phần danh sách đã tải thì không bôi.
+- Đợt 2: cũng bôi ở chi tiết dự án (link tự mở đúng tab: báo giá, hợp đồng, khoản thu, lượt bảo hành, cửa ở "Tiến độ hằng ngày", đơn kính), danh sách dự án (dự án mới) và Tài liệu (tệp mới tải lên). Xác nhận xong thì các màn này được làm mới.
+
+### Fixed
+- Xác nhận phiếu nháp xong thì làm mới cả danh sách khách hàng, đề xuất, kho và tài chính.
+- Điện thoại: màn chờ chuyển trang không còn kẹt khoảng 8 giây khi tham số URL bị bỏ ngay sau khi vào trang.
+
+## [Unreleased] - 2026-12-14 (APEX: link trong khung trợ lý không mở trang)
+
+### Fixed
+- Bấm "Mở trang…" và các link trong khung trợ lý thì khung đóng nhưng không tới trang: lệnh lùi lịch sử khi đóng drawer hủy lần chuyển trang. Dùng chung `closeLayerThenGo` với chuông thông báo.
+
+## [Unreleased] - 2026-12-14 (APEX: phiếu tăng ca)
+
+Cần backend cùng đợt.
+
+### Added
+- Thẻ đăng ký tăng ca ghi "Từ giờ", "Đến giờ".
+
+## [Unreleased] - 2026-12-14 (Công việc: nhân viên tự báo cáo việc đã làm)
+
+Cần backend cùng đợt (`/api/v1/tasks/self-reports`).
+
+### Added
+- Nút "Báo cáo việc" ở màn Công việc: tiêu đề, ngày làm (bù tối đa 2 ngày), trạng thái, dự án, mô tả, ảnh/video.
+- Sửa, xóa báo cáo tự tạo theo cờ `_can`; nguồn "Tự báo cáo" trong bộ lọc; cột "Tự báo cáo" ở thống kê tháng.
+
+### Changed
+- Việc tự báo cáo hiện ngày làm thay cho hạn, không hiện ưu tiên, "Còn/Quá hạn" hay cảnh báo muộn.
+- Thống kê tháng: "Tổng" đổi thành "Được giao". Nút "Mở lại" ẩn khi quá thời hạn cho phép.
+
+## [Unreleased] - 2026-12-14 (APEX đợt 10C-3: sửa báo giá nháp)
+
+Cần backend cùng đợt.
+
+### Added
+- Nhãn cho thẻ sửa tỷ lệ báo giá nháp.
+
+## [Unreleased] - 2026-12-14 (APEX đợt 10C-2: lập hợp đồng, gửi link ký)
+
+Cần backend cùng đợt.
+
+### Added
+- Nhãn và cảnh báo cho hai thẻ: lập hợp đồng, gửi khách ký hợp đồng.
+
+## [Unreleased] - 2026-12-14 (APEX đợt 10C-1: hoàn tất bảo hành, ghi thu tiền)
+
+Cần backend cùng đợt.
+
+### Added
+- Nhãn và cảnh báo cho hai thẻ mới: hoàn tất lượt bảo hành, ghi thu tiền.
+
 ## [Unreleased] - 2026-12-12 (Thông báo công việc: chuông và đẩy, đợt 1)
 
 Kế hoạch: `docs/implementation_plan_work_notifications.md` (thư mục `docs/` gốc workspace). Cần backend cùng đợt (`/api/v1/notifications`, đẩy kênh `work`). Không cần APK mới.

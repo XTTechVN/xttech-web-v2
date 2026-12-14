@@ -1,13 +1,21 @@
 import toast from 'react-hot-toast';
 import { WarehouseReceipt } from '@/types';
 import { RECEIPT_REASON_MAP, RECEIPT_STATUS_MAP } from '@/config';
-import { escapeHtml, printHtmlDocument, showErrorToast } from '@/utils';
+import { getWarehouseLetterhead } from '@/actions/warehouse';
+import { buildWarehouseLetterhead, escapeHtml, getFileUrl, printHtmlDocument, showErrorToast } from '@/utils';
 import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
+import { RECEIPT_PRINT_CSS } from '../_constants/receipt-print.constants';
 
 const isSupplierReturn = (receipt: WarehouseReceipt) => receipt.receiptReason === 'supplier_return';
 
 // Mọi chuỗi do người dùng nhập phải qua đây trước khi ghép vào HTML của bản in
 const esc = (value: string | null | undefined) => escapeHtml(value ?? '');
+
+// Đầu phiếu dùng chung cho bản in và Excel; lấy lúc bấm để luôn đúng hồ sơ doanh nghiệp hiện tại
+async function loadReceiptLetterhead() {
+  const seller = await getWarehouseLetterhead();
+  return { ...buildWarehouseLetterhead(seller), logoUrl: getFileUrl(seller.logoPath) };
+}
 
 /**
  * Xuất dữ liệu phiếu xuất/nhập kho thành file Excel (.xlsx) chuẩn
@@ -20,6 +28,7 @@ export async function exportReceiptToExcel(receipt: WarehouseReceipt): Promise<v
   }
 
   try {
+    const letterhead = await loadReceiptLetterhead();
     const XLSX = await import('xlsx');
     const isImport = receipt.receiptType === 'import';
     const typeTitle = isImport ? 'PHIẾU NHẬP KHO' : 'PHIẾU XUẤT KHO';
@@ -28,6 +37,10 @@ export async function exportReceiptToExcel(receipt: WarehouseReceipt): Promise<v
     const createdDateStr = new Date(receipt.createdAt).toLocaleString('vi-VN');
 
     const rows: (string | number)[][] = [
+      [letterhead.name],
+      ...letterhead.addressLines.map((line) => [line]),
+      [letterhead.contactLine],
+      [],
       [typeTitle],
       [`Mã phiếu: ${receipt.code}`, `Trạng thái: ${statusLabel}`],
       [`Loại giao dịch: ${isSupplierReturn(receipt) ? 'Xuất trả nhà cung cấp' : isImport ? 'Nhập kho' : 'Xuất kho'}`, `Lý do: ${reasonLabel}`],
@@ -98,6 +111,11 @@ export async function printReceiptDocument(receipt: WarehouseReceipt): Promise<v
   }
 
   try {
+    const letterhead = await loadReceiptLetterhead();
+    const logoHtml = letterhead.logoUrl ? `<img class="company-logo" src="${esc(letterhead.logoUrl)}" alt="" />` : '';
+    const subLinesHtml = [...letterhead.addressLines, letterhead.contactLine]
+      .map((line) => `<div class="company-sub">${esc(line)}</div>`)
+      .join('');
     const isImport = receipt.receiptType === 'import';
     const typeTitle = isImport ? 'PHIẾU NHẬP KHO' : 'PHIẾU XUẤT KHO';
     const reasonLabel = RECEIPT_REASON_MAP[receipt.receiptReason] || receipt.receiptReason;
@@ -132,8 +150,11 @@ export async function printReceiptDocument(receipt: WarehouseReceipt): Promise<v
 
     const html = `
       <div class="company-header">
-        <div class="company-name">CÔNG TY TNHH CÔNG NGHỆ & NHÔM KÍNH XTTECH</div>
-        <div class="company-sub">Xưởng sản xuất & gia công nhôm kính kỹ thuật cao • Hotline: 098.xxx.xxxx</div>
+        ${logoHtml}
+        <div>
+          <div class="company-name">${esc(letterhead.name)}</div>
+          ${subLinesHtml}
+        </div>
       </div>
       <div class="receipt-title">
         <h2>${typeTitle}</h2>
@@ -193,106 +214,7 @@ export async function printReceiptDocument(receipt: WarehouseReceipt): Promise<v
       </div>
     `;
 
-    const css = `
-      @page { size: A4 portrait; margin: 15mm; }
-      body {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        font-size: 12px;
-        color: #1e293b;
-        line-height: 1.5;
-        margin: 0;
-        padding: 0;
-      }
-      .company-header {
-        border-bottom: 2px solid #0f172a;
-        padding-bottom: 8px;
-        margin-bottom: 16px;
-      }
-      .company-name {
-        font-size: 13.5px;
-        font-weight: 800;
-        text-transform: uppercase;
-        color: #0f172a;
-        letter-spacing: 0.3px;
-      }
-      .company-sub {
-        font-size: 11px;
-        color: #64748b;
-      }
-      .receipt-title {
-        text-align: center;
-        margin-bottom: 16px;
-      }
-      .receipt-title h2 {
-        font-size: 18px;
-        font-weight: 800;
-        margin: 0 0 4px 0;
-        color: #0f172a;
-        letter-spacing: 0.5px;
-      }
-      .receipt-code {
-        font-size: 13px;
-        color: #334155;
-      }
-      .receipt-date {
-        font-size: 11px;
-        color: #64748b;
-        font-style: italic;
-      }
-      .meta-box {
-        background-color: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 6px;
-        padding: 10px 14px;
-        margin-bottom: 16px;
-      }
-      .meta-row {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 4px;
-        font-size: 11.5px;
-      }
-      .items-table {
-        width: 100%;
-        border-collapse: collapse;
-        margin-bottom: 24px;
-        font-size: 11.5px;
-      }
-      .items-table th, .items-table td {
-        border: 1px solid #cbd5e1;
-        padding: 6px 8px;
-      }
-      .items-table th {
-        background-color: #f1f5f9;
-        font-weight: 700;
-        color: #1e293b;
-        text-align: left;
-      }
-      .items-table .total-row td {
-        background-color: #f8fafc;
-        border-top: 2px solid #94a3b8;
-      }
-      .signatures-grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        text-align: center;
-        margin-top: 30px;
-        page-break-inside: avoid;
-      }
-      .sig-col b {
-        display: block;
-        font-size: 12px;
-        margin-bottom: 2px;
-      }
-      .sig-note {
-        font-size: 10px;
-        color: #64748b;
-        font-style: italic;
-        margin-bottom: 55px;
-      }
-    `;
-
-    await printHtmlDocument(html, `${typeTitle} - ${receipt.code}`, css);
+    await printHtmlDocument(html, `${typeTitle} - ${receipt.code}`, RECEIPT_PRINT_CSS);
   } catch (err: unknown) {
     showErrorToast(err, 'Lỗi in phiếu kho');
   }

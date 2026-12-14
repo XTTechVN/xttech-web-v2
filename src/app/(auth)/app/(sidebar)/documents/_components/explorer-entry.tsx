@@ -42,6 +42,8 @@ function KindIcon({ e, size: n = 20 }: { e: Entry; size?: number }) {
   return <Icon size={n} aria-hidden="true" />;
 }
 
+/** `?highlight=` chỉ nhắm tài liệu (thư mục có dải id riêng) */
+const highlightOf = (e: Entry) => (e.kind === 'doc' ? e.d.id : undefined);
 export const nameOf = (e: Entry) => (e.kind === 'folder' ? e.f.name : e.d.title);
 const unread = (e: Entry) => e.kind === 'doc' && e.d.isRead === false;
 // Loại "Khác" không cho biết gì: suy ra từ đuôi tệp
@@ -108,6 +110,7 @@ export function EntryTile({ e, selected, cut, picking, onOpen, onMenu, onActivat
   return (
     <li
       data-explorer-item="true"
+      data-highlight-id={highlightOf(e)}
       data-folder-id={drag.folderId}
       onPointerDown={drag.onPointerDown}
       onDoubleClick={activate(onActivate)}
@@ -144,6 +147,7 @@ export function EntryRow({ e, selected, cut, picking, onOpen, onMenu, onActivate
   return (
     <tr
       data-explorer-item="true"
+      data-highlight-id={highlightOf(e)}
       data-folder-id={drag.folderId}
       onPointerDown={drag.onPointerDown}
       onDoubleClick={activate(onActivate)}
@@ -194,6 +198,7 @@ export function EntryCard({ e, selected, cut, picking, onOpen, onMenu, onActivat
   return (
     <li
       data-explorer-item="true"
+      data-highlight-id={highlightOf(e)}
       data-folder-id={drag.folderId}
       onPointerDown={drag.onPointerDown}
       onDoubleClick={activate(onActivate)}

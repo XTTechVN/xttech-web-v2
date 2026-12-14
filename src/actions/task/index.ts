@@ -14,6 +14,8 @@ import type {
   StaffTaskQueryParams,
   StaffTaskReopenPayload,
   StaffTaskScope,
+  StaffTaskSelfReportCreatePayload,
+  StaffTaskSelfReportUpdatePayload,
   StaffTaskSummary,
   StaffTaskUpdatePayload,
 } from '@/types';
@@ -99,6 +101,22 @@ export const reopenStaffTask = async (taskId: number, data: StaffTaskReopenPaylo
 
 export const deleteStaffTask = async (taskId: number): Promise<StaffTask> => {
   const response = await api.delete<StaffTask>(`/api/v1/tasks/${taskId}`);
+  return response.data;
+};
+
+// Nhân viên tự báo cáo việc đã làm
+export const createSelfReport = async (data: StaffTaskSelfReportCreatePayload): Promise<StaffTask> => {
+  const response = await api.post<StaffTask>('/api/v1/tasks/self-reports', data);
+  return response.data;
+};
+
+export const updateSelfReport = async (taskId: number, data: StaffTaskSelfReportUpdatePayload): Promise<StaffTask> => {
+  const response = await api.put<StaffTask>(`/api/v1/tasks/self-reports/${taskId}`, data);
+  return response.data;
+};
+
+export const deleteSelfReport = async (taskId: number): Promise<StaffTask> => {
+  const response = await api.delete<StaffTask>(`/api/v1/tasks/self-reports/${taskId}`);
   return response.data;
 };
 

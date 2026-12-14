@@ -1,6 +1,6 @@
 import type { TagTone } from '@/components-remake';
 import { TASK_CATEGORY_MAP, TASK_DEADLINE_STATE_MAP, TASK_PRIORITY_MAP, TASK_SOURCE_TYPE_MAP, TASK_STATUS_MAP } from '@/config';
-import type { StaffTask, StaffTaskDeadlineState, StaffTaskPriority } from '@/types';
+import type { StaffTask, StaffTaskDeadlineState, StaffTaskPriority, StaffTaskStatus } from '@/types';
 import queryClient from '@/utils/query';
 
 const DEADLINE_TONE: Record<StaffTaskDeadlineState, TagTone> = {
@@ -27,6 +27,9 @@ export const priorityOf = (t: StaffTask) => ({ label: TASK_PRIORITY_MAP[t.priori
 export const isUrgent = (t: StaffTask) => t.priority === 'high' || t.priority === 'urgent';
 
 export const statusLabel = (t: StaffTask) => TASK_STATUS_MAP[t.status]?.label ?? t.status;
+
+const STATUS_TONE: Record<StaffTaskStatus, TagTone> = { pending: 'slate', in_progress: 'blue', completed: 'green', cancelled: 'slate' };
+export const statusTone = (t: StaffTask) => STATUS_TONE[t.status] ?? 'slate';
 export const categoryLabel = (t: StaffTask) => TASK_CATEGORY_MAP[t.category] || t.category;
 export const sourceLabel = (t: StaffTask) => TASK_SOURCE_TYPE_MAP[t.sourceType] || t.sourceType;
 
@@ -59,6 +62,15 @@ export function fmtDateTime(iso?: string | null): string {
   if (Number.isNaN(d.getTime())) return '–';
   return `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
+
+/** YYYY-MM-DD -> DD/MM/YYYY */
+export const fmtDate = (ymd?: string | null) => (ymd ? ymd.split('-').reverse().join('/') : '–');
+
+/** Số ngày được báo bù (khớp backend) */
+export const SELF_REPORT_WINDOW_DAYS = 2;
+
+/** Ngày theo giờ Việt Nam (YYYY-MM-DD), lùi `daysAgo` ngày */
+export const vnDate = (daysAgo = 0) => new Date(Date.now() + (7 * 60 - daysAgo * 24 * 60) * 60000).toISOString().slice(0, 10);
 
 const span = (minutes: number) => {
   if (minutes < 60) return `${minutes} phút`;

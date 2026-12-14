@@ -26,6 +26,17 @@ export function afterLayerBack(run: () => void) {
   else waiting.push(run);
 }
 
+/**
+ * Đóng lớp rồi chuyển trang (bấm link trong drawer). Lớp đang giữ mục lịch sử thì việc đóng sẽ lùi một bước,
+ * nên phải chờ lùi xong mới chuyển: chuyển sớm hơn bị chính lần lùi đó kéo ngược về trang cũ.
+ */
+export function closeLayerThenGo(close: () => void, go: () => void) {
+  const held = !!(window.history.state as Record<string, unknown> | null)?.[HISTORY_MARK];
+  if (held) window.addEventListener('popstate', () => setTimeout(go, 0), { once: true });
+  close();
+  if (!held) go();
+}
+
 function onPopState() {
   if (ownBacks > 0) {
     ownBacks--;

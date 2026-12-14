@@ -2,13 +2,13 @@
 
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, ClipboardList, Clock, Plus } from 'lucide-react';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { AlertTriangle, CheckCircle2, ClipboardList, Clock, NotebookPen, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { deleteStaffTask, getProjectWarranty, getStaffTask, getStaffTaskSummary, getStaffTasks } from '@/actions';
-import { CompleteVisitModal, Skeleton } from '@/components';
+import { getProjectWarranty, getStaffTask, getStaffTaskSummary, getStaffTasks } from '@/actions';
+import { CompleteVisitModal } from '@/components';
 import { TASK_SOURCE_TYPE_OPTIONS } from '@/config';
-import { Button, ConfirmDelete, FilterDrawer, SearchField, StatGrid, Tabs } from '@/components-remake';
+import { Button, FilterDrawer, SearchField, StatGrid, Tabs } from '@/components-remake';
 import { useCan, useDebounce, useLinkedRecord } from '@/hooks';
 import { useAuthStore } from '@/stores';
 import type {
@@ -24,11 +24,11 @@ import type {
 import { showErrorToast } from '@/utils';
 import { BulkBar, BulkCompleteDrawer } from './bulk-complete';
 import { TaskDateRangeFilters } from './date-range-filters';
+import { DeleteTaskConfirm } from './delete-task';
 import { TaskDrawer } from './detail-drawer';
-import TaskFormDrawer from './form-drawer';
+import TaskFormDrawer, { type TaskFormMode } from './form-drawer';
 import { isOpenTask, refreshTasks } from './format';
-import { TaskList } from './list';
-import { QuickFilters, quickParams, type QuickKey } from './quick-filters';
+import { TaskTableBody } from './table-body';
 import { UrgentBanner } from './urgent-banner';
 import { useTaskFilterGroups } from './use-filter-groups';
 
@@ -58,12 +58,11 @@ export default function TaskTable() {
     const valid = TASK_SOURCE_TYPE_OPTIONS.some((o) => o.value === initialSource);
     return valid && initialSource ? { sourceType: initialSource } : {};
   });
-  const [quick, setQuick] = useState<QuickKey>('all');
   const [picked, setPicked] = useState<number[]>([]);
   const [completing, setCompleting] = useState(false);
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<TaskFormMode | null>(null);
   const [deleting, setDeleting] = useState<StaffTask | null>(null);
   const [warranty, setWarranty] = useState<{ projectId: number; visit: WarrantyVisit } | null>(null);
 
@@ -73,7 +72,7 @@ export default function TaskTable() {
   const departmentId = showUser && filters.department ? Number(filters.department) : undefined;
 
   const list = useInfiniteQuery({
-    queryKey: ['staff-tasks', scope, keyword, filters, quick],
+    queryKey: ['staff-tasks', scope, keyword, filters],
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
       getStaffTasks({
@@ -82,8 +81,7 @@ export default function TaskTable() {
         limit: PAGE,
         search: keyword || undefined,
         status: (filters.status as StaffTaskStatus) || undefined,
-        openOnly: quickParams(quick).openOnly,
-        deadlineState: (filters.deadline as StaffTaskDeadlineState) || quickParams(quick).deadlineState,
+        deadlineState: (filters.deadline as StaffTaskDeadlineState) || undefined,
         priority: (filters.priority as StaffTaskPriority) || undefined,
         category: (filters.category as StaffTaskCategory) || undefined,
         sourceType: (filters.sourceType as StaffTaskSourceType) || undefined,
@@ -120,17 +118,6 @@ export default function TaskTable() {
     ];
   }, [summary.data]);
 
-  const { mutate: remove, isPending } = useMutation({
-    mutationFn: (id: number) => deleteStaffTask(id),
-    onSuccess: () => {
-      refreshTasks();
-      toast.success('Đã xóa công việc');
-      setDeleting(null);
-      closeTask();
-    },
-    onError: (e) => showErrorToast(e, 'Không xóa được công việc'),
-  });
-
   const openWarranty = async (t: StaffTask) => {
     if (!t.projectId || !t.warrantyVisitId) return;
     try {
@@ -143,66 +130,15 @@ export default function TaskTable() {
     }
   };
 
-  const filtered = !!keyword || quick !== 'all' || Object.values(filters).some(Boolean);
+  const filtered = !!keyword || Object.values(filters).some(Boolean);
   // Giao việc cho người khác cần quyền tạo phạm vi phòng ban/toàn doanh nghiệp (API từ chối nếu chỉ có phạm vi "của mình")
   const canCreate = isWide('staff_task:create');
+  const canReport = can('staff_task:create');
   const canAct = (t: StaffTask) => canUpdate && (canManage || t.assigneeId === meId);
   const selectable = (t: StaffTask) => isOpenTask(t) && canAct(t);
   const chosen = rows.filter((t) => picked.includes(t.id) && selectable(t));
   const toggle = (id: number) => setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   const toggleAll = (on: boolean) => setPicked(on ? rows.filter(selectable).map((t) => t.id) : []);
-
-  let body;
-  if (list.isLoading) {
-    body = (
-      <div className="flex flex-col gap-2" aria-busy="true">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} className="h-20 w-full rounded-block" />
-        ))}
-      </div>
-    );
-  } else if (list.isError) {
-    body = (
-      <div className="flex flex-col items-center gap-3 rounded-block border border-slate-200/80 bg-white py-12 text-center">
-        <p className="text-sm text-slate-600">Không tải được danh sách công việc.</p>
-        <Button variant="outline" onClick={() => list.refetch()}>
-          Thử lại
-        </Button>
-      </div>
-    );
-  } else if (rows.length === 0) {
-    body = (
-      <div className="flex flex-col items-center gap-3 rounded-block border border-slate-200/80 bg-white py-12 text-center">
-        <p className="text-sm text-slate-600">{filtered ? 'Không có công việc khớp bộ lọc.' : 'Chưa có công việc.'}</p>
-        {!filtered && canCreate && (
-          <Button icon={<Plus size={18} />} onClick={() => setAdding(true)}>
-            Giao việc
-          </Button>
-        )}
-      </div>
-    );
-  } else {
-    body = (
-      <>
-        <TaskList
-          rows={rows}
-          showUser={showUser}
-          onOpen={(t) => setSelectedId(t.id)}
-          selectable={selectable}
-          selected={chosen.map((t) => t.id)}
-          onToggle={toggle}
-          onToggleAll={toggleAll}
-        />
-        {list.hasNextPage && (
-          <div className="flex flex-col items-center gap-1 pt-1">
-            <Button variant="outline" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
-              {`Xem thêm (${total - rows.length})`}
-            </Button>
-          </div>
-        )}
-      </>
-    );
-  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -211,10 +147,7 @@ export default function TaskTable() {
         <UrgentBanner
           overdueCount={summary.data?.overdueCount ?? 0}
           dueSoonCount={summary.data?.dueSoonCount ?? 0}
-          onShowOverdue={() => {
-            setQuick('overdue');
-            setFilters((f) => ({ ...f, deadline: '' }));
-          }}
+          onShowOverdue={() => setFilters((f) => ({ ...f, deadline: 'overdue' }))}
         />
       )}
 
@@ -226,7 +159,6 @@ export default function TaskTable() {
             onChange={(v) => {
               setScope(v);
               setFilters({});
-              setQuick('all');
               setPicked([]);
             }}
             label="Nhóm công việc"
@@ -239,14 +171,16 @@ export default function TaskTable() {
             <FilterDrawer
               groups={groups}
               value={filters}
-              onChange={(next) => {
-                setFilters(next);
-                if (next.deadline) setQuick('all');
-              }}
+              onChange={setFilters}
               after={<TaskDateRangeFilters value={filters} onChange={setFilters} />}
             />
+            {canReport && (
+              <Button variant={canCreate ? 'outline' : undefined} icon={<NotebookPen size={18} />} iconOnly="mobile" onClick={() => setAdding('self')}>
+                Báo cáo việc
+              </Button>
+            )}
             {canCreate && (
-              <Button data-guide="task.add" icon={<Plus size={18} />} iconOnly="mobile" onClick={() => setAdding(true)}>
+              <Button data-guide="task.add" icon={<Plus size={18} />} iconOnly="mobile" onClick={() => setAdding('assign')}>
                 Giao việc
               </Button>
             )}
@@ -254,17 +188,32 @@ export default function TaskTable() {
         </div>
       </div>
 
-      <QuickFilters
-        value={quick}
-        summary={summary.data}
-        onChange={(k) => {
-          setQuick(k);
-          setFilters((f) => ({ ...f, deadline: '' }));
-        }}
-      />
       {chosen.length > 0 && <BulkBar count={chosen.length} onClear={() => setPicked([])} onComplete={() => setCompleting(true)} />}
 
-      {body}
+      <TaskTableBody
+        loading={list.isLoading}
+        error={list.isError}
+        onRetry={() => list.refetch()}
+        emptyText={filtered ? 'Không có công việc khớp bộ lọc.' : 'Chưa có công việc.'}
+        emptyAction={
+          !filtered &&
+          (canCreate || canReport) && (
+            <Button icon={<Plus size={18} />} onClick={() => setAdding(canCreate ? 'assign' : 'self')}>
+              {canCreate ? 'Giao việc' : 'Báo cáo việc'}
+            </Button>
+          )
+        }
+        moreCount={list.hasNextPage ? total - rows.length : 0}
+        loadingMore={list.isFetchingNextPage}
+        onMore={() => list.fetchNextPage()}
+        rows={rows}
+        showUser={showUser}
+        onOpen={(t) => setSelectedId(t.id)}
+        selectable={selectable}
+        selected={chosen.map((t) => t.id)}
+        onToggle={toggle}
+        onToggleAll={toggleAll}
+      />
 
       <BulkCompleteDrawer tasks={chosen} isOpen={completing} onClose={() => setCompleting(false)} onDone={() => setPicked([])} />
       <TaskDrawer
@@ -276,17 +225,15 @@ export default function TaskTable() {
         onDelete={setDeleting}
         onWarranty={openWarranty}
       />
-      <TaskFormDrawer isOpen={adding} onClose={() => setAdding(false)} />
-      <ConfirmDelete
-        isOpen={!!deleting}
-        title="Xác nhận xóa công việc"
-        pending={isPending}
+      <TaskFormDrawer mode={adding} onClose={() => setAdding(null)} />
+      <DeleteTaskConfirm
+        task={deleting}
         onClose={() => setDeleting(null)}
-        onConfirm={() => deleting && remove(deleting.id)}
-      >
-        Xóa công việc{' '}
-        <strong className="font-semibold text-slate-900 [overflow-wrap:anywhere]">{deleting ? `${deleting.code} · ${deleting.title}` : ''}</strong>?
-      </ConfirmDelete>
+        onDeleted={() => {
+          setDeleting(null);
+          closeTask();
+        }}
+      />
       {warranty && (
         <CompleteVisitModal
           projectId={warranty.projectId}

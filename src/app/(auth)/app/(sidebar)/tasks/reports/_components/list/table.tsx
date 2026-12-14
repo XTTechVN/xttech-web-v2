@@ -63,7 +63,7 @@ export default function ReportTable() {
         <>
           <StatGrid
             items={[
-              { label: 'Tổng việc', value: summary.totalCount, icon: ClipboardList },
+              { label: 'Được giao', value: summary.totalCount, icon: ClipboardList },
               { label: 'Đã hoàn thành', value: summary.completedCount, icon: CircleCheck },
               { label: 'Chưa hoàn thành', value: summary.incompleteCount, icon: Hourglass },
               { label: 'Quá hạn', value: summary.overdueCount, icon: AlertTriangle },

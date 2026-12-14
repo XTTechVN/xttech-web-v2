@@ -1,18 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useMutation } from '@tanstack/react-query';
 import { Pencil, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { completeStaffTask, startStaffTask, reopenStaffTask } from '@/actions';
 import { Textarea } from '@/components';
-import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
+import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, IconAction } from '@/components-remake';
 import type { EvidenceMediaItem, StaffTask } from '@/types';
 import { showErrorToast } from '@/utils';
-import { EvidenceField, EvidenceViewer } from './evidence-field';
+import { TaskDetailView } from './detail-view';
+import { EvidenceField } from './evidence-field';
+import { fmtDateTime, isOpenTask, refreshTasks } from './format';
+import { SELF_REPORT_FORM_ID, SelfReportForm } from './self-report-form';
 import { TASK_FORM_ID, TaskForm } from './task-form';
-import { categoryLabel, deadlineOf, fmtDateTime, isOpenTask, lateText, priorityOf, refreshTasks, sourceLabel, statusLabel } from './format';
 
 interface Props {
   task: StaffTask | null;
@@ -83,13 +84,13 @@ export function TaskDrawer({ task: t, canEdit, canDelete, canAct, onClose, onDel
   const open = !!t && isOpenTask(t);
   const act = !!t && canAct(t);
   const warranty = !!t && open && act && !!t.warrantyVisitId && !!t.projectId;
-  const late = !!t && completing && new Date(t.dueAt).getTime() < openedAt;
-  const d = t && deadlineOf(t);
-  const p = t && priorityOf(t);
+  const late = !!t && completing && t.hasDeadline && new Date(t.dueAt).getTime() < openedAt;
+  const selfEdit = !!t?._can?.updateSelfReport;
+  const canReopen = t?._can?.reopen !== false;
 
   return (
     <Drawer isOpen={!!t} onClose={close} label="Chi tiết công việc" width={520}>
-      {t && d && p && (
+      {t && (
         <>
           <DrawerHeader
             compact
@@ -99,12 +100,12 @@ export function TaskDrawer({ task: t, canEdit, canDelete, canAct, onClose, onDel
               !editing &&
               !completing && (
                 <>
-                  {canEdit && open && (
+                  {(selfEdit || (canEdit && open)) && (
                     <IconAction label="Sửa" onClick={() => setEditing(true)}>
                       <Pencil size={16} />
                     </IconAction>
                   )}
-                  {canDelete && (
+                  {(canDelete || t._can?.deleteSelfReport) && (
                     <IconAction label="Xóa" danger onClick={() => onDelete(t)}>
                       <Trash2 size={16} />
                     </IconAction>
@@ -115,7 +116,9 @@ export function TaskDrawer({ task: t, canEdit, canDelete, canAct, onClose, onDel
           />
           <DrawerBody>
             <div className="pt-4">
-              {editing ? (
+              {editing && selfEdit ? (
+                <SelfReportForm key={t.id} initial={t} onDone={close} onPendingChange={setPending} />
+              ) : editing ? (
                 <TaskForm key={t.id} initial={t} onDone={close} onPendingChange={setPending} />
               ) : completing ? (
                 <div className="flex flex-col gap-4">
@@ -138,82 +141,11 @@ export function TaskDrawer({ task: t, canEdit, canDelete, canAct, onClose, onDel
                   <EvidenceField value={media} onChange={setMedia} onBusyChange={setUploading} />
                 </div>
               ) : (
-                <>
-                  <h3
-                    className={`mb-4 text-base font-semibold [overflow-wrap:anywhere] ${t.status === 'completed' ? 'text-slate-500 line-through' : 'text-slate-900'}`}
-                  >
-                    {t.title}
-                  </h3>
-                  <DrawerSection title="Thông tin">
-                    <InfoRow label="Mã công việc">{t.code}</InfoRow>
-                    <InfoRow label="Trạng thái">{statusLabel(t)}</InfoRow>
-                    <InfoRow label="Tiến độ hạn">
-                      <span className="flex flex-wrap items-center gap-1">
-                        <Tag tone={d.tone}>{d.label}</Tag>
-                        {t.isCompletedLate && t.lateMinutes > 0 && <span className="text-xs text-amber-700">{lateText(t.lateMinutes)}</span>}
-                      </span>
-                    </InfoRow>
-                    <InfoRow label="Ưu tiên">
-                      <Tag tone={p.tone}>{p.label}</Tag>
-                    </InfoRow>
-                    <InfoRow label="Phân loại">{categoryLabel(t)}</InfoRow>
-                    <InfoRow label="Nguồn việc">{sourceLabel(t)}</InfoRow>
-                  </DrawerSection>
-                  <DrawerSection title="Phân công">
-                    <InfoRow label="Thực hiện">{t.assigneeName || '–'}</InfoRow>
-                    {t.departmentName && <InfoRow label="Phòng ban">{t.departmentName}</InfoRow>}
-                    <InfoRow label="Người giao">{t.assignedByName || 'Hệ thống tự động'}</InfoRow>
-                  </DrawerSection>
-                  {(t.projectId || t.warrantyVisitCode) && (
-                    <DrawerSection title="Liên quan">
-                      {t.projectId && (
-                        <InfoRow label="Dự án">
-                          <Link href={`/app/projects/${t.projectId}`} className="text-primary [overflow-wrap:anywhere]">
-                            {t.projectCode} · {t.projectName}
-                          </Link>
-                        </InfoRow>
-                      )}
-                      {t.warrantyVisitCode && <InfoRow label="Phiếu bảo hành">{t.warrantyVisitCode}</InfoRow>}
-                      {t.requesterPhone && (
-                        <InfoRow label="Khách">
-                          {t.requesterName || '–'} ·{' '}
-                          <a href={`tel:${t.requesterPhone}`} className="font-medium text-primary tabular-nums">
-                            {t.requesterPhone}
-                          </a>
-                        </InfoRow>
-                      )}
-                    </DrawerSection>
-                  )}
-                  <DrawerSection title="Thời gian">
-                    <InfoRow label="Ngày giao">{fmtDateTime(t.createdAt)}</InfoRow>
-                    <InfoRow label="Hạn">{fmtDateTime(t.dueAt)}</InfoRow>
-                    <InfoRow label="Hoàn thành">{fmtDateTime(t.completedAt)}</InfoRow>
-                  </DrawerSection>
-                  {t.description && (
-                    <DrawerSection title="Mô tả">
-                      <p className="whitespace-pre-line text-sm text-slate-900 [overflow-wrap:anywhere]">{t.description}</p>
-                    </DrawerSection>
-                  )}
-                  {t.managerNote && (
-                    <DrawerSection title="Ghi chú chỉ đạo">
-                      <p className="whitespace-pre-line text-sm text-slate-900 [overflow-wrap:anywhere]">{t.managerNote}</p>
-                    </DrawerSection>
-                  )}
-                  {t.completionNote && (
-                    <DrawerSection title="Kết quả thực hiện">
-                      <p className="whitespace-pre-line text-sm text-slate-900 [overflow-wrap:anywhere]">{t.completionNote}</p>
-                    </DrawerSection>
-                  )}
-                  {t.completionMedia?.length > 0 && (
-                    <DrawerSection title="Ảnh / video chứng thực">
-                      <EvidenceViewer items={t.completionMedia} />
-                    </DrawerSection>
-                  )}
-                </>
+                <TaskDetailView task={t} />
               )}
             </div>
           </DrawerBody>
-          {(editing || completing || act) && (
+          {(editing || completing || (act && (open || canReopen))) && (
             <DrawerFooter>
               <div className="flex justify-end gap-2">
                 {editing || completing ? (
@@ -227,7 +159,7 @@ export function TaskDrawer({ task: t, canEdit, canDelete, canAct, onClose, onDel
                       Hủy
                     </Button>
                     {editing ? (
-                      <Button type="submit" form={TASK_FORM_ID} className="flex-1 md:flex-none" loading={pending}>
+                      <Button type="submit" form={selfEdit ? SELF_REPORT_FORM_ID : TASK_FORM_ID} className="flex-1 md:flex-none" loading={pending}>
                         Lưu
                       </Button>
                     ) : (
