@@ -15,6 +15,7 @@ import {
 } from '@/config/assistant';
 import { cn } from '@/utils/cn';
 import { formatCountdown, safeAppPath } from '@/utils/assistant';
+import { withHighlight } from '@/utils/highlight-row';
 import type { AssistantDraftAction, AssistantDraftActionState } from '@/hooks/use-assistant-drafts';
 import type { AssistantDraft } from '@/types';
 import { DraftBody } from './draft-body';
@@ -47,7 +48,8 @@ export function DraftCard({ draft, action, onAction, onNavigate }: Props) {
   const confirmLabel = isReject ? ASSISTANT_REJECT_LABEL : kind.confirmLabel;
   const pending = action?.pending ?? null;
   const errorText = action?.error || draft.error?.message || '';
-  const resultPath = safeAppPath(draft.result?.path ?? '');
+  // Kèm `?highlight=` để màn danh sách bôi vàng đúng dòng vừa tạo / sửa
+  const resultPath = draft.result ? withHighlight(safeAppPath(draft.result.path), draft.result) : '';
   const linkPath = status === 'confirmed' ? resultPath : status === 'unknown' ? kind.listPath : '';
 
   return (

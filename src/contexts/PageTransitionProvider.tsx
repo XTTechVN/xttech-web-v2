@@ -225,10 +225,8 @@ export const PageTransitionProvider: React.FC<{ children: React.ReactNode }> = (
       }, 200);
     }
 
-    return () => {
-      if (finishIntervalRef.current) clearInterval(finishIntervalRef.current);
-      if (completionTimerRef.current) clearTimeout(completionTimerRef.current);
-    };
+    // Cố ý không có cleanup: URL đổi tiếp lúc đang hoàn tất (bỏ `?highlight=`, `?id=`) mà hủy timer thì overlay kẹt
+    // tới hạn 8 giây. Timer được dọn bằng clearAllTimers (chuyển trang mới, đóng tay, hết hạn, unmount).
   }, [pathname, searchParams, isTransitioning, clearAllTimers]);
 
   // Bắt sự kiện click vào các thẻ <a> hoặc <Link> nội bộ trong toàn bộ ứng dụng (0ms delay)

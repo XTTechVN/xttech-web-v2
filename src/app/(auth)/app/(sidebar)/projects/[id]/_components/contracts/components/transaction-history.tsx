@@ -8,6 +8,7 @@ import { Button, Modal } from '@/components';
 import { PAYMENT_METHOD_MAP } from '@/config';
 import type { PaymentTransactionItem, ProjectLedgerSummary } from '@/types';
 import { formatCurrency, getFileUrl } from '@/utils';
+import { highlightKey } from '@/utils/highlight-row';
 
 interface TransactionHistoryProps {
   transactions: PaymentTransactionItem[];
@@ -66,6 +67,7 @@ function TransactionRow({
 
   return (
     <div
+      data-highlight-id={highlightKey('payment_transaction', transaction.id)}
       className={`p-3 text-xs flex items-start justify-between gap-3 ${
         isNegative ? 'bg-red-50/40 text-red-700' : 'hover:bg-slate-50/60'
       }`}

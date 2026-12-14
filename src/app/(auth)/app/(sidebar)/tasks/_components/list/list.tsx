@@ -3,17 +3,27 @@
 import { ChevronRight, Phone, Wrench } from 'lucide-react';
 import { Tag } from '@/components-remake';
 import type { StaffTask } from '@/types';
-import { categoryLabel, deadlineOf, fmtDateTime, isOpenTask, isUrgent, priorityOf, remaining } from './format';
+import { categoryLabel, deadlineOf, fmtDate, fmtDateTime, isOpenTask, isUrgent, priorityOf, remaining, sourceLabel, statusLabel, statusTone } from './format';
 
 const TH = 'px-4 py-3 text-left text-xs font-medium text-slate-500';
 
-function Badges({ row }: { row: StaffTask }) {
+/** `withPriority`: thẻ mobile gắn thêm nhãn việc gấp; bảng desktop đã có cột Ưu tiên riêng */
+function Badges({ row, withPriority = false }: { row: StaffTask; withPriority?: boolean }) {
+  // Việc không hạn: hiện trạng thái và nguồn thay cho tiến độ hạn, ưu tiên
+  if (!row.hasDeadline) {
+    return (
+      <span className="flex items-center gap-1 whitespace-nowrap">
+        <Tag tone={statusTone(row)}>{statusLabel(row)}</Tag>
+        <Tag tone="slate">{sourceLabel(row)}</Tag>
+      </span>
+    );
+  }
   const d = deadlineOf(row);
   const p = priorityOf(row);
   return (
-    <span className="flex flex-wrap items-center gap-1">
+    <span className="flex items-center gap-1 whitespace-nowrap">
       <Tag tone={d.tone}>{d.label}</Tag>
-      {isUrgent(row) && <Tag tone={p.tone}>{p.label}</Tag>}
+      {withPriority && isUrgent(row) && <Tag tone={p.tone}>{p.label}</Tag>}
     </span>
   );
 }
@@ -76,21 +86,24 @@ export function TaskList({ rows, showUser, onOpen, selectable, selected, onToggl
                 <input type="checkbox" className={BOX} checked={allPicked} onChange={(e) => onToggleAll(e.target.checked)} aria-label="Chọn tất cả việc chưa hoàn thành" />
               )}
             </th>
-            <th scope="col" className={TH}>
+            <th scope="col" className={`${TH} w-[28%]`}>
               Công việc
             </th>
-            <th scope="col" className={`${TH} hidden w-44 xl:table-cell`}>
+            <th scope="col" className={`${TH} hidden w-[16%] xl:table-cell`}>
               Phân loại
             </th>
             {showUser && (
-              <th scope="col" className={`${TH} hidden w-44 xl:table-cell`}>
+              <th scope="col" className={`${TH} hidden w-[16%] xl:table-cell`}>
                 Nhân sự
               </th>
             )}
-            <th scope="col" className={`${TH} w-40`}>
+            <th scope="col" className={`${TH} w-[11%]`}>
+              Ưu tiên
+            </th>
+            <th scope="col" className={`${TH} w-[14%]`}>
               Hạn hoàn thành
             </th>
-            <th scope="col" className={`${TH} w-44`}>
+            <th scope="col" className={`${TH} w-[15%]`}>
               Trạng thái
             </th>
             <th scope="col" className="w-10">
@@ -100,7 +113,7 @@ export function TaskList({ rows, showUser, onOpen, selectable, selected, onToggl
         </thead>
         <tbody className="divide-y divide-slate-100">
           {rows.map((t) => (
-            <tr key={t.id} onClick={() => onOpen(t)} className={`cursor-pointer hover:bg-slate-50/60 ${selected.includes(t.id) ? 'bg-primary/5' : ''}`}>
+            <tr key={t.id} data-highlight-id={t.id} onClick={() => onOpen(t)} className={`cursor-pointer hover:bg-slate-50/60 ${selected.includes(t.id) ? 'bg-primary/5' : ''}`}>
               <td className="w-10 pl-4" onClick={(e) => e.stopPropagation()}>
                 {selectable(t) && (
                   <input type="checkbox" className={BOX} checked={selected.includes(t.id)} onChange={() => onToggle(t.id)} aria-label={`Chọn ${t.code}`} />
@@ -127,9 +140,17 @@ export function TaskList({ rows, showUser, onOpen, selectable, selected, onToggl
                   {t.departmentName && <span className="block truncate text-xs text-slate-500">{t.departmentName}</span>}
                 </td>
               )}
+              <td className="px-4 py-3 text-sm text-slate-400">
+                {/* Việc tự báo cáo không có mức ưu tiên */}
+                {t.hasDeadline ? <Tag tone={priorityOf(t).tone}>{priorityOf(t).label}</Tag> : '–'}
+              </td>
               <td className="px-4 py-3 text-sm tabular-nums text-slate-600">
-                <span className="block whitespace-nowrap">{fmtDateTime(t.dueAt)}</span>
-                {isOpenTask(t) && <span className="block text-xs text-slate-500">{remaining(t.dueAt)}</span>}
+                <span className="block whitespace-nowrap">{t.hasDeadline ? fmtDateTime(t.dueAt) : fmtDate(t.workDate)}</span>
+                {!t.hasDeadline ? (
+                  <span className="block text-xs text-slate-500">Ngày làm</span>
+                ) : (
+                  isOpenTask(t) && <span className="block text-xs text-slate-500">{remaining(t.dueAt)}</span>
+                )}
               </td>
               <td className="px-4 py-3">
                 <Badges row={t} />
@@ -144,7 +165,7 @@ export function TaskList({ rows, showUser, onOpen, selectable, selected, onToggl
 
       <ul className="divide-y divide-slate-100 lg:hidden">
         {rows.map((t) => (
-          <li key={t.id} className={`flex items-start ${selected.includes(t.id) ? 'bg-primary/5' : ''}`}>
+          <li key={t.id} data-highlight-id={t.id} className={`flex items-start ${selected.includes(t.id) ? 'bg-primary/5' : ''}`}>
             {selectable(t) && (
               <label className="flex min-h-11 w-11 flex-none cursor-pointer items-center justify-center">
                 <input type="checkbox" className={BOX} checked={selected.includes(t.id)} onChange={() => onToggle(t.id)} aria-label={`Chọn ${t.code}`} />
@@ -157,11 +178,11 @@ export function TaskList({ rows, showUser, onOpen, selectable, selected, onToggl
                 className={`flex w-full cursor-pointer flex-col gap-1.5 py-3 pr-3 text-left active:bg-slate-50 ${selectable(t) ? '' : 'pl-3'}`}
               >
                 <p className={`line-clamp-2 text-sm font-semibold [overflow-wrap:anywhere] ${titleClass(t)}`}>{t.title}</p>
-                <Badges row={t} />
+                <Badges row={t} withPriority />
                 <p className="truncate text-xs text-slate-500">{[t.code, showUser ? t.assigneeName : '', t.projectCode, t.warrantyVisitCode].filter(Boolean).join(' · ')}</p>
                 <p className="text-xs tabular-nums text-slate-600">
-                  Hạn {fmtDateTime(t.dueAt)}
-                  {isOpenTask(t) && ` · ${remaining(t.dueAt)}`}
+                  {t.hasDeadline ? `Hạn ${fmtDateTime(t.dueAt)}` : `Ngày làm ${fmtDate(t.workDate)}`}
+                  {t.hasDeadline && isOpenTask(t) && ` · ${remaining(t.dueAt)}`}
                 </p>
               </button>
               {t.requesterPhone && (

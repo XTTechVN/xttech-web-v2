@@ -14,6 +14,7 @@ import { GlassOrder } from '@/types';
 import {
   exportGlassOrderToDxf, exportGlassOrderToExcel, printGlassOrderHtml, showErrorToast,
 } from '@/utils';
+import { highlightKey } from '@/utils/highlight-row';
 import { GlassPanesDetailTable } from './glass-panes-detail-table';
 
 export interface GlassOrdersTableProps {
@@ -141,7 +142,7 @@ export function GlassOrdersTable({ projectId, orders, loading, onRefresh }: Glas
 
                 return (
                   <React.Fragment key={order.id}>
-                    <tr className="hover:bg-slate-50/70 transition-colors">
+                    <tr data-highlight-id={highlightKey('glass_order', order.id)} className="hover:bg-slate-50/70 transition-colors">
                       <td className="p-3 font-mono font-bold text-slate-900">{order.code}</td>
                       <td className="p-3 text-right font-mono tabular-nums font-bold text-primary">{order.totalPanes} tấm</td>
                       <td className="p-3 text-right font-mono tabular-nums font-semibold text-slate-800">{order.totalAreaM2.toFixed(3)} m²</td>

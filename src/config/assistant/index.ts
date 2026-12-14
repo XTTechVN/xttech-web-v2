@@ -18,7 +18,7 @@ import type {
 import type { TagTone } from '@/components-remake';
 import { attendanceCapabilities, attendanceDrafts, attendanceEnums, attendanceFields } from './attendance';
 import { catalogCapabilities, catalogEnums, catalogFields, catalogTables } from './catalog';
-import { contractCapabilities, contractEnums, contractFields, contractTables } from './contracts';
+import { contractCapabilities, contractDrafts, contractEnums, contractFields, contractTables } from './contracts';
 import { customerCapabilities, customerDrafts, customerEnums, customerFields, customerTables } from './customers';
 import { documentCapabilities, documentDrafts, documentEnums, documentFields, documentTables } from './documents';
 import { financeCapabilities, financeDrafts, financeEnums, financeFields, financeFieldsByKind, financeFieldsByTable, financeTables, financeWarnings } from './finance';
@@ -72,6 +72,7 @@ export const ASSISTANT_DRAFT_KIND_MAP: Record<AssistantDraftKind, NonNullable<As
   ...customerDrafts,
   ...projectDrafts,
   ...quotationDrafts,
+  ...contractDrafts,
   ...productionDrafts,
   ...warrantyDrafts,
   ...warehouseDrafts,

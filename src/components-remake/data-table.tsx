@@ -33,6 +33,8 @@ interface Props<T> {
   caption: string;
   rows: T[];
   rowKey: (row: T) => string | number;
+  /** Khóa để `?highlight=` tìm ra dòng (xem `utils/highlight-row`); không truyền = bảng không nhận bôi dòng */
+  highlightId?: (row: T) => string | number;
   columns: Column<T>[];
   /** Thẻ gọn dưới 1024px */
   card: (row: T) => React.ReactNode;
@@ -89,6 +91,7 @@ export function DataTable<T>({
   caption,
   rows,
   rowKey,
+  highlightId,
   columns,
   card,
   onOpen: openRow,
@@ -175,6 +178,7 @@ export function DataTable<T>({
           {rows.map((r) => (
             <tr
               key={rowKey(r)}
+              data-highlight-id={highlightId?.(r)}
               onClick={clickable ? () => onRowClick(r) : undefined}
               onContextMenu={onContextMenu ? (e) => onContextMenu(r, e) : undefined}
               className={cn(
@@ -222,6 +226,7 @@ export function DataTable<T>({
         {rows.map((r) => (
           <li
             key={rowKey(r)}
+            data-highlight-id={highlightId?.(r)}
             onContextMenu={onContextMenu ? (e) => onContextMenu(r, e) : undefined}
             className={cn(selection?.isSelected(r) && 'bg-primary/5')}
           >

@@ -25,7 +25,14 @@ import {
   WarehouseStockReportResponse,
   WarehouseStockReportLinesParams,
   WarehouseStockReportLinesResponse,
+  Letterhead,
 } from '@/types';
+
+// Đầu phiếu kho: thông tin doanh nghiệp, không kèm ngân hàng và con dấu
+export async function getWarehouseLetterhead(): Promise<Letterhead> {
+  const response = await api.get('/api/v1/warehouse/letterhead');
+  return response.data;
+}
 
 // =========================================================================
 // 1. SUPPLIERS

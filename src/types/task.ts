@@ -11,7 +11,7 @@ export type StaffTaskCategory =
   | 'warehouse_production'
   | 'administrative';
 
-export type StaffTaskSourceType = 'manual' | 'warranty';
+export type StaffTaskSourceType = 'manual' | 'warranty' | 'self_report';
 
 export type StaffTaskDeadlineState =
   | 'overdue'
@@ -22,6 +22,8 @@ export type StaffTaskDeadlineState =
   | 'cancelled';
 
 export type StaffTaskScope = 'mine' | 'all';
+
+export type StaffTaskSelfReportStatus = 'in_progress' | 'completed';
 
 export interface StaffTask {
   id: number;
@@ -58,6 +60,10 @@ export interface StaffTask {
   requesterPhone: string | null;
 
   dueAt: string;
+  /** false = việc tự báo cáo: không tính trễ hay quá hạn */
+  hasDeadline: boolean;
+  /** YYYY-MM-DD, chỉ có khi hasDeadline = false */
+  workDate: string | null;
   startedAt: string | null;
   completedAt: string | null;
 
@@ -73,6 +79,12 @@ export interface StaffTask {
 
   createdAt: string;
   updatedAt: string;
+
+  _can?: {
+    updateSelfReport?: boolean;
+    deleteSelfReport?: boolean;
+    reopen?: boolean;
+  };
 }
 
 export interface StaffTaskSummary {
@@ -115,6 +127,19 @@ export interface StaffTaskUpdatePayload {
   projectId?: number | null;
   managerNote?: string | null;
 }
+
+export interface StaffTaskSelfReportCreatePayload {
+  title: string;
+  description?: string | null;
+  /** YYYY-MM-DD; trống = hôm nay */
+  workDate?: string | null;
+  status: StaffTaskSelfReportStatus;
+  projectId?: number | null;
+  completionMedia?: EvidenceMediaItem[] | null;
+}
+
+/** Chỉ trường được gửi mới được áp; completionMedia là danh sách thay toàn bộ */
+export type StaffTaskSelfReportUpdatePayload = Partial<StaffTaskSelfReportCreatePayload>;
 
 export interface StaffTaskCompletePayload {
   completionNote?: string | null;
@@ -177,6 +202,8 @@ export interface StaffTaskReportMetrics {
   notDueCount: number;
   overdueCount: number;
   cancelledCount: number;
+  /** Không cộng vào tổng và tỷ lệ */
+  selfReportCount: number;
   /** 0..100; null khi totalCount = 0 */
   onTimeRate: number | null;
   lateRate: number | null;

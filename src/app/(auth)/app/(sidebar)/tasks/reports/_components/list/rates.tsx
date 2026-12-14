@@ -27,7 +27,7 @@ export function ReportRates({ summary }: { summary: StaffTaskReportSummary }) {
         />
       </dl>
       <p className="mt-3 border-t border-slate-100 pt-2 text-xs tabular-nums text-slate-500">
-        {summary.employeeCount} nhân viên được giao việc. Việc đã hủy: {summary.cancelledCount} (không tính vào tổng và tỷ lệ).
+        {summary.employeeCount} nhân viên có công việc. Việc đã hủy: {summary.cancelledCount}, tự báo cáo: {summary.selfReportCount} (không tính vào tổng và tỷ lệ).
       </p>
     </section>
   );

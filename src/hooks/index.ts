@@ -25,3 +25,4 @@ export * from './use-assistant-status';
 export * from './use-assistant-chat';
 export * from './use-apex-drafts';
 export * from './use-linked-record';
+export * from './use-highlight-tab';

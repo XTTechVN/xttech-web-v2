@@ -4,6 +4,7 @@ import { Phone } from 'lucide-react';
 import { DataTable, Tag, type Column } from '@/components-remake';
 import { SUPPLIER_TYPE_MAP } from '@/config';
 import type { WarehouseSupplier } from '@/types';
+import { highlightKey } from '@/utils/highlight-row';
 
 const status = (s: WarehouseSupplier) => (s.isActive ? <Tag tone="green">Hoạt động</Tag> : <Tag>Ngừng hợp tác</Tag>);
 
@@ -46,6 +47,7 @@ export function SupplierList({ rows, onOpen }: Props) {
       caption="Danh sách nhà cung cấp kho. Bấm vào một dòng để xem chi tiết."
       rows={rows}
       rowKey={(s) => s.id}
+      highlightId={(s) => highlightKey('supplier', s.id)}
       columns={COLUMNS}
       onOpen={onOpen}
       card={(s) => (

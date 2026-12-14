@@ -190,7 +190,7 @@ function buildSheet1DataRowsXml(receiptType: ReceiptType, existingItems: Warehou
 
 function buildSheet1Xml(receiptType: ReceiptType, existingItems: WarehouseItem[], party?: ReceiptParty): string {
   const isImport = receiptType === 'import';
-  const title = isImport ? 'BIỂU MẪU NHẬP LIỆU PHIẾU NHẬP KHO VẬT TƯ - XTTECH ERP' : 'BIỂU MẪU NHẬP LIỆU PHIẾU XUẤT KHO VẬT TƯ - XTTECH ERP';
+  const title = isImport ? 'BIỂU MẪU NHẬP LIỆU PHIẾU NHẬP KHO VẬT TƯ' : 'BIỂU MẪU NHẬP LIỆU PHIẾU XUẤT KHO VẬT TƯ';
   const guide = isImport
     ? 'Hướng dẫn: Chọn Mã vật tư từ danh sách gợi ý (tự động điền Tên, Màu, ĐVT, Đơn giá từ kho) hoặc gõ mã vật tư mới. Các cột (*) là bắt buộc. Cột Thành tiền tự động tính.'
     : 'Hướng dẫn: Chọn Mã vật tư có sẵn trong kho (tự động điền Tên, Màu, ĐVT, Giá vốn; xem tồn kho ở sheet Danh_Muc_Kho). Số lượng xuất không vượt quá Tồn khả dụng.';

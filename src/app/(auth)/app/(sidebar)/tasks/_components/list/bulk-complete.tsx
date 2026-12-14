@@ -10,7 +10,7 @@ import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/compon
 import type { EvidenceMediaItem, StaffTask } from '@/types';
 import { showErrorToast } from '@/utils';
 import { EvidenceField } from './evidence-field';
-import { fmtDateTime, refreshTasks } from './format';
+import { fmtDate, fmtDateTime, refreshTasks } from './format';
 
 /** Thanh hiện khi đã chọn việc: bỏ chọn hoặc hoàn thành hàng loạt */
 export function BulkBar({ count, onClear, onComplete }: { count: number; onClear: () => void; onComplete: () => void }) {
@@ -44,7 +44,7 @@ function Form({ tasks, onClose, onDone }: Omit<Props, 'isOpen'>) {
   const [uploading, setUploading] = useState(false);
   // Mốc chốt lúc mở để cảnh báo "muộn" không đổi khi vẽ lại
   const [openedAt] = useState(() => Date.now());
-  const late = tasks.filter((t) => new Date(t.dueAt).getTime() < openedAt).length;
+  const late = tasks.filter((t) => t.hasDeadline && new Date(t.dueAt).getTime() < openedAt).length;
 
   const save = useMutation({
     mutationFn: async () => {
@@ -72,7 +72,9 @@ function Form({ tasks, onClose, onDone }: Omit<Props, 'isOpen'>) {
                 <span className="min-w-0 text-slate-900 [overflow-wrap:anywhere]">
                   <span className="font-semibold">{t.code}</span> · {t.title}
                 </span>
-                <span className="flex-none text-xs tabular-nums text-slate-500">Hạn {fmtDateTime(t.dueAt)}</span>
+                <span className="flex-none text-xs tabular-nums text-slate-500">
+                  {t.hasDeadline ? `Hạn ${fmtDateTime(t.dueAt)}` : `Ngày làm ${fmtDate(t.workDate)}`}
+                </span>
               </li>
             ))}
           </ul>

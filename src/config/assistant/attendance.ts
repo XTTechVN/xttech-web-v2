@@ -35,4 +35,5 @@ export const attendanceFields = {
 export const ASSISTANT_FIELD_LABEL_BY_REQUEST_TYPE: Record<string, Record<string, string>> = {
   late_arrival: { requestedCheckIn: 'Giờ dự kiến đến' },
   early_leave: { requestedCheckOut: 'Giờ dự kiến về' },
+  overtime: { requestedCheckIn: 'Từ giờ', requestedCheckOut: 'Đến giờ' },
 };
