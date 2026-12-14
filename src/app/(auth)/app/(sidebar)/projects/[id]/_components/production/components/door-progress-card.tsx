@@ -5,6 +5,7 @@ import { Check, ImageOff } from 'lucide-react';
 import { DOOR_FULFILLMENT_TYPE_MAP } from '@/config';
 import { cn } from '@/utils/cn';
 import { resolvePositionVisual } from '@/utils';
+import { highlightKey } from '@/utils/highlight-row';
 import type { ProgressMatrixItem, ProjectDoorPosition } from '@/types';
 import { DoorThumbnail } from '@/components';
 
@@ -34,6 +35,7 @@ export function DoorProgressCard({
 
   return (
     <div
+      data-highlight-id={highlightKey('door_position', position.id)}
       onClick={() => onToggle(position.id)}
       className={cn(
         'group relative flex cursor-pointer select-none flex-col overflow-hidden rounded-block border bg-white text-left transition-all duration-200',
@@ -42,7 +44,7 @@ export function DoorProgressCard({
           : 'border-slate-200/80 hover:border-primary/50 hover:shadow-md',
       )}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-white px-3 py-2">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="text-xs font-semibold tracking-tight text-slate-800" title={position.code}>
             {position.code}
@@ -91,7 +93,7 @@ export function DoorProgressCard({
         )}
       </div>
 
-      <div className="space-y-1 border-t border-slate-100 bg-white p-2.5">
+      <div className="space-y-1 border-t border-slate-100 p-2.5">
         <p className="truncate text-xs font-semibold text-slate-800" title={doorName}>
           {doorName}
         </p>

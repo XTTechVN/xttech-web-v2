@@ -6,6 +6,7 @@ import { fromStatusMap } from './to-enum-map';
 export const quotationCapabilities = {
   get_pending_quotations: { running: 'Đang xem báo giá chờ duyệt', suggestions: ['Báo giá nào đang chờ duyệt?'] },
   get_project_quotations: { running: 'Đang xem báo giá của dự án', suggestions: ['Xem báo giá của một dự án'] },
+  draft_update_quotation: { running: 'Đang soạn thẻ sửa báo giá', suggestions: [] },
   draft_create_quotation: { running: 'Đang soạn thẻ lập báo giá', suggestions: ['Lập báo giá cho một dự án'] },
   draft_submit_quotation: { running: 'Đang soạn thẻ trình duyệt', suggestions: [] },
   draft_approve_quotation: { running: 'Đang soạn thẻ duyệt báo giá', suggestions: [] },
@@ -13,6 +14,7 @@ export const quotationCapabilities = {
 } satisfies AssistantCapabilityLabels;
 
 export const quotationDrafts = {
+  'quotation.update': { title: 'Sửa báo giá nháp', confirmLabel: 'Lưu thay đổi', done: 'Đã cập nhật báo giá.', linkLabel: 'Mở dự án', listPath: '/app/quotations' },
   'quotation.create': { title: 'Lập báo giá', confirmLabel: 'Lập báo giá', done: 'Đã lập báo giá nháp.', linkLabel: 'Mở dự án', listPath: '/app/projects' },
   'quotation.submit': { title: 'Trình duyệt báo giá', confirmLabel: 'Trình duyệt', done: 'Đã trình duyệt báo giá.', linkLabel: 'Mở dự án', listPath: '/app/projects' },
   'quotation.approve': { title: 'Duyệt báo giá', confirmLabel: 'Duyệt báo giá', done: 'Đã duyệt báo giá.', linkLabel: 'Mở dự án', listPath: '/app/quotations' },
@@ -30,6 +32,12 @@ export const quotationEnums = {
 
 export const quotationFields = {
   quotationCode: 'Báo giá',
+  discountChange: 'Chiết khấu',
+  vatChange: 'VAT',
+  markupChange: 'Lãi trên giá vốn',
+  marginChange: 'Biên lãi',
+  totalBefore: 'Tổng tiền trước khi sửa',
+  totalAfter: 'Tổng tiền sau khi sửa',
   version: 'Phiên bản',
   quotationName: 'Tên báo giá',
   quotationNote: 'Ghi chú báo giá',

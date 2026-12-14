@@ -11,6 +11,7 @@ import {
   getProjectProgressMatrix,
 } from '@/actions';
 import { Tabs } from '@/components';
+import { useHighlightTab } from '@/hooks';
 import queryClient from '@/utils/query';
 import { showErrorToast } from '@/utils';
 import type { ProductionOrder, ProjectProgressMatrix } from '@/types';
@@ -36,8 +37,11 @@ const PRODUCTION_TABS = [
   { value: 'orders', label: 'Lệnh sản xuất', icon: <Factory size={14} /> },
   { value: 'glass', label: 'Đặt kính tôi', icon: <Layers size={14} /> },
   { value: 'daily', label: 'Tiến độ hằng ngày', icon: <CalendarCheck2 size={14} /> },
-  
+
 ];
+
+// Loại bản ghi trong `?highlight=` -> tab con chứa nó
+const HIGHLIGHT_TABS: Record<string, ProductionTab> = { glass_order: 'glass', door_position: 'daily' };
 
 export function ProjectProductionProgress({ projectId }: ProjectProductionProgressProps) {
   const [activeTab, setActiveTab] = useState<ProductionTab>('orders');
@@ -45,6 +49,7 @@ export function ProjectProductionProgress({ projectId }: ProjectProductionProgre
   const [cuttingOrder, setCuttingOrder] = useState<ProductionOrder | null>(null);
   const [sheetsOrder, setSheetsOrder] = useState<ProductionOrder | null>(null);
   const [cancellingOrder, setCancellingOrder] = useState<ProductionOrder | null>(null);
+  useHighlightTab(HIGHLIGHT_TABS, setActiveTab);
 
   const { data: ordersData, isLoading: isLoadingOrders } = useQuery({
     queryKey: ['production_orders', projectId],

@@ -12,6 +12,7 @@ import {
 } from '@/config';
 import type { ProjectContractItem, ProjectPaymentMilestoneItem } from '@/types';
 import { formatCurrency } from '@/utils';
+import { highlightKey } from '@/utils/highlight-row';
 import { isContractSigned } from '../hooks/use-project-contracts';
 
 interface ContractListProps {
@@ -102,7 +103,10 @@ function ContractRow({
   const hasPayments = !!contract.payments?.length;
 
   return (
-    <div className={`transition-colors hover:bg-slate-50/40 ${isCancelled ? 'opacity-60' : ''}`}>
+    <div
+      data-highlight-id={highlightKey('contract', contract.id)}
+      className={`transition-colors hover:bg-slate-50/40 ${isCancelled ? 'opacity-60' : ''}`}
+    >
       <div className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">

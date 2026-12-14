@@ -154,6 +154,7 @@ export function CashVouchersTable({
       caption="Phiếu thu, phiếu chi tiền mặt. Bấm vào một dòng để xem chi tiết."
       rows={vouchers}
       rowKey={(v) => v.id}
+      highlightId={(v) => v.id}
       selection={selection}
       columns={columns}
       tableClassName="min-w-[64rem] xl:min-w-[74rem]"

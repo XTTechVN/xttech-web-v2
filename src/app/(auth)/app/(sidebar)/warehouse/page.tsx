@@ -7,7 +7,7 @@ import { getAllWarehouseItems, getWarehouseOffcuts, getWarehouseReceiptDetail, g
 import { AccessDenied } from '@/components/access-denied';
 import ReceiptFormModal from '@/components/warehouse/modals/receipt-form-modal';
 import { Button, PageHeading, StatGrid, Tabs } from '@/components-remake';
-import { useCan, useLinkedRecord } from '@/hooks';
+import { useCan, useHighlightTab, useLinkedRecord } from '@/hooks';
 import type { WarehouseReceiptItemCreatePayload } from '@/types';
 import { GlassOrdersTab } from './_components/glass-orders-tab';
 import { refreshWarehouse } from './_components/format';
@@ -34,6 +34,9 @@ const TAB_PERMISSION: Record<string, string> = {
   glass: 'glass_order:read',
 };
 
+// Loại bản ghi trong `?highlight=` (link "Mở trang" của trợ lý) -> tab chứa nó
+const HIGHLIGHT_TABS: Record<string, string> = { supplier: 'suppliers', warehouse_receipt: 'receipts' };
+
 function WarehouseView() {
   const { can, isReady } = useCan();
   const tabs = WAREHOUSE_TABS.filter((t) => can(TAB_PERMISSION[t.value]));
@@ -42,6 +45,8 @@ function WarehouseView() {
   const [receiptForm, setReceiptForm] = useState<{ open: boolean; items?: WarehouseReceiptItemCreatePayload[] }>({ open: false });
   const [receiptId, setReceiptId] = useState<number | null>(null);
   const queryClient = useQueryClient();
+
+  useHighlightTab(HIGHLIGHT_TABS, setActiveTab);
 
   // ?id= từ chuông / thông báo đẩy: sang tab phiếu và mở đúng phiếu
   useLinkedRecord({

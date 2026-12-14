@@ -8,6 +8,7 @@ import { Button } from '../button';
 import { useCan } from '@/hooks';
 import { BASE_MINIO_URL, WARRANTY_ISSUE_TAG_MAP, WARRANTY_VISIT_STATUS_MAP } from '@/config';
 import type { EvidenceMediaItem, WarrantyVisit } from '@/types';
+import { highlightKey } from '@/utils/highlight-row';
 
 const formatDate = (value?: string | null): string =>
   value ? new Date(value).toLocaleDateString('vi-VN') : '—';
@@ -110,7 +111,7 @@ export function WarrantyVisitCard({
   const canCancel = can('warranty:cancel');
 
   return (
-    <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs">
+    <div data-highlight-id={highlightKey('warranty_visit', visit.id)} className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-xs font-bold text-[#045863]">{visit.code}</span>

@@ -60,6 +60,11 @@ export type AssistantCapabilityKey =
   | 'draft_door_installed'
   | 'draft_create_warranty_visit'
   | 'draft_start_warranty_visit'
+  | 'draft_complete_warranty_visit'
+  | 'draft_record_payment'
+  | 'draft_create_contract'
+  | 'draft_send_contract_for_signing'
+  | 'draft_update_quotation'
   | 'find_stock_items'
   | 'get_stock_history'
   | 'get_warehouse_receipts'
@@ -153,6 +158,11 @@ export type AssistantDraftKind =
   | 'door.installed'
   | 'warranty.create'
   | 'warranty.start'
+  | 'warranty.complete'
+  | 'payment.record'
+  | 'contract.create'
+  | 'contract.send'
+  | 'quotation.update'
   | 'glass_order.receive'
   | 'glass_order.create'
   | 'glass_order.send'
@@ -241,6 +251,7 @@ export type AssistantEnumDomain =
   | 'paymentStatus'
   | 'doorStage'
   | 'warrantyScope'
+  | 'paymentMethod'
   | 'stockItemType'
   | 'stockUnit'
   | 'receiptType'
@@ -290,7 +301,7 @@ export interface AssistantDraft {
   fields: AssistantDraftField[];
   warnings: Array<{ code: AssistantDraftWarningCode }>;
   expiresAt: string;
-  result: { resourceType: 'leave_request' | 'staff_task' | 'attendance_request' | 'suggestion' | 'customer' | 'quotation' | 'door_position' | 'warranty_visit' | 'glass_order' | 'document' | 'supplier' | 'project' | 'warehouse_receipt' | 'voucher' | 'tax_invoice'; resourceId: string; path: string } | null;
+  result: { resourceType: 'leave_request' | 'staff_task' | 'attendance_request' | 'suggestion' | 'customer' | 'quotation' | 'door_position' | 'warranty_visit' | 'glass_order' | 'document' | 'supplier' | 'project' | 'warehouse_receipt' | 'voucher' | 'tax_invoice' | 'payment_transaction' | 'contract'; resourceId: string; path: string } | null;
   error: { code: string; message: string } | null;
   _can: { confirm: boolean; cancel: boolean };
 }

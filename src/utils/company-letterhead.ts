@@ -1,4 +1,4 @@
-// Nơi duy nhất dựng dòng chữ về bên bán trên chứng từ: đầu báo giá, đầu phiếu sản xuất, Bên B hợp đồng.
+// Nơi duy nhất dựng dòng chữ về bên bán trên chứng từ: đầu báo giá, đầu phiếu sản xuất, đầu phiếu kho, Bên B hợp đồng.
 // Trả về chuỗi thuần; nơi hiển thị phải render dạng text (hoặc escape khi ghép HTML).
 import { COMPANY_BLANK_TEXT, REPRESENTATIVE_SALUTATION_MAP } from '@/config/organization-profile';
 import type { CompanyInfo, Letterhead } from '@/types';
@@ -47,6 +47,12 @@ export function buildProductionLetterhead(seller: Letterhead) {
     ]).join(' | '),
   };
 }
+
+// Phiếu kho in tên pháp nhân, không lấy tên thương hiệu trước như phiếu sản xuất
+export const buildWarehouseLetterhead = (seller: Letterhead) => ({
+  ...buildProductionLetterhead(seller),
+  name: orBlank(seller.legalName),
+});
 
 // Khối Bên B của hợp đồng; seller null khi bản nháp chưa tải xong
 export function buildContractPartyB(seller: CompanyInfo | null) {

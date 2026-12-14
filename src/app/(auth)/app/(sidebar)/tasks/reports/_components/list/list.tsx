@@ -41,8 +41,8 @@ function Employee({ row }: { row: StaffTaskEmployeeReportRow }) {
 }
 
 const COLUMNS: Column<StaffTaskEmployeeReportRow>[] = [
-  { key: 'employee', header: 'Nhân viên', className: 'w-[28%] max-w-0', render: (r) => <Employee row={r} /> },
-  { key: 'total', header: 'Tổng', className: NUM, render: (r) => <Count value={r.totalCount} /> },
+  { key: 'employee', header: 'Nhân viên', className: 'w-[22%] max-w-0', render: (r) => <Employee row={r} /> },
+  { key: 'total', header: 'Được giao', className: NUM, render: (r) => <Count value={r.totalCount} /> },
   { key: 'completed', header: 'Đã xong', className: NUM, render: (r) => <Count value={r.completedCount} /> },
   {
     key: 'onTime',
@@ -59,6 +59,7 @@ const COLUMNS: Column<StaffTaskEmployeeReportRow>[] = [
   { key: 'incomplete', header: 'Chưa xong', className: NUM, render: (r) => <CountRate value={r.incompleteCount} rate={r.incompleteRate} /> },
   { key: 'overdue', header: 'Quá hạn', className: NUM, render: (r) => <Count value={r.overdueCount} tone="text-red-600" /> },
   { key: 'cancelled', header: 'Đã hủy', className: NUM, wide: true, render: (r) => <Count value={r.cancelledCount} tone="text-slate-600" /> },
+  { key: 'selfReport', header: 'Tự báo cáo', className: NUM, render: (r) => <Count value={r.selfReportCount} /> },
 ];
 
 function Metric({ label, children }: { label: string; children: React.ReactNode }) {
@@ -99,6 +100,7 @@ function Card({ row }: { row: StaffTaskEmployeeReportRow }) {
         </Metric>
       </dl>
       {row.cancelledCount > 0 && <p className="text-xs tabular-nums text-slate-500">Đã hủy: {row.cancelledCount}</p>}
+      {row.selfReportCount > 0 && <p className="text-xs tabular-nums text-slate-500">Tự báo cáo: {row.selfReportCount}</p>}
     </div>
   );
 }

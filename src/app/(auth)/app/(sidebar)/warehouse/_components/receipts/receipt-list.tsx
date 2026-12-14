@@ -3,6 +3,7 @@
 import { Tag } from '@/components-remake';
 import { RECEIPT_REASON_MAP } from '@/config';
 import type { WarehouseReceipt } from '@/types';
+import { highlightKey } from '@/utils/highlight-row';
 import { DataTable, type Column } from '@/components-remake';
 import { RECEIPT_STATUS, RETURN_STATUS, fmtDate, money } from '../format';
 
@@ -62,6 +63,7 @@ export function ReceiptList({ rows, onOpen }: Props) {
       caption="Danh sách phiếu nhập xuất kho. Bấm vào một dòng để xem chi tiết."
       rows={rows}
       rowKey={(r) => r.id}
+      highlightId={(r) => highlightKey('warehouse_receipt', r.id)}
       columns={COLUMNS}
       onOpen={onOpen}
       card={(r) => (

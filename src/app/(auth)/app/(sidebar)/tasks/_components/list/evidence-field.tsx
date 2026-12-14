@@ -11,7 +11,7 @@ import { showErrorToast } from '@/utils';
 import toast from 'react-hot-toast';
 
 /** Số tệp tối đa gửi kèm trong một lần xác nhận hoàn thành (khớp trần của backend) */
-const MAX_EVIDENCE_FILES = 10;
+export const MAX_EVIDENCE_FILES = 10;
 
 const mediaUrl = (url: string): string => (url.startsWith('http') ? url : `${BASE_MINIO_URL}/${url.replace(/^\//, '')}`);
 
@@ -20,20 +20,22 @@ interface FieldProps {
   onChange: (next: EvidenceMediaItem[]) => void;
   /** Báo cho form cha biết đang có tệp tải lên để khóa nút xác nhận */
   onBusyChange?: (busy: boolean) => void;
+  /** Tổng số tệp tối đa trong danh sách */
+  max?: number;
 }
 
 /** Ô chọn / chụp ảnh, video chứng thực (tùy chọn): tải từng tệp song song, có xem trước và xóa */
-export function EvidenceField({ value, onChange, onBusyChange }: FieldProps) {
+export function EvidenceField({ value, onChange, onBusyChange, max = MAX_EVIDENCE_FILES }: FieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
-  const remaining = MAX_EVIDENCE_FILES - value.length;
+  const remaining = max - value.length;
 
   const handleFiles = async (list: FileList | null) => {
     const files = list ? Array.from(list) : [];
     if (inputRef.current) inputRef.current.value = '';
     if (files.length === 0) return;
     if (files.length > remaining) {
-      toast.error(`Chỉ đính kèm tối đa ${MAX_EVIDENCE_FILES} tệp (còn thêm được ${remaining} tệp)`);
+      toast.error(`Chỉ đính kèm tối đa ${max} tệp (còn thêm được ${remaining} tệp)`);
       return;
     }
     setUploading(true);
@@ -110,7 +112,7 @@ export function EvidenceField({ value, onChange, onBusyChange }: FieldProps) {
         </ul>
       ) : (
         <p className="text-xs text-slate-500">
-          {uploading ? 'Đang tải tệp lên...' : `Chưa có tệp nào. Tối đa ${MAX_EVIDENCE_FILES} tệp.`}
+          {uploading ? 'Đang tải tệp lên...' : `Chưa có tệp nào. Tối đa ${max} tệp.`}
         </p>
       )}
     </div>

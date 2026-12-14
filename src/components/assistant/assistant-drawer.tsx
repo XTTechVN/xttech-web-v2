@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { History, MessageSquare, SquarePen } from 'lucide-react';
 import { Drawer, DrawerHeader, IconAction } from '@/components-remake';
+import { closeLayerThenGo } from '@/components-remake/layers';
 import { ApexBadge, ApexMark } from './apex-mark';
 import { AssistantComposer } from './assistant-composer';
 import { ASSISTANT_NAME, ASSISTANT_PRIVACY_STORAGE_KEY } from '@/config/assistant';
@@ -11,6 +13,7 @@ import { useAssistantChat } from '@/hooks/use-assistant-chat';
 import { useAssistantThinking } from '@/hooks/use-assistant-thinking';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useGuideStore } from '@/stores/useGuideStore';
+import { safeAppPath } from '@/utils/assistant';
 import type { AssistantStatus } from '@/types';
 import { ConversationHistory } from './conversation-history';
 import { GuidePanel, GuideRunner } from './guide';
@@ -82,6 +85,16 @@ export function AssistantDrawer({ isOpen, onOpen, onClose, status, userKey }: Pr
     onClose();
   };
 
+  const router = useRouter();
+  // Một chỗ cho mọi link trong khung trợ lý (thẻ, bảng, câu trả lời): chuyển trang sau khi drawer đã đóng xong
+  const followLink = (event: React.MouseEvent) => {
+    const href = (event.target as Element).closest('a')?.getAttribute('href') ?? '';
+    const path = safeAppPath(href);
+    if (!path || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault(); // `Link` thấy đã chặn thì không tự chuyển
+    closeLayerThenGo(close, () => router.push(path));
+  };
+
   const accept = () => {
     try {
       localStorage.setItem(consentKey, '1');
@@ -92,7 +105,7 @@ export function AssistantDrawer({ isOpen, onOpen, onClose, status, userKey }: Pr
   };
 
   const conversation = (
-    <>
+    <div className="contents" onClickCapture={followLink}>
       <MessageList
         chat={chat}
         capabilities={status.capabilities}
@@ -111,7 +124,7 @@ export function AssistantDrawer({ isOpen, onOpen, onClose, status, userKey }: Pr
         thinking={thinking}
         quota={<QuotaRing limits={limits} />}
       />
-    </>
+    </div>
   );
 
   return (

@@ -50,7 +50,7 @@ export function ProjectList({ rows, onOpen }: Props) {
         </thead>
         <tbody className="divide-y divide-slate-100">
           {rows.map((r) => (
-            <tr key={r.id} onClick={() => onOpen(r)} className="cursor-pointer hover:bg-slate-50/60">
+            <tr key={r.id} data-highlight-id={r.id} onClick={() => onOpen(r)} className="cursor-pointer hover:bg-slate-50/60">
               <td className="px-4 py-3">
                 <Tag tone="blue">{codeOf(r)}</Tag>
               </td>
@@ -83,7 +83,7 @@ export function ProjectList({ rows, onOpen }: Props) {
 
       <ul className="divide-y divide-slate-100 lg:hidden">
         {rows.map((r) => (
-          <li key={r.id}>
+          <li key={r.id} data-highlight-id={r.id}>
             <button
               type="button"
               onClick={() => onOpen(r)}
