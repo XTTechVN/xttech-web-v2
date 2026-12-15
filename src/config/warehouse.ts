@@ -1,4 +1,4 @@
-import { ManualReason, ReceiptType, SupplierType } from '@/types';
+import { ManualReason, ReceiptType, ReturnBlockedReason, SupplierType } from '@/types';
 
 export const SUPPLIER_TYPE_MAP: Record<string, string> = {
   aluminum: 'Nhà cung cấp nhôm thanh',
@@ -35,6 +35,11 @@ export const RECEIPT_REASON_MAP: Record<string, string> = {
   adjustment: 'Điều chỉnh kiểm kê kho',
   scrap: 'Thanh lý phế liệu',
   supplier_return: 'Trả hàng nhà cung cấp',
+  issue_return: 'Nhập lại từ phiếu xuất',
+};
+
+export const RETURN_BLOCKED_REASON_MAP: Record<ReturnBlockedReason, string> = {
+  production_profile: 'Thanh nhôm xuất sản xuất không trả được',
 };
 
 export const IMPORT_REASON_OPTIONS: Array<{ value: string; label: string }> = [

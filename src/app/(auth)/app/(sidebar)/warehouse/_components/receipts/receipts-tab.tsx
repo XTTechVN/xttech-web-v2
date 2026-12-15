@@ -9,6 +9,7 @@ import { includesSearchText } from '@/utils';
 import { RECEIPT_STATUS } from '../format';
 import { TabState } from '@/components-remake';
 import { CancelReceipt } from './cancel-receipt';
+import { IssueReturnDrawer } from './issue-return-drawer';
 import { ReceiptDrawer } from './receipt-drawer';
 import { ReceiptList } from './receipt-list';
 import { SupplierReturnModal } from '../modals/supplier-return-modal';
@@ -41,7 +42,8 @@ export function ReceiptsTab({ receipts, loading, error, onRetry, onCreate, selec
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [cancelling, setCancelling] = useState<WarehouseReceipt | null>(null);
-  const [returningId, setReturningId] = useState<number | null>(null);
+  // Phiếu gốc đang trả: phiếu nhập trả NCC, phiếu xuất nhập lại kho
+  const [returning, setReturning] = useState<Pick<WarehouseReceipt, 'id' | 'receiptType'> | null>(null);
 
   const kw = search.trim();
   const rows = useMemo(
@@ -56,6 +58,10 @@ export function ReceiptsTab({ receipts, loading, error, onRetry, onCreate, selec
   );
   const selected = useMemo(() => receipts.find((r) => r.id === selectedId) ?? null, [receipts, selectedId]);
   const filtered = !!kw || Object.values(filters).some(Boolean);
+  const openCreatedReturn = (id: number) => {
+    setReturning(null);
+    setSelectedId(id);
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -95,16 +101,18 @@ export function ReceiptsTab({ receipts, loading, error, onRetry, onCreate, selec
         initial={selected}
         onClose={() => setSelectedId(null)}
         onCancel={setCancelling}
-        onReturn={(r) => setReturningId(r.id)}
+        onReturn={setReturning}
         onOpenReceipt={setSelectedId}
       />
       <SupplierReturnModal
-        receiptId={returningId}
-        onClose={() => setReturningId(null)}
-        onCreated={(id) => {
-          setReturningId(null);
-          setSelectedId(id);
-        }}
+        receiptId={returning?.receiptType === 'import' ? returning.id : null}
+        onClose={() => setReturning(null)}
+        onCreated={openCreatedReturn}
+      />
+      <IssueReturnDrawer
+        receiptId={returning?.receiptType === 'export' ? returning.id : null}
+        onClose={() => setReturning(null)}
+        onCreated={openCreatedReturn}
       />
       <CancelReceipt
         receipt={cancelling}

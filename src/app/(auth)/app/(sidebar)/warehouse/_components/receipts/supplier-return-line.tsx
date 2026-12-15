@@ -5,7 +5,7 @@ import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 import type { WarehouseReceiptItem } from '@/types';
 import { cn } from '@/utils/cn';
 import { money, num } from '../format';
-import { lineReturnTotal, lockReason, parseReturnQty } from './supplier-return-utils';
+import { lineReturnTotal, lockReason, parseReturnQty } from './return-utils';
 
 interface Props {
   item: WarehouseReceiptItem;
@@ -22,7 +22,7 @@ const NUMBER_INPUT =
 
 // Một dòng vật tư của phiếu gốc: từ 1024px là một hàng bảng, nhỏ hơn xếp thành thẻ 2 cột
 export function SupplierReturnLine({ item, value, error, onChange }: Props) {
-  const locked = lockReason(item);
+  const locked = lockReason(item, 'supplier');
   const unit = toDisplayUnit(item.unit);
   const qty = locked ? 0 : parseReturnQty(value);
   const subtotal = qty > 0 ? lineReturnTotal(qty, item.unitPrice) : 0;

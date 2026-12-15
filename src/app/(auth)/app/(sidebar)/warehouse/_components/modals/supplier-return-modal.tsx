@@ -12,7 +12,7 @@ import { showErrorToast } from '@/utils';
 import { cn } from '@/utils/cn';
 import { fmtDateTime, money, refreshWarehouse } from '../format';
 import { SupplierReturnLine } from '../receipts/supplier-return-line';
-import { checkReturnLines } from '../receipts/supplier-return-utils';
+import { checkReturnLines } from '../receipts/return-utils';
 
 interface Props {
   /** Phiếu nhập gốc đang trả hàng */
@@ -72,7 +72,7 @@ export function SupplierReturnModal({ receiptId, onClose, onCreated }: Props) {
 
   const receipt: WarehouseReceipt | undefined = detail.data;
   const items = receipt?.items ?? [];
-  const { lines, errors, total } = checkReturnLines(items, state.quantities);
+  const { lines, errors, total } = checkReturnLines(items, state.quantities, 'supplier');
   const text = state.reason.trim();
   const reasonError = text.length < 3 || text.length > 500 ? 'Lý do trả hàng từ 3 đến 500 ký tự' : '';
   const hasLineError = Object.keys(errors).length > 0;

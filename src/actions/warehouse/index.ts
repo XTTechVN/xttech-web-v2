@@ -11,7 +11,7 @@ import {
   WarehouseReceipt,
   WarehouseReceiptCreatePayload,
   ReceiptCatalog,
-  SupplierReturnCreatePayload,
+  ReceiptReturnCreatePayload,
   ShortageCheckResponse,
   GlassOrder,
   GlassOrderGeneratePayload,
@@ -238,9 +238,18 @@ export async function createWarehouseReceipt(
 // Trả hàng theo phiếu nhập đã duyệt; máy chủ tự lấy nhà cung cấp, vật tư và đơn giá từ phiếu gốc
 export async function createSupplierReturn(
   receiptId: number,
-  payload: SupplierReturnCreatePayload
+  payload: ReceiptReturnCreatePayload
 ): Promise<WarehouseReceipt> {
   const response = await api.post<WarehouseReceipt>(`/api/v1/warehouse/receipts/${receiptId}/supplier-returns`, payload);
+  return response.data;
+}
+
+// Nhập lại kho theo phiếu xuất đã duyệt; máy chủ tự lấy vật tư và đơn giá từ phiếu gốc
+export async function createIssueReturn(
+  receiptId: number,
+  payload: ReceiptReturnCreatePayload
+): Promise<WarehouseReceipt> {
+  const response = await api.post<WarehouseReceipt>(`/api/v1/warehouse/receipts/${receiptId}/issue-returns`, payload);
   return response.data;
 }
 

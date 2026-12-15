@@ -7,6 +7,8 @@ import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 import { RECEIPT_PRINT_CSS } from '../_constants/receipt-print.constants';
 
 const isSupplierReturn = (receipt: WarehouseReceipt) => receipt.receiptReason === 'supplier_return';
+const isIssueReturn = (receipt: WarehouseReceipt) => receipt.receiptReason === 'issue_return';
+const ISSUE_RETURN_TITLE = 'Nhập lại kho từ phiếu xuất';
 
 // Mọi chuỗi do người dùng nhập phải qua đây trước khi ghép vào HTML của bản in
 const esc = (value: string | null | undefined) => escapeHtml(value ?? '');
@@ -35,6 +37,13 @@ export async function exportReceiptToExcel(receipt: WarehouseReceipt): Promise<v
     const reasonLabel = RECEIPT_REASON_MAP[receipt.receiptReason] || receipt.receiptReason;
     const statusLabel = RECEIPT_STATUS_MAP[receipt.status]?.label || receipt.status;
     const createdDateStr = new Date(receipt.createdAt).toLocaleString('vi-VN');
+    const transactionType = isSupplierReturn(receipt)
+      ? 'Xuất trả nhà cung cấp'
+      : isIssueReturn(receipt)
+        ? ISSUE_RETURN_TITLE
+        : isImport
+          ? 'Nhập kho'
+          : 'Xuất kho';
 
     const rows: (string | number)[][] = [
       [letterhead.name],
@@ -43,7 +52,7 @@ export async function exportReceiptToExcel(receipt: WarehouseReceipt): Promise<v
       [],
       [typeTitle],
       [`Mã phiếu: ${receipt.code}`, `Trạng thái: ${statusLabel}`],
-      [`Loại giao dịch: ${isSupplierReturn(receipt) ? 'Xuất trả nhà cung cấp' : isImport ? 'Nhập kho' : 'Xuất kho'}`, `Lý do: ${reasonLabel}`],
+      [`Loại giao dịch: ${transactionType}`, `Lý do: ${reasonLabel}`],
       [`Công trình: ${receipt.projectName || 'Kho xưởng tổng'}`, `Lệnh sản xuất: ${receipt.productionOrderCode || '-'}`],
       [`Nhà cung cấp: ${receipt.supplierName || '-'}`, `Thời gian tạo: ${createdDateStr}`],
     ];
@@ -123,8 +132,11 @@ export async function printReceiptDocument(receipt: WarehouseReceipt): Promise<v
     const isReturn = isSupplierReturn(receipt);
     // Chỉ xuất theo lệnh mới ghi "sản xuất"; lý do xuất khác in theo nhãn lý do
     const exportLabel = receipt.receiptReason === 'production_issue' ? 'Xuất kho sản xuất' : reasonLabel;
-    const transactionLabel = isReturn ? 'Xuất trả nhà cung cấp' : isImport ? 'Nhập kho vật tư' : exportLabel;
-    const receiverLabel = isReturn ? 'Nhà cung cấp nhận hàng' : isImport ? 'Người giao hàng' : 'Người nhận vật tư';
+    const importLabel = isIssueReturn(receipt) ? ISSUE_RETURN_TITLE : 'Nhập kho vật tư';
+    const transactionLabel = isReturn ? 'Xuất trả nhà cung cấp' : isImport ? importLabel : exportLabel;
+    // Nhập lại kho: người mang vật tư về là nội bộ, không phải người giao hàng của NCC
+    const delivererLabel = isIssueReturn(receipt) ? 'Người trả vật tư' : 'Người giao hàng';
+    const receiverLabel = isReturn ? 'Nhà cung cấp nhận hàng' : isImport ? delivererLabel : 'Người nhận vật tư';
 
     const itemsRowsHtml = items
       .map(
