@@ -5,7 +5,7 @@ import { RECEIPT_REASON_MAP } from '@/config';
 import type { WarehouseReceipt } from '@/types';
 import { highlightKey } from '@/utils/highlight-row';
 import { DataTable, type Column } from '@/components-remake';
-import { RECEIPT_STATUS, RETURN_STATUS, fmtDate, money } from '../format';
+import { RECEIPT_STATUS, fmtDate, getReturnStatusTag, money } from '../format';
 
 const status = (r: WarehouseReceipt) => <Tag tone={RECEIPT_STATUS[r.status]?.tone}>{RECEIPT_STATUS[r.status]?.label ?? r.status}</Tag>;
 const kind = (r: WarehouseReceipt) => (r.receiptType === 'import' ? <Tag tone="green">Nhập kho</Tag> : <Tag tone="amber">Xuất kho</Tag>);
@@ -13,7 +13,7 @@ const reason = (r: WarehouseReceipt) => RECEIPT_REASON_MAP[r.receiptReason] ?? r
 const partner = (r: WarehouseReceipt) => r.supplierName || r.projectName || r.customerName || '';
 const count = (r: WarehouseReceipt) => r.totalItemsCount || r.items?.length || 0;
 const returned = (r: WarehouseReceipt) => {
-  const s = r.returnStatus ? RETURN_STATUS[r.returnStatus] : undefined;
+  const s = getReturnStatusTag(r);
   return s ? <Tag tone={s.tone}>{s.label}</Tag> : null;
 };
 

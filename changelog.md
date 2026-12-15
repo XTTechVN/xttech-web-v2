@@ -2,6 +2,21 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-15 (Kho: nhập lại kho từ phiếu xuất)
+
+Cần backend cùng đợt (`POST /api/v1/warehouse/receipts/{id}/issue-returns`), deploy backend trước.
+
+### Added
+- Phiếu xuất đã duyệt (xuất sản xuất, xuất bù, điều chỉnh, thanh lý) còn trả được có nút "Nhập lại kho": nhập số lượng từng dòng, đề-xê chỉ trả nguyên thanh, lý do bắt buộc; lập phiếu nhập chờ duyệt. Phiếu xuất sản xuất không trả được thanh nhôm và đề-xê.
+
+### Changed
+- Phiếu xuất hiện nhãn "Đã nhập lại một phần / toàn bộ" và số đã nhập lại theo dòng; phiếu nhập lại trỏ về "Phiếu xuất gốc"; bản in ghi "Người trả vật tư".
+
+- Chi tiết phiếu kho: ngăn rộng 920px, từ tablet mỗi vật tư nằm một dòng theo cột (STT, mã, tên, số lượng, đơn vị, đơn giá, thành tiền), phần thông tin chia 2 cột. Điện thoại giữ dạng thẻ. Ngăn "Nhập lại kho" cũng rộng 920px, mỗi vật tư một dòng từ 1024px.
+
+### Fixed
+- Hủy phiếu nhập không còn báo "giải phóng vật tư giữ chỗ".
+
 ## [Unreleased] - 2026-12-14 (Kho: đầu phiếu nhập/xuất lấy theo hồ sơ doanh nghiệp)
 
 Cần backend cùng đợt (`GET /api/v1/warehouse/letterhead`), deploy backend trước.
