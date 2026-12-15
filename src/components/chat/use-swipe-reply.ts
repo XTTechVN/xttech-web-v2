@@ -6,10 +6,10 @@ const isPhone = () => typeof window !== 'undefined' && window.matchMedia('(max-w
 
 /**
  * Vuốt ngang một tin (điện thoại) để trả lời nhanh, theo cả hai hướng. Cần `touch-action: pan-y` trên phần tử để cuộn dọc
- * vẫn của trình duyệt. `offset` là độ dịch hiển thị (px): hướng vào giữa màn hình dịch nhiều hơn hướng ra mép để không tràn khung.
- * `interior` là dấu của hướng vào giữa (+1: sang phải, -1: sang trái).
+ * vẫn của trình duyệt. `offset` là độ dịch hiển thị (px), bằng đúng quãng tay kéo (theo tay 1:1, cả hai hướng); phần vượt ra ngoài mép
+ * bị cắt bởi `overflow-x: clip` của dòng tin. Thả tay thì `offset` về 0 (nơi dùng tự làm hiệu ứng bật về).
  */
-export function useSwipeReply(onReply: () => void, enabled: boolean, interior: 1 | -1) {
+export function useSwipeReply(onReply: () => void, enabled: boolean) {
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -48,8 +48,7 @@ export function useSwipeReply(onReply: () => void, enabled: boolean, interior: 1
       }
       raw.current = dx;
       setProgress(Math.min(1, Math.abs(dx) / TRIGGER_DISTANCE));
-      const toInterior = Math.sign(dx) === interior;
-      setOffset(Math.sign(dx) * Math.min(Math.abs(dx) * (toInterior ? 0.5 : 0.3), toInterior ? 40 : 16));
+      setOffset(dx);
     },
     onTouchEnd: () => {
       if (mode.current === 'swipe' && Math.abs(raw.current) >= TRIGGER_DISTANCE) {

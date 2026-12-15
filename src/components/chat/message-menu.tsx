@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { MoreVertical, Reply, Smile } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { cn } from '@/utils/cn';
 import { EmojiRow } from './message-reactions';
 
@@ -28,6 +29,8 @@ interface Props {
   /** Có thì hiện nút thả cảm xúc; `myReaction` là cảm xúc mình đang chọn */
   onReact?: (emoji: string) => void;
   myReaction?: string;
+  /** Tin của mình nằm sát mép phải: bảng mở lệch sang trái (vào chỗ trống), không đè lên tin */
+  mine?: boolean;
 }
 
 type Panel = 'menu' | 'emoji' | null;
@@ -39,7 +42,7 @@ const BTN =
  * Thanh công cụ cạnh tin cho máy tính, giống Messenger: thả cảm xúc, trả lời, ⋮, chỉ hiện khi rê chuột vào tin. Điện thoại (dưới 768px) ẩn thanh này và dùng bấm giữ (MessageActionSheet).
  * Bảng mở ngay dưới nút (hoặc trên nút nếu sát đáy), canh theo nút và đổi bên nếu sẽ tràn khỏi khung tin.
  */
-export function MessageMenu({ items, onReact, myReaction }: Props) {
+export function MessageMenu({ items, onReact, myReaction, mine }: Props) {
   const [panel, setPanel] = useState<Panel>(null);
   const [place, setPlace] = useState({ alignRight: false, up: false });
   const ref = useRef<HTMLDivElement>(null);
@@ -62,7 +65,7 @@ export function MessageMenu({ items, onReact, myReaction }: Props) {
       const box = e.currentTarget.getBoundingClientRect();
       const frame = scrollParent(e.currentTarget)?.getBoundingClientRect();
       setPlace({
-        alignRight: box.left + width > Math.min(frame?.right ?? window.innerWidth, window.innerWidth),
+        alignRight: !!mine || box.left + width > Math.min(frame?.right ?? window.innerWidth, window.innerWidth),
         up: box.bottom + height + 8 > Math.min(frame?.bottom ?? window.innerHeight, window.innerHeight),
       });
     }
@@ -80,7 +83,10 @@ export function MessageMenu({ items, onReact, myReaction }: Props) {
     'absolute z-20 rounded-block border border-slate-200 bg-white shadow-lg',
     place.alignRight ? 'right-0' : 'left-0',
     place.up ? 'bottom-full mb-1' : 'top-full mt-1',
+    // Bung ra từ góc gần nút
+    place.alignRight ? (place.up ? 'origin-bottom-right' : 'origin-top-right') : place.up ? 'origin-bottom-left' : 'origin-top-left',
   );
+  const pop = { initial: { opacity: 0, scale: 0.85 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0, scale: 0.9, transition: { duration: 0.1 } }, transition: { type: 'spring', stiffness: 600, damping: 30 } } as const;
   return (
     <div ref={ref} className={cn('flex flex-none items-center self-center transition-opacity max-md:hidden', reveal)}>
       {onReact && (
@@ -94,7 +100,13 @@ export function MessageMenu({ items, onReact, myReaction }: Props) {
           >
             <Smile size={16} />
           </button>
-          {panel === 'emoji' && <EmojiRow mine={myReaction} onPick={pick} className={cn(popover, 'p-1')} />}
+          <AnimatePresence>
+            {panel === 'emoji' && (
+              <motion.div {...pop} className={cn(popover, 'p-1')}>
+                <EmojiRow mine={myReaction} onPick={pick} />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </span>
       )}
       {reply && (
@@ -112,8 +124,9 @@ export function MessageMenu({ items, onReact, myReaction }: Props) {
         >
           <MoreVertical size={16} />
         </button>
-        {panel === 'menu' && (
-          <ul role="menu" className={cn(popover, 'w-44 overflow-hidden py-1')}>
+        <AnimatePresence>
+          {panel === 'menu' && (
+          <motion.ul {...pop} role="menu" className={cn(popover, 'w-44 overflow-hidden py-1')}>
             {items.map((item) => (
               <li key={item.label} role="none">
                 <button
@@ -133,8 +146,9 @@ export function MessageMenu({ items, onReact, myReaction }: Props) {
                 </button>
               </li>
             ))}
-          </ul>
-        )}
+          </motion.ul>
+          )}
+        </AnimatePresence>
       </span>
     </div>
   );

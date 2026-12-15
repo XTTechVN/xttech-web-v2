@@ -1,6 +1,6 @@
 import type { ChatGuest } from '@/types';
 
-export type ConfirmState = { kind: 'remove'; member: { id: string; name: string } } | { kind: 'leave' } | { kind: 'delete' } | { kind: 'revoke'; guest: ChatGuest };
+export type ConfirmState = { kind: 'remove'; member: { id: string; name: string } } | { kind: 'transfer'; member: { id: string; name: string } } | { kind: 'leave' } | { kind: 'delete' } | { kind: 'revoke'; guest: ChatGuest };
 
 /** Tiêu đề, nhãn nút và nội dung của hộp xác nhận trong cột thông tin (rời, xóa nhóm, bớt người, thu hồi khách) */
 export function confirmCopy(confirm: ConfirmState | null, isGuestRoom: boolean, name: string | null | undefined) {
@@ -17,6 +17,12 @@ export function confirmCopy(confirm: ConfirmState | null, isGuestRoom: boolean, 
         title: 'Xóa nhóm',
         label: 'Xóa nhóm',
         body: <>Xóa hẳn <strong>{name}</strong> cùng toàn bộ tin nhắn, ảnh và tệp của mọi thành viên. Không khôi phục được.</>,
+      };
+    case 'transfer':
+      return {
+        title: 'Chuyển quyền trưởng nhóm',
+        label: 'Chuyển quyền',
+        body: <>Giao quyền trưởng nhóm <strong>{name}</strong> cho <strong>{confirm.member.name}</strong>. Bạn sẽ thành phó nhóm và không tự lấy lại được.</>,
       };
     case 'revoke':
       return {

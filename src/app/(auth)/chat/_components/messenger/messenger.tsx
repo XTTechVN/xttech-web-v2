@@ -19,6 +19,8 @@ import {
   removeChatGroupMember,
   revokeChatGuest,
   sendChatMessage,
+  setChatGroupRole,
+  transferChatGroupOwner,
   updateChatGroup,
 } from '@/actions/chat';
 import { ConfirmDelete, Drawer, DrawerBody, DrawerHeader, IconAction } from '@/components-remake';
@@ -37,6 +39,7 @@ import { callMessageText, withCall } from '@/utils/chat-call';
 import type { ChatCallMeta } from '@/types';
 import { useCallFinished, useChatCall, useChatSocketEvents } from '@/components/chat-call';
 import { ConversationList } from './conversation-list';
+import { ConversationActionsSheet } from './conversation-actions-sheet';
 import { ConversationView, DirectInfoPanel, GroupInfoPanel, GuestRoomPanel } from '@/components/chat';
 import { AddMembersDrawer } from './add-members-drawer';
 import { confirmCopy, type ConfirmState } from './confirm-copy';
@@ -79,6 +82,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
   const [guestLink, setGuestLink] = useState<{ name: string; url: string } | null>(null);
   // Màn rộng: cột thông tin mở sẵn, người dùng bấm thì giữ lựa chọn (không cần bước lịch sử). Màn hẹp: ngăn kéo theo `?info=1`.
   const [infoPref, setInfoPref] = useState<boolean | null>(null);
+  const [actionsFor, setActionsFor] = useState<ChatConversationView | null>(null);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [confirmPending, setConfirmPending] = useState(false);
   const [confirmError, setConfirmError] = useState('');
@@ -189,6 +193,12 @@ export function Messenger({ myPublicKey, meId }: Props) {
     setPanel(null);
   };
 
+  const setRole = async (userId: string, role: 'deputy' | 'member') => {
+    if (!selected) return;
+    const view = await toConversationView(await setChatGroupRole(selected.id, userId, role));
+    queryClient.setQueryData<ChatConversationView[]>(CONVERSATIONS_KEY, (list = []) => list.map((c) => (c.id === view.id ? view : c)));
+  };
+
   const updateGroup = async (data: { name?: string }, avatar?: File) => {
     if (!selected) return;
     const view = await toConversationView(await updateChatGroup(selected.id, data, avatar));
@@ -202,6 +212,9 @@ export function Messenger({ myPublicKey, meId }: Props) {
     try {
       if (confirm.kind === 'remove') {
         const view = await toConversationView(await removeChatGroupMember(selected.id, confirm.member.id));
+        queryClient.setQueryData<ChatConversationView[]>(CONVERSATIONS_KEY, (list = []) => list.map((c) => (c.id === view.id ? view : c)));
+      } else if (confirm.kind === 'transfer') {
+        const view = await toConversationView(await transferChatGroupOwner(selected.id, confirm.member.id));
         queryClient.setQueryData<ChatConversationView[]>(CONVERSATIONS_KEY, (list = []) => list.map((c) => (c.id === view.id ? view : c)));
       } else if (confirm.kind === 'revoke') {
         await revokeChatGuest(selected.id, confirm.guest.id);
@@ -269,7 +282,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
   const isGroup = selected?.kind === 'group';
   const isGuestRoom = selected?.kind === 'guest';
   const canInvite = can('chat:invite_guest') && !!selected?.wrappedConvKey;
-  const canAdd = can('chat:create_group') && can('chat:create') && !!selected?.wrappedConvKey;
+  const canAdd = can('chat:create') && (selected?.myRole === 'owner' || (selected?.kind === 'group' && selected.myRole === 'deputy')) && !!selected?.wrappedConvKey;
   const showInfo = !!selected && infoOpen;
   const openInvite = () => {
     if (narrow) setInfoOpen(false);
@@ -280,19 +293,24 @@ export function Messenger({ myPublicKey, meId }: Props) {
     if (narrow) setInfoOpen(false); // màn hẹp: panel là drawer, chỉ một ngăn kéo con mở một lúc
     setPanel('add');
   };
-  // Chỉ người tạo nhóm, có quyền tạo nhóm, mới bớt được người; ai cũng rời nhóm được
-  const canRemove = can('chat:create_group') && selected?.createdBy === meId;
+  // Quản lý nhóm theo vai trò trong nhóm (máy chủ trả `myRole`); quyền chat:create_group chỉ để tạo nhóm mới. Phòng khách: chỉ trưởng nhóm (người tạo)
+  const myRole = selected?.myRole ?? null;
+  const canManage = can('chat:create') && (myRole === 'owner' || (isGroup && myRole === 'deputy'));
+  const canRemove = canManage;
+  const isOwner = can('chat:create') && myRole === 'owner';
   const infoProps = selected
     ? {
         conversation: selected,
         meId,
         me: meUser,
         onAdd: canAdd ? openAdd : undefined,
-        onRename: canRemove ? (name: string) => updateGroup({ name }) : undefined,
-        onChangeAvatar: canRemove ? (file: File) => updateGroup({}, file) : undefined,
-        onRemove: canRemove ? (member: { id: string; name: string }) => setConfirm({ kind: 'remove', member }) : undefined,
+        onRename: canManage ? (name: string) => updateGroup({ name }) : undefined,
+        onChangeAvatar: canManage ? (file: File) => updateGroup({}, file) : undefined,
+        onRemove: canManage ? (member: { id: string; name: string }) => setConfirm({ kind: 'remove', member }) : undefined,
+        onSetRole: canManage ? (member: { id: string; name: string }, role: 'deputy' | 'member') => setRole(member.id, role) : undefined,
+        onTransfer: isOwner ? (member: { id: string; name: string }) => setConfirm({ kind: 'transfer', member }) : undefined,
         onLeave: () => setConfirm({ kind: 'leave' }),
-        onDelete: canRemove ? () => setConfirm({ kind: 'delete' }) : undefined,
+        onDelete: isOwner ? () => setConfirm({ kind: 'delete' }) : undefined,
         pinned: pins.includes(selected.id),
         onTogglePin: () => togglePin(selected.id),
       }
@@ -329,7 +347,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
   );
 
   return (
-    <div className="flex h-full md:gap-3 md:bg-slate-100 md:p-3">
+    <div className="flex h-full md:gap-3 md:bg-slate-200 md:p-3">
       <aside className={cn('flex min-h-0 w-full flex-col border-r border-slate-200 bg-white md:w-[340px] md:flex-none md:rounded-block md:border-0', selected && 'hidden md:flex')}>
         <header className="flex flex-none items-center gap-1 px-2 py-2">
           <Link
@@ -377,6 +395,16 @@ export function Messenger({ myPublicKey, meId }: Props) {
           onlineIds={onlineIds}
           meId={meId}
           pins={pins}
+          onPickContact={can('chat:create') ? startWith : undefined}
+          onLongPress={setActionsFor}
+        />
+        <ConversationActionsSheet
+          conversation={actionsFor}
+          pinned={!!actionsFor && pins.includes(actionsFor.id)}
+          onClose={() => setActionsFor(null)}
+          onTogglePin={() => actionsFor && togglePin(actionsFor.id)}
+          onLeave={actionsFor && actionsFor.kind !== 'direct' ? () => { setSelectedId(actionsFor.id); setConfirm({ kind: 'leave' }); } : undefined}
+          onDelete={actionsFor && actionsFor.kind === 'group' && actionsFor.myRole === 'owner' && can('chat:create') ? () => { setSelectedId(actionsFor.id); setConfirm({ kind: 'delete' }); } : undefined}
         />
       </aside>
 

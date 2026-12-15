@@ -28,14 +28,19 @@ export function MentionText({ text, mentions, meId, mine }: { text: string; ment
 }
 
 /** Khối trích dẫn tin được trả lời, nằm trên nội dung; bấm để cuộn tới tin gốc */
-export function ReplyQuote({ reply, mine, onJump }: { reply: ChatReplyRef; mine: boolean; onJump?: () => void }) {
+export function ReplyQuote({ reply, mine, onJump, tucked }: { reply: ChatReplyRef; mine: boolean; onJump?: () => void; tucked?: boolean }) {
   return (
     <button
       type="button"
       onClick={onJump}
       disabled={!onJump}
       aria-label={`Tin trả lời ${reply.name}: ${reply.text}`}
-      className={cn('mb-1 block max-w-full min-w-[9rem] rounded-[14px] bg-slate-100 px-3 py-1.5 text-left text-slate-500 enabled:active:bg-slate-200 md:enabled:hover:bg-slate-200/80', mine ? 'ml-auto' : 'mr-auto')}
+      className={cn(
+        'block max-w-full min-w-[9rem] bg-slate-200 px-3 text-left text-slate-600 enabled:active:bg-slate-300 md:enabled:hover:bg-slate-300/80',
+        // tucked: chui xuống dưới bong bóng trả lời để hai khối liền nhau
+        tucked ? 'rounded-t-[14px] rounded-b-none pb-4 pt-1.5 -mb-3' : 'mb-1 rounded-[14px] py-1.5',
+        mine ? 'ml-auto' : 'mr-auto',
+      )}
     >
       <span className="block truncate text-xs font-semibold">{reply.name}</span>
       <span className="line-clamp-2 text-xs [overflow-wrap:anywhere]">{reply.text || 'Tin nhắn'}</span>

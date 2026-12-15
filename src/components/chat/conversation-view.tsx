@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowLeft, CornerUpLeft, Info, Pencil, Phone, Undo2, Video } from 'lucide-react';
+import { ArrowDown, ArrowLeft, CornerUpLeft, Info, MessageCircle, Pencil, Phone, Undo2, Video } from 'lucide-react';
 import {
   chatErrorCode,
   getChatAttachment,
@@ -16,7 +16,9 @@ import {
 } from '@/actions/chat';
 import { Image as AntdImage } from 'antd';
 import { Avatar } from '@/components';
-import { Button, ConfirmDelete, IconAction, TabState } from '@/components-remake';
+import { AvatarPreview } from './avatar-preview';
+import { AnimatePresence } from 'motion/react';
+import { Button, IconAction, TabState } from '@/components-remake';
 import { getProjects } from '@/actions/project';
 import { getFileUrl } from '@/utils/string';
 import { replyRefOf, richMessageText, withRich } from '@/utils/chat-rich';
@@ -25,6 +27,8 @@ import { voicePeaks } from '@/utils/chat-voice';
 import { encryptFile } from '@/utils/chat-crypto';
 import { fileErrorText, fileMessageText, isVideoMime, withFile } from '@/utils/chat-file';
 import { videoMeta } from '@/utils/chat-video';
+import { useKeepScrollOnResize } from './use-keep-scroll-on-resize';
+import { MessageConfirm } from './message-confirm';
 import type { ChatConversationView, ChatMention, ChatMessageView, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
 import { applyMessage, clearUnread, messagesKey, replaceMessage, type MessagePageView } from '@/utils/chat-cache';
 import { encryptForSend, RECALLED_TEXT, toMessageView } from '@/utils/chat-decrypt';
@@ -59,6 +63,7 @@ interface Props {
   onMarkedRead?: () => void;
 }
 
+const LOAD_OLDER_PX = 160;
 const NEAR_BOTTOM_PX = 80;
 
 // Tìm dự án để đính kèm (API tự lọc theo phạm vi quyền của người dùng); định nghĩa ngoài component để tham chiếu ổn định
@@ -138,7 +143,11 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
         .reverse(),
     [messagesQuery.data],
   );
+  const isEmptyChat = !messagesQuery.isLoading && !messagesQuery.isError && messages.length === 0;
   const lastId = messages[messages.length - 1]?.id ?? 0;
+  // Mốc tin lúc mở cuộc trò chuyện: chỉ tin có id lớn hơn mốc (tin mới đến) mới nảy ra; tin cũ và tin tải thêm thì không
+  const [baseId, setBaseId] = useState<number | null>(null);
+  if (baseId === null && messagesQuery.isSuccess) setBaseId(lastId);
   const lastIncomingId = [...messages].reverse().find((m) => m.senderId !== meId)?.id ?? 0;
 
   // Tự cuộn xuống đáy khi có tin mới, trừ khi người dùng đang đọc tin cũ
@@ -158,6 +167,9 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
     return () => el.removeEventListener('load', onLoad, true);
   }, []);
 
+  // Bàn phím ảo bật lên hoặc ô nhập cao thêm làm khung tin co lại: đẩy tin lên để tin cuối không bị che
+  useKeepScrollOnResize(listRef, stickRef);
+
   // Đánh dấu đã đọc khi đang mở cuộc trò chuyện và có tin mới từ người kia
   useEffect(() => {
     if (!lastIncomingId || lastIncomingId <= markedRef.current) return;
@@ -171,9 +183,23 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
     // eslint-disable-next-line react-hooks/exhaustive-deps -- onMarkedRead chỉ là cú gọi báo ra ngoài
   }, [lastIncomingId, conversation.id, queryClient]);
 
+  // Lăn gần đầu danh sách thì tự tải tin cũ hơn; nhớ chiều cao cũ để giữ nguyên chỗ đang đọc sau khi tin chen vào phía trên
+  const anchorRef = useRef<{ height: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = listRef.current;
+    const anchor = anchorRef.current;
+    if (!el || !anchor) return;
+    anchorRef.current = null;
+    el.scrollTop = el.scrollHeight - anchor.height + anchor.top;
+  }, [messages.length]);
+
   const onScroll = () => {
     const el = listRef.current;
     if (!el) return;
+    if (el.scrollTop < LOAD_OLDER_PX && messagesQuery.hasNextPage && !messagesQuery.isFetchingNextPage) {
+      anchorRef.current = { height: el.scrollHeight, top: el.scrollTop };
+      void messagesQuery.fetchNextPage();
+    }
     const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;
     stickRef.current = nearBottom;
     setAtBottom(nearBottom);
@@ -353,7 +379,9 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
         >
           <ArrowLeft size={20} />
         </button>
-        <Avatar src={avatar ? getFileUrl(avatar) : undefined} name={name} size="md" status={peerOnline ? 'online' : undefined} />
+        <AvatarPreview src={avatar ? getFileUrl(avatar) : undefined} name={name}>
+          <Avatar src={avatar ? getFileUrl(avatar) : undefined} name={name} size="md" status={peerOnline ? 'online' : undefined} />
+        </AvatarPreview>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-base font-semibold text-slate-900">{name}</h2>
           {isGroup ? (
@@ -384,6 +412,15 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
       )}
 
       <div className="relative min-h-0 flex-1">
+        {isEmptyChat && (
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center">
+            <MessageCircle size={40} className="text-slate-400" aria-hidden />
+            <p className="text-sm font-medium text-slate-900">Chưa có tin nhắn</p>
+            <p className="max-w-xs text-sm text-slate-600">
+              Hãy gửi lời chào. Tin nhắn được mã hóa, chỉ {isGuestRoom ? 'người trong phòng này' : isGroup ? 'thành viên trong nhóm' : 'hai bạn'} đọc được.
+            </p>
+          </div>
+        )}
         <div ref={listRef} onScroll={onScroll} className="h-full overflow-y-auto overflow-x-hidden px-3 py-3 md:px-4">
           {!readable && (
             <p className="mb-3 rounded-control bg-amber-50 px-3 py-2 text-sm text-amber-800">
@@ -396,8 +433,8 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
             loading={messagesQuery.isLoading}
             error={messagesQuery.isError}
             onRetry={() => messagesQuery.refetch()}
-            empty={messages.length === 0}
-            emptyText={`Chưa có tin nhắn. Hãy gửi lời chào. Tin nhắn được mã hóa, chỉ ${isGuestRoom ? 'người trong phòng này' : isGroup ? 'thành viên trong nhóm' : 'hai bạn'} đọc được.`}
+            empty={false}
+            emptyText=""
           >
             {messagesQuery.hasNextPage && (
               <div className="flex justify-center pb-2">
@@ -423,6 +460,7 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
                       mine={message.senderId === meId}
                       meId={meId}
                       joined={joined}
+                      animateIn={baseId !== null && message.id > baseId}
                       senderName={
                         isGroup && message.senderId !== meId
                           ? (senderNames.get(message.senderId) ?? (message.senderId.startsWith('g:') ? 'Khách đã thu hồi' : 'Người dùng'))
@@ -492,17 +530,13 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
       />
       <MessageHistoryDrawer conversation={conversation} message={historyOf} onClose={() => setHistoryOf(null)} />
       <ApexConsent {...apex.consent} />
-      <ConfirmDelete
-        isOpen={!!recalling}
-        title="Thu hồi tin nhắn"
-        pending={recallPending}
-        confirmLabel="Thu hồi"
-        warning=""
-        onClose={() => setRecalling(null)}
-        onConfirm={runRecall}
-      >
-        Tin nhắn sẽ bị xóa khỏi cuộc trò chuyện của cả hai bên, kể cả các bản đã sửa và ảnh hoặc tệp đính kèm. Không hoàn tác được.
-      </ConfirmDelete>
+      <AnimatePresence>
+        {recalling && (
+          <MessageConfirm title="Thu hồi tin nhắn" confirmLabel="Thu hồi" pending={recallPending} onClose={() => setRecalling(null)} onConfirm={runRecall}>
+            Tin nhắn sẽ bị xóa khỏi cuộc trò chuyện của cả hai bên, kể cả các bản đã sửa và ảnh hoặc tệp đính kèm. Không hoàn tác được.
+          </MessageConfirm>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

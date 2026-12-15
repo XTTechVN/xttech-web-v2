@@ -61,6 +61,8 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
+  // Camera đang dùng (trước/sau)
+  const [facing, setFacing] = useState<'user' | 'environment'>('user');
   const [error, setError] = useState('');
   // Cuộc gọi đến được yêu cầu trả lời tự động (bấm Trả lời trên thông báo native), chờ socket mở
   const [answerId, setAnswerId] = useState<string | null>(null);
@@ -119,6 +121,7 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     setLocalStream(null);
     setRemoteStream(null);
     setMicOn(true);
+    setFacing('user');
     setCamOn(true);
   };
 
@@ -289,6 +292,33 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     setCamOn(track.enabled);
   };
 
+  /** Lật camera trước/sau: mở camera mới rồi đổi track ngay trên đường gửi, không thương lượng lại. Lỗi: giữ camera cũ và báo */
+  const flipCam = async () => {
+    const local = localRef.current;
+    const old = local?.getVideoTracks()[0];
+    if (!local || !old) return;
+    const next = facing === 'user' ? 'environment' : 'user';
+    try {
+      const media = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: next } } });
+      const track = media.getVideoTracks()[0];
+      const pc = await pcRef.current;
+      const sender = pc?.getSenders().find((x) => x.track?.kind === 'video');
+      if (!track || !sender || localRef.current !== local) {
+        track?.stop();
+        return;
+      }
+      track.enabled = old.enabled; // đang tắt camera thì lật xong vẫn tắt
+      await sender.replaceTrack(track);
+      local.removeTrack(old);
+      old.stop();
+      local.addTrack(track);
+      setLocalStream(new MediaStream(local.getTracks()));
+      setFacing(next);
+    } catch {
+      setError('Không lật được camera. Máy này có thể chỉ có một camera.');
+    }
+  };
+
   /** Mở camera và thêm vào cuộc gọi đang có (chưa thương lượng lại, người gọi sẽ gửi offer mới). Lỗi: báo và trả false */
   const addVideo = async (): Promise<boolean> => {
     try {
@@ -446,6 +476,8 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     hangup,
     toggleMic,
     toggleCam,
+    flipCam,
+    facing,
     requestVideo,
     acceptUpgrade,
     declineUpgrade,

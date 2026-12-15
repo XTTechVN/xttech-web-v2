@@ -19,10 +19,11 @@ export const withFile = (message: ChatMessage, text: string | null): ChatMessage
     const parsed: unknown = JSON.parse(text);
     if (!isFileMeta(parsed)) return { ...message, text };
     const { name, mime, size, key, iv } = parsed;
-    const { duration, reply, peaks, poster } = parsed as { duration?: unknown; reply?: unknown; peaks?: unknown; poster?: unknown };
+    const { duration, reply, peaks, poster, width, height } = parsed as { duration?: unknown; reply?: unknown; peaks?: unknown; poster?: unknown; width?: unknown; height?: unknown };
+    const sized = typeof width === 'number' && typeof height === 'number' && width > 0 && height > 0 && width <= 20000 && height <= 20000;
     const wave = Array.isArray(peaks) && peaks.length > 0 && peaks.length <= 64 && peaks.every((p) => typeof p === 'number') ? (peaks as number[]) : undefined;
     const cover = typeof poster === 'string' && poster.startsWith(POSTER_PREFIX) && poster.length <= POSTER_MAX_CHARS ? poster : undefined;
-    const file: ChatFileMeta = { name, mime, size, key, iv, ...(typeof duration === 'number' ? { duration } : {}), ...(wave ? { peaks: wave } : {}), ...(cover ? { poster: cover } : {}) };
+    const file: ChatFileMeta = { name, mime, size, key, iv, ...(typeof duration === 'number' ? { duration } : {}), ...(wave ? { peaks: wave } : {}), ...(cover ? { poster: cover } : {}), ...(sized ? { width, height } : {}) };
     const label = isImageMime(mime) ? 'Đã gửi một ảnh' : isVideoMime(mime) ? 'Đã gửi một video' : isAudioMime(mime) ? 'Tin nhắn thoại' : `Tệp: ${name}`;
     const quoted = reply && typeof reply === 'object' && typeof (reply as ChatReplyRef).id === 'number' && typeof (reply as ChatReplyRef).text === 'string' ? (reply as ChatReplyRef) : null;
     return { ...message, text: label, file, reply: quoted };

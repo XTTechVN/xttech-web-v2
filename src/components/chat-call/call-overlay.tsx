@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Mic, MicOff, Phone, PhoneOff, Video, VideoOff } from 'lucide-react';
+import { Mic, MicOff, Phone, PhoneOff, SwitchCamera, Video, VideoOff, Volume1, Volume2 } from 'lucide-react';
 import { Avatar } from '@/components';
 import { cn } from '@/utils/cn';
 import { formatDuration } from '@/utils/chat-call';
 import { getFileUrl } from '@/utils/string';
 import type { CallInfo, EndReason } from '@/hooks';
+import { useAudioOutput } from './use-audio-output';
 
 interface Props {
   call: CallInfo;
@@ -19,6 +20,9 @@ interface Props {
   onHangup: () => void;
   onToggleMic: () => void;
   onToggleCam: () => void;
+  /** Có thì hiện nút lật camera trước/sau; máy chỉ có một camera thì bấm sẽ báo lỗi và giữ camera cũ */
+  onFlipCam?: () => void;
+  facing?: 'user' | 'environment';
   onRequestVideo: () => void;
   onAcceptUpgrade: () => void;
   onDeclineUpgrade: () => void;
@@ -37,11 +41,15 @@ const ROUND = 'inline-flex size-14 items-center justify-center rounded-full text
 const RIPPLE_RINGS = 3;
 const RIPPLE_SECONDS = 2.4;
 
-function StreamVideo({ stream, muted, className }: { stream: MediaStream | null; muted?: boolean; className?: string }) {
-  const ref = useRef<HTMLVideoElement>(null);
+function StreamVideo({ stream, muted, className, sinkId }: { stream: MediaStream | null; muted?: boolean; className?: string; sinkId?: string }) {
+  const ref = useRef<HTMLVideoElement & { setSinkId?: (id: string) => Promise<void> }>(null);
   useEffect(() => {
     if (ref.current) ref.current.srcObject = stream;
   }, [stream]);
+  // Đổi loa ngoài / loa trong cho tiếng người kia
+  useEffect(() => {
+    if (sinkId !== undefined) void ref.current?.setSinkId?.(sinkId).catch(() => undefined);
+  }, [sinkId]);
   return <video ref={ref} autoPlay playsInline muted={muted} className={className} />;
 }
 
@@ -73,8 +81,9 @@ function CallAvatar({ peer, ripple }: { peer: CallInfo['peer']; ripple: boolean 
 }
 
 // Màn cuộc gọi toàn màn hình (đến, đang gọi, đang nói, vừa kết thúc). Không gắn Esc để không đóng nhầm khi đang gọi
-export function CallOverlay({ call, localStream, remoteStream, micOn, camOn, onAccept, onReject, onHangup, onToggleMic, onToggleCam, onRequestVideo, onAcceptUpgrade, onDeclineUpgrade }: Props) {
+export function CallOverlay({ call, localStream, remoteStream, micOn, camOn, onAccept, onReject, onHangup, onToggleMic, onToggleCam, onFlipCam, facing = 'user', onRequestVideo, onAcceptUpgrade, onDeclineUpgrade }: Props) {
   const { phase, video, peer } = call;
+  const audioOut = useAudioOutput(phase === 'active' || phase === 'connecting');
   const showVideo = video && phase === 'active';
   // Chỉ lúc đang xem hình người kia mới nền tối; còn lại (đổ chuông, gọi thoại, kết nối) nền trắng
   const light = !showVideo;
@@ -87,9 +96,9 @@ export function CallOverlay({ call, localStream, remoteStream, micOn, camOn, onA
   return (
     <div role="dialog" aria-modal="true" aria-label={`Cuộc gọi ${kind} với ${peer.name}`} className={cn('fixed inset-0 z-[300] flex flex-col font-body', light ? 'bg-white text-slate-900' : 'bg-slate-900 text-white')}>
       {/* Tiếng người kia: luôn có phần tử phát, cuộc gọi thoại thì ẩn hình */}
-      <StreamVideo stream={remoteStream} className={showVideo ? 'absolute inset-0 size-full object-cover' : 'pointer-events-none absolute size-0 opacity-0'} />
+      <StreamVideo stream={remoteStream} sinkId={audioOut.sinkId} className={showVideo ? 'absolute inset-0 size-full object-cover' : 'pointer-events-none absolute size-0 opacity-0'} />
       {showVideo && localStream && camOn && (
-        <StreamVideo stream={localStream} muted className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-10 h-32 w-24 -scale-x-100 rounded-block bg-slate-800 object-cover shadow-lg md:h-40 md:w-32" />
+        <StreamVideo stream={localStream} muted className={cn('absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-10 h-32 w-24 rounded-block bg-slate-800 object-cover shadow-lg md:h-40 md:w-32', facing === 'user' && '-scale-x-100')} />
       )}
       <div className={cn('relative z-10 flex flex-1 flex-col items-center px-4 pt-[max(3rem,env(safe-area-inset-top))] text-center', showVideo ? 'items-start justify-start gap-1.5 pl-4 pr-28 pt-[max(0.75rem,env(safe-area-inset-top))] text-left md:pr-40' : 'justify-center gap-2')}>
         {!showVideo && <CallAvatar peer={peer} ripple={phase === 'outgoing' || phase === 'incoming'} />}
@@ -127,6 +136,11 @@ export function CallOverlay({ call, localStream, remoteStream, micOn, camOn, onA
               <button type="button" onClick={onToggleMic} aria-pressed={!micOn} aria-label={micOn ? 'Tắt micro' : 'Bật micro'} className={cn(ROUND, micOn ? BTN_IDLE : BTN_OFF)}>
                 {micOn ? <Mic size={24} /> : <MicOff size={24} />}
               </button>
+              {audioOut.available && (
+                <button type="button" onClick={audioOut.toggle} aria-pressed={audioOut.speakerOn} aria-label={audioOut.speakerOn ? 'Chuyển sang loa trong' : 'Bật loa ngoài'} className={cn(ROUND, audioOut.speakerOn ? BTN_OFF : BTN_IDLE)}>
+                  {audioOut.speakerOn ? <Volume2 size={24} /> : <Volume1 size={24} />}
+                </button>
+              )}
               {!video && phase === 'active' && (
                 <button
                   type="button"
@@ -137,6 +151,11 @@ export function CallOverlay({ call, localStream, remoteStream, micOn, camOn, onA
                   className={cn(ROUND, BTN_IDLE, 'disabled:opacity-50')}
                 >
                   <Video size={24} />
+                </button>
+              )}
+              {video && onFlipCam && camOn && (
+                <button type="button" onClick={onFlipCam} aria-label={facing === 'user' ? 'Chuyển sang camera sau' : 'Chuyển sang camera trước'} className={cn(ROUND, BTN_IDLE)}>
+                  <SwitchCamera size={24} />
                 </button>
               )}
               {video && (

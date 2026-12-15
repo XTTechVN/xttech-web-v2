@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { ImagePlus, Mic, Paperclip, SendHorizontal } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
 import { cn } from '@/utils/cn';
 import type { ChatMention, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
 import { ContextBar, ProjectChip, replyBarProps } from './composer-bars';
@@ -118,6 +119,8 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
   const send = async () => {
     const value = text.trim();
     if (!hasContent || sending || disabled) return;
+    // Ô nhập đang có con trỏ (bàn phím đang mở) thì giữ nguyên như vậy suốt lúc gửi; không thì không tự mở bàn phím sau khi gửi
+    const keepFocus = document.activeElement === inputRef.current;
     setSending(true);
     if (editing) {
       try {
@@ -162,7 +165,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
     } finally {
       controllerRef.current = null;
       setSending(false);
-      inputRef.current?.focus();
+      if (keepFocus && document.activeElement !== inputRef.current) inputRef.current?.focus();
     }
   };
 
@@ -228,7 +231,9 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
         <ContextBar label="Đang sửa tin nhắn" onClose={editing.onCancel} closeLabel="Hủy sửa" />
       ) : (
         <>
-          {replyTo && onCancelReply && <ContextBar {...replyBarProps(replyTo)} onClose={onCancelReply} closeLabel="Hủy trả lời" />}
+          <AnimatePresence initial={false} mode="wait">
+            {replyTo && onCancelReply && <ContextBar key={replyTo.id} {...replyBarProps(replyTo)} onClose={onCancelReply} closeLabel="Hủy trả lời" />}
+          </AnimatePresence>
           {project && <ProjectChip project={project} onRemove={() => setProject(null)} />}
           <StagedStrip items={staged.items} onRemove={removeStaged} onEdit={setEditingImage} />
         </>
@@ -268,14 +273,22 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
             }}
             onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
             onKeyDown={onKeyDown}
-            className="max-h-30 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] bg-slate-100 px-4 py-2.5 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:ring-1 focus:ring-primary/30 disabled:opacity-60 md:min-h-10 md:py-2 md:text-sm"
+            className="max-h-30 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] border border-slate-300 bg-slate-100 px-4 py-2.5 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:ring-1 focus:ring-primary/30 disabled:opacity-60 md:min-h-10 md:py-2 md:text-sm"
           />
           {showMic ? (
             <button type="button" onClick={() => void voice.start()} disabled={disabled || sending} aria-label="Ghi âm tin nhắn thoại" title="Ghi âm" className={TOOL_BTN}>
               <Mic size={22} />
             </button>
           ) : (
-            <button type="button" onClick={send} disabled={disabled || sending || !hasContent} aria-label={editing ? 'Lưu' : 'Gửi'} className={cn(TOOL_BTN, sending && 'animate-pulse')}>
+            <button
+              type="button"
+              // Bấm nút không được cướp con trỏ khỏi ô nhập, nếu không điện thoại tắt bàn phím rồi bật lại khi gửi xong
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={send}
+              disabled={disabled || sending || !hasContent}
+              aria-label={editing ? 'Lưu' : 'Gửi'}
+              className={cn(TOOL_BTN, sending && 'animate-pulse')}
+            >
               <SendHorizontal size={22} />
             </button>
           )}
