@@ -19,7 +19,7 @@ export function AvatarPreview({ src, name, children }: Props) {
       <button type="button" onClick={() => setOpen(true)} aria-label={`Xem ảnh của ${name}`} className="flex-none cursor-zoom-in rounded-[inherit]">
         {children}
       </button>
-      <AntdImage alt={name} src={src} styles={{ root: { display: 'none' } }} preview={{ visible: open, onVisibleChange: setOpen }} />
+      <AntdImage alt={name} src={src} styles={{ root: { display: 'none' } }} preview={{ open, onOpenChange: setOpen }} />
     </>
   );
 }

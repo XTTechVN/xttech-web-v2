@@ -23,6 +23,8 @@ interface ProductionSheetCardProps {
   className?: string;
   compactHeader?: boolean;
   customerName?: string | null;
+  /** Trang chia sẻ công khai: ẩn thông tin nội bộ (NCC, ghi chú đo, QR, nguồn phôi). */
+  publicMode?: boolean;
 }
 
 export function ProductionSheetCard({
@@ -32,6 +34,7 @@ export function ProductionSheetCard({
   className = '',
   compactHeader = false,
   customerName,
+  publicMode = false,
 }: ProductionSheetCardProps) {
   const svgId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const isOutsourced = sheet.fulfillmentType === 'outsourced';
@@ -94,6 +97,7 @@ export function ProductionSheetCard({
         index={index}
         compactHeader={compactHeader}
         customerName={customerName}
+        publicMode={publicMode}
       />
 
       <div className="mt-4 grid grid-cols-12 gap-5">
@@ -133,10 +137,12 @@ export function ProductionSheetCard({
           <div className="grid grid-cols-4 rounded-control border border-slate-200 bg-slate-50 p-2 text-center text-[11px]">
             {isOutsourced ? (
               <>
-                <div>
-                  <span className="block text-[10px] text-slate-400">Nhà cung cấp:</span>
-                  <span className="font-bold text-slate-700">{sheet.supplierName || '—'}</span>
-                </div>
+                {!publicMode && (
+                  <div>
+                    <span className="block text-[10px] text-slate-400">Nhà cung cấp:</span>
+                    <span className="font-bold text-slate-700">{sheet.supplierName || '—'}</span>
+                  </div>
+                )}
                 <div>
                   <span className="block text-[10px] text-slate-400">Nguồn cửa:</span>
                   <span className="font-bold text-primary">Nhập NCC</span>
@@ -174,9 +180,9 @@ export function ProductionSheetCard({
 
         <div className="production-sheet-right-col col-span-12 md:col-span-7 print:col-span-7">
           {isOutsourced ? (
-            <OutsourcedSheetSpecPanel sheet={sheet} />
+            <OutsourcedSheetSpecPanel sheet={sheet} publicMode={publicMode} />
           ) : (
-            <ProductionSheetProfilesTable sheet={sheet} />
+            <ProductionSheetProfilesTable sheet={sheet} publicMode={publicMode} />
           )}
         </div>
       </div>

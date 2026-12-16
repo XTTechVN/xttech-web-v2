@@ -10,6 +10,8 @@ import type {
   ProjectDoorPosition,
   ProjectQueryParams,
   ProjectTechnicalSheetsParams,
+  PublicTechnicalSheetsView,
+  TechnicalSheetShareLink,
   ProjectUpdate,
   SupplierQuoteUpdatePayload,
 } from '@/types';
@@ -578,6 +580,27 @@ export const getProjectTechnicalSheets = async (
   }
 };
 
+export const getTechnicalSheetShareLink = async (
+  projectId: number,
+  designOptionId?: number | null,
+): Promise<TechnicalSheetShareLink> => {
+  const response = await api.get<TechnicalSheetShareLink>(
+    `/api/v1/projects/${projectId}/positions/technical-sheets/share-link`,
+    { params: designOptionId != null ? { designOptionId } : undefined },
+  );
+  return response.data;
+};
+
+// Trang công khai (không đăng nhập): xem hồ sơ kỹ thuật qua link chia sẻ
+export const getPublicTechnicalSheets = async (
+  token: string,
+): Promise<PublicTechnicalSheetsView> => {
+  const response = await api.get<PublicTechnicalSheetsView>(
+    `/api/v1/public/technical-sheets/${encodeURIComponent(token)}`,
+  );
+  return response.data;
+};
+
 // --- Module 004: Hợp đồng & Sổ cái thanh toán ---
 
 // Thông tin Bên B cho bản xem trước khi đang lập hợp đồng
@@ -782,6 +805,21 @@ export const cancelProductionOrder = async (
     });
   } catch (error) {
     console.warn('API error cancelProductionOrder', error);
+    throw error;
+  }
+};
+
+export const getCancelOrderPreview = async (
+  projectId: number,
+  orderId: number,
+): Promise<import('@/types').CancelOrderPreview> => {
+  try {
+    const response = await api.get(
+      `/api/v1/projects/${projectId}/production-orders/${orderId}/cancel-preview`,
+    );
+    return response.data;
+  } catch (error) {
+    console.warn('API error getCancelOrderPreview', error);
     throw error;
   }
 };

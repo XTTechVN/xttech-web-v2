@@ -103,7 +103,11 @@ export function ProductionOrdersPanel({
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
               {orders.map((order) => {
-                const isOpen = order.status !== 'completed' && order.status !== 'cancelled';
+                // Lệnh đã xong xưởng chỉ hủy được khi có cả quyền hủy lệnh lẫn quyền lùi tiến độ cửa
+                const canCancelOrder =
+                  order.status === 'completed'
+                    ? can('production_order:cancel') && can('door_progress:revert')
+                    : order.status !== 'cancelled' && can('production_order:cancel');
                 const isPrinting = printingOrderId === order.id;
 
                 return (
@@ -171,7 +175,7 @@ export function ProductionOrdersPanel({
                             <Printer size={14} />
                           )}
                         </button>
-                        {isOpen && can('production_order:cancel') && (
+                        {canCancelOrder && (
                           <button
                             type="button"
                             title="Hủy lệnh"

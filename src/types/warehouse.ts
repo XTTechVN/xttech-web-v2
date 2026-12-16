@@ -425,6 +425,21 @@ export interface GlassOrder {
   projectName?: string | null;
 }
 
+// Dòng của danh sách đơn đặt kính xuyên dự án (GET /api/v1/glass-orders)
+export interface GlassOrderListItem extends GlassOrder {
+  projectCode?: string | null;
+}
+
+export interface GlassOrderListParams {
+  search?: string;
+  projectId?: number;
+  productionOrderId?: number;
+  supplierId?: number;
+  status?: GlassOrderStatus;
+  offset?: number;
+  limit?: number;
+}
+
 export interface GlassOrderGeneratePayload {
   productionOrderId?: number;
   supplierId?: number;

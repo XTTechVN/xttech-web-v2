@@ -11,7 +11,7 @@ import type {
 } from '@/types';
 import { ProgressUpdateModal } from '../modals/progress-update-modal';
 import { RevertProgressModal } from '../modals/revert-progress-modal';
-import { useAdvanceProgress } from '../hooks';
+import { useAdvanceProgress, useProgressSelection } from '../hooks';
 import {
   DISPLAY_STEPS_ORDER,
   mapToStandardProgressStep,
@@ -27,6 +27,8 @@ interface DailyProgressPanelProps {
   matrix?: ProjectProgressMatrix;
   positions?: ProjectDoorPosition[];
   isLoading: boolean;
+  /** Mở hộp thoại hủy cả lệnh (state nằm ở component cha). */
+  onRequestCancelOrder: (orderId: number) => void;
 }
 
 export function DailyProgressPanel({
@@ -34,8 +36,8 @@ export function DailyProgressPanel({
   matrix,
   positions = [],
   isLoading,
+  onRequestCancelOrder,
 }: DailyProgressPanelProps) {
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const [isRevertModalOpen, setIsRevertModalOpen] = useState(false);
   const { can } = useCan();
@@ -54,7 +56,22 @@ export function DailyProgressPanel({
     [matrixItemMap],
   );
 
-  const advance = useAdvanceProgress(projectId, () => setSelectedIds([]));
+  const matrixItems = useMemo(() => matrix?.items ?? [], [matrix]);
+  const {
+    selectedIds,
+    selectedPositions,
+    selectedStep,
+    lowestStep,
+    isMixedStep,
+    conflictOrderIds,
+    toggleSelect,
+    select,
+    replace,
+    clear,
+    checkRevertAllowed,
+  } = useProgressSelection({ positions, matrixItems, matrixItemMap, getDoorStatus });
+
+  const advance = useAdvanceProgress(projectId, clear);
 
   const groupedDoors = useMemo(() => {
     const groups = new Map<string, ProjectDoorPosition[]>();
@@ -67,44 +84,22 @@ export function DailyProgressPanel({
     return groups;
   }, [positions, getDoorStatus]);
 
-  const selectedStep = useMemo<ProgressStepCode | null>(() => {
-    if (selectedIds.length === 0) return null;
-    const first = positions.find((p) => p.id === selectedIds[0]);
-    return first ? mapToStandardProgressStep(getDoorStatus(first)) : null;
-  }, [selectedIds, positions, getDoorStatus]);
-
-  const selectedPositions = useMemo(
-    () => positions.filter((p) => selectedIds.includes(p.id)),
-    [positions, selectedIds],
-  );
-
   const actionState = useMemo(
     () =>
       resolveDailyProgressActionState(
         selectedStep,
         selectedPositions,
         canManageOutsourcedProcurement,
+        isMixedStep,
       ),
-    [selectedStep, selectedPositions, canManageOutsourcedProcurement],
+    [selectedStep, selectedPositions, canManageOutsourcedProcurement, isMixedStep],
   );
-
-  const toggleSelect = (id: number) => {
-    const clickedDoor = positions.find((p) => p.id === id);
-    if (!clickedDoor) return;
-    const clickedStep = mapToStandardProgressStep(getDoorStatus(clickedDoor));
-    setSelectedIds((prev) => {
-      if (prev.includes(id)) return prev.filter((item) => item !== id);
-      if (selectedStep && selectedStep !== clickedStep) return [id];
-      return [...prev, id];
-    });
-  };
 
   const handleSelectAllInStep = (stepDoors: ProjectDoorPosition[]) => {
     const stepDoorIds = stepDoors.map((d) => d.id);
     const isAllSelected = stepDoorIds.every((id) => selectedIds.includes(id));
-    setSelectedIds((prev) =>
-      isAllSelected ? prev.filter((id) => !stepDoorIds.includes(id)) : Array.from(new Set(stepDoorIds)),
-    );
+    if (isAllSelected) select(selectedIds.filter((id) => !stepDoorIds.includes(id)));
+    else replace(Array.from(new Set(stepDoorIds)));
   };
 
   const handleSelectOutsourcedSurveyed = (stepDoors: ProjectDoorPosition[]) => {
@@ -113,9 +108,8 @@ export function DailyProgressPanel({
       .map((d) => d.id);
     if (outsourcedIds.length === 0) return;
     const isAllSelected = outsourcedIds.every((id) => selectedIds.includes(id));
-    setSelectedIds((prev) =>
-      isAllSelected ? prev.filter((id) => !outsourcedIds.includes(id)) : outsourcedIds,
-    );
+    if (isAllSelected) select(selectedIds.filter((id) => !outsourcedIds.includes(id)));
+    else replace(outsourcedIds);
   };
 
   if (isLoading) {
@@ -188,15 +182,20 @@ export function DailyProgressPanel({
 
             {hasDoors ? (
               <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-                {stepDoors.map((door) => (
-                  <DoorProgressCard
-                    key={door.id}
-                    position={door}
-                    matrixItem={matrixItemMap.get(door.id)}
-                    isSelected={selectedIds.includes(door.id)}
-                    onToggle={toggleSelect}
-                  />
-                ))}
+                {stepDoors.map((door) => {
+                  const item = matrixItemMap.get(door.id);
+                  const orderId = item?.productionOrderId ?? null;
+                  return (
+                    <DoorProgressCard
+                      key={door.id}
+                      position={door}
+                      matrixItem={item}
+                      isSelected={selectedIds.includes(door.id)}
+                      isOrderConflict={orderId != null && conflictOrderIds.has(orderId)}
+                      onToggle={toggleSelect}
+                    />
+                  );
+                })}
               </div>
             ) : (
               <div className="rounded-control border border-dashed border-slate-200 bg-slate-50/60 py-4 text-center text-xs text-slate-400">
@@ -211,6 +210,7 @@ export function DailyProgressPanel({
         <DailyProgressActionBar
           selectedCount={selectedIds.length}
           selectedStep={selectedStep}
+          isMixedStep={isMixedStep}
           nextStep={actionState.nextStep}
           isOutsourcedOnly={actionState.isOutsourcedOnly}
           blockedHint={actionState.blockedHint}
@@ -221,8 +221,10 @@ export function DailyProgressPanel({
             if (!actionState.nextStep || advance.isPending) return;
             advance.mutate({ positionIds: selectedIds, targetStep: actionState.nextStep });
           }}
-          onOpenRevert={() => setIsRevertModalOpen(true)}
-          onClear={() => setSelectedIds([])}
+          onOpenRevert={() => {
+            if (checkRevertAllowed()) setIsRevertModalOpen(true);
+          }}
+          onClear={clear}
         />
       )}
 
@@ -232,7 +234,13 @@ export function DailyProgressPanel({
         onClose={() => setIsRevertModalOpen(false)}
         selectedPositions={selectedPositions}
         currentStep={selectedStep ?? undefined}
-        onSuccess={() => setSelectedIds([])}
+        lowestStep={lowestStep ?? undefined}
+        matrixItems={matrixItems}
+        onRequestCancelOrder={(orderId) => {
+          setIsRevertModalOpen(false);
+          onRequestCancelOrder(orderId);
+        }}
+        onSuccess={clear}
       />
 
       <ProgressUpdateModal
@@ -241,7 +249,7 @@ export function DailyProgressPanel({
         onClose={() => setIsUpdateModalOpen(false)}
         selectedPositions={selectedPositions}
         currentStep={selectedStep ?? undefined}
-        onSuccess={() => setSelectedIds([])}
+        onSuccess={clear}
       />
     </div>
   );

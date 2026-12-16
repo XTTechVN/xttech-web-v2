@@ -134,3 +134,6 @@ export * from './assistant';
 
 // Thông báo công việc (chuông + đẩy)
 export * from './notification';
+
+// Chia sẻ hồ sơ kỹ thuật
+export * from './technical-sheet-share';

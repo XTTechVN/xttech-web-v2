@@ -23,6 +23,7 @@ import {
 } from './components';
 import {
   CancelProductionOrderModal,
+  type CancelOrderTarget,
   CreateProductionOrderModal,
   CuttingPlanModal,
   ProductionSheetsModal,
@@ -48,7 +49,7 @@ export function ProjectProductionProgress({ projectId }: ProjectProductionProgre
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [cuttingOrder, setCuttingOrder] = useState<ProductionOrder | null>(null);
   const [sheetsOrder, setSheetsOrder] = useState<ProductionOrder | null>(null);
-  const [cancellingOrder, setCancellingOrder] = useState<ProductionOrder | null>(null);
+  const [cancellingOrder, setCancellingOrder] = useState<CancelOrderTarget | null>(null);
   useHighlightTab(HIGHLIGHT_TABS, setActiveTab);
 
   const { data: ordersData, isLoading: isLoadingOrders } = useQuery({
@@ -80,8 +81,10 @@ export function ProjectProductionProgress({ projectId }: ProjectProductionProgre
         'project_positions',
         'project',
         'project_overview',
+        'cancel_order_preview',
       ].forEach((key) => queryClient.invalidateQueries({ queryKey: [key, projectId] }));
       queryClient.invalidateQueries({ queryKey: ['projects'] });
+      queryClient.invalidateQueries({ queryKey: ['warehouse'] });
       toast.success('Đã hủy lệnh sản xuất');
       setCancellingOrder(null);
     },
@@ -92,7 +95,17 @@ export function ProjectProductionProgress({ projectId }: ProjectProductionProgre
   const positions = positionsData?.items ?? [];
 
   const handleCancel = (order: ProductionOrder) => {
-    setCancellingOrder(order);
+    setCancellingOrder({ id: order.id, code: order.code, name: order.name });
+  };
+
+  // Từ hộp thoại lùi tiến độ: lấy mã lệnh từ ma trận (không phụ thuộc danh sách lệnh đang phân trang)
+  const handleRequestCancelOrder = (orderId: number) => {
+    const orderInList = orders.find((o) => o.id === orderId);
+    const code =
+      orderInList?.code ??
+      progressMatrix?.items.find((item) => item.productionOrderId === orderId)?.productionOrderCode ??
+      `#${orderId}`;
+    setCancellingOrder({ id: orderId, code, name: orderInList?.name });
   };
 
   return ( 
@@ -122,6 +135,7 @@ export function ProjectProductionProgress({ projectId }: ProjectProductionProgre
           matrix={progressMatrix}
           positions={positions}
           isLoading={isLoadingMatrix}
+          onRequestCancelOrder={handleRequestCancelOrder}
         />
       ) : (
         <ProjectGlassOrdersPanel projectId={projectId} />
@@ -147,6 +161,7 @@ export function ProjectProductionProgress({ projectId }: ProjectProductionProgre
         onClose={() => setSheetsOrder(null)}
       />
       <CancelProductionOrderModal
+        projectId={projectId}
         order={cancellingOrder}
         isPending={isCancelling}
         onClose={() => setCancellingOrder(null)}

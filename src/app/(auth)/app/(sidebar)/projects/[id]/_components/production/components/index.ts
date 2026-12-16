@@ -8,3 +8,4 @@ export * from './project-glass-orders-panel';
 
 export * from './production-door-item';
 
+export * from './cancel-order-preview-body';

@@ -2,6 +2,10 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-16 (Nhãn nhà cung cấp AI trong hộp thoại đồng ý)
+
+- Hộp thoại đồng ý riêng tư APEX/trợ lý lấy tên nhà cung cấp từ `providerLabel` của `GET /assistant/status` (thiếu thì ghi "dịch vụ AI"); không đổi khóa đồng ý v5.
+
 ## [Unreleased] - 2026-12-16 (Xem trước PDF/Excel ổn định trên điện thoại)
 
 Chỉ frontend (không đổi API). Chưa thử trên iOS Safari / Android thật (đã đo bằng Chrome giả lập 390x844 và 360x740).
@@ -14,6 +18,22 @@ Chỉ frontend (không đổi API). Chưa thử trên iOS Safari / Android thậ
 - Trang Tài liệu (`documents/_components/file-viewer.tsx`): PDF dùng `PdfViewer` thay `<iframe>` (Android/iOS không hiện), Excel dùng `ExcelViewer` dùng chung; xóa bản Excel tự viết trùng lặp.
 
 ## [Unreleased] - 2026-12-16 (APEX Đợt 3B: chip chọn nhanh)
+
+### Added
+- Khung APEX riêng: sự kiện SSE `choices` (`{ options: string[] }`) và trường `choices` của tin lịch sử; hiện chip dưới tin trợ lý cuối khi đã xong và người dùng gửi được, bấm là gửi đúng chữ chip như tin gõ tay. Chat nhóm không có chip.
+
+## [Unreleased] - 2026-12-16 (Link công khai xem Hồ sơ kỹ thuật)
+
+Deploy BE trước FE. Chưa thử trên trình duyệt (ảnh MinIO khi không đăng nhập, bố cục điện thoại).
+
+### Added
+- Nút "Chia sẻ" ở tab Báo giá > Hồ sơ kỹ thuật: tạo link, tự sao chép vào clipboard (hết hạn sau 30 ngày).
+- Trang công khai `/share/technical-sheets/[token]` (không đăng nhập, không in, `noindex`): chọn tầng / bộ cửa, thẻ `ProductionSheetCard` ở `publicMode` (ẩn nhà cung cấp, QR, ghi chú đo, nguồn phôi). Thông báo riêng cho link hết hạn / sai / không khả dụng / quá nhiều lượt.
+- `robots.ts` và `next.config.ts` chặn `/share/` (`X-Robots-Tag`).
+
+### Changed
+- Chuyển `ProductionSheetCard`, `filterTechnicalSheets`, `printProductionSheets` từ `projects/[id]/_components/shared/technical-sheets` lên `src/components/technical-sheets/` (xóa bản cũ, 0 refs); hành vi màn hình cũ giữ nguyên.
+
 ## [Unreleased] - 2026-12-16 (Chat: nút tải tệp lưu thật vào máy)
 
 Chỉ frontend (không đổi API). Cần đóng lại APK Android và build lại IPA iOS (plugin native mới `NativeFile`); bản app cũ vẫn mở khay chia sẻ như trước. Chưa thử trên máy thật.
@@ -53,6 +73,56 @@ Cần backend cùng đợt (đổi ngữ nghĩa `customSellingPrices[positionId]
 - Bảng "Chi tiết từng bộ cửa" (chế độ gộp): ô Đơn giá (đ/m²) và Thành tiền là giá thân cửa chưa gồm kính bổ sung; cửa có kính hiện thêm "+ Kính bổ sung" và "Tổng bộ" (theo nháp đang sửa). Tiêu đề cột Thành tiền ghi "chưa gồm kính bổ sung"; ghi chú dưới cửa có kính đổi theo.
 - Lưu giá gửi `customSellingPrices` dạng giá bộ cửa chưa gồm kính (mở lại báo giá cũ vẫn giữ tổng bộ); chế độ tách vẫn tính Tổng thành tiền = cửa + kính + phụ kiện, ô kính không nhập được.
 - Thêm `getBaseSellingPrice`/`getBaseSuggestedPrice` (`quotation-form-utils.ts`); tách phần thu thập thay đổi và dựng payload khỏi hook sang `utils/quotation-price-drafts.ts` (hàm thuần).
+
+## [Unreleased] - 2026-12-15 (APEX trong Tin nhắn: giữ ngữ cảnh tệp, Đợt 1)
+
+### Changed
+- Gọi `@APEX`: tin có tệp trong 30 tin gần nhất không bị bỏ nữa mà gửi dòng giữ chỗ `[tệp: tên]` (ảnh không tên: `[ảnh]`) để APEX biết nhóm có tệp nào; tin thoại / âm thanh và bản ghi cuộc gọi vẫn bỏ. Tin tệp đang được trả lời không đưa vào `context` (tệp đã đi qua `files`) để khỏi trùng id (`chat-apex.ts`, `useApexCallStore.ts`).
+- Thông báo riêng tư: ghi rõ tệp kèm khi gọi `@APEX` được lưu tạm tối đa 15 phút trên máy chủ rồi tự xóa; khóa đồng ý nâng `xt-assistant-consent-v5` nên mọi người được hỏi đồng ý lại (`config/assistant/index.ts`).
+
+## [Unreleased] - 2026-12-15 (Nghiệm thu: gửi được video)
+
+### Changed (Nghiệm thu: thiết kế lại form lập biên bản)
+- Form "Lập biên bản nghiệm thu" chuyển từ hộp thoại sang ngăn kéo bên phải rộng 720px (`acceptance-form-drawer.tsx`, tách `acceptance-door-picker.tsx` và `acceptance-signature-section.tsx`); xóa `modals/acceptance-form-modal.tsx`.
+- Tab Nghiệm thu (danh sách biên bản) gọn lại: mỗi biên bản là một khối thu gọn được (mở sẵn biên bản mới nhất và biên bản chờ khách ký); dòng đầu có mã, trạng thái, số cửa Đạt / Không đạt, ngày giờ và huy hiệu "Công ty / Khách đã ký"; cửa Không đạt hoặc có ghi chú liệt kê kèm lý do, cửa đạt trơn chỉ hiện mã dạng nhãn nhỏ (rê chuột xem tên); ảnh / video và chữ ký đặt cạnh nhau, ô chữ ký thu nhỏ. Tách `acceptance-record-card.tsx` và `acceptance-evidence.tsx` khỏi `tab-acceptance.tsx`.
+- Tab Nghiệm thu: mỗi cửa trong biên bản là một ô có hình cửa (ảnh hoặc bản vẽ CAD) và mã cửa bên dưới (`acceptance-door-tile.tsx`); cửa không đạt viền đỏ, xếp trước; rê chuột xem tên, kích thước, kết quả, ghi chú. Lý do / ghi chú đọc ở danh sách ngắn bên dưới. Hình lấy từ danh sách cửa dự án (trạng thái `accepted` + `installed`), tải một lần cho cả tab.
+- Mục "Chữ ký": thanh chọn cách khách ký nằm ngang phía trên (Ký tại công trình / Gửi link ký online / Lưu, khách ký sau, kèm một dòng mô tả); bên dưới hai khối cùng cấu trúc, thẳng hàng (Đại diện công ty | Khách hàng: họ tên, chức danh, ô ký). Chọn "Gửi link" hiện ô email, chọn "Ký sau" hiện ghi chú thay cho ô ký khách.
+- Danh sách cửa là danh sách gọn, mỗi cửa một dòng (hình nhỏ 48×64, mã + tầng, tên, kích thước, nút "Đạt | Không đạt" bên phải) để dự án nhiều cửa vẫn xem được nhiều dòng một lúc; ô lý do chỉ hiện khi "Không đạt", cửa "Đạt" chỉ có biểu tượng thêm ghi chú; hai chip tổng hợp Đạt / Chưa đạt. Từ 7 cửa trở lên có ô tìm theo mã/tên, lọc theo tầng và danh sách tự cuộn trong khung; "Chọn tất cả / Bỏ chọn" áp cho các cửa đang hiển thị.
+- Chân ngăn kéo liệt kê điều kiện còn thiếu (cửa, ảnh/video, chữ ký); đóng khi đã nhập dở thì hỏi xác nhận bỏ thay đổi.
+- Chữ ký công ty và khách hàng xếp 2 cột từ 768px; `SignatureFields` thêm prop `bare` (bỏ viền). Ô tải ảnh/video: ô 80px, nút xóa luôn hiện, trạng thái trống gọn.
+
+### Changed
+- Lập biên bản nghiệm thu: bỏ `capture="environment"` ở ô chọn tệp để điện thoại cho chọn video từ thư viện hoặc quay mới (trước đó mở thẳng camera chụp ảnh); nút đổi thành "Chụp / chọn ảnh, video", video có hình xem trước thay vì ô xám.
+- Trang khách ký online `/sign/[token]`: video nghiệm thu phát được bằng thẻ `<video controls>` (trước đây mọi tệp vẽ bằng thẻ ảnh nên video bị vỡ).
+
+## [Unreleased] - 2026-12-15 (Lệnh sản xuất: lùi tiến độ theo cả lệnh)
+
+Cần backend cùng đợt (`GET .../production-orders/{orderId}/cancel-preview`, `productionOrderId`/`productionOrderCode` ở ma trận tiến độ, hủy được lệnh đã xong xưởng): deploy backend trước, frontend sau.
+
+### Changed
+- Tiến độ hằng ngày: chọn cửa không còn tô vàng; chỉ khi bấm "Lùi mốc" mà mới chọn một phần cửa của lệnh sản xuất thì báo toast và bôi ĐỎ mọi cửa cùng lệnh (cho chọn ở mọi mốc); chọn đủ cả lệnh thì mở hộp thoại lùi, lệnh tự hủy và các cửa về "Chờ sản xuất" (hook `use-progress-selection`).
+
+### Added
+- Thẻ cửa ở "Tiến độ hằng ngày" hiện mã lệnh sản xuất; chọn một cửa thì các cửa cùng lệnh được tô viền cảnh báo (cửa nhập NCC không thuộc lệnh nên không có nhãn).
+- Hộp thoại "Lùi trạng thái tiến độ": cửa thuộc lệnh còn hiệu lực không được lùi lẻ xuống dưới "Đã sản xuất"; hiện khối chặn nêu lệnh và các cửa cùng lệnh, kèm nút "Hủy lệnh và lùi tất cả" (cần quyền hủy lệnh).
+- Hộp thoại hủy lệnh tự xem trước theo mã lệnh: danh sách cửa sẽ về "Chờ sản xuất" kèm trạng thái hiện tại, cảnh báo phiếu xuất kho đã duyệt (vật tư chưa tự trả kho, dùng "Nhập lại kho" ở phiếu xuất), số phiếu nháp sẽ tự hủy, lý do chặn; lệnh đã có cửa xong xưởng bắt nhập lý do từ 5 ký tự.
+- Nút "Hủy lệnh" hiện cả với lệnh đã hoàn thành khi có đồng thời quyền hủy lệnh và quyền lùi tiến độ cửa.
+
+### Changed
+- Sau khi hủy lệnh làm mới thêm dữ liệu kho và xem trước hủy lệnh.
+
+## [Unreleased] - 2026-12-15 (Đặt kính: danh sách toàn bộ đơn + bộ lọc chung)
+
+Cần backend cùng đợt (`GET /api/v1/glass-orders`, `productionOrderId` ở endpoint dự án): deploy backend trước, frontend sau.
+
+### Added
+- Tab Kho "Đặt kính nhà máy" hiện toàn bộ đơn đặt kính (không còn bắt chọn 1 dự án), phân trang 20 đơn ("Xem thêm"). Thu hẹp bằng ô tìm kiếm và bộ lọc chung (`SearchField` + `FilterDrawer`): Dự án, Lệnh SX (chỉ chọn được sau khi chọn Dự án), Trạng thái, Nhà cung cấp. Lọc phía server.
+- Trang dự án dùng cùng danh sách, cố định dự án, lọc Lệnh SX và Trạng thái.
+- Bảng đơn có cột "Dự án" (tab Kho) và cột "Lệnh SX" lấy từ dữ liệu trả về; trống có thông báo riêng khi có/không có bộ lọc.
+- Hộp thoại "Lập đơn đặt kính" mở từ tab Kho có ô "Dự án" bắt buộc ở đầu; chọn dự án xong mới bóc tách ô kính, đổi dự án thì làm lại từ đầu. Mở từ trang dự án giữ nguyên. Hộp thoại có ô "Lọc Theo Lệnh SX" (bỏ lệnh đã hủy), đơn tạo ra gắn với lệnh đã chọn.
+
+### Removed
+- Ô lọc Lệnh SX bằng `Select` cũ và lọc trên giao diện trong bảng đơn; action `getProjectGlassOrders` (thay bằng `getGlassOrders`).
 
 ## [Unreleased] - 2026-12-15 (Kho: nhập lại kho từ phiếu xuất)
 

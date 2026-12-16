@@ -75,7 +75,7 @@ export function MessageList({ chat, capabilities, canSend, onPick, onNavigate }:
           <AssistantEmptyState capabilities={capabilities} disabled={!canSend} onPick={onPick} />
         ) : (
           <div ref={listRef} className="flex flex-col gap-3">
-            {chat.entries.map((entry) => (
+            {chat.entries.map((entry, index) => (
               <AssistantMessageItem
                 key={entry.key}
                 entry={entry}
@@ -85,6 +85,7 @@ export function MessageList({ chat, capabilities, canSend, onPick, onNavigate }:
                 onRetry={chat.retry}
                 onRated={chat.setFeedback}
                 onNavigate={onNavigate}
+                onChoose={canSend && index === count - 1 ? onPick : undefined}
               />
             ))}
           </div>

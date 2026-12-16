@@ -144,7 +144,17 @@ export function resolveDailyProgressActionState(
   selectedStep: ProgressStepCode | null,
   selectedPositions: { fulfillmentType?: string }[],
   canManageOutsourcedProcurement: boolean,
+  isMixedStep = false,
 ): DailyProgressActionState {
+  // Chọn lẫn nhiều mốc (chỉ xảy ra khi chọn đủ cửa cùng lệnh để lùi): không cho tiến mốc
+  if (isMixedStep) {
+    return {
+      nextStep: null,
+      isOutsourcedOnly: false,
+      blockedHint: '(Đang chọn lẫn nhiều mốc: chỉ lùi mốc được)',
+      hideAdvanceButton: true,
+    };
+  }
   if (!selectedStep || selectedPositions.length === 0) {
     return { nextStep: null, isOutsourcedOnly: false, blockedHint: null, hideAdvanceButton: false };
   }

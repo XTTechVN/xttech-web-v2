@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { BASE_SITE_URL, isProductionIndexingAllowed } from '@/config';
 
-const DISALLOWED_INTERNAL_PATHS = ['/app/', '/api/', '/qr/', '/sign/'];
+const DISALLOWED_INTERNAL_PATHS = ['/app/', '/api/', '/qr/', '/sign/', '/share/'];
 
 const AI_SEARCH_USER_AGENTS = [
   'GPTBot',
