@@ -2,6 +2,16 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-16 (Tổng quan: màu riêng cho từng tiện ích)
+
+Chỉ frontend, không đổi API.
+
+### Changed
+- Lưới "Tiện ích doanh nghiệp" ở Tổng quan: mỗi tiện ích có tông màu riêng (nền nhạt + biểu tượng đậm cùng tông, hover đậm nền thêm một bậc) thay cho một màu chủ đạo, dễ phân biệt hơn trên điện thoại. Tông khai ở `QuickActionConfig.tone`, bảng lớp ở `QUICK_ACTION_TONES` (`quick-actions.constants.ts`); thêm tiện ích mới chỉ cần chọn một tông.
+- Thẻ chào ở đầu Tổng quan (`mobile-header.tsx`, dùng chung cho 6 trang dashboard theo vai trò) thiết kế lại: nền trắng với hai quầng sáng gradient teal → lục ở góc (tĩnh), avatar bo góc kiểu squircle (ô chữ cái chuyển sắc teal có lớp sáng bóng phía trên, bóng đổ ngả màu teal, không viền màu) kèm chấm hoạt động nhỏ trong viền trắng nhấp nháy nhẹ, nhãn lời chào có biểu tượng và màu theo buổi (sáng / chiều / tối), chức vụ dạng nhãn, ngày trong ô biểu tượng, hiện thẻ bằng hiệu ứng `animate-rm-rise` có sẵn (tự tắt khi bật giảm chuyển động). Ảnh đại diện lỗi thì rơi về chữ cái đầu thay vì khung ảnh vỡ. Dữ liệu lời chào tách sang `dashboard/_constants/mobile-header.constants.ts`.
+- Nút làm mới ở thẻ chào thiết kế lại: nút bo góc kính mờ cùng ngôn ngữ với avatar, biểu tượng một mũi tên nét mảnh (`RotateCw`) thay cho hai mũi tên nét đậm trong vòng tròn trắng. Ba trạng thái: chờ, đang tải (quay, tối thiểu 0,7 giây để mạng nhanh vẫn thấy phản hồi) và xong (dấu tích xanh 1,4 giây); vùng chạm 44px, không bấm lặp khi đang chạy, hover chỉ áp dụng từ màn hình rộng.
+- Nút làm mới ở thẻ chào chỉ cập nhật họ tên, số điện thoại, ảnh, giới tính, ngày sinh, địa chỉ; không còn ghi đè `roles`/`positions` (kiểu từ API khác kiểu trong store, trước đây che bằng `as any`).
+
 ## [Unreleased] - 2026-12-16 (Nhãn nhà cung cấp AI trong hộp thoại đồng ý)
 
 - Hộp thoại đồng ý riêng tư APEX/trợ lý lấy tên nhà cung cấp từ `providerLabel` của `GET /assistant/status` (thiếu thì ghi "dịch vụ AI"); không đổi khóa đồng ý v5.

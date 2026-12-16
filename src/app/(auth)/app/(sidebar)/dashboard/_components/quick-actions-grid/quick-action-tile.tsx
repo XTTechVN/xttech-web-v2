@@ -6,7 +6,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
 import { cn } from '@/utils';
-import { QuickActionConfig } from './quick-actions.constants';
+import { QUICK_ACTION_TONES, QuickActionConfig } from './quick-actions.constants';
 
 interface QuickActionTileProps {
   action: QuickActionConfig;
@@ -47,7 +47,7 @@ const QuickActionTileComponent: React.FC<QuickActionTileProps> = ({
       <div
         className={cn(
           'relative w-13 h-13 rounded-block flex items-center justify-center transition-colors',
-          'bg-primary/5 text-primary group-hover:bg-primary/10',
+          QUICK_ACTION_TONES[action.tone],
           isEditing && isDragging && 'ring-2 ring-primary shadow-lg',
           isEditing && !isDragging && !isPinnedSlot && 'opacity-80 ring-1 ring-dashed ring-slate-300'
         )}
