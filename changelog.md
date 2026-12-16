@@ -2,6 +2,15 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-16 (Báo giá: giá tay bộ cửa chưa gồm kính bổ sung)
+
+Cần backend cùng đợt (đổi ngữ nghĩa `customSellingPrices[positionId]` = giá bộ cửa chưa gồm kính bổ sung, kính cộng riêng theo giá gợi ý): deploy backend rồi frontend ngay, báo người dùng tải lại trang (tab cũ gửi tổng sẽ bị cộng đôi kính).
+
+### Changed
+- Bảng "Chi tiết từng bộ cửa" (chế độ gộp): ô Đơn giá (đ/m²) và Thành tiền là giá thân cửa chưa gồm kính bổ sung; cửa có kính hiện thêm "+ Kính bổ sung" và "Tổng bộ" (theo nháp đang sửa). Tiêu đề cột Thành tiền ghi "chưa gồm kính bổ sung"; ghi chú dưới cửa có kính đổi theo.
+- Lưu giá gửi `customSellingPrices` dạng giá bộ cửa chưa gồm kính (mở lại báo giá cũ vẫn giữ tổng bộ); chế độ tách vẫn tính Tổng thành tiền = cửa + kính + phụ kiện, ô kính không nhập được.
+- Thêm `getBaseSellingPrice`/`getBaseSuggestedPrice` (`quotation-form-utils.ts`); tách phần thu thập thay đổi và dựng payload khỏi hook sang `utils/quotation-price-drafts.ts` (hàm thuần).
+
 ## [Unreleased] - 2026-12-15 (Kho: nhập lại kho từ phiếu xuất)
 
 Cần backend cùng đợt (`POST /api/v1/warehouse/receipts/{id}/issue-returns`), deploy backend trước.
