@@ -6,8 +6,8 @@ const PAGE = 60;
 export const ALBUM_ALL = 'all';
 export const ALBUM_VIDEOS = 'videos';
 
-/** Thư viện ảnh/video của máy: quyền, album, danh sách phân trang và các mục đã chọn (theo thứ tự chọn) */
-export function useMediaLibrary(max: number) {
+/** Thư viện ảnh/video của máy: quyền, album và danh sách phân trang (việc chọn nằm ở `usePickedMedia`) */
+export function useMediaLibrary() {
   const [permission, setPermission] = useState<MediaPermission | null>(null);
   const [albums, setAlbums] = useState<MediaAlbums | null>(null);
   const [albumId, setAlbumId] = useState(ALBUM_ALL);
@@ -15,7 +15,6 @@ export function useMediaLibrary(max: number) {
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [selected, setSelected] = useState<MediaAsset[]>([]);
   // Mỗi lần đổi album / xin lại quyền tăng số này để bỏ kết quả của lần tải cũ
   const generation = useRef(0);
   const offset = useRef(0);
@@ -90,12 +89,6 @@ export function useMediaLibrary(max: number) {
     if (hasMore && !busy.current) void loadPage(albumId, false);
   };
 
-  const toggle = (asset: MediaAsset) =>
-    setSelected((list) => {
-      if (list.some((a) => a.id === asset.id)) return list.filter((a) => a.id !== asset.id);
-      return list.length >= max ? list : [...list, asset];
-    });
-
   /** Xin lại quyền (lần đầu bị từ chối) rồi tải thư viện */
   const retryPermission = async () => {
     const status = await NativeMedia.requestPermission();
@@ -118,5 +111,5 @@ export function useMediaLibrary(max: number) {
     if (status === 'granted' || status === 'limited') await loadLibrary(albumId);
   };
 
-  return { permission, albums, albumId, items, hasMore, loading, failed, selected, chooseAlbum, loadMore, toggle, retryPermission, addMoreAccess, recheckPermission };
+  return { permission, albums, albumId, items, hasMore, loading, failed, chooseAlbum, loadMore, retryPermission, addMoreAccess, recheckPermission };
 }
