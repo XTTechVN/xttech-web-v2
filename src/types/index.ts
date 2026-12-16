@@ -126,6 +126,7 @@ export * from './pricing';
 export * from './chat';
 export * from './native-call';
 export * from './native-media';
+export * from './native-file';
 export * from './position-preview';
 
 // APEX

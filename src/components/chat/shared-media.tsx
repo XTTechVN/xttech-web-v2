@@ -7,7 +7,7 @@ import { Download, FileText, Link2 } from 'lucide-react';
 import { getChatAttachment } from '@/actions/chat';
 import { openAttachment, useAttachmentUrl } from './use-attachment-url';
 import { formatFileSize, isAudioMime, isImageMime } from '@/utils/chat-file';
-import { downloadOrShareBlob } from '@/utils/file';
+import { saveBlobToDevice } from '@/utils/save-file';
 import type { ChatConversationView, ChatMessageView } from '@/types';
 import { messagesKey, type MessagePageView } from '@/utils/chat-cache';
 
@@ -47,7 +47,7 @@ function FileRow({ message }: { message: Media }) {
     setBusy(true);
     setFailed(false);
     try {
-      await downloadOrShareBlob(await openAttachment({ attachmentId: message.attachmentId, file: message.file, load: getChatAttachment }), message.file.name, message.file.mime || 'application/octet-stream');
+      await saveBlobToDevice(await openAttachment({ attachmentId: message.attachmentId, file: message.file, load: getChatAttachment }), message.file.name, message.file.mime || 'application/octet-stream');
     } catch {
       setFailed(true);
     } finally {

@@ -2,6 +2,17 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-16 (Chat: nút tải tệp lưu thật vào máy)
+
+Chỉ frontend (không đổi API). Cần đóng lại APK Android và build lại IPA iOS (plugin native mới `NativeFile`); bản app cũ vẫn mở khay chia sẻ như trước. Chưa thử trên máy thật.
+
+### Fixed
+- App Android/iOS: bấm tải một tệp trong đoạn chat chỉ mở khay chia sẻ mà không lưu tệp (do `downloadOrShareBlob` chỉ ghi vào cache rồi gọi `Share.share`). Thêm `saveBlobToDevice` (`utils/save-file.ts`): Android lưu vào thư mục Tải xuống (MediaStore Downloads, không cần quyền, Android 10+) và hiện toast "Đã lưu vào Tải xuống" có nút "Mở"; iOS lưu ảnh/video vào Thư viện ảnh, tệp khác mở hộp "Lưu vào Tệp". Web, bản app cũ, Android 9 trở xuống hoặc lưu lỗi: quay về khay chia sẻ / tải của trình duyệt như cũ.
+- Dùng ở `message-file.tsx`, `shared-media.tsx`, `file-preview-drawer.tsx`, `use-attachment-url.ts`; xuất Excel (tài chính...) vẫn dùng `downloadOrShareBlob`.
+
+### Added
+- Plugin native `NativeFile` (`NativeFilePlugin.java`, `NativeFilePlugin.swift`; đã thêm vào `project.pbxproj`, `MainActivity`, `MainViewController`).
+
 ## [Unreleased] - 2026-12-16 (Chat: bảng chọn ảnh/video tự dựng trên app)
 
 Chỉ frontend (không đổi API). Cần đóng lại APK Android và build lại IPA iOS (plugin native mới `NativeMedia`, quyền `READ_MEDIA_VIDEO`, `READ_MEDIA_VISUAL_USER_SELECTED`); web và bản app cũ vẫn dùng bộ chọn tệp mặc định. Chưa thử trên máy thật.
