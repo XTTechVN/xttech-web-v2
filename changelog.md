@@ -2,10 +2,33 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-16 (Trình bày lại file Excel phiếu kho)
+
+Chỉ frontend, không đổi API.
+
+### Changed
+- File Excel phiếu nhập / xuất kho (phiếu đã tạo, chưa lưu, xem trước từ tối ưu thanh cắt): có đầu phiếu, dải tiêu đề, thông tin chia hai cột, bảng kẻ viền, dòng tổng, ô ký. Bỏ phần lặp "Nhôm thừa: ...mm" khi ghi chú đã có.
+- Bộ dựng bảng Excel tách ra `utils/glass-excel/table-sheet-builder.ts`, dùng chung với file thống kê vật tư của báo giá.
+
+## [Unreleased] - 2026-12-16 (Xuất Excel từ màn tối ưu thanh cắt)
+
+### Added
+- Hộp thoại "Tối ưu thanh cắt" có nút "Xuất Excel" (cần quyền `warehouse_receipt:read`): file cùng mẫu với phiếu xuất kho của lệnh; phiếu chưa tạo ghi "Chưa lưu". Không tạo phiếu, không giữ chỗ vật tư. Cần backend có `GET .../cutting-plan/issue-preview`.
+
 ## [Unreleased] - 2026-12-16 (Chứng từ kế toán vừa một trang A5)
 
 ### Fixed
 - Bản in chứng từ không còn tràn sang trang thứ hai với phiếu nhiều dòng vừa phải: lề 7mm, siết khoảng cách, tự thu nhỏ riêng từng phiếu (tối thiểu 75%). Phiếu quá dài giữ cỡ gốc và sang trang.
+
+## [Unreleased] - 2026-12-16 (In và xuất Excel phiếu kho chưa lưu)
+
+Chỉ frontend, không đổi API.
+
+### Added
+- Hộp thoại lập phiếu nhập / xuất kho có nút "Xuất Excel" và "In phiếu" cho phiếu đang nhập, cùng mẫu với phiếu đã tạo; số phiếu và trạng thái ghi "Chưa lưu". Không lưu phiếu, không đổi tồn kho.
+
+### Changed
+- `receipt-export.ts` và `receipt-print.constants.ts` chuyển sang `src/components/warehouse/utils/`.
 
 ## [Unreleased] - 2026-12-16 (In chứng từ hàng loạt, sửa thông tin đơn vị trên bản in)
 
@@ -17,6 +40,15 @@ Chỉ frontend, không đổi API. Chưa kiểm đủ trên trình duyệt.
 ### Fixed
 - Bản in lấy tên, địa chỉ, MST từ Cấu hình tài chính thay vì ghi cố định "CÔNG TY TNHH XTTECH". Chưa khai tên đơn vị nộp thuế thì dùng tên doanh nghiệp đang đăng nhập; thiếu địa chỉ thì in dấu chấm, thiếu MST thì ẩn dòng.
 - Bấm số chứng từ hoặc nút thao tác ở bảng Tổng hợp không còn làm đổi lựa chọn khi đang chọn nhiều.
+
+## [Unreleased] - 2026-12-16 (Xuất Excel thống kê vật tư theo bộ cửa)
+
+Chỉ frontend, không đổi API.
+
+### Added
+- Tab "Chi tiết từng bộ cửa" của báo giá có nút "Xuất Excel", xuất theo phạm vi đang chọn (một bộ cửa hoặc tất cả) thành 3 sheet: Thống kê Profile, Thống kê Kính, Roan / vật tư phụ / phụ kiện.
+- Sheet Profile không có cột chiều dài và tỷ trọng; các đoạn cắt cùng mã, màu, đơn giá được gộp một dòng.
+- Trình bày theo kiểu biểu mẫu kho: dải tiêu đề, header nền xanh, kẻ viền, cột STT, dòng tổng tô nền, cố định phần đầu khi cuộn. Dùng lại `packWorksheetsToXlsx`, thêm hai kiểu số 2 chữ số thập phân.
 
 ## [Unreleased] - 2026-12-16 (Tổng quan: màu riêng cho từng tiện ích)
 

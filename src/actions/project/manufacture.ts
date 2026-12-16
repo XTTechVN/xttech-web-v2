@@ -2,6 +2,7 @@ import axios from 'axios';
 import api from '@/utils/api';
 import type {
   AdvanceProgressPayload,
+  CuttingIssuePreview,
   CuttingPlan,
   ProductionSheet,
   ReturnOffcutsResult,
@@ -37,6 +38,15 @@ export const issueCuttingPlan = async (
   orderId: number,
 ): Promise<CuttingPlan> => {
   const response = await api.post(`${orderUrl(projectId, orderId)}/cutting-plan/issue`);
+  return response.data;
+};
+
+// Chỉ đọc: dữ liệu phiếu xuất kho sẽ tạo (hoặc đã tạo), không ghi gì vào kho
+export const getCuttingIssuePreview = async (
+  projectId: number,
+  orderId: number,
+): Promise<CuttingIssuePreview> => {
+  const response = await api.get(`${orderUrl(projectId, orderId)}/cutting-plan/issue-preview`);
   return response.data;
 };
 

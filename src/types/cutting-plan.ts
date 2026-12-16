@@ -1,3 +1,5 @@
+import type { ReceiptReason, ReceiptStatus, ReceiptType } from './warehouse';
+
 // Kế hoạch cắt thanh nhôm theo lệnh sản xuất (khớp CuttingPlanResponse của backend)
 export type CuttingPlanStatus = 'draft' | 'issued' | 'cancelled';
 export type CuttingBarSource = 'standard' | 'offcut';
@@ -47,6 +49,33 @@ export interface CuttingPlan {
   summary: CuttingPlanSummary;
   createdAt: string;
   bars: CuttingBar[];
+}
+
+export interface CuttingIssuePreviewItem {
+  itemCode: string;
+  itemName: string;
+  unit: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  note: string | null;
+  offcutLengthMm: number | null;
+}
+
+// Phiếu xuất kho của lệnh để xuất Excel; kế hoạch còn nháp thì code, status, createdAt là null
+export interface CuttingIssuePreview {
+  code: string | null;
+  status: ReceiptStatus | null;
+  createdAt: string | null;
+  receiptType: Extract<ReceiptType, 'export'>;
+  receiptReason: Extract<ReceiptReason, 'production_issue'>;
+  projectName: string | null;
+  productionOrderCode: string | null;
+  supplierName: null;
+  sourceReceiptCode: null;
+  note: string | null;
+  totalAmount: number;
+  items: CuttingIssuePreviewItem[];
 }
 
 export interface ReturnOffcutsResult {

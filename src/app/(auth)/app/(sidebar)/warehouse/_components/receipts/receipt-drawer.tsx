@@ -8,7 +8,7 @@ import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, T
 import { RECEIPT_REASON_MAP } from '@/config';
 import type { WarehouseReceipt } from '@/types';
 import { showErrorToast } from '@/utils';
-import { exportReceiptToExcel, printReceiptDocument } from '../../_utils';
+import { exportReceiptToExcel, printReceiptDocument } from '@/components/warehouse/utils/receipt-export';
 import { RECEIPT_STATUS, fmtDateTime, getReturnStatusTag, money, refreshWarehouse } from '../format';
 import { ReceiptFooter } from './receipt-footer';
 import { ReceiptItems } from './receipt-items';

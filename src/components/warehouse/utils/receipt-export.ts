@@ -1,13 +1,38 @@
 import toast from 'react-hot-toast';
-import { WarehouseReceipt } from '@/types';
+import type { WarehouseReceipt, WarehouseReceiptItem } from '@/types';
 import { RECEIPT_REASON_MAP, RECEIPT_STATUS_MAP } from '@/config';
 import { getWarehouseLetterhead } from '@/actions/warehouse';
 import { buildWarehouseLetterhead, escapeHtml, getFileUrl, printHtmlDocument, showErrorToast } from '@/utils';
-import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
-import { RECEIPT_PRINT_CSS } from '../_constants/receipt-print.constants';
+import { downloadOrShareBlob } from '@/utils/file';
+import { RECEIPT_PRINT_CSS } from './receipt-print.constants';
+import { toDisplayUnit } from './unit-mapping';
 
-const isSupplierReturn = (receipt: WarehouseReceipt) => receipt.receiptReason === 'supplier_return';
-const isIssueReturn = (receipt: WarehouseReceipt) => receipt.receiptReason === 'issue_return';
+/** Các trường bản in và Excel dùng tới; phiếu đang lập chưa có mã, trạng thái, ngày tạo */
+export type ReceiptDocument = Pick<
+  WarehouseReceipt,
+  | 'receiptType'
+  | 'receiptReason'
+  | 'projectName'
+  | 'productionOrderCode'
+  | 'supplierName'
+  | 'sourceReceiptCode'
+  | 'note'
+  | 'totalAmount'
+> &
+  {
+    code?: WarehouseReceipt['code'] | null;
+    status?: WarehouseReceipt['status'] | null;
+    createdAt?: WarehouseReceipt['createdAt'] | null;
+    items?: Array<
+      Pick<WarehouseReceiptItem, 'itemCode' | 'itemName' | 'unit' | 'quantity' | 'unitPrice' | 'totalPrice' | 'note' | 'offcutLengthMm'>
+    >;
+  };
+
+const UNSAVED_LABEL = 'Chưa lưu';
+const formatCreatedAt = (createdAt?: string | null) => (createdAt ? new Date(createdAt) : new Date()).toLocaleString('vi-VN');
+
+const isSupplierReturn = (receipt: ReceiptDocument) => receipt.receiptReason === 'supplier_return';
+const isIssueReturn = (receipt: ReceiptDocument) => receipt.receiptReason === 'issue_return';
 const ISSUE_RETURN_TITLE = 'Nhập lại kho từ phiếu xuất';
 
 // Mọi chuỗi do người dùng nhập phải qua đây trước khi ghép vào HTML của bản in
@@ -22,7 +47,7 @@ async function loadReceiptLetterhead() {
 /**
  * Xuất dữ liệu phiếu xuất/nhập kho thành file Excel (.xlsx) chuẩn
  */
-export async function exportReceiptToExcel(receipt: WarehouseReceipt): Promise<void> {
+export async function exportReceiptToExcel(receipt: ReceiptDocument): Promise<void> {
   const items = receipt.items || [];
   if (items.length === 0) {
     toast.error('Phiếu kho không có mặt hàng nào để xuất Excel!');
@@ -31,12 +56,16 @@ export async function exportReceiptToExcel(receipt: WarehouseReceipt): Promise<v
 
   try {
     const letterhead = await loadReceiptLetterhead();
-    const XLSX = await import('xlsx');
+    // Nạp khi bấm để thư viện Excel không nằm trong gói tải đầu của màn kho
+    const [{ buildTableSheet }, { packWorksheetsToXlsx }] = await Promise.all([
+      import('@/utils/glass-excel/table-sheet-builder'),
+      import('@/utils/glass-excel/xlsx-openxml-packager'),
+    ]);
     const isImport = receipt.receiptType === 'import';
     const typeTitle = isImport ? 'PHIẾU NHẬP KHO' : 'PHIẾU XUẤT KHO';
     const reasonLabel = RECEIPT_REASON_MAP[receipt.receiptReason] || receipt.receiptReason;
-    const statusLabel = RECEIPT_STATUS_MAP[receipt.status]?.label || receipt.status;
-    const createdDateStr = new Date(receipt.createdAt).toLocaleString('vi-VN');
+    const statusLabel = receipt.status ? RECEIPT_STATUS_MAP[receipt.status]?.label || receipt.status : UNSAVED_LABEL;
+    const createdDateStr = formatCreatedAt(receipt.createdAt);
     const transactionType = isSupplierReturn(receipt)
       ? 'Xuất trả nhà cung cấp'
       : isIssueReturn(receipt)
@@ -45,39 +74,32 @@ export async function exportReceiptToExcel(receipt: WarehouseReceipt): Promise<v
           ? 'Nhập kho'
           : 'Xuất kho';
 
-    const rows: (string | number)[][] = [
-      [letterhead.name],
-      ...letterhead.addressLines.map((line) => [line]),
-      [letterhead.contactLine],
-      [],
-      [typeTitle],
-      [`Mã phiếu: ${receipt.code}`, `Trạng thái: ${statusLabel}`],
+    const metaRows = [
+      [`Mã phiếu: ${receipt.code ?? UNSAVED_LABEL}`, `Trạng thái: ${statusLabel}`],
       [`Loại giao dịch: ${transactionType}`, `Lý do: ${reasonLabel}`],
       [`Công trình: ${receipt.projectName || 'Kho xưởng tổng'}`, `Lệnh sản xuất: ${receipt.productionOrderCode || '-'}`],
       [`Nhà cung cấp: ${receipt.supplierName || '-'}`, `Thời gian tạo: ${createdDateStr}`],
     ];
+    if (receipt.sourceReceiptCode) metaRows.push([`Chứng từ gốc: ${receipt.sourceReceiptCode}`]);
+    if (receipt.note) metaRows.push([`Ghi chú: ${receipt.note}`]);
 
-    if (receipt.sourceReceiptCode) {
-      rows.push([`Chứng từ gốc: ${receipt.sourceReceiptCode}`]);
-    }
-
-    if (receipt.note) {
-      rows.push([`Ghi chú: ${receipt.note}`]);
-    }
-
-    rows.push([]);
-    rows.push(['STT', 'Mã hàng', 'Tên mặt hàng', 'Số lượng', 'Đơn vị tính', 'Đơn giá (VNĐ)', 'Thành tiền (VNĐ)', 'Ghi chú']);
-
-    items.forEach((it, idx) => {
-      const noteParts: string[] = [];
-      if (it.offcutLengthMm) {
-        noteParts.push(`Nhôm thừa: ${it.offcutLengthMm}mm`);
-      }
-      if (it.note) {
-        noteParts.push(it.note);
-      }
-
-      rows.push([
+    const delivererLabel = isIssueReturn(receipt) ? 'Người trả vật tư' : 'Người giao hàng';
+    const sheet = buildTableSheet({
+      name: isImport ? 'PhieuNhapKho' : 'PhieuXuatKho',
+      letterhead: [letterhead.name, ...letterhead.addressLines, letterhead.contactLine],
+      title: typeTitle,
+      metaRows,
+      columns: [
+        { header: 'STT', width: 6, kind: 'center' },
+        { header: 'Mã hàng', width: 19, kind: 'code' },
+        { header: 'Tên mặt hàng', width: 40, kind: 'text' },
+        { header: 'Số lượng', width: 10, kind: 'quantity' },
+        { header: 'ĐVT', width: 8, kind: 'center' },
+        { header: 'Đơn giá (VNĐ)', width: 15, kind: 'money' },
+        { header: 'Thành tiền (VNĐ)', width: 17, kind: 'amount' },
+        { header: 'Ghi chú', width: 44, kind: 'text' },
+      ],
+      body: items.map((it, idx) => [
         idx + 1,
         it.itemCode,
         it.itemName,
@@ -85,24 +107,21 @@ export async function exportReceiptToExcel(receipt: WarehouseReceipt): Promise<v
         toDisplayUnit(it.unit),
         it.unitPrice || 0,
         it.totalPrice || 0,
-        noteParts.join(' | '),
-      ]);
+        // Ghi chú đề-xê của máy chủ đã có chiều dài, không lặp lại
+        it.note || (it.offcutLengthMm ? `Nhôm thừa: ${it.offcutLengthMm}mm` : ''),
+      ]),
+      totalLabel: 'TỔNG CỘNG TIỀN (VNĐ):',
+      totals: { 6: receipt.totalAmount || 0 },
+      signatures: [
+        { title: 'Người lập phiếu', from: 0, to: 1 },
+        { title: isSupplierReturn(receipt) ? 'Nhà cung cấp nhận hàng' : isImport ? delivererLabel : 'Người nhận vật tư', from: 2, to: 2 },
+        { title: 'Thủ kho', from: 3, to: 5 },
+        { title: 'Quản đốc xưởng duyệt', from: 6, to: 7 },
+      ],
     });
 
-    rows.push([]);
-    rows.push(['', '', '', '', 'TỔNG CỘNG TIỀN (VNĐ):', '', receipt.totalAmount || 0, '']);
-
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-
-    // Căn độ rộng cột tối ưu
-    ws['!cols'] = [{ wch: 6 }, { wch: 18 }, { wch: 34 }, { wch: 12 }, { wch: 10 }, { wch: 16 }, { wch: 18 }, { wch: 26 }];
-
-    const wb = XLSX.utils.book_new();
-    const sheetName = isImport ? 'PhieuNhapKho' : 'PhieuXuatKho';
-    XLSX.utils.book_append_sheet(wb, ws, sheetName);
-
-    const filename = `${isImport ? 'Phieu_Nhap_Kho' : 'Phieu_Xuat_Kho'}_${receipt.code}.xlsx`;
-    XLSX.writeFile(wb, filename);
+    const filename = `${isImport ? 'Phieu_Nhap_Kho' : 'Phieu_Xuat_Kho'}_${receipt.code ?? 'Chua_Luu'}.xlsx`;
+    await downloadOrShareBlob(new Uint8Array(packWorksheetsToXlsx([sheet], [])).buffer, filename);
     toast.success('Đã xuất file Excel phiếu kho thành công!');
   } catch (err: unknown) {
     showErrorToast(err, 'Lỗi xuất file Excel phiếu kho');
@@ -112,7 +131,7 @@ export async function exportReceiptToExcel(receipt: WarehouseReceipt): Promise<v
 /**
  * Mở hộp thoại in phiếu xuất/nhập kho theo mẫu biểu chuẩn công ty
  */
-export async function printReceiptDocument(receipt: WarehouseReceipt): Promise<void> {
+export async function printReceiptDocument(receipt: ReceiptDocument): Promise<void> {
   const items = receipt.items || [];
   if (items.length === 0) {
     toast.error('Phiếu kho không có mặt hàng nào để in!');
@@ -128,7 +147,7 @@ export async function printReceiptDocument(receipt: WarehouseReceipt): Promise<v
     const isImport = receipt.receiptType === 'import';
     const typeTitle = isImport ? 'PHIẾU NHẬP KHO' : 'PHIẾU XUẤT KHO';
     const reasonLabel = RECEIPT_REASON_MAP[receipt.receiptReason] || receipt.receiptReason;
-    const createdDateStr = new Date(receipt.createdAt).toLocaleString('vi-VN');
+    const createdDateStr = formatCreatedAt(receipt.createdAt);
     const isReturn = isSupplierReturn(receipt);
     // Chỉ xuất theo lệnh mới ghi "sản xuất"; lý do xuất khác in theo nhãn lý do
     const exportLabel = receipt.receiptReason === 'production_issue' ? 'Xuất kho sản xuất' : reasonLabel;
@@ -170,7 +189,7 @@ export async function printReceiptDocument(receipt: WarehouseReceipt): Promise<v
       </div>
       <div class="receipt-title">
         <h2>${typeTitle}</h2>
-        <div class="receipt-code">Số phiếu: <b>${esc(receipt.code)}</b></div>
+        <div class="receipt-code">Số phiếu: <b>${esc(receipt.code ?? UNSAVED_LABEL)}</b></div>
         <div class="receipt-date">Ngày lập: ${createdDateStr}</div>
       </div>
       <div class="meta-box">
@@ -226,7 +245,7 @@ export async function printReceiptDocument(receipt: WarehouseReceipt): Promise<v
       </div>
     `;
 
-    await printHtmlDocument(html, `${typeTitle} - ${receipt.code}`, RECEIPT_PRINT_CSS);
+    await printHtmlDocument(html, `${typeTitle} - ${receipt.code ?? UNSAVED_LABEL}`, RECEIPT_PRINT_CSS);
   } catch (err: unknown) {
     showErrorToast(err, 'Lỗi in phiếu kho');
   }

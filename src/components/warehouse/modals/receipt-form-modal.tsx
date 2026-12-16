@@ -2,11 +2,13 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { FileSpreadsheet, Printer } from 'lucide-react';
 import { Modal } from '@/components';
 import { Button } from '@/components-remake';
 import type { ReceiptType, WarehouseItem, WarehouseReceiptItemCreatePayload, WarehouseSupplier } from '@/types';
-import { ReceiptForm } from '../receipt-form/receipt-form';
+import { ReceiptForm, type ReceiptFormHandle } from '../receipt-form/receipt-form';
 import { RECEIPT_FORM_ID } from '../receipt-form/receipt.constants';
+import { exportReceiptToExcel, printReceiptDocument, type ReceiptDocument } from '../utils/receipt-export';
 
 interface Props {
   isOpen: boolean;
@@ -25,12 +27,18 @@ export default function ReceiptFormModal({ isOpen, onClose, items, suppliers, in
   const [type, setType] = useState<ReceiptType>('import');
   const [wasOpen, setWasOpen] = useState(isOpen);
   const approveRef = useRef(false);
+  const formRef = useRef<ReceiptFormHandle>(null);
 
   // Mỗi lần mở lại bắt đầu từ phiếu nhập (điều chỉnh state ngay khi render, không dùng effect)
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
     if (isOpen) setType('import');
   }
+
+  const withDraft = (action: (receipt: ReceiptDocument) => Promise<void>) => {
+    const draft = formRef.current?.getDocument();
+    if (draft) void action(draft);
+  };
 
   return (
     <Modal
@@ -44,6 +52,23 @@ export default function ReceiptFormModal({ isOpen, onClose, items, suppliers, in
       bodyClassName="flex flex-col gap-4"
       footer={
         <div className="grid w-full grid-cols-[repeat(2,minmax(0,1fr))] gap-2 md:flex md:justify-end">
+          <Button
+            variant="outline"
+            icon={<FileSpreadsheet size={16} />}
+            disabled={pending || loading}
+            onClick={() => withDraft(exportReceiptToExcel)}
+          >
+            Xuất Excel
+          </Button>
+          <Button
+            variant="outline"
+            icon={<Printer size={16} />}
+            className="md:mr-auto"
+            disabled={pending || loading}
+            onClick={() => withDraft(printReceiptDocument)}
+          >
+            In phiếu
+          </Button>
           <Button variant="outline" disabled={pending} onClick={onClose}>
             Đóng
           </Button>
@@ -77,6 +102,7 @@ export default function ReceiptFormModal({ isOpen, onClose, items, suppliers, in
         <p className="py-6 text-center text-sm text-slate-500">Đang tải dữ liệu kho...</p>
       ) : (
         <ReceiptForm
+          ref={formRef}
           type={type}
           onTypeChange={setType}
           items={items}
