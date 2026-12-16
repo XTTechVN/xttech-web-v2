@@ -2,6 +2,17 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-16 (Chat: bảng chọn ảnh/video tự dựng trên app)
+
+Chỉ frontend (không đổi API). Cần đóng lại APK Android và build lại IPA iOS (plugin native mới `NativeMedia`, quyền `READ_MEDIA_VIDEO`, `READ_MEDIA_VISUAL_USER_SELECTED`); web và bản app cũ vẫn dùng bộ chọn tệp mặc định. Chưa thử trên máy thật.
+
+### Added
+- Nút "Chọn ảnh hoặc video" trong ô soạn tin (app Android/iOS) mở bảng chọn kiểu Messenger: lưới toàn bộ ảnh + video của máy (mới nhất trước, cuộn vô hạn), chọn nhiều có đánh số (tối đa 10 tệp mỗi lần gửi, tính cả tệp đang chờ), huy hiệu thời lượng video, nút đổi album (Tất cả, Video, từng album của máy), ô chú thích và nút "Gửi N" gửi ngay (`components/chat/media-picker/`). Quyền "chỉ một số ảnh": hiện nút "Chọn thêm ảnh"; bị từ chối: nút "Cấp quyền" mở cài đặt.
+- Plugin native `NativeMedia`: Android (`NativeMediaPlugin.java`, MediaStore) và iOS (`NativeMediaPlugin.swift`, PhotoKit, đã thêm vào `project.pbxproj` và `MainViewController`). Thumbnail trả dạng data URL nhỏ, tệp gốc đọc từng khúc 1MB (`prepareAsset` / `readChunk` / `releaseAsset`) vì WebView tải trang từ máy chủ từ xa nên không dùng được đường dẫn tệp cục bộ. iOS: ảnh HEIC đổi JPEG, video xuất MP4.
+
+### Changed
+- `Composer.send` nhận danh sách tệp chỉ định để gửi ngay tệp vừa chọn; `useStagedFiles.add` trả về các mục thực sự được thêm.
+
 ## [Unreleased] - 2026-12-16 (Cuộc gọi: tắt màn hình vẫn nói được)
 
 Cần đóng lại APK Android (có thêm dịch vụ nền và quyền mới) và build lại IPA iOS (thêm chế độ nền `audio`); bản cũ vẫn chạy như trước, chỉ chưa hết lỗi mất micro khi tắt màn hình. Chưa thử trên iPhone thật.

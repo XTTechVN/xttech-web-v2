@@ -125,6 +125,7 @@ export * from './pricing';
 // Chat (tin nhắn nội bộ)
 export * from './chat';
 export * from './native-call';
+export * from './native-media';
 export * from './position-preview';
 
 // APEX

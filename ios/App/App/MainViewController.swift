@@ -16,6 +16,7 @@ class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(NativeTrackingPlugin())
         bridge?.registerPluginInstance(NativeCallPlugin())
+        bridge?.registerPluginInstance(NativeMediaPlugin())
         installWebViewErrorGuard()
         // Vuốt từ mép trái/phải để quay lại/đi tới trong lịch sử WebView (mặc định WKWebView tắt), trừ ở trang gốc
         urlObservation = webView?.observe(\.url, options: [.initial, .new]) { webView, _ in

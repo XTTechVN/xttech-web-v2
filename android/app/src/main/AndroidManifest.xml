@@ -115,6 +115,9 @@
     <!-- Quyền đọc ảnh từ bộ nhớ (khi cần tải ảnh avatar/chứng từ) -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <!-- Bảng chọn ảnh/video tự dựng trong chat (NativeMedia): video + Android 14 cho chọn "một số ảnh" -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
 
     <!-- Cuộc gọi đến: micro cho WebRTC, chỉnh âm thanh, rung chuông, và màn hình cuộc gọi toàn màn hình trên khóa máy.
          Lưu ý: Activity KHÔNG khai báo showWhenLocked/turnScreenOn trong manifest, MainActivity bật bằng code khi do cuộc gọi mở. -->
