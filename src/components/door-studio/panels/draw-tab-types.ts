@@ -32,6 +32,7 @@ export interface DrawTabViewProps {
   isCalculating: boolean;
   selectedMullionId?: string | null;
   onSelectMullion?: (mullion: MullionInfo) => void;
+  onSelectCoupling?: (nodeId: string) => void;
   onUndo: () => void;
   onRedo: () => void;
   onReset: () => void;

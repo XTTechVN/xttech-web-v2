@@ -28,6 +28,7 @@ export const DrawTabView: React.FC<DrawTabViewProps> = ({
   isCalculating,
   selectedMullionId,
   onSelectMullion,
+  onSelectCoupling,
   onUndo,
   onRedo,
   onReset,
@@ -131,6 +132,7 @@ export const DrawTabView: React.FC<DrawTabViewProps> = ({
           selectedCellId={selectedCellId}
           selectedMullionId={selectedMullionId}
           onSelectMullion={onSelectMullion}
+          onSelectCoupling={onSelectCoupling}
           onSelectCell={handleCanvasSelectCell}
           onUpdateDimension={onUpdateDimension}
           onResizeSplit={onResizeSplit}

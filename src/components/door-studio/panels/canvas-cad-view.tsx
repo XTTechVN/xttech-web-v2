@@ -21,6 +21,7 @@ interface CanvasCadViewProps {
   selectedCellId: string | null;
   onSelectCell: (cellId: string | null) => void;
   onSelectMullion?: (mullion: MullionInfo) => void;
+  onSelectCoupling?: (nodeId: string) => void;
   selectedMullionId?: string | null;
   onUpdateDimension: (
     target: 'w' | 'h' | 'cell' | 'cell-w' | 'cell-h' | 'handleHeight',
@@ -44,6 +45,7 @@ export const CanvasCadView: React.FC<CanvasCadViewProps> = ({
   selectedCellId,
   onSelectCell,
   onSelectMullion,
+  onSelectCoupling,
   selectedMullionId,
   onUpdateDimension,
   onResizeSplit,
@@ -477,6 +479,7 @@ export const CanvasCadView: React.FC<CanvasCadViewProps> = ({
                 selectedCellId={selectedCellId}
                 onSelectCell={onSelectCell}
                 onSelectMullion={onSelectMullion}
+                onSelectCoupling={onSelectCoupling}
                 selectedMullionId={selectedMullionId}
                 onEditDimension={handleOpenEdit}
                 onUpdateDimension={onUpdateDimension}
@@ -498,6 +501,12 @@ export const CanvasCadView: React.FC<CanvasCadViewProps> = ({
           <span className="text-slate-300">·</span>
           <span>Giữ & kéo khóa/đố = chỉnh vị trí</span>
           <span className="text-slate-300">·</span>
+          {onSelectCoupling && (
+            <>
+              <span>Click khe nối khung = chọn thanh</span>
+              <span className="text-slate-300">·</span>
+            </>
+          )}
           <span>Cuộn chuột = thu phóng</span>
           <span className="text-slate-300">·</span>
           <span className="text-primary font-semibold">Click số đo = sửa</span>

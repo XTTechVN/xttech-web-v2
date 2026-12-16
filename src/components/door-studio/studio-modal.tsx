@@ -1,12 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Modal } from '@/components';
 import { useDoorStudioState } from './hooks/useDoorStudioState';
 import { useStudioDirty } from './hooks/use-studio-dirty';
 import { AccessoriesTabView } from './panels/accessories-tab-view';
 import { ConfigTabView } from './panels/config/config-tab-view';
+import { CouplingSeamPopup } from './panels/coupling-seam-popup';
 import { DrawTabView } from './panels/draw-tab-view';
 import { InfoTabView } from './panels/info-tab-view';
 import { ResultsTabView } from './panels/results-tab-view';
@@ -72,6 +73,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
     state.selectedAccessories,
   ]);
   const tabBanner = warningTabs?.includes(state.activeMainTab) ? renderTabBanner?.(isDirty) : null;
+  const [couplingNodeId, setCouplingNodeId] = useState<string | null>(null);
 
   const handleSashConfigChange = (updates: Partial<SashConfig>) => {
     state.setSashConfig((prev) => ({ ...prev, ...updates }));
@@ -192,6 +194,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
             selectedCellNode={state.selectedCellNode}
             selectedMullionId={state.selectedMullion?.id}
             onSelectMullion={state.handleSelectMullion}
+            onSelectCoupling={sketchMode ? undefined : setCouplingNodeId}
             activeLeftTab={state.activeLeftTab}
             currentSashType={state.effectiveSashType}
             historyIdx={state.historyIdx}
@@ -351,6 +354,15 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
           rootCell={state.rootCell}
           frameConfig={state.frameConfig}
           sashConfig={state.sashConfig}
+        />
+
+        <CouplingSeamPopup
+          rootCell={state.rootCell}
+          nodeId={couplingNodeId}
+          profiles={state.availableProfiles}
+          defaultProfileId={state.frameConfig.couplingProfileId}
+          onSave={(id, coupling) => state.pushState(updateNode(state.rootCell, id, { coupling }))}
+          onClose={() => setCouplingNodeId(null)}
         />
       </div>
     </Modal>

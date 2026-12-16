@@ -150,6 +150,8 @@ export function useBalancedSplit({
           splitDirection: direction,
           splitType,
           children,
+          // Tách lại thì bỏ thanh nối riêng của lần tách trước
+          coupling: undefined,
           ...(splitType === 'sash_mullion'
             ? { sashMullions: { count, direction, positions: children.map((c) => dimOf(c, direction)) } }
             : {}),

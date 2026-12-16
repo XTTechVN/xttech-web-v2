@@ -44,6 +44,8 @@ interface CadSplitResizerProps {
   aluminumColor: string;
   onSelectCell?: (cellId: string | null) => void;
   onSelectMullion?: (mullion: MullionInfo) => void;
+  /** Bấm (không kéo) vào khe nối khung */
+  onSelectCoupling?: (nodeId: string) => void;
   onResizeSplit?: (params: ResizeSplitParams) => void;
   onUpdateDimension?: (
     target: 'w' | 'h' | 'cell' | 'cell-w' | 'cell-h' | 'handleHeight',
@@ -91,7 +93,7 @@ interface HandleDragZone {
 
 /**
  * Component quản lý tương tác chuột cho Đố T (Mullions), Vách ghép (Coupling Seams) và Tay nắm khóa (Lock Handles):
- * - Đố T & Vách ghép: Kéo ngang/dọc điều chỉnh tỉ lệ 2 ô liền kề; click tĩnh mở modal thông số đố.
+ * - Đố T & Vách ghép: Kéo ngang/dọc điều chỉnh tỉ lệ 2 ô liền kề; click tĩnh mở cấu hình đố / thanh nối khung.
  * - Tay nắm khóa: Giữ chuột và kéo trực tiếp lên/xuống (ns-resize) để thay đổi cao độ khóa real-time (không bật modal).
  * - Realtime Live Badge: Hiển thị số đo milimet trực tiếp ngay tại vị trí kéo.
  */
@@ -108,6 +110,7 @@ export const CadSplitResizer: React.FC<CadSplitResizerProps> = ({
   aluminumColor,
   onSelectCell,
   onSelectMullion,
+  onSelectCoupling,
   onResizeSplit,
   onUpdateDimension,
 }) => {
@@ -333,6 +336,8 @@ export const CadSplitResizer: React.FC<CadSplitResizerProps> = ({
         } else if (!hasMoved) {
           if (isLeftClick && mullionInfo) {
             onSelectMullion?.(mullionInfo);
+          } else if (isLeftClick && activeInfo.type === 'coupling') {
+            onSelectCoupling?.(activeInfo.parentNodeId);
           }
         } else {
           onResizeSplit?.({
@@ -361,7 +366,7 @@ export const CadSplitResizer: React.FC<CadSplitResizerProps> = ({
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('touchend', handleEnd);
     };
-  }, [activeDrag, scale, h, oy, fh, onResizeSplit, onSelectMullion, onUpdateDimension, onSelectCell]);
+  }, [activeDrag, scale, h, oy, fh, onResizeSplit, onSelectMullion, onSelectCoupling, onUpdateDimension, onSelectCell]);
 
   const handleStartDrag = (
     e: React.MouseEvent | React.TouchEvent,
