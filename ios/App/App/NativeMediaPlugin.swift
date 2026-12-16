@@ -157,7 +157,7 @@ public class NativeMediaPlugin: CAPPlugin, CAPBridgedPlugin {
 
             let end = min(offset + limit, result.count)
             guard offset < end else {
-                call.resolve(["items": [], "hasMore": false])
+                call.resolve(["items": [[String: Any]](), "hasMore": false])
                 return
             }
             let assets = result.objects(at: IndexSet(integersIn: offset..<end))
