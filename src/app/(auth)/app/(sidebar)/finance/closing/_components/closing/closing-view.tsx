@@ -3,7 +3,6 @@
 import React from 'react';
 import { Tabs } from '@/components-remake';
 import { useFinanceSubTab } from '@/hooks/finance';
-import type { AccountingRegime } from '@/types';
 import { ClosingWizardSection } from './closing-wizard-section';
 import { GL_SUBTABS } from './closing.constants';
 import { FixedAssetDepreciationPanel } from './fixed-asset-depreciation-panel';
@@ -12,7 +11,6 @@ import { OverheadAllocationPanel } from './overhead-allocation-panel';
 import { PeriodLocksSection } from './period-locks-section';
 
 export interface ClosingViewProps {
-  accountingRegime?: AccountingRegime;
   refreshSignal?: number;
   onOpenOpeningBalance: () => void;
   onOpenVoucherDetail: (voucherId: number) => void;
@@ -20,7 +18,6 @@ export interface ClosingViewProps {
 }
 
 export function ClosingView({
-  accountingRegime = 'tt99',
   refreshSignal = 0,
   onOpenOpeningBalance,
   onOpenVoucherDetail,
@@ -43,7 +40,6 @@ export function ClosingView({
 
       {subTab === 'journal' && (
         <JournalVouchersSection
-          accountingRegime={accountingRegime}
           refreshSignal={refreshSignal}
           onOpenOpeningBalance={onOpenOpeningBalance}
           onOpenVoucherDetail={onOpenVoucherDetail}

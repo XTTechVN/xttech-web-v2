@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, FileOutput, Printer, Recycle, Scissors, ShoppingCart } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Recycle, Scissors } from 'lucide-react';
 import { Badge, Button, Modal } from '@/components';
 import { getAllWarehouseItems, getWarehouseSuppliers } from '@/actions';
 import queryClient from '@/utils/query';
@@ -14,9 +14,10 @@ import {
   getPurchasableShortages,
 } from '@/components/warehouse/utils/shortage-purchase';
 import { CuttingBarStrip } from '../components/cutting-bar-strip';
+import { CuttingPlanFooter } from '../components/cutting-plan-footer';
 import { CuttingShortagePanel } from '../components/cutting-shortage-panel';
 import { useCuttingPlan, useOrderShortage } from '../hooks';
-import { getReturnableBars, groupBarsByProfile, printCuttingPlan } from '../utils';
+import { getReturnableBars, groupBarsByProfile } from '../utils';
 
 interface CuttingPlanModalProps {
   projectId: number;
@@ -111,8 +112,8 @@ export function CuttingPlanModal({ projectId, order, onClose }: CuttingPlanModal
       isOpen={!!order}
       onClose={onClose}
       title={`Tối ưu thanh cắt - ${order?.code ?? ''}`}
-      className="w-full max-w-4xl"
-      size="lg"
+      className="w-full"
+      size="xl"
     >
       <div className="space-y-4">
         {cutting.isLoading && (
@@ -225,56 +226,19 @@ export function CuttingPlanModal({ projectId, order, onClose }: CuttingPlanModal
           </>
         )}
 
-        <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
-          <Button variant="outline" size="sm" onClick={onClose}>
-            Đóng
-          </Button>
-          {plan && order && (
-            <Button
-              variant="outline"
-              size="sm"
-              leftIcon={<Printer size={14} />}
-              onClick={() => printCuttingPlan(order, plan)}
-            >
-              In sơ đồ cắt
-            </Button>
-          )}
-          {plan && isOrderActive && !isIssued && (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<Scissors size={14} />}
-                loading={cutting.isCreating}
-                onClick={() => cutting.createPlan()}
-              >
-                Tối ưu lại
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                leftIcon={
-                  shortage.shortages.length > 0 ? (
-                    <ShoppingCart size={14} />
-                  ) : (
-                    <FileOutput size={14} />
-                  )
-                }
-                className={
-                  shortage.shortages.length > 0
-                    ? 'bg-amber-600 text-white hover:bg-amber-700'
-                    : undefined
-                }
-                loading={cutting.isIssuing}
-                onClick={handleIssueOrOpenReceipt}
-              >
-                {shortage.shortages.length > 0
-                  ? 'Tạo phiếu xuất kho (Mở nhập mua bù)'
-                  : 'Tạo phiếu xuất kho'}
-              </Button>
-            </>
-          )}
-        </div>
+        {order && (
+          <CuttingPlanFooter
+            projectId={projectId}
+            order={order}
+            plan={plan}
+            hasShortage={shortage.shortages.length > 0}
+            isCreating={cutting.isCreating}
+            isIssuing={cutting.isIssuing}
+            onClose={onClose}
+            onCreatePlan={() => cutting.createPlan()}
+            onIssue={handleIssueOrOpenReceipt}
+          />
+        )}
 
         <ReceiptFormModal
           isOpen={isReceiptOpen}

@@ -14,7 +14,7 @@ export const XLSX_STYLE = {
   DEFAULT: 0, TITLE_BANNER: 1, META_BOX: 2, META_HIGHLIGHT: 3, TABLE_HEADER: 4,
   CELL_CENTER: 5, CELL_CODE: 6, CELL_TEXT: 7, CELL_INT: 8, CELL_INT_BOLD: 9,
   CELL_AREA: 10, DOOR_BANNER: 11, TOTAL_LABEL: 12, TOTAL_INT: 13, TOTAL_AREA: 14,
-  SIGN_TITLE: 15, SIGN_SUB: 16,
+  SIGN_TITLE: 15, SIGN_SUB: 16, CELL_DECIMAL: 17, TOTAL_DECIMAL: 18,
 } as const;
 
 export function colIndexToLetters(col0: number): string {
@@ -82,6 +82,9 @@ function buildStylesXml(): string {
     '<xf numFmtId="165" fontId="5" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>',
     '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>',
     '<xf numFmtId="0" fontId="6" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>',
+    // numFmtId 4 = định dạng sẵn có "#,##0.00"
+    '<xf numFmtId="4" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>',
+    '<xf numFmtId="4" fontId="5" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>',
   ];
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0"/><numFmt numFmtId="165" formatCode="#,##0.000"/></numFmts><fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 }
@@ -144,8 +147,10 @@ function buildWorksheetXml(spec: WorksheetSpec, isSelected: boolean): string {
     ? `<mergeCells count="${spec.merges.length}">${spec.merges.map((ref) => `<mergeCell ref="${ref}"/>`).join('')}</mergeCells>`
     : '';
   const drawingXml = spec.anchors.length > 0 ? '<drawing r:id="rId1"/>' : '';
+  const sheetPrXml = spec.fitToWidth ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : '';
+  const fitXml = spec.fitToWidth ? ' fitToWidth="1" fitToHeight="0"' : '';
 
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView tabSelected="${isSelected ? 1 : 0}" workbookViewId="0">${paneXml}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData>${mergesXml}<pageMargins left="0.35" right="0.35" top="0.45" bottom="0.45" header="0.25" footer="0.25"/><pageSetup paperSize="9" orientation="landscape"/>${drawingXml}</worksheet>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${sheetPrXml}<sheetViews><sheetView tabSelected="${isSelected ? 1 : 0}" workbookViewId="0">${paneXml}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData>${mergesXml}<pageMargins left="0.35" right="0.35" top="0.45" bottom="0.45" header="0.25" footer="0.25"/><pageSetup paperSize="9" orientation="landscape"${fitXml}/>${drawingXml}</worksheet>`;
 }
 
 function buildSheetDrawingParts(spec: WorksheetSpec, assetById: Map<string, ExcelImageAsset>): { drawingXml: string; relsXml: string } {

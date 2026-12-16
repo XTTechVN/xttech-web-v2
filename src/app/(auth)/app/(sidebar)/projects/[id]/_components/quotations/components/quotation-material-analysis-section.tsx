@@ -2,12 +2,15 @@
 
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Layers } from 'lucide-react';
+import { FileSpreadsheet, Layers } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { getProjectQuotationMaterialAnalysis } from '@/actions';
 import { Skeleton } from '@/components';
+import { Button } from '@/components-remake';
 import type { QuotationMaterialAnalysisResponse } from '@/types';
 import { quotationMaterialAnalysisKey } from '../../hooks/use-active-quotation';
 import { useCanViewQuotationCost } from '../hooks/use-can-view-quotation-cost';
+import { exportMaterialAnalysisExcel } from '../utils/material-analysis-excel';
 import { QuotationBomTables } from './quotation-bom-tables';
 import { QuotationProductionCostCard } from './quotation-production-cost-card';
 
@@ -27,6 +30,7 @@ export function QuotationMaterialAnalysisSection({
   const [internalPositionId, setInternalPositionId] = useState<number | null>(null);
   const selectedPositionId =
     controlledPositionId !== undefined ? controlledPositionId : internalPositionId;
+  const [isExporting, setIsExporting] = useState(false);
 
   const handleSelectPosition = (posId: number | null) => {
     if (onSelectPosition) {
@@ -71,6 +75,24 @@ export function QuotationMaterialAnalysisSection({
     selectedPositionId !== null ? positionMap.get(selectedPositionId) ?? null : null;
   const activeBreakdown = selectedPosition ? selectedPosition.breakdown : data.overall;
 
+  const handleExportExcel = async () => {
+    setIsExporting(true);
+    try {
+      await exportMaterialAnalysisExcel({
+        quotationCode: data.quotationCode,
+        scopeLabel: selectedPosition
+          ? `${selectedPosition.positionCode} · ${selectedPosition.doorName} (${selectedPosition.width}×${selectedPosition.height} mm - ${selectedPosition.floorName})`
+          : `Tất cả bộ cửa (${data.totalPositions} bộ)`,
+        fileScope: selectedPosition ? selectedPosition.positionCode : 'tat-ca',
+        breakdown: activeBreakdown,
+      });
+    } catch {
+      toast.error('Không xuất được file Excel');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Thanh lọc phạm vi bóc tách O(1) */}
@@ -79,6 +101,15 @@ export function QuotationMaterialAnalysisSection({
           <Layers size={15} className="text-primary shrink-0" />
           <span>Phạm vi bóc tách định mức &amp; vật tư:</span>
         </div>
+        <Button
+          variant="outline"
+          icon={<FileSpreadsheet size={15} />}
+          loading={isExporting}
+          onClick={handleExportExcel}
+          className="order-last"
+        >
+          Xuất Excel
+        </Button>
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"

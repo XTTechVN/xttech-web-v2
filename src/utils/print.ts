@@ -15,7 +15,13 @@ const waitForImages = (doc: Document): Promise<unknown> =>
   );
 
 // In một đoạn HTML qua iframe ẩn: không cần cửa sổ mới và không phụ thuộc CSS của ứng dụng
-export async function printHtmlDocument(html: string, title: string, css: string): Promise<void> {
+// beforePrint: chỉnh bố cục sau khi nội dung đã dựng xong. Iframe rộng 0 nên phần tử cần đo phải có bề rộng cố định
+export async function printHtmlDocument(
+  html: string,
+  title: string,
+  css: string,
+  beforePrint?: (doc: Document) => void,
+): Promise<void> {
   const iframe = document.createElement('iframe');
   iframe.setAttribute('aria-hidden', 'true');
   iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
@@ -36,6 +42,7 @@ export async function printHtmlDocument(html: string, title: string, css: string
   frameDoc.close();
 
   await waitForImages(frameDoc);
+  beforePrint?.(frameDoc);
   frameWindow.addEventListener('afterprint', () => iframe.remove(), { once: true });
   frameWindow.focus();
   frameWindow.print();

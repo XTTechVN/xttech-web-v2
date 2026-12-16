@@ -19,8 +19,10 @@ import {
   postVoucher,
   unpostVoucher,
 } from '@/actions/finance';
+import { useVoucherPrintOptions } from '@/hooks/finance/use-voucher-print-options';
 import { useAuthStore } from '@/stores';
 import type { VoucherDetail } from '@/types';
+import { showErrorToast } from '@/utils/error';
 import { printAccountingVoucher } from '@/utils/finance';
 import { ApproveInternalDrawer } from './approve-internal-drawer';
 import { UnpostVoucherDrawer } from './unpost-voucher-drawer';
@@ -48,6 +50,16 @@ export function VoucherDetailActions({
   const currentUser = useAuthStore((state) => state.user);
   const [unpostOpen, setUnpostOpen] = useState(false);
   const [approveOpen, setApproveOpen] = useState(false);
+  const loadPrintOptions = useVoucherPrintOptions();
+
+  const handlePrint = async () => {
+    try {
+      const options = await loadPrintOptions();
+      if (options) await printAccountingVoucher(voucher, options);
+    } catch (err) {
+      showErrorToast(err, 'Không thể in chứng từ');
+    }
+  };
 
   const { data: setting } = useQuery({
     queryKey: ['finance', 'settings'],
@@ -73,11 +85,7 @@ export function VoucherDetailActions({
         <Button
           variant="outline"
           icon={<Printer size={16} />}
-          onClick={() =>
-            printAccountingVoucher(voucher, {
-              accountingRegime: setting?.accountingRegime,
-            })
-          }
+          onClick={() => void handlePrint()}
         >
           In chứng từ
         </Button>

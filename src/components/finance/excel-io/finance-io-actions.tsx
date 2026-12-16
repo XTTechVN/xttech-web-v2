@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { FileDown, FileUp } from 'lucide-react';
 import { BulkDeleteButtons, BulkDeleteConfirm } from '@/components/catalog';
 import { Button } from '@/components-remake';
+import { VoucherBulkPrintControls } from '@/components/finance/voucher';
 import { useCan } from '@/hooks';
+import type { VoucherBulkPrint } from '@/hooks/finance/use-voucher-bulk-print';
 import type { BulkDeleteFinanceResponse } from '@/types';
 import { BulkDeleteResultDrawer } from './bulk-delete-result-drawer';
 import { ExportExcelDrawer, type FinanceIoTarget } from './export-excel-drawer';
@@ -19,13 +21,16 @@ interface Props {
   bulk: BulkState;
   /** Làm mới danh sách sau khi nhập */
   onImported: () => void;
+  /** Có truyền thì thêm "In chứng từ" (in hàng loạt); loại trừ lẫn nhau với xóa hàng loạt */
+  print?: VoucherBulkPrint;
 }
 
 /**
- * Cụm nút "Xuất Excel / Nhập Excel / Xóa hàng loạt" của một bảng chứng từ kèm các drawer đi theo.
- * Mỗi section chỉ cần một thẻ này và truyền `rowSelection` từ `useFinanceBulkDelete` xuống bảng.
+ * Cụm nút "Xuất Excel / In chứng từ / Nhập Excel / Xóa hàng loạt" của một bảng chứng từ kèm các drawer đi theo.
+ * Mỗi section chỉ cần một thẻ này và truyền `rowSelection` (từ `useVoucherBulkPrint` hoặc `useFinanceBulkDelete`) xuống bảng.
  */
-export function FinanceIoActions({ target, bulk, onImported }: Props) {
+export function FinanceIoActions({ target, bulk, onImported, print }: Props) {
+  const isPrintMode = Boolean(print?.isPrintMode);
   const { can } = useCan();
   const [exportOpen, setExportOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -41,17 +46,18 @@ export function FinanceIoActions({ target, bulk, onImported }: Props) {
 
   return (
     <>
-      {can('finance:read') && !bulk.isBulkMode && (
+      {can('finance:read') && !bulk.isBulkMode && !isPrintMode && (
         <Button variant="outline" iconOnly="mobile" icon={<FileDown size={16} />} onClick={() => setExportOpen(true)}>
           Xuất Excel
         </Button>
       )}
-      {can('finance_voucher:create') && !bulk.isBulkMode && (
+      {print && !bulk.isBulkMode && <VoucherBulkPrintControls print={print} />}
+      {can('finance_voucher:create') && !bulk.isBulkMode && !isPrintMode && (
         <Button variant="outline" iconOnly="mobile" icon={<FileUp size={16} />} onClick={openImport}>
           Nhập Excel
         </Button>
       )}
-      <BulkDeleteButtons bulk={bulk} />
+      {!isPrintMode && <BulkDeleteButtons bulk={bulk} />}
 
       <BulkDeleteConfirm bulk={bulk} />
       <BulkDeleteResultDrawer result={result} noun={bulk.noun} onClose={bulk.clearResult} />
