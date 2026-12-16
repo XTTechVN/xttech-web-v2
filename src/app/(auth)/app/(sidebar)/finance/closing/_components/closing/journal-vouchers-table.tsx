@@ -83,7 +83,10 @@ export function JournalVouchersTable({
   const voucherLink = (v: VoucherSummary) => (
     <button
       type="button"
-      onClick={() => onOpenVoucherDetail(v.id)}
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpenVoucherDetail(v.id);
+      }}
       className="min-h-11 cursor-pointer whitespace-nowrap font-mono font-bold text-primary hover:underline lg:min-h-0"
     >
       {v.voucherNo}
@@ -159,7 +162,7 @@ export function JournalVouchersTable({
       colClassName: 'w-[12%]',
       className: 'px-2 text-right',
       render: (v) => (
-        <div className="flex flex-wrap justify-end">
+        <div className="flex flex-wrap justify-end" onClick={(e) => e.stopPropagation()}>
           {actionsOf(v).map(({ label, Icon, disabled, className, run }) => (
             <IconAction
               key={label}

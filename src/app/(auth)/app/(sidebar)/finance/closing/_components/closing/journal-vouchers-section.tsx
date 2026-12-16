@@ -19,8 +19,9 @@ import { DateRangeFields, LedgerSummary } from '@/components/finance/shared';
 import { UnpostVoucherDrawer } from '@/components/finance/voucher';
 import { useCan } from '@/hooks';
 import { isVoucherSelectable, useFinanceBulkDelete } from '@/hooks/finance/use-finance-bulk-delete';
+import { useVoucherBulkPrint } from '@/hooks/finance/use-voucher-bulk-print';
+import { useVoucherPrintOptions } from '@/hooks/finance/use-voucher-print-options';
 import type {
-  AccountingRegime,
   VoucherStatus,
   VoucherSummary,
   VoucherType,
@@ -31,7 +32,6 @@ import { GL_VOUCHER_FILTER_GROUPS } from './closing.constants';
 import { JournalVouchersTable } from './journal-vouchers-table';
 
 interface JournalVouchersSectionProps {
-  accountingRegime?: AccountingRegime;
   refreshSignal?: number;
   onOpenOpeningBalance: () => void;
   onOpenVoucherDetail: (voucherId: number) => void;
@@ -41,7 +41,6 @@ interface JournalVouchersSectionProps {
 const EMPTY_RANGE = { fromDate: '', toDate: '' };
 
 export function JournalVouchersSection({
-  accountingRegime = 'tt99',
   refreshSignal = 0,
   onOpenOpeningBalance,
   onOpenVoucherDetail,
@@ -103,6 +102,8 @@ export function JournalVouchersSection({
     },
     noun: 'phiếu',
   });
+  const bulkPrint = useVoucherBulkPrint(vouchers);
+  const loadPrintOptions = useVoucherPrintOptions();
 
   const handlePost = async (id: number) => {
     setBusyId(id);
@@ -142,7 +143,8 @@ export function JournalVouchersSection({
   const handlePrint = async (id: number) => {
     try {
       const detail = await getVoucher(id);
-      await printAccountingVoucher(detail, { accountingRegime });
+      const options = await loadPrintOptions();
+      if (options) await printAccountingVoucher(detail, options);
     } catch (err) {
       showErrorToast(err, 'Không thể tải dữ liệu in chứng từ');
     }
@@ -206,6 +208,7 @@ export function JournalVouchersSection({
         <FinanceIoActions
           target={{ kind: 'voucher', group: 'journal' }}
           bulk={bulk}
+          print={bulkPrint}
           onImported={() => {
             void refetch();
             onVoucherChanged?.();
@@ -233,7 +236,7 @@ export function JournalVouchersSection({
       >
         <JournalVouchersTable
           vouchers={vouchers}
-          selection={bulk.rowSelection}
+          selection={bulkPrint.rowSelection ?? bulk.rowSelection}
           busyId={busyId}
           onOpenVoucherDetail={onOpenVoucherDetail}
           onPrint={handlePrint}

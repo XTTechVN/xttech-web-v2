@@ -1,12 +1,10 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, TabState } from '@/components-remake';
 import {
   bulkDeleteVouchers,
-  getFinanceSetting,
   getVoucher,
   postVoucher,
   unpostVoucher,
@@ -17,6 +15,8 @@ import { useFinanceShell } from '@/components/finance/shell';
 import { UnpostVoucherDrawer } from '@/components/finance/voucher';
 import { useCan, useDebounce } from '@/hooks';
 import { isVoucherSelectable, useFinanceBulkDelete } from '@/hooks/finance/use-finance-bulk-delete';
+import { useVoucherBulkPrint } from '@/hooks/finance/use-voucher-bulk-print';
+import { useVoucherPrintOptions } from '@/hooks/finance/use-voucher-print-options';
 import { formatCurrency } from '@/utils/currency';
 import { showErrorToast, showSuccessToast } from '@/utils/error';
 import type {
@@ -67,12 +67,6 @@ export function BankVouchersPanel({
   const [unpostTarget, setUnpostTarget] = useState<VoucherSummary | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
 
-  const { data: setting } = useQuery({
-    queryKey: ['finance', 'settings'],
-    queryFn: getFinanceSetting,
-    staleTime: 60_000,
-  });
-
   const {
     data: vouchers = [],
     isLoading,
@@ -88,6 +82,8 @@ export function BankVouchersPanel({
     onDeleted: () => void refreshAll(),
     noun: 'phiếu',
   });
+  const bulkPrint = useVoucherBulkPrint(vouchers);
+  const loadPrintOptions = useVoucherPrintOptions();
 
   const totals = useMemo(() => {
     let totalIn = 0;
@@ -123,7 +119,8 @@ export function BankVouchersPanel({
     setBusyId(row.id);
     try {
       const detail = await getVoucher(row.id);
-      await printAccountingVoucher(detail, { accountingRegime: setting?.accountingRegime });
+      const options = await loadPrintOptions();
+      if (options) await printAccountingVoucher(detail, options);
     } catch (err) {
       showErrorToast(err, 'Không thể tải chứng từ để in');
     } finally {
@@ -190,7 +187,7 @@ export function BankVouchersPanel({
               onReset: () => setDateRange(EMPTY_RANGE),
             }}
           />
-          <FinanceIoActions target={{ kind: 'voucher', group: 'bank' }} bulk={bulk} onImported={() => void refreshAll()} />
+          <FinanceIoActions target={{ kind: 'voucher', group: 'bank' }} bulk={bulk} print={bulkPrint} onImported={() => void refreshAll()} />
         </div>
         {canCreate && (
           <div className="flex gap-2">
@@ -222,7 +219,7 @@ export function BankVouchersPanel({
       >
         <BankVouchersTable
           vouchers={vouchers}
-          selection={bulk.rowSelection}
+          selection={bulkPrint.rowSelection ?? bulk.rowSelection}
           busyId={busyId}
           totalIn={totals.totalIn}
           totalOut={totals.totalOut}

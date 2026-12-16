@@ -33,3 +33,4 @@ export * from './history-layer';
 export * from './highlight-row';
 export * from './attendance';
 export * from './assistant';
+export * from './concurrency';

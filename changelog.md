@@ -2,6 +2,22 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-16 (Chứng từ kế toán vừa một trang A5)
+
+### Fixed
+- Bản in chứng từ không còn tràn sang trang thứ hai với phiếu nhiều dòng vừa phải: lề 7mm, siết khoảng cách, tự thu nhỏ riêng từng phiếu (tối thiểu 75%). Phiếu quá dài giữ cỡ gốc và sang trang.
+
+## [Unreleased] - 2026-12-16 (In chứng từ hàng loạt, sửa thông tin đơn vị trên bản in)
+
+Chỉ frontend, không đổi API. Chưa kiểm đủ trên trình duyệt.
+
+### Added
+- Ba bảng chứng từ Quỹ tiền mặt, Ngân hàng, Tổng hợp có nút "In chứng từ": chọn nhiều phiếu (trừ phiếu đã hủy) và in trong một lệnh, mỗi phiếu một trang mới; có tiến độ tải, nút Hủy và báo phiếu lỗi trước khi in phần còn lại.
+
+### Fixed
+- Bản in lấy tên, địa chỉ, MST từ Cấu hình tài chính thay vì ghi cố định "CÔNG TY TNHH XTTECH". Chưa khai tên đơn vị nộp thuế thì dùng tên doanh nghiệp đang đăng nhập; thiếu địa chỉ thì in dấu chấm, thiếu MST thì ẩn dòng.
+- Bấm số chứng từ hoặc nút thao tác ở bảng Tổng hợp không còn làm đổi lựa chọn khi đang chọn nhiều.
+
 ## [Unreleased] - 2026-12-16 (Tổng quan: màu riêng cho từng tiện ích)
 
 Chỉ frontend, không đổi API.
