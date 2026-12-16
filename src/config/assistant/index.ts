@@ -278,22 +278,30 @@ export const ASSISTANT_FEEDBACK_REASON_MAP: Record<AssistantFeedbackReason, stri
   other: 'Khác',
 };
 
-export const ASSISTANT_PRIVACY_POINTS: string[] = [
-  'Nội dung bạn nhắn và dữ liệu trợ lý tra cứu (trừ mục ghi bên dưới) được gửi tới dịch vụ AI của Google để xử lý.',
+/** `providerLabel` do backend trả (backend cũ không có: dùng chữ chung) */
+export function assistantPrivacyPoints(providerLabel?: string): string[] {
+  const provider = providerLabel ? `dịch vụ AI của ${providerLabel}` : 'dịch vụ AI';
+  return [
+    `Nội dung bạn nhắn và dữ liệu trợ lý tra cứu (trừ mục ghi bên dưới) được gửi tới ${provider} để xử lý.`,
+    ...ASSISTANT_PRIVACY_POINTS_REST,
+  ];
+}
+
+const ASSISTANT_PRIVACY_POINTS_REST: string[] = [
   'Không nhập mật khẩu, số căn cước công dân, số thẻ hay số tài khoản ngân hàng.',
   'Ảnh và tài liệu bạn đính kèm (tối đa 4 tệp mỗi tin) cũng được gửi tới dịch vụ AI để đọc. Đừng gửi giấy tờ tuỳ thân, sao kê ngân hàng hay hợp đồng nhạy cảm. Tệp được lưu cùng cuộc trò chuyện và xóa sau 30 ngày hoặc khi bạn xóa cuộc trò chuyện.',
   'Số điện thoại bạn nhập được thay bằng mã trước khi gửi đi.',
   'Số tiền báo giá, hợp đồng, công nợ, giá vật tư, số liệu tài chính và tên tài liệu do trợ lý tra cứu chỉ hiện cho bạn, không gửi tới AI. Nội dung bạn tự gõ thì vẫn được gửi.',
   'Trợ lý chỉ xem được dữ liệu theo đúng quyền của bạn. Mọi phiếu chỉ được gửi sau khi bạn bấm xác nhận.',
   'Trợ lý có thể trả lời sai, hãy kiểm tra lại thông tin quan trọng.',
-  'Khi bạn gõ @APEX trong Tin nhắn, tối đa 30 tin chữ gần nhất của cuộc trò chuyện (gồm tin của người khác) được giải mã trên máy bạn và gửi tới dịch vụ AI cùng câu hỏi. Nếu tin gọi trả lời một tin có tệp, nội dung tệp đó (tối đa 10 MB, kể cả tệp người khác gửi) cũng được giải mã trên máy bạn và gửi đi, chỉ dùng trong lượt đó. Câu trả lời hiện cho mọi thành viên dưới tên "APEX (do bạn gọi)". Máy chủ không lưu nội dung này.',
+  'Khi bạn gõ @APEX trong Tin nhắn, tối đa 30 tin chữ gần nhất của cuộc trò chuyện (gồm tin của người khác) được giải mã trên máy bạn và gửi tới dịch vụ AI cùng câu hỏi. Nếu tin gọi trả lời một tin có tệp, nội dung tệp đó (tối đa 10 MB, kể cả tệp người khác gửi) cũng được giải mã trên máy bạn và gửi đi. Tệp đó được lưu tạm tối đa 15 phút trên máy chủ để APEX dùng ở các câu hỏi liền sau của bạn, rồi tự xóa. Tin nhắn có tệp trong 30 tin gần nhất chỉ gửi kèm tên tệp, không gửi nội dung tệp. Câu trả lời hiện cho mọi thành viên dưới tên "APEX (do bạn gọi)". Ngoài tệp tạm này, máy chủ không lưu nội dung tin nhắn.',
   'Nội dung trò chuyện trong cửa sổ trợ lý tự xóa sau 30 ngày, bạn cũng có thể tự xóa bất cứ lúc nào.',
   'Đánh giá đúng/sai của bạn được lưu để cải thiện trợ lý; XTTECH không xem nội dung kèm theo.',
 ];
 
 // Đổi hậu tố khi thay đổi điều khoản: người dùng cũ sẽ được hỏi đồng ý lại (v2: thêm gửi ảnh, tài liệu; v3: gọi @APEX trong Tin nhắn;
-// v4: gửi kèm tệp của tin được trả lời khi gọi @APEX)
-export const ASSISTANT_PRIVACY_STORAGE_KEY = 'xt-assistant-consent-v4';
+// v4: gửi kèm tệp của tin được trả lời khi gọi @APEX; v5: máy chủ lưu tạm tệp đó 15 phút để dùng ở câu hỏi liền sau)
+export const ASSISTANT_PRIVACY_STORAGE_KEY = 'xt-assistant-consent-v5';
 
 // --- Gọi @APEX trong Tin nhắn ---
 

@@ -14,6 +14,7 @@ export const toChatEntry = (message: AssistantMessage): AssistantChatEntry => ({
   drafts: message.drafts,
   tables: [],
   tours: message.tours,
+  choices: message.choices ?? [], // máy chủ cũ chưa có trường này
   hasTable: message.hasTable,
   attachments: message.attachments,
   messageId: message.id,
@@ -35,6 +36,8 @@ export function applyStreamEvent(entry: AssistantChatEntry, { event, data }: Ass
       return { ...entry, tables: upsertById(entry.tables, data.table) };
     case 'tour':
       return { ...entry, tours: upsertById(entry.tours, data.tour) };
+    case 'choices':
+      return { ...entry, choices: data.options };
     case 'done':
       return { ...entry, status: 'ok', finishReason: data.finishReason, runningTool: null };
     case 'error':
@@ -50,7 +53,7 @@ const WORK_QUERY_KEYS = [
   'projects', 'project', 'project_overview', 'project_contracts', 'project_ledger_summary', 'project_transactions',
   'project_quotation_active', 'project_quotation_sheet', 'project_quotation_material_analysis', 'design_options',
   'project_warranty', 'project_positions', 'progress_matrix', 'production_orders',
-  'project_glass_orders', 'project_quotations', 'quotation_overview', 'global_warranty_queue', 'global_warranty_badge',
+  'glass-orders', 'project_quotations', 'quotation_overview', 'global_warranty_queue', 'global_warranty_badge',
 ];
 
 /** Một thẻ nháp vừa được thực hiện: làm mới dữ liệu công việc đang hiện ở các màn khác */

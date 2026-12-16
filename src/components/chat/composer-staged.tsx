@@ -23,7 +23,8 @@ export function useStagedFiles() {
 
   useEffect(() => () => itemsRef.current.forEach((s) => s.url && URL.revokeObjectURL(s.url)), []);
 
-  const add = (files: File[]) => {
+  /** Thêm tệp vào hàng chờ; trả về các mục thực sự được thêm (bỏ tệp quá lớn / quá số lượng) */
+  const add = (files: File[]): Staged[] => {
     const room = MAX_STAGED - itemsRef.current.length;
     const accepted = files.filter((f) => f.size <= CHAT_FILE_MAX_BYTES);
     const messages: string[] = [];
@@ -38,6 +39,7 @@ export function useStagedFiles() {
       state: 'idle',
     }));
     if (added.length) setItems((list) => [...list, ...added]);
+    return added;
   };
 
   const remove = (id: number) => {

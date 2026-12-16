@@ -1,3 +1,4 @@
+import AVFoundation
 import Capacitor
 import Foundation
 
@@ -21,7 +22,9 @@ public class NativeCallPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "hasCall", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getVoipToken", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setVoipEnabled", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "getCallLog", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "getCallLog", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "startCallService", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stopCallService", returnType: CAPPluginReturnPromise)
     ]
 
     /// Plugin đang sống (chỉ đọc/ghi trên main thread)
@@ -102,5 +105,34 @@ public class NativeCallPlugin: CAPPlugin, CAPBridgedPlugin {
     /// Nhật ký chẩn đoán 50 sự kiện gần nhất (không chứa token)
     @objc func getCallLog(_ call: CAPPluginCall) {
         call.resolve(["entries": NativeCallLog.shared.entries()])
+    }
+
+    /// Cuộc gọi bắt đầu (micro đã mở): giữ AVAudioSession kiểu cuộc gọi để khóa màn hình / ra app khác vẫn nói được
+    /// (cần UIBackgroundModes `audio`). Lỗi thì bỏ qua, cuộc gọi vẫn chạy như cũ.
+    @objc func startCallService(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let session = AVAudioSession.sharedInstance()
+            var started = false
+            do {
+                try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetooth, .allowBluetoothA2DP, .defaultToSpeaker])
+                try session.setActive(true)
+                started = true
+            } catch {
+                NativeCallLog.shared.add("call_audio_start_failed", detail: error.localizedDescription)
+            }
+            call.resolve(["started": started])
+        }
+    }
+
+    /// Cuộc gọi kết thúc: nhả AVAudioSession để nhạc / app khác của máy phát lại bình thường
+    @objc func stopCallService(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            do {
+                try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            } catch {
+                NativeCallLog.shared.add("call_audio_stop_failed", detail: error.localizedDescription)
+            }
+            call.resolve()
+        }
     }
 }

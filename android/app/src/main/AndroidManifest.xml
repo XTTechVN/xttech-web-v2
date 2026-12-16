@@ -69,6 +69,14 @@
             android:name=".CallActionReceiver"
             android:exported="false" />
 
+        <!-- Giữ micro trong lúc đang gọi (Android 11+ im lặng micro của app ở nền nếu thiếu dịch vụ kiểu microphone).
+             Chỉ chạy suốt một cuộc gọi: JS bật khi cuộc gọi bắt đầu, tắt khi kết thúc. -->
+        <service
+            android:name=".CallForegroundService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
         <!-- Dịch vụ định vị chạy ngầm liên tục chuẩn như Zalo/Grab (kể cả khi vuốt tắt app) -->
         <service
             android:name=".TrackingLocationService"
@@ -107,11 +115,15 @@
     <!-- Quyền đọc ảnh từ bộ nhớ (khi cần tải ảnh avatar/chứng từ) -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <!-- Bảng chọn ảnh/video tự dựng trong chat (NativeMedia): video + Android 14 cho chọn "một số ảnh" -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
 
     <!-- Cuộc gọi đến: micro cho WebRTC, chỉnh âm thanh, rung chuông, và màn hình cuộc gọi toàn màn hình trên khóa máy.
          Lưu ý: Activity KHÔNG khai báo showWhenLocked/turnScreenOn trong manifest, MainActivity bật bằng code khi do cuộc gọi mở. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { RotateCcw } from 'lucide-react';
-import { Button } from '@/components-remake';
+import { Button, Chip } from '@/components-remake';
 import { ASSISTANT_FINISH_NOTE, ASSISTANT_MESSAGE_STATUS_NOTE, ASSISTANT_TABLE_GONE } from '@/config/assistant';
 import type { AssistantDraftAction, AssistantDraftActionState } from '@/hooks/use-assistant-drafts';
 import type { AssistantChatEntry, AssistantFeedback } from '@/types';
@@ -22,9 +22,11 @@ interface Props {
   onRetry: (entry: AssistantChatEntry) => void;
   onRated: (key: string, feedback: AssistantFeedback) => void;
   onNavigate: () => void;
+  /** Chỉ truyền cho tin cuối khi người dùng gửi được: không có thì không hiện chip chọn nhanh */
+  onChoose?: (text: string) => void;
 }
 
-export function AssistantMessageItem({ entry, isStreaming, draftActions, onDraftAction, onRetry, onRated, onNavigate }: Props) {
+export function AssistantMessageItem({ entry, isStreaming, draftActions, onDraftAction, onRetry, onRated, onNavigate, onChoose }: Props) {
   if (entry.role === 'user') {
     return (
       <div className="flex justify-end">
@@ -75,6 +77,15 @@ export function AssistantMessageItem({ entry, isStreaming, draftActions, onDraft
           <DraftCard draft={draft} action={draftActions[draft.id]} onAction={onDraftAction} onNavigate={onNavigate} />
         </div>
       ))}
+      {onChoose && !isStreaming && entry.status === 'ok' && entry.choices.length > 0 && (
+        <div className="flex max-w-full flex-wrap gap-2" role="group" aria-label="Gợi ý trả lời nhanh">
+          {entry.choices.map((choice) => (
+            <Chip key={choice} className="min-h-11 !whitespace-normal py-2 text-left" aria-label={`Trả lời: ${choice}`} onClick={() => onChoose(choice)}>
+              {choice}
+            </Chip>
+          ))}
+        </div>
+      )}
       {rateable && entry.messageId !== undefined && (
         <MessageFeedback messageId={entry.messageId} feedback={entry.feedback} onSaved={(feedback) => onRated(entry.key, feedback)} />
       )}

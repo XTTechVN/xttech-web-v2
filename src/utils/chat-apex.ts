@@ -45,18 +45,42 @@ export const stripApexToken = (text: string): string =>
     .trim()
     .slice(0, APEX_TEXT_MAX_CHARS);
 
-/** Chỉ tin chữ đọc được mới làm ngữ cảnh: bỏ tin thu hồi, không giải được, tệp, tin thoại, bản ghi cuộc gọi */
-const contextLineOf = (message: ChatMessageView): AssistantChatContextLine | null => {
-  if (message.recalledAt || message.text === null || message.file || message.call || message.attachmentId) return null;
-  const text = message.text.trim().slice(0, APEX_TEXT_MAX_CHARS);
-  return text ? { messageId: message.id, text } : null;
+const PLACEHOLDER_NAME_MAX = 120;
+
+/** Tin thoại / âm thanh: không có nội dung đọc được và APEX không nghe, nên không đưa vào ngữ cảnh */
+const isVoiceFile = (file: ChatFileMeta): boolean => file.duration !== undefined || file.mime.startsWith('audio/');
+
+/** Dòng giữ chỗ của tin có tệp: `[tệp: tên]`, ảnh không tên thì `[ảnh]`. Chỉ để APEX biết nhóm có tệp nào, không mang nội dung tệp */
+const filePlaceholder = (file: ChatFileMeta): string => {
+  const name = file.name.replace(/[\s[\]]+/g, ' ').trim();
+  if (name) return `[tệp: ${name.length > PLACEHOLDER_NAME_MAX ? name.slice(-PLACEHOLDER_NAME_MAX) : name}]`;
+  return file.mime.startsWith('image/') ? '[ảnh]' : '[tệp]';
 };
 
-/** Tối đa `APEX_CONTEXT_LIMIT` tin chữ trước tin gọi, cũ trước mới sau, không trùng id. Câu trả lời APEX trước đó vẫn được giữ */
-export const collectApexContext = (messages: ChatMessageView[], callMessageId: number): AssistantChatContextLine[] => {
+/**
+ * Tin chữ đọc được và tin có tệp (dòng giữ chỗ) làm ngữ cảnh: bỏ tin thu hồi, không giải được, tin thoại, bản ghi cuộc gọi.
+ * Hiện tin tệp không có chú thích riêng (`text` chỉ là nhãn xem trước) nên chỉ có dòng giữ chỗ, không có dạng "chữ kèm tệp".
+ */
+const contextLineOf = (message: ChatMessageView): AssistantChatContextLine | null => {
+  if (message.recalledAt || message.text === null || message.call) return null;
+  const { file } = message;
+  if (!file && message.attachmentId) return null;
+  if (file && isVoiceFile(file)) return null;
+  // Tin tệp: `text` chỉ là nhãn xem trước (thường là tên tệp), nên chỉ gửi dòng giữ chỗ
+  const text = file ? filePlaceholder(file) : message.text.trim();
+  const clipped = text.slice(0, APEX_TEXT_MAX_CHARS);
+  return clipped ? { messageId: message.id, text: clipped } : null;
+};
+
+/**
+ * Tối đa `APEX_CONTEXT_LIMIT` tin trước tin gọi, cũ trước mới sau, không trùng id. Câu trả lời APEX trước đó vẫn được giữ.
+ * `replyId`: tin đang được trả lời, nếu là tin tệp thì bỏ khỏi ngữ cảnh vì tệp đã đi qua `files` (tránh trùng id)
+ */
+export const collectApexContext = (messages: ChatMessageView[], callMessageId: number, replyId?: number): AssistantChatContextLine[] => {
   const byId = new Map<number, AssistantChatContextLine>();
   for (const message of messages) {
     if (message.id >= callMessageId || byId.has(message.id)) continue;
+    if (message.id === replyId && message.file) continue;
     const line = contextLineOf(message);
     if (line) byId.set(message.id, line);
   }

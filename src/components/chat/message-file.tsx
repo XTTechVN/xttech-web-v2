@@ -8,7 +8,7 @@ import { cn } from '@/utils/cn';
 import { VideoPlayer } from '@/components/video-player';
 import { formatDuration } from '@/utils/chat-call';
 import { formatFileSize, isImageMime, isVideoMime, previewKindOf } from '@/utils/chat-file';
-import { downloadOrShareBlob } from '@/utils/file';
+import { saveBlobToDevice } from '@/utils/save-file';
 import { FilePreviewDrawer } from './file-preview-drawer';
 import { openAttachment, useAttachmentUrl, type AttachmentRef } from './use-attachment-url';
 import type { ChatFileMeta } from '@/types';
@@ -24,7 +24,7 @@ const PREVIEW_MAX_BYTES = 8 * 1024 * 1024;
 const saveFromUrl = (url: string, file: ChatFileMeta) =>
   fetch(url)
     .then((r) => r.blob())
-    .then((blob) => downloadOrShareBlob(blob, file.name, file.mime || 'application/octet-stream'))
+    .then((blob) => saveBlobToDevice(blob, file.name, file.mime || 'application/octet-stream'))
     .catch(() => void toast.error('Không tải được tệp, thử lại sau'));
 
 /** Tệp trong tin nhắn: ảnh thì giải mã và hiện nhỏ (bấm để xem lớn), tệp khác là thẻ tên + dung lượng, bấm để tải */
@@ -74,7 +74,7 @@ function FileCard({ attachmentId, file, mine, load }: Props) {
     setBusy(true);
     setFailed(false);
     try {
-      await downloadOrShareBlob(await openAttachment({ attachmentId, file, load }), file.name, file.mime || 'application/octet-stream');
+      await saveBlobToDevice(await openAttachment({ attachmentId, file, load }), file.name, file.mime || 'application/octet-stream');
     } catch {
       setFailed(true);
     } finally {

@@ -154,7 +154,13 @@ const renderDirectionBadge = (direction?: string | null, name?: string) => {
   return null;
 };
 
-export function ProductionSheetProfilesTable({ sheet }: { sheet: ProductionSheet }) {
+export function ProductionSheetProfilesTable({
+  sheet,
+  publicMode = false,
+}: {
+  sheet: ProductionSheet;
+  publicMode?: boolean;
+}) {
   return (
     <div className="overflow-hidden rounded-control border border-slate-200">
       <div className="flex items-center justify-between gap-2 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-800">
@@ -185,7 +191,7 @@ export function ProductionSheetProfilesTable({ sheet }: { sheet: ProductionSheet
                     <span className="font-medium text-slate-800">{profile.profileName}</span>
                     {renderDirectionBadge(profile.openDirection, profile.profileName)}
                   </div>
-                  {profile.stockSource && (
+                  {!publicMode && profile.stockSource && (
                     <span className="text-[10px] text-slate-400">({profile.stockSource})</span>
                   )}
                 </td>

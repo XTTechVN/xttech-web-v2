@@ -3,8 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { createProjectGlassOrder, getGlasses, previewProjectGlassPanes } from '@/actions';
-import { getProjectFloors } from '@/actions/project';
-import { Glass, GlassPanePreviewItem, ProjectFloor } from '@/types';
+import { getProductionOrders, getProjectFloors } from '@/actions/project';
+import { Glass, GlassPanePreviewItem, ProductionOrder, ProjectFloor } from '@/types';
 import { showErrorToast } from '@/utils';
 import { DoorOption, EditablePaneItem } from './glass-order-panes-editor';
 
@@ -45,7 +45,7 @@ function mapPreviewToEditablePanes(
   return { panes, doors: Array.from(doorMap.values()) };
 }
 
-export function useGlassOrderGenerate({ projectId, productionOrderId, onSuccess, onClose }: UseGlassOrderGenerateParams) {
+export function useGlassOrderGenerate({ projectId, productionOrderId: initialOrderId, onSuccess, onClose }: UseGlassOrderGenerateParams) {
   const [expectedDate, setExpectedDate] = useState('');
   const [orderNote, setOrderNote] = useState('');
   const [panes, setPanes] = useState<EditablePaneItem[]>([]);
@@ -53,22 +53,41 @@ export function useGlassOrderGenerate({ projectId, productionOrderId, onSuccess,
   const [allProjectGlassTypes, setAllProjectGlassTypes] = useState<string[]>([]);
   const [catalogGlasses, setCatalogGlasses] = useState<Glass[]>([]);
   const [floors, setFloors] = useState<ProjectFloor[]>([]);
+  const [productionOrders, setProductionOrders] = useState<ProductionOrder[]>([]);
+  const [productionOrderId, setProductionOrderId] = useState<number | undefined>(initialOrderId);
   const [selectedFloorId, setSelectedFloorId] = useState<number | undefined>();
   const [filterGlassType, setFilterGlassType] = useState('');
   const [isLoadingPanes, setIsLoadingPanes] = useState<boolean>(() => Boolean(projectId));
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Đổi dự án (chọn trong hộp thoại): đặt lại mọi lựa chọn ngay trong lúc render, không cần dựng lại hộp thoại
+  const [trackedProjectId, setTrackedProjectId] = useState(projectId);
+  if (trackedProjectId !== projectId) {
+    setTrackedProjectId(projectId);
+    setPanes([]);
+    setKnownDoors([]);
+    setAllProjectGlassTypes([]);
+    setFloors([]);
+    setProductionOrders([]);
+    setProductionOrderId(initialOrderId);
+    setSelectedFloorId(undefined);
+    setFilterGlassType('');
+    setIsLoadingPanes(Boolean(projectId));
+  }
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const [floorList, glassRes, previewData] = await Promise.all([
+        const [floorList, glassRes, previewData, orderRes] = await Promise.all([
           projectId ? getProjectFloors(projectId).catch(() => []) : Promise.resolve([]),
           getGlasses({ limit: 999, isActive: true }).catch(() => null),
-          projectId ? previewProjectGlassPanes(projectId, { productionOrderId, defaultUnitPrice: 0 }) : Promise.resolve([]),
+          projectId ? previewProjectGlassPanes(projectId, { productionOrderId: initialOrderId, defaultUnitPrice: 0 }) : Promise.resolve([]),
+          projectId ? getProductionOrders(projectId).catch(() => null) : Promise.resolve(null),
         ]);
         if (cancelled) return;
         setFloors(floorList || []);
+        setProductionOrders((orderRes?.items || []).filter((o) => o.status !== 'cancelled'));
         setCatalogGlasses((glassRes?.items || []).filter((g) => !g.category?.materialType || g.category.materialType === 'glass'));
         setAllProjectGlassTypes(Array.from(new Set(previewData.map((it) => it.glassType).filter(Boolean))));
         const mapped = mapPreviewToEditablePanes(previewData, '');
@@ -81,13 +100,13 @@ export function useGlassOrderGenerate({ projectId, productionOrderId, onSuccess,
       }
     })();
     return () => { cancelled = true; };
-  }, [projectId, productionOrderId]);
+  }, [projectId, initialOrderId]);
 
-  const reloadPreview = useCallback(async (floorId: number | undefined, glassType: string) => {
+  const reloadPreview = useCallback(async (floorId: number | undefined, glassType: string, orderId: number | undefined) => {
     if (!projectId) return;
     setIsLoadingPanes(true);
     try {
-      const data = await previewProjectGlassPanes(projectId, { productionOrderId, defaultUnitPrice: 0, floorId });
+      const data = await previewProjectGlassPanes(projectId, { productionOrderId: orderId, defaultUnitPrice: 0, floorId });
       setAllProjectGlassTypes(Array.from(new Set(data.map((it) => it.glassType).filter(Boolean))));
       const mapped = mapPreviewToEditablePanes(data, glassType);
       setPanes(mapped.panes);
@@ -98,10 +117,14 @@ export function useGlassOrderGenerate({ projectId, productionOrderId, onSuccess,
     } finally {
       setIsLoadingPanes(false);
     }
-  }, [projectId, productionOrderId]);
+  }, [projectId]);
 
-  const handleFloorChange = (nextFloorId: number | undefined) => { setSelectedFloorId(nextFloorId); reloadPreview(nextFloorId, filterGlassType); };
-  const handleFilterGlassChange = (nextType: string) => { setFilterGlassType(nextType); reloadPreview(selectedFloorId, nextType); };
+  const handleFloorChange = (nextFloorId: number | undefined) => { setSelectedFloorId(nextFloorId); reloadPreview(nextFloorId, filterGlassType, productionOrderId); };
+  const handleFilterGlassChange = (nextType: string) => { setFilterGlassType(nextType); reloadPreview(selectedFloorId, nextType, productionOrderId); };
+  const handleProductionOrderChange = (nextOrderId: number | undefined) => {
+    setProductionOrderId(nextOrderId);
+    reloadPreview(selectedFloorId, filterGlassType, nextOrderId);
+  };
 
   const availableGlassTypes = useMemo(() => Array.from(new Set([...allProjectGlassTypes, ...panes.map((p) => p.glassType).filter(Boolean)])), [allProjectGlassTypes, panes]);
   const glassCatalogNames = useMemo(() => Array.from(new Set([...catalogGlasses.map((g) => g.name).filter(Boolean), ...availableGlassTypes])), [catalogGlasses, availableGlassTypes]);
@@ -163,6 +186,7 @@ export function useGlassOrderGenerate({ projectId, productionOrderId, onSuccess,
 
   return {
     expectedDate, setExpectedDate, orderNote, setOrderNote, panes, setPanes, knownDoors, floors,
+    productionOrders, productionOrderId, handleProductionOrderChange,
     selectedFloorId, handleFloorChange, filterGlassType, handleFilterGlassChange,
     availableGlassTypes, glassCatalogNames, defaultGlassType, summary, isLoadingPanes, isSubmitting, handleSubmit,
   };

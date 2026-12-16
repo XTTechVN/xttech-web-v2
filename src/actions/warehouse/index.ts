@@ -14,6 +14,8 @@ import {
   ReceiptReturnCreatePayload,
   ShortageCheckResponse,
   GlassOrder,
+  GlassOrderListItem,
+  GlassOrderListParams,
   GlassOrderGeneratePayload,
   GlassPanePreviewItem,
   GlassOrderCreatePayload,
@@ -324,14 +326,14 @@ export async function createReworkIssue(
 // =========================================================================
 // 6. GLASS ORDERS
 // =========================================================================
-export async function getProjectGlassOrders(
-  projectId: number,
-  params?: { status?: string; supplier_id?: number; limit?: number; offset?: number }
-): Promise<BaseResponseWithPagination<GlassOrder>> {
-  const response = await api.get(`/api/v1/projects/${projectId}/glass-orders`, { params });
+// Danh sách đơn đặt kính toàn doanh nghiệp (không bắt buộc dự án); lọc phía server, phân trang theo meta
+export async function getGlassOrders(
+  params?: GlassOrderListParams
+): Promise<BaseResponseWithPagination<GlassOrderListItem>> {
+  const response = await api.get('/api/v1/glass-orders', { params });
   return {
     items: response.data?.items || [],
-    meta: response.data?.meta || { total: 0, offset: 0, limit: 10, next: false },
+    meta: response.data?.meta || { total: 0, offset: 0, limit: 20, next: false },
   };
 }
 

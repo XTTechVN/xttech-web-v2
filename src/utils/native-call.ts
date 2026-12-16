@@ -113,6 +113,26 @@ export const NativeCall = {
     }
   },
 
+  /** Giữ micro suốt cuộc gọi khi tắt màn hình / ra app khác (Android: dịch vụ nền, iOS: AVAudioSession). Bản app cũ chưa có hàm hoặc lỗi: bỏ qua, cuộc gọi vẫn chạy như cũ */
+  async startCallService(): Promise<void> {
+    if (!isSupported()) return;
+    try {
+      await plugin.startCallService();
+    } catch {
+      // APK cũ: không có dịch vụ nền
+    }
+  },
+
+  /** Tắt phần giữ micro; không bao giờ ném lỗi */
+  async stopCallService(): Promise<void> {
+    if (!isSupported()) return;
+    try {
+      await plugin.stopCallService();
+    } catch {
+      // APK cũ hoặc dịch vụ đã tắt: bỏ qua
+    }
+  },
+
   /** Android: trạng thái quyền nhận cuộc gọi; `null` khi không phải Android, APK cũ chưa có hàm hoặc lỗi */
   async getCallReadiness(): Promise<CallReadiness | null> {
     if (!isAndroid()) return null;

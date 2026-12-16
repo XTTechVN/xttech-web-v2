@@ -10,6 +10,8 @@ import { PROGRESS_STEP_LABEL } from '../utils';
 interface DailyProgressActionBarProps {
   selectedCount: number;
   selectedStep: ProgressStepCode;
+  /** Đang chọn cửa ở nhiều mốc (chỉ khi chọn đủ cửa cùng lệnh để lùi). */
+  isMixedStep?: boolean;
   nextStep: ProgressStepCode | null;
   isOutsourcedOnly: boolean;
   blockedHint: string | null;
@@ -24,6 +26,7 @@ interface DailyProgressActionBarProps {
 export function DailyProgressActionBar({
   selectedCount,
   selectedStep,
+  isMixedStep = false,
   nextStep,
   isOutsourcedOnly,
   blockedHint,
@@ -53,7 +56,7 @@ export function DailyProgressActionBar({
         <span className="h-2 w-2 rounded-full bg-emerald-400" />
         <span className="text-xs font-medium">
           Đã chọn <b className="tabular-nums text-emerald-400">{selectedCount}</b> cửa ở
-          mốc{' '}
+          {isMixedStep ? ' nhiều mốc, xa nhất: ' : ' mốc '}
           <span className="font-semibold text-slate-200">
             {PROGRESS_STEP_LABEL[selectedStep] || selectedStep}
           </span>

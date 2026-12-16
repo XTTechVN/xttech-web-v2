@@ -117,6 +117,7 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     void pc?.then((p) => p.close()).catch(() => undefined);
     localRef.current?.getTracks().forEach((t) => t.stop());
     localRef.current = null;
+    void NativeCall.stopCallService();
     pendingIce.current = [];
     setLocalStream(null);
     setRemoteStream(null);
@@ -176,6 +177,8 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: video ? { facingMode: 'user' } : false });
       localRef.current = stream;
       setLocalStream(stream);
+      // Micro đã mở lúc app còn ở phía trước: bật dịch vụ nền để tắt màn hình vẫn không mất micro
+      void NativeCall.startCallService();
       return stream;
     } catch (e) {
       setError(mediaErrorText(e, video));

@@ -23,17 +23,28 @@ export function SignPhotos({ photos }: { photos: EvidenceMediaItem[] }) {
   if (photos.length === 0) return null;
   return (
     <section className="space-y-2">
-      <h2 className="text-xs font-bold uppercase tracking-wider text-primary">Ảnh nghiệm thu thực tế</h2>
+      <h2 className="text-xs font-bold uppercase tracking-wider text-primary">Ảnh / video nghiệm thu thực tế</h2>
       <div className="grid grid-cols-3 gap-2">
-        {photos.map((photo) => (
-           
-          <img
-            key={photo.url}
-            src={getFileUrl(photo.url)}
-            alt={photo.name ?? 'Ảnh nghiệm thu'}
-            className="aspect-square w-full rounded-md border border-stone-200 object-cover"
-          />
-        ))}
+        {photos.map((photo) =>
+          photo.type === 'video' ? (
+            <video
+              key={photo.url}
+              src={getFileUrl(photo.url)}
+              controls
+              playsInline
+              preload="metadata"
+              className="aspect-square w-full rounded-md border border-stone-200 bg-black object-cover"
+            />
+          ) : (
+
+            <img
+              key={photo.url}
+              src={getFileUrl(photo.url)}
+              alt={photo.name ?? 'Ảnh nghiệm thu'}
+              className="aspect-square w-full rounded-md border border-stone-200 object-cover"
+            />
+          ),
+        )}
       </div>
     </section>
   );

@@ -47,6 +47,9 @@ export interface NativeCallPlugin {
   /** Android: app đang mở có cuộc gọi đến, chuông hệ thống + rung theo chế độ Chuông / Rung / Im lặng của máy */
   startRinging(): Promise<void>;
   stopRinging(): Promise<void>;
+  /** Android: dịch vụ nền giữ micro; iOS: giữ AVAudioSession cuộc gọi. Suốt cuộc gọi, để tắt màn hình vẫn nói được */
+  startCallService(): Promise<{ started: boolean }>;
+  stopCallService(): Promise<void>;
   /** Android: trạng thái các quyền quyết định cuộc gọi đến có hiện được hay không */
   getCallReadiness(): Promise<CallReadiness>;
   /** Android: mở màn cài đặt của một mục; không có màn riêng thì mở thông tin ứng dụng */

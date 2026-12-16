@@ -2,39 +2,24 @@
 
 import { useMemo, useState } from 'react';
 import type { ProjectQuotationUpdatePayload, QuotationDoorItemSnapshot } from '@/types';
-import { isSeparatedManual } from '../utils/quotation-form-utils';
-
-type DraftMap = Record<number, string>;
-
-interface PriceChanges {
-  changedPrices: Record<number, number>;
-  clearedIds: Set<number>;
-  separatedOverrides: Record<number, { total: number; acc: number }>;
-}
-
-export const getSuggestedUnitPriceM2 = (item: QuotationDoorItemSnapshot): number => {
-  const area = item.areaM2 || 0;
-  return area > 0 ? Math.round(item.suggestedPrice / area) : item.suggestedPrice;
-};
-
-export const getSavedUnitPriceM2 = (item: QuotationDoorItemSnapshot): number => {
-  const area = item.areaM2 || 0;
-  return area > 0 ? Math.round(item.sellingPrice / area) : item.sellingPrice;
-};
-
-export const getSuggestedDoorUnitPriceM2 = (item: QuotationDoorItemSnapshot): number => {
-  const area = item.areaM2 || 0;
-  return area > 0 ? Math.round(item.doorOnlySuggestedPrice / area) : item.doorOnlySuggestedPrice;
-};
-
-export const getSavedDoorUnitPriceM2 = (item: QuotationDoorItemSnapshot): number => {
-  const area = item.areaM2 || 0;
-  return area > 0 ? Math.round(item.doorOnlySellingPrice / area) : item.doorOnlySellingPrice;
-};
+import { getBaseSellingPrice, getBaseSuggestedPrice, isSeparatedManual } from '../utils/quotation-form-utils';
+import {
+  buildPricePayload,
+  collectPriceChanges,
+  getSavedUnitPriceM2,
+  getSuggestedDoorUnitPriceM2,
+  getSuggestedUnitPriceM2,
+  getSavedDoorUnitPriceM2,
+  resolveAccessoryLive,
+  resolveDoorLive,
+  type DraftMap,
+} from '../utils/quotation-price-drafts';
 
 /**
  * Quản lý giá bán linh hoạt 2 chiều (Đơn giá đ/m² <-> Thành tiền đ)
  * Hỗ trợ áp dụng hàng loạt và chuẩn hóa cho cả 2 chế độ báo giá.
+ * Giá nhập tay (chế độ gộp: ô đơn giá và Thành tiền) là giá bộ cửa CHƯA gồm kính bổ sung;
+ * kính bổ sung cộng riêng theo giá gợi ý (`getExtraGlassLive`).
  */
 export function useQuotationPriceDrafts(
   items: QuotationDoorItemSnapshot[],
@@ -76,44 +61,39 @@ export function useQuotationPriceDrafts(
       : getSuggestedDoorUnitPriceM2(item);
   };
 
-  const getDoorLive = (item: QuotationDoorItemSnapshot): number => {
-    const draft = doorTotalDrafts[item.positionId];
-    if (draft !== undefined && draft !== '') return Number(draft);
-    if (draft === '') return item.doorOnlySuggestedPrice;
-    return isSeparatedManual(item) ? item.doorOnlySellingPrice : item.doorOnlySuggestedPrice;
-  };
+  const getDoorLive = (item: QuotationDoorItemSnapshot): number =>
+    resolveDoorLive(item, doorTotalDrafts);
 
-  const getAccessoryLive = (item: QuotationDoorItemSnapshot): number => {
+  const getAccessoryLive = (item: QuotationDoorItemSnapshot): number =>
+    resolveAccessoryLive(item, accDrafts);
+
+  // Kính bổ sung luôn cộng riêng: có nháp hoặc chưa là giá tay thì theo giá gợi ý,
+  // ngược lại theo giá đã lưu (dùng chung cho chế độ gộp và tách)
+  const getExtraGlassLive = (item: QuotationDoorItemSnapshot): number => {
     if (item.fulfillmentType === 'outsourced') return 0;
-    const draft = accDrafts[item.positionId];
-    if (draft !== undefined && draft !== '') return Number(draft);
-    if (draft === '') return item.accessorySuggestedPrice;
-    return isSeparatedManual(item) ? item.accessorySellingPrice : item.accessorySuggestedPrice;
+    const id = item.positionId;
+    const hasDraft = isSeparated
+      ? doorTotalDrafts[id] !== undefined || accDrafts[id] !== undefined
+      : totalDrafts[id] !== undefined;
+    const isManual = isSeparated ? isSeparatedManual(item) : item.isManuallyEdited;
+    return hasDraft || !isManual
+      ? (item.extraGlassSuggestedPrice ?? 0)
+      : (item.extraGlassSellingPrice ?? 0);
   };
 
-  const getExtraGlassLive = (
-    item: QuotationDoorItemSnapshot,
-    hasDraft: boolean =
-      doorTotalDrafts[item.positionId] !== undefined || accDrafts[item.positionId] !== undefined,
-  ): number => {
-    if (item.fulfillmentType === 'outsourced') return 0;
-    if (hasDraft) return item.extraGlassSuggestedPrice ?? 0;
-    return isSeparatedManual(item)
-      ? (item.extraGlassSellingPrice ?? 0)
-      : (item.extraGlassSuggestedPrice ?? 0);
-  };
-
-  const getTotalLive = (item: QuotationDoorItemSnapshot): number => {
-    if (isSeparated) {
-      const id = item.positionId;
-      const hasDraft = doorTotalDrafts[id] !== undefined || accDrafts[id] !== undefined;
-      return getDoorLive(item) + getExtraGlassLive(item, hasDraft) + getAccessoryLive(item);
-    }
+  // Giá bộ cửa chưa gồm kính bổ sung (chế độ gộp)
+  const getBaseLive = (item: QuotationDoorItemSnapshot): number => {
     const draft = totalDrafts[item.positionId];
     if (draft !== undefined && draft !== '') return Number(draft);
-    if (draft === '') return item.suggestedPrice;
-    return item.isManuallyEdited ? item.sellingPrice : item.suggestedPrice;
+    if (draft === '') return getBaseSuggestedPrice(item);
+    return item.isManuallyEdited ? getBaseSellingPrice(item) : getBaseSuggestedPrice(item);
   };
+
+  // Tổng bộ = cửa (+ phụ kiện) + kính bổ sung
+  const getTotalLive = (item: QuotationDoorItemSnapshot): number =>
+    isSeparated
+      ? getDoorLive(item) + getExtraGlassLive(item) + getAccessoryLive(item)
+      : getBaseLive(item) + getExtraGlassLive(item);
 
   const isBelowCostLive = (item: QuotationDoorItemSnapshot): boolean => {
     // Giá vốn bị BE lược (thiếu quyền xem đủ): không đánh giá được
@@ -286,54 +266,12 @@ export function useQuotationPriceDrafts(
     }
   };
 
-  // --- Thu thập thay đổi ---
+  // --- Thu thập thay đổi (hàm thuần trong utils/quotation-price-drafts.ts) ---
 
-  const collectSeparatedChange = (item: QuotationDoorItemSnapshot, changes: PriceChanges) => {
-    const id = item.positionId;
-    const isOutsourced = item.fulfillmentType === 'outsourced';
-    if (doorTotalDrafts[id] === undefined && (isOutsourced || accDrafts[id] === undefined)) return;
-    const door = getDoorLive(item);
-    const acc = isOutsourced ? 0 : getAccessoryLive(item);
-    const extraGlassTarget = isOutsourced ? 0 : (item.extraGlassSuggestedPrice ?? 0);
-    const isBackToSuggested =
-      door === item.doorOnlySuggestedPrice &&
-      (isOutsourced || acc === item.accessorySuggestedPrice);
-    const isUnchangedManual =
-      isSeparatedManual(item) &&
-      door === item.doorOnlySellingPrice &&
-      (isOutsourced || acc === item.accessorySellingPrice) &&
-      extraGlassTarget === (item.extraGlassSellingPrice ?? 0);
-
-    if (isBackToSuggested) {
-      if (isSeparatedManual(item)) changes.clearedIds.add(id);
-    } else if (!isUnchangedManual) {
-      changes.separatedOverrides[id] = { total: door + extraGlassTarget + acc, acc };
-    }
-  };
-
-  const collectCombinedChange = (item: QuotationDoorItemSnapshot, changes: PriceChanges) => {
-    const id = item.positionId;
-    const raw = totalDrafts[id];
-    if (raw === undefined) return;
-    if (raw === '') {
-      if (item.isManuallyEdited) changes.clearedIds.add(id);
-      return;
-    }
-    const value = Number(raw);
-    const current = item.isManuallyEdited ? item.sellingPrice : undefined;
-    if (Number.isFinite(value) && value >= 0 && value !== current) {
-      changes.changedPrices[id] = value;
-    }
-  };
-
-  const changes = useMemo<PriceChanges>(() => {
-    const result: PriceChanges = { changedPrices: {}, clearedIds: new Set(), separatedOverrides: {} };
-    items.forEach((item) =>
-      isSeparated ? collectSeparatedChange(item, result) : collectCombinedChange(item, result),
-    );
-    return result;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, isSeparated, totalDrafts, doorTotalDrafts, accDrafts]);
+  const changes = useMemo(
+    () => collectPriceChanges(items, isSeparated, { totalDrafts, doorTotalDrafts, accDrafts }),
+    [items, isSeparated, totalDrafts, doorTotalDrafts, accDrafts],
+  );
 
   const changedCount =
     Object.keys(changes.changedPrices).length +
@@ -347,31 +285,8 @@ export function useQuotationPriceDrafts(
     return hasSavedManual || changedCount > 0;
   }, [items, isSeparated, changedCount]);
 
-  const buildPayload = (): ProjectQuotationUpdatePayload => {
-    const manual: Record<number, number> = {};
-    const manualAccessory: Record<number, number> = {};
-    items.forEach((item) => {
-      const id = item.positionId;
-      const isOutsourced = item.fulfillmentType === 'outsourced';
-      if (changes.clearedIds.has(id)) return;
-      const override = changes.separatedOverrides[id];
-      if (isSeparated && override) {
-        manual[id] = override.total;
-        manualAccessory[id] = isOutsourced ? 0 : override.acc;
-      } else if (isSeparated && isSeparatedManual(item)) {
-        manual[id] = item.sellingPrice;
-        manualAccessory[id] = isOutsourced ? 0 : item.accessorySellingPrice;
-      } else if (!isSeparated && changes.changedPrices[id] !== undefined) {
-        manual[id] = changes.changedPrices[id];
-      } else if (!isSeparated && item.isManuallyEdited) {
-        manual[id] = item.sellingPrice;
-      }
-    });
-    return {
-      customSellingPrices: manual,
-      customAccessoryPrices: isSeparated ? manualAccessory : undefined,
-    };
-  };
+  const buildPayload = (): ProjectQuotationUpdatePayload =>
+    buildPricePayload(items, isSeparated, changes);
 
   return {
     unitPriceM2Drafts,

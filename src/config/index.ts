@@ -30,3 +30,4 @@ export * from './lead';
 export * from './location-diag';
 export * from './leave-request';
 export * from './assistant';
+export * from './technical-sheet-share';

@@ -1,23 +1,15 @@
- 'use client';
+'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Document, Page, pdfjs } from 'react-pdf';
-import {
-  AlertCircle,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  ExternalLink,
-  Loader2,
-  Maximize2,
-  RotateCw,
-  ZoomIn,
-  ZoomOut,
-} from 'lucide-react';
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Document, pdfjs } from 'react-pdf';
+import type { PDFDocumentProxy } from 'pdfjs-dist';
+import { AlertCircle, Download, ExternalLink, Loader2 } from 'lucide-react';
+import { PdfPageSlot } from './pdf-page-slot';
+import { PdfViewerToolbar } from './pdf-viewer-toolbar';
+import { loadPdfPageSizes, useElementWidth, usePdfPageVisibility, type PdfPageSize } from './use-pdf-viewport';
 
-if (typeof window !== 'undefined') {
-  pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
-}
+// Worker đóng gói cùng ứng dụng (không phụ thuộc CDN, chạy ổn trên mạng di động)
+pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
 interface PdfViewerProps {
   file: string | ArrayBuffer | Blob;
@@ -25,54 +17,91 @@ interface PdfViewerProps {
   onDownload: () => void;
 }
 
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 3;
+const ZOOM_STEP = 1.2;
+const MAX_FIT_SCALE = 1.25;
+const MIN_FIT_SCALE = 0.2;
+
+const clampZoom = (zoom: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number(zoom.toFixed(2))));
+
 export const PdfViewer: React.FC<PdfViewerProps> = ({ file, downloadUrl, onDownload }) => {
   const [numPages, setNumPages] = useState<number | null>(null);
-  const [pageNumber, setPageNumber] = useState(1);
-  const [scale, setScale] = useState<number>(() => {
-    if (typeof window !== 'undefined' && window.innerWidth < 640) {
-      return Number((Math.max(window.innerWidth - 16, 280) / 595).toFixed(2));
-    }
-    return 1.0;
-  });
+  const [sizes, setSizes] = useState<PdfPageSize[] | null>(null);
+  // Hệ số người dùng chỉnh (nút +/-) nhân trên mức vừa-chiều-rộng; đổi cỡ khung hay xoay màn hình vẫn fit lại
+  const [userZoom, setUserZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
-  const [inputPage, setInputPage] = useState('1');
+  const [pageDraft, setPageDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [useIframe, setUseIframe] = useState(false);
-  const [pageDimensions, setPageDimensions] = useState<{ width: number; height: number } | null>(null);
 
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollRatio = useRef(0);
+  const loadToken = useRef(0);
 
-  // Tự động căn chỉnh trang PDF vừa khít chiều rộng màn hình (đặc biệt cho mobile)
-  const fitToWidth = useCallback((customWidth?: number) => {
-    if (!scrollContainerRef.current) return;
-    const containerWidth = scrollContainerRef.current.clientWidth - 16;
-    const originalWidth = customWidth || pageDimensions?.width || 595;
+  // Chuẩn bị nguồn 1 lần: ArrayBuffer được sao chép để pdfjs chuyển sang worker không làm hỏng bản trong cache,
+  // và tham chiếu ổn định để Document không nạp lại khi re-render.
+  const source = useMemo(
+    () => (file instanceof ArrayBuffer ? { data: new Uint8Array(file.slice(0)) } : file),
+    [file],
+  );
 
-    if (containerWidth > 0 && originalWidth > 0) {
-      if (containerWidth < originalWidth) {
-        const newScale = Number((containerWidth / originalWidth).toFixed(2));
-        setScale(Math.max(0.2, Math.min(newScale, 2.5)));
-      } else {
-        const newScale = Number((containerWidth / originalWidth).toFixed(2));
-        setScale(Math.min(1.1, newScale));
-      }
-    }
-  }, [pageDimensions]);
+  const containerWidth = useElementWidth(scrollRef);
+  const { nearPages, currentPage, register } = usePdfPageVisibility(scrollRef, Boolean(numPages && sizes));
 
-  // Cập nhật lại khi xoay màn hình hoặc resize
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth < 768) {
-        fitToWidth();
-      }
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [fitToWidth]);
+  const swapped = rotation % 180 !== 0;
+  // Mỗi trang vừa chiều rộng khung (trang ngang trong tài liệu dọc không bị tràn); userZoom nhân thêm cho mọi trang
+  const fitScaleOf = (size: PdfPageSize) => {
+    const pageWidth = swapped ? size.height : size.width;
+    if (pageWidth <= 0 || containerWidth <= 0) return 1;
+    return Math.min(MAX_FIT_SCALE, Math.max(MIN_FIT_SCALE, containerWidth / pageWidth));
+  };
+  const scale = (sizes?.[0] ? fitScaleOf(sizes[0]) : 1) * userZoom;
+
+  // Giữ vị trí đọc (theo tỉ lệ cuộn) khi đổi mức phóng, xoay hoặc đổi chiều rộng
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = scrollRatio.current * el.scrollHeight;
+  }, [containerWidth, userZoom, rotation]);
+
+  const handleScroll = () => {
+    const el = scrollRef.current;
+    if (el && el.scrollHeight > 0) scrollRatio.current = el.scrollTop / el.scrollHeight;
+  };
+
+  const handleLoadSuccess = useCallback((pdf: PDFDocumentProxy) => {
+    const token = ++loadToken.current;
+    setNumPages(pdf.numPages);
+    setSizes(null);
+    setError(null);
+    setUserZoom(1);
+    scrollRatio.current = 0;
+    void loadPdfPageSizes(pdf, setSizes, () => token !== loadToken.current).catch((err: unknown) => {
+      if (token === loadToken.current) setError(err instanceof Error ? err.message : 'Không thể đọc kích thước trang PDF.');
+    });
+  }, []);
+
+  const scrollToPage = (pageNumber: number) => {
+    const root = scrollRef.current;
+    const el = root?.querySelector<HTMLElement>(`[data-page="${pageNumber}"]`);
+    if (!root || !el) return;
+    const padding = parseFloat(getComputedStyle(root).paddingTop) || 0;
+    root.scrollTo({ top: root.scrollTop + el.getBoundingClientRect().top - root.getBoundingClientRect().top - padding });
+  };
+
+  const goToPage = (pageNumber: number) => {
+    if (numPages) scrollToPage(Math.min(Math.max(pageNumber, 1), numPages));
+  };
+
+  const commitPageInput = () => {
+    const value = parseInt(pageDraft ?? '', 10);
+    if (!Number.isNaN(value)) goToPage(value);
+    setPageDraft(null);
+  };
 
   if (useIframe && downloadUrl) {
     return (
-      <div className="w-full h-full max-w-6xl flex flex-col items-center justify-center bg-white rounded-xl overflow-hidden shadow-2xl border border-slate-800 relative">
+      <div className="mx-auto w-full h-full max-w-6xl flex flex-col items-center justify-center bg-white sm:rounded-xl overflow-hidden shadow-2xl sm:border border-slate-800 relative">
         <div className="absolute top-2 right-2 z-10">
           <button
             type="button"
@@ -87,135 +116,55 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ file, downloadUrl, onDownl
     );
   }
 
-  const commitPageInput = () => {
-    const val = parseInt(inputPage, 10);
-    if (!Number.isNaN(val) && numPages && val >= 1 && val <= numPages) {
-      setPageNumber(val);
-    } else {
-      setInputPage(String(pageNumber));
-    }
-  };
+  const spinner = (
+    <div className="my-auto flex flex-col items-center justify-center gap-3 text-slate-400 py-16">
+      <Loader2 size={36} className="animate-spin text-rose-500" />
+      <p className="text-xs font-medium text-slate-300">Đang nạp dữ liệu PDF...</p>
+    </div>
+  );
 
   return (
-    <div className="w-full h-full max-w-5xl flex flex-col bg-slate-900 sm:rounded-xl overflow-hidden shadow-2xl border-0 sm:border border-slate-800 select-none">
-      {/* Toolbar điều khiển */}
-      <div className="h-12 px-3 sm:px-4 bg-slate-900/95 border-b border-slate-800 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 z-10 text-slate-300">
-        {/* Bộ chuyển trang */}
-        <div className="flex items-center gap-1 sm:gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              const n = Math.max(pageNumber - 1, 1);
-              setPageNumber(n);
-              setInputPage(String(n));
-            }}
-            disabled={pageNumber <= 1 || !numPages}
-            className="p-1.5 rounded-lg hover:text-white hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            title="Trang trước"
-          >
-            <ChevronLeft size={18} />
-          </button>
+    <div className="mx-auto w-full h-full max-w-5xl flex flex-col bg-slate-900 sm:rounded-xl overflow-hidden shadow-2xl border-0 sm:border border-slate-800 select-none">
+      <PdfViewerToolbar
+        pageLabel={pageDraft ?? String(currentPage)}
+        numPages={numPages}
+        scale={scale}
+        canZoomOut={userZoom > MIN_ZOOM}
+        canZoomIn={userZoom < MAX_ZOOM}
+        onPageInputChange={setPageDraft}
+        onPageInputFocus={() => setPageDraft(String(currentPage))}
+        onPageCommit={commitPageInput}
+        onPrev={() => goToPage(currentPage - 1)}
+        onNext={() => goToPage(currentPage + 1)}
+        onZoomOut={() => setUserZoom((z) => clampZoom(z / ZOOM_STEP))}
+        onZoomIn={() => setUserZoom((z) => clampZoom(z * ZOOM_STEP))}
+        onFit={() => setUserZoom(1)}
+        onRotate={() => setRotation((r) => (r + 90) % 360)}
+      />
 
-          <div className="flex items-center gap-1 text-xs font-medium text-slate-300">
-            <input
-              type="text"
-              value={inputPage}
-              onChange={(e) => setInputPage(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && commitPageInput()}
-              onBlur={commitPageInput}
-              className="w-8 sm:w-9 h-7 text-center rounded-md bg-slate-800 border border-slate-700 text-white font-mono text-xs focus:outline-none focus:border-primary"
-            />
-            <span className="text-slate-400">/ {numPages || '...'}</span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (!numPages) return;
-              const n = Math.min(pageNumber + 1, numPages);
-              setPageNumber(n);
-              setInputPage(String(n));
-            }}
-            disabled={!numPages || pageNumber >= numPages}
-            className="p-1.5 rounded-lg hover:text-white hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            title="Trang tiếp theo"
-          >
-            <ChevronRight size={18} />
-          </button>
-        </div>
-
-        {/* Bộ điều khiển thu phóng & xoay */}
-        <div className="flex items-center gap-0.5 sm:gap-1.5">
-          <button
-            type="button"
-            onClick={() => setScale((p) => Math.max(Number((p - 0.1).toFixed(2)), 0.2))}
-            disabled={scale <= 0.2}
-            className="p-1.5 rounded-lg hover:text-white hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            title="Thu nhỏ"
-          >
-            <ZoomOut size={16} />
-          </button>
-          <span className="text-[11px] font-mono px-1 text-slate-300 min-w-9 sm:min-w-11 text-center select-none">
-            {Math.round(scale * 100)}%
-          </span>
-          <button
-            type="button"
-            onClick={() => setScale((p) => Math.min(Number((p + 0.1).toFixed(2)), 3))}
-            disabled={scale >= 3}
-            className="p-1.5 rounded-lg hover:text-white hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            title="Phóng to"
-          >
-            <ZoomIn size={16} />
-          </button>
-          <button
-            type="button"
-            onClick={() => fitToWidth()}
-            className="p-1.5 rounded-lg hover:text-white hover:bg-slate-800 transition-colors cursor-pointer flex items-center gap-1 text-[11px] font-medium"
-            title="Tự động vừa màn hình"
-          >
-            <Maximize2 size={15} />
-            <span className="hidden md:inline">Vừa màn hình</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setScale(1.0)}
-            className="px-1.5 py-1 rounded text-[11px] font-medium hover:text-white hover:bg-slate-800 transition-colors cursor-pointer hidden sm:inline-flex text-slate-400"
-            title="Kích thước 100%"
-          >
-            100%
-          </button>
-          <button
-            type="button"
-            onClick={() => setRotation((p) => (p + 90) % 360)}
-            className="p-1.5 rounded-lg hover:text-white hover:bg-slate-800 transition-colors cursor-pointer ml-0.5 border-l border-slate-700 pl-1.5 sm:pl-2"
-            title="Xoay 90°"
-          >
-            <RotateCw size={15} />
-          </button>
-        </div>
-      </div>
-
-      {/* Vùng xem trang PDF */}
       <div
-        ref={scrollContainerRef}
-        className="flex-1 w-full overflow-auto bg-slate-950/60 p-2 sm:p-6 flex items-start justify-center relative"
+        ref={scrollRef}
+        onScroll={handleScroll}
+        className="flex-1 min-h-0 w-full overflow-auto overscroll-contain bg-slate-950/60 p-2 sm:p-4 flex flex-col"
       >
         {error ? (
-          <div className="my-auto p-8 rounded-2xl bg-slate-900 border border-slate-800 text-center max-w-md shadow-2xl flex flex-col items-center gap-3">
+          <div className="m-auto p-8 rounded-2xl bg-slate-900 border border-slate-800 text-center max-w-md shadow-2xl flex flex-col items-center gap-3">
             <div className="w-14 h-14 rounded-2xl bg-rose-500/10 text-rose-400 flex items-center justify-center border border-rose-500/20">
               <AlertCircle size={28} />
             </div>
             <h4 className="font-semibold text-white text-sm">Không thể nạp tệp PDF</h4>
             <p className="text-xs text-slate-400 mt-1 max-w-sm">{error}</p>
-            <div className="flex items-center gap-2 mt-2">
-              <button
-                type="button"
-                onClick={() => setUseIframe(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors cursor-pointer"
-              >
-                <ExternalLink size={14} />
-                <span>Dùng trình xem ngoài</span>
-              </button>
+            <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
+              {downloadUrl && (
+                <button
+                  type="button"
+                  onClick={() => setUseIframe(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors cursor-pointer"
+                >
+                  <ExternalLink size={14} />
+                  <span>Dùng trình xem ngoài</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onDownload}
@@ -228,52 +177,40 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ file, downloadUrl, onDownl
           </div>
         ) : (
           <Document
-            file={file}
-            onLoadSuccess={({ numPages: total }) => {
-              setNumPages(total);
-              setPageNumber(1);
-              setInputPage('1');
-              setError(null);
-            }}
+            file={source}
+            onLoadSuccess={handleLoadSuccess}
             onLoadError={(err) => setError(err.message || 'Không thể hiển thị tệp PDF.')}
             onSourceError={(err) => setError(err.message || 'Không thể kết nối hoặc tải tệp PDF từ máy chủ.')}
             error={null}
-            loading={
-              <div className="my-auto flex flex-col items-center justify-center gap-3 text-slate-400 py-16">
-                <Loader2 size={36} className="animate-spin text-rose-500" />
-                <p className="text-xs font-medium text-slate-300">Đang nạp dữ liệu PDF...</p>
-              </div>
-            }
+            suspense={false}
+            loading={spinner}
+            className="flex flex-col"
           >
-            <div className="shadow-2xl rounded-sm overflow-hidden bg-white my-1">
-              <Page
-                pageNumber={pageNumber}
-                scale={scale}
-                rotate={rotation}
-                renderTextLayer={false}
-                renderAnnotationLayer={false}
-                onLoadSuccess={(page) => {
-                  const width = (page as any).originalWidth || page.width;
-                  const height = (page as any).originalHeight || page.height;
-                  setPageDimensions({ width, height });
-
-                  // Tự động tính tỷ lệ vừa vặn màn hình nếu mở trên mobile
-                  if (scrollContainerRef.current) {
-                    const containerWidth = scrollContainerRef.current.clientWidth - 16;
-                    if (containerWidth < width) {
-                      const newScale = Number((containerWidth / width).toFixed(2));
-                      setScale(Math.max(0.2, Math.min(newScale, 2.5)));
-                    }
-                  }
-                }}
-                loading={
-                  <div className="w-full max-w-[500px] h-[400px] sm:h-[700px] bg-white flex flex-col items-center justify-center text-slate-400 gap-2">
-                    <Loader2 size={24} className="animate-spin text-primary" />
-                    <span className="text-xs">Đang tải trang {pageNumber}...</span>
-                  </div>
-                }
-              />
-            </div>
+            {numPages && sizes && containerWidth > 0 ? (
+              <div className="mx-auto flex w-max min-w-full flex-col items-center gap-2">
+                {Array.from({ length: numPages }, (_, i) => {
+                  const size = sizes[i] ?? sizes[0];
+                  const w = swapped ? size.height : size.width;
+                  const h = swapped ? size.width : size.height;
+                  const pageScale = fitScaleOf(size) * userZoom;
+                  return (
+                    <PdfPageSlot
+                      key={i + 1}
+                      pageNumber={i + 1}
+                      width={Math.round(w * pageScale)}
+                      height={Math.round(h * pageScale)}
+                      scale={pageScale}
+                      pageRotate={size.rotate}
+                      rotation={rotation}
+                      isNear={nearPages.has(i + 1)}
+                      register={register}
+                    />
+                  );
+                })}
+              </div>
+            ) : (
+              spinner
+            )}
           </Document>
         )}
       </div>
