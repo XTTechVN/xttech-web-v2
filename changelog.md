@@ -2,6 +2,18 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-16 (Xem trước PDF/Excel ổn định trên điện thoại)
+
+Chỉ frontend (không đổi API). Chưa thử trên iOS Safari / Android thật (đã đo bằng Chrome giả lập 390x844 và 360x740).
+
+### Changed
+- `pdf-viewer.tsx`: cuộn liền mạch mọi trang, chỉ vẽ canvas trang gần vùng nhìn (khung giữ chỗ đúng tỉ lệ từng trang); vừa chiều rộng chỉ đo theo chiều RỘNG (thanh địa chỉ co giãn không làm vẽ lại), giữ mức zoom người dùng chỉnh; số trang cập nhật theo vị trí cuộn, nhập số để nhảy tới trang; worker pdfjs đóng gói cùng ứng dụng (bỏ unpkg); dữ liệu PDF chuẩn bị 1 lần nên không nạp lại. Tách `pdf-page-slot.tsx`, `pdf-viewer-toolbar.tsx`, `use-pdf-viewport.ts`.
+- `excel-viewer.tsx`: chỉ chuyển đổi sheet đang xem (có cache), hiển thị theo đợt 100 hàng + nút "Xem thêm", ô tìm kiếm `text-base` trên điện thoại (iOS không tự phóng to), bỏ hover/transition trên cảm ứng, đọc được cả CSV UTF-8, thanh công cụ không tràn ngang ở 360px.
+- `document-preview-modal-body.tsx`: không đưa URL vào PdfViewer trước khi tải xong (hết tải 2 lần), có trạng thái đang tải / lỗi + nút tải về; dùng `dvh`.
+- `package.json` / `pnpm-lock.yaml`: khai báo `pdfjs-dist` 6.3.289 (đúng bản `react-pdf` 11.0.0 dùng) vì worker được import trực tiếp; không đổi gói nào khác. PDF có hướng quay nội tại (`/Rotate`) hiển thị đúng khung và canvas; canvas hạ độ phân giải khi vượt ~12 triệu điểm ảnh; nút thanh công cụ PDF 40px trên điện thoại; số hàng ở tab, "hàng × cột" và cột # của Excel cùng một nguồn (đã bỏ hàng trống).
+- Trang Tài liệu (`documents/_components/file-viewer.tsx`): PDF dùng `PdfViewer` thay `<iframe>` (Android/iOS không hiện), Excel dùng `ExcelViewer` dùng chung; xóa bản Excel tự viết trùng lặp.
+
+## [Unreleased] - 2026-12-16 (APEX Đợt 3B: chip chọn nhanh)
 ## [Unreleased] - 2026-12-16 (Chat: nút tải tệp lưu thật vào máy)
 
 Chỉ frontend (không đổi API). Cần đóng lại APK Android và build lại IPA iOS (plugin native mới `NativeFile`); bản app cũ vẫn mở khay chia sẻ như trước. Chưa thử trên máy thật.
