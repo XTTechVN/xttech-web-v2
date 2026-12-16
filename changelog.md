@@ -2,6 +2,15 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-16 (Cuộc gọi: tắt màn hình vẫn nói được)
+
+Cần đóng lại APK Android (có thêm dịch vụ nền và quyền mới) và build lại IPA iOS (thêm chế độ nền `audio`); bản cũ vẫn chạy như trước, chỉ chưa hết lỗi mất micro khi tắt màn hình. Chưa thử trên iPhone thật.
+
+### Fixed
+- Android: đang gọi mà tắt màn hình hoặc chuyển app thì micro bị hệ thống im lặng (Android 11+ không cho app ở nền thu âm nếu không có dịch vụ nền kiểu microphone). Thêm `CallForegroundService` (kiểu `microphone`, thông báo "Đang trong cuộc gọi", giữ CPU qua `PARTIAL_WAKE_LOCK` tối đa 4 giờ), bật khi micro mở xong (`use-call.ts` → `NativeCall.startCallService`), tắt khi cuộc gọi kết thúc (`release`) hoặc Activity bị hủy.
+- Manifest: thêm quyền `FOREGROUND_SERVICE_MICROPHONE` và khai báo dịch vụ mới.
+- iOS: thêm `audio` vào `UIBackgroundModes`; plugin `NativeCall` có `startCallService` / `stopCallService` đặt `AVAudioSession` (`playAndRecord`, `voiceChat`) khi cuộc gọi bắt đầu và nhả khi kết thúc. JS dùng chung hàm với Android (`native-call.ts`).
+
 ## [Unreleased] - 2026-12-16 (Báo giá: giá tay bộ cửa chưa gồm kính bổ sung)
 
 Cần backend cùng đợt (đổi ngữ nghĩa `customSellingPrices[positionId]` = giá bộ cửa chưa gồm kính bổ sung, kính cộng riêng theo giá gợi ý): deploy backend rồi frontend ngay, báo người dùng tải lại trang (tab cũ gửi tổng sẽ bị cộng đôi kính).
