@@ -17,11 +17,39 @@ export type QuickActionBadgeKey =
   | 'pendingAdjustmentsCount'
   | 'pendingTasksCount';
 
+export type QuickActionTone =
+  | 'emerald'
+  | 'rose'
+  | 'amber'
+  | 'sky'
+  | 'cyan'
+  | 'violet'
+  | 'indigo'
+  | 'pink'
+  | 'yellow'
+  | 'teal';
+
+// Lớp Tailwind phải viết nguyên chữ (không ghép chuỗi) thì mới được sinh ra khi build.
+// Nền nhạt + biểu tượng đậm cùng tông; hover đậm nền thêm một bậc.
+export const QUICK_ACTION_TONES: Record<QuickActionTone, string> = {
+  emerald: 'bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100',
+  rose: 'bg-rose-50 text-rose-600 group-hover:bg-rose-100',
+  amber: 'bg-amber-50 text-amber-600 group-hover:bg-amber-100',
+  sky: 'bg-sky-50 text-sky-600 group-hover:bg-sky-100',
+  cyan: 'bg-cyan-50 text-cyan-700 group-hover:bg-cyan-100',
+  violet: 'bg-violet-50 text-violet-600 group-hover:bg-violet-100',
+  indigo: 'bg-indigo-50 text-indigo-600 group-hover:bg-indigo-100',
+  pink: 'bg-pink-50 text-pink-600 group-hover:bg-pink-100',
+  yellow: 'bg-yellow-50 text-yellow-700 group-hover:bg-yellow-100',
+  teal: 'bg-teal-50 text-teal-700 group-hover:bg-teal-100',
+};
+
 export interface QuickActionConfig {
   id: string;
   title: string;
   href: string;
   icon: LucideIcon;
+  tone: QuickActionTone;
   // Hiện khi có MỘT trong các quyền này (cùng quyền với mục menu tương ứng)
   permissions: string[];
   badgeKey?: QuickActionBadgeKey;
@@ -43,6 +71,7 @@ export const QUICK_ACTIONS_REGISTRY: QuickActionConfig[] = [
     title: 'Công việc',
     href: '/app/tasks',
     icon: ClipboardCheck,
+    tone: 'emerald',
     badgeKey: 'pendingTasksCount',
   },
   {
@@ -51,6 +80,7 @@ export const QUICK_ACTIONS_REGISTRY: QuickActionConfig[] = [
     title: 'Bản đồ Live',
     href: '/app/live-map',
     icon: MapPin,
+    tone: 'rose',
   },
   {
     id: 'leave-requests',
@@ -58,6 +88,7 @@ export const QUICK_ACTIONS_REGISTRY: QuickActionConfig[] = [
     title: 'Nghỉ phép',
     href: '/app/leave-requests',
     icon: CalendarOff,
+    tone: 'amber',
     badgeKey: 'pendingLeavesCount',
   },
   {
@@ -66,6 +97,7 @@ export const QUICK_ACTIONS_REGISTRY: QuickActionConfig[] = [
     title: 'Khiếu nại',
     href: '/app/attendances/adjustments',
     icon: ClockAlert,
+    tone: 'sky',
     badgeKey: 'pendingAdjustmentsCount',
   },
   {
@@ -74,6 +106,7 @@ export const QUICK_ACTIONS_REGISTRY: QuickActionConfig[] = [
     title: 'Chấm công',
     href: '/app/attendances',
     icon: CalendarCheck,
+    tone: 'cyan',
   },
   {
     id: 'roster',
@@ -81,6 +114,7 @@ export const QUICK_ACTIONS_REGISTRY: QuickActionConfig[] = [
     title: 'Lịch đi làm',
     href: '/app/attendances/roster',
     icon: CalendarDays,
+    tone: 'violet',
   },
   {
     id: 'projects',
@@ -88,6 +122,7 @@ export const QUICK_ACTIONS_REGISTRY: QuickActionConfig[] = [
     title: 'Dự án',
     href: '/app/projects',
     icon: Building2,
+    tone: 'indigo',
   },
   {
     id: 'employees',
@@ -95,6 +130,7 @@ export const QUICK_ACTIONS_REGISTRY: QuickActionConfig[] = [
     title: 'Nhân sự',
     href: '/app/employees',
     icon: Users,
+    tone: 'pink',
   },
   {
     id: 'suggestions',
@@ -102,6 +138,7 @@ export const QUICK_ACTIONS_REGISTRY: QuickActionConfig[] = [
     title: 'Góp ý',
     href: '/app/suggestions',
     icon: Lightbulb,
+    tone: 'yellow',
   },
   {
     id: 'reports',
@@ -109,6 +146,7 @@ export const QUICK_ACTIONS_REGISTRY: QuickActionConfig[] = [
     title: 'Báo cáo',
     href: '/app/attendances?tab=stats',
     icon: BarChart3,
+    tone: 'teal',
   },
 ];
 
