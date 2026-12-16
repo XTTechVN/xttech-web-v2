@@ -90,7 +90,13 @@ export function StagedStrip({ items, onRemove, onEdit }: StripProps) {
                 </span>
               </>
             ) : (
-              <img src={s.url} alt={s.file.name} className="size-full object-cover" />
+              onEdit && s.state === 'idle' && isEditableImage(s.file.type) ? (
+                <button type="button" onClick={() => onEdit(s.id)} aria-label={`Chỉnh sửa ${s.file.name}`} className="block size-full">
+                  <img src={s.url} alt={s.file.name} className="size-full object-cover" />
+                </button>
+              ) : (
+                <img src={s.url} alt={s.file.name} className="size-full object-cover" />
+              )
             )
           ) : (
             <>

@@ -7,8 +7,8 @@ import { cn } from '@/utils/cn';
 import { NativeMedia } from '@/utils/native-media';
 import type { ChatMention, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
 import { ContextBar, ProjectChip, replyBarProps } from './composer-bars';
-import { MediaPickerSheet } from './media-picker';
-import { MAX_STAGED, StagedStrip, useStagedFiles, type Staged } from './composer-staged';
+import { MediaPickerPanel, usePickedMedia } from './media-picker';
+import { StagedStrip, useStagedFiles } from './composer-staged';
 import { ImageEditor } from './image-editor';
 import { SuggestPopup } from './suggest-popup';
 import { useSuggest, type Mentionable, type SuggestItem } from './use-suggest';
@@ -55,6 +55,8 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
   const [editingImage, setEditingImage] = useState<number | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const staged = useStagedFiles();
+  // Ảnh/video chọn từ bảng chọn của app vào thẳng hàng chờ (dải xem trước phía trên ô nhập)
+  const picks = usePickedMedia({ items: staged.items, add: staged.add, remove: staged.remove, onError: (message) => onNotice?.(message) });
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -119,11 +121,9 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
     setActive(0);
   };
 
-  /** `picked`: gửi ngay các tệp vừa chọn từ bảng chọn ảnh/video (kèm chú thích), cùng luồng với tệp đang chờ trong ô soạn */
-  const send = async (picked?: { items: Staged[]; text: string }) => {
-    const value = picked ? picked.text : text.trim();
-    const queue = picked ? picked.items : staged.items;
-    if ((!picked && !hasContent) || sending || disabled) return;
+  const send = async () => {
+    const value = text.trim();
+    if (!hasContent || sending || disabled) return;
     // Ô nhập đang có con trỏ (bàn phím đang mở) thì giữ nguyên như vậy suốt lúc gửi; không thì không tự mở bàn phím sau khi gửi
     const keepFocus = document.activeElement === inputRef.current;
     setSending(true);
@@ -142,7 +142,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
     const { signal } = controllerRef.current;
     try {
       // Ảnh/tệp gửi lần lượt trước, chữ gửi sau cùng; tệp nào lỗi thì dừng, giữ lại phần còn lại để thử lại
-      for (const item of queue) {
+      for (const item of staged.items) {
         if (!onAttach) break;
         staged.patch(item.id, { state: 'sending', percent: 0 });
         try {
@@ -191,14 +191,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
     sendVoiceRef.current = () => void sendVoice();
   });
 
-  /** Bảng chọn ảnh/video: tệp đã đọc xong thì thêm vào hàng chờ rồi gửi ngay cùng chữ trong ô soạn và chú thích */
-  const sendPicked = async (files: File[], caption: string) => {
-    const added = staged.add(files);
-    setPickerOpen(false);
-    await send({ items: [...staged.items, ...added], text: [text.trim(), caption].filter(Boolean).join('\n') });
-  };
-
-  const openImagePicker = () => (NativeMedia.isSupported() ? setPickerOpen(true) : imageRef.current?.click());
+    const openImagePicker = () => (NativeMedia.isSupported() ? setPickerOpen(true) : imageRef.current?.click());
 
   const removeStaged = (id: number) => {
     const item = staged.items.find((s) => s.id === id);
@@ -277,7 +270,9 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
             aria-label="Nhập tin nhắn"
             aria-controls={popup ? listId : undefined}
             aria-activedescendant={popup && popup.items.length > 0 ? `${listId}-${activeIndex}` : undefined}
-            placeholder={replyTo ? 'Trả lời…' : 'Aa'}
+            placeholder={staged.items.length > 0 ? 'Thêm chú thích hoặc gửi' : replyTo ? 'Trả lời…' : 'Aa'}
+            // Gõ chữ thì bàn phím mở: đóng bảng chọn (ảnh đã chọn vẫn nằm trong dải xem trước)
+            onFocus={() => setPickerOpen(false)}
             onChange={(e) => {
               setText(e.target.value);
               setCaret(e.target.selectionStart);
@@ -308,7 +303,20 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
           )}
         </div>
       )}
-      {pickerOpen && <MediaPickerSheet max={Math.max(1, MAX_STAGED - staged.items.length)} onClose={() => setPickerOpen(false)} onSend={sendPicked} />}
+      {pickerOpen && !editing && (
+        <MediaPickerPanel
+          selected={picks.selected}
+          loadingIds={picks.loading}
+          count={staged.items.length}
+          sending={sending}
+          onToggle={picks.toggle}
+          onSend={() => {
+            setPickerOpen(false);
+            void send();
+          }}
+          onClose={() => setPickerOpen(false)}
+        />
+      )}
       {imageBeingEdited && (
         <ImageEditor
           key={imageBeingEdited.id}

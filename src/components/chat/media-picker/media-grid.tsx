@@ -14,16 +14,20 @@ const formatDuration = (ms: number): string => {
 
 interface Props {
   items: MediaAsset[];
-  /** Mục đã chọn, theo thứ tự chọn (số hiện trên ô = vị trí trong danh sách này) */
-  selected: MediaAsset[];
+  /** assetId -> số thứ tự đã chọn (bắt đầu từ 1) */
+  selected: ReadonlyMap<string, number>;
+  /** assetId đang được đọc từ máy */
+  loadingIds: Readonly<Record<string, true>>;
   hasMore: boolean;
   loading: boolean;
+  /** Chừa chỗ cuối danh sách cho nút Gửi nổi phía trên */
+  padBottom: boolean;
   onToggle: (asset: MediaAsset) => void;
   onLoadMore: () => void;
 }
 
 /** Lưới ảnh/video 4 cột, cuộn vô hạn: ô cuối vào tầm nhìn thì tải trang kế */
-export function MediaGrid({ items, selected, hasMore, loading, onToggle, onLoadMore }: Props) {
+export function MediaGrid({ items, selected, loadingIds, hasMore, loading, padBottom, onToggle, onLoadMore }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const loadMoreRef = useRef(onLoadMore);
@@ -49,7 +53,8 @@ export function MediaGrid({ items, selected, hasMore, loading, onToggle, onLoadM
     <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <ul className="grid grid-cols-4 gap-0.5">
         {items.map((asset) => {
-          const order = selected.findIndex((a) => a.id === asset.id) + 1;
+          const order = selected.get(asset.id) ?? 0;
+          const reading = loadingIds[asset.id] === true;
           return (
             <li key={asset.id} className="relative aspect-square bg-slate-200">
               <button
@@ -59,9 +64,7 @@ export function MediaGrid({ items, selected, hasMore, loading, onToggle, onLoadM
                 aria-label={`${asset.kind === 'video' ? 'Video' : 'Ảnh'}${order > 0 ? `, đã chọn thứ ${order}` : ''}`}
                 className="absolute inset-0 block size-full"
               >
-                {asset.thumb && (
-                  <img src={asset.thumb} alt="" draggable={false} className={cn('size-full object-cover transition', order > 0 && 'scale-90')} />
-                )}
+                {asset.thumb && <img src={asset.thumb} alt="" draggable={false} className={cn('size-full object-cover transition', (order > 0 || reading) && 'scale-90')} />}
                 {asset.kind === 'video' && (
                   <span className="absolute bottom-1 left-1 inline-flex items-center gap-0.5 rounded bg-black/60 px-1 py-0.5 text-[11px] font-medium leading-none text-white">
                     <Play size={10} className="fill-white" />
@@ -71,17 +74,17 @@ export function MediaGrid({ items, selected, hasMore, loading, onToggle, onLoadM
                 <span
                   className={cn(
                     'absolute right-1 top-1 flex size-6 items-center justify-center rounded-full border-2 text-xs font-semibold tabular-nums',
-                    order > 0 ? 'border-primary bg-primary text-white' : 'border-white/90 bg-black/20 text-transparent',
+                    order > 0 || reading ? 'border-primary bg-primary text-white' : 'border-white/90 bg-black/20 text-transparent',
                   )}
                 >
-                  {order > 0 ? order : ''}
+                  {reading ? <Loader2 size={12} className="animate-spin" /> : order > 0 ? order : ''}
                 </span>
               </button>
             </li>
           );
         })}
       </ul>
-      <div ref={sentinelRef} className="flex h-12 items-center justify-center text-slate-400">
+      <div ref={sentinelRef} className={cn('flex items-center justify-center text-slate-400', padBottom ? 'h-20' : 'h-12')}>
         {loading && <Loader2 size={20} className="animate-spin" />}
       </div>
     </div>
