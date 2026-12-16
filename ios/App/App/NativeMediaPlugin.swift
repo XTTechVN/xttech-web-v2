@@ -2,6 +2,7 @@ import AVFoundation
 import Capacitor
 import Foundation
 import Photos
+import PhotosUI
 import UIKit
 
 /**

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { createWarehouseReceipt } from '@/actions';
@@ -11,15 +11,22 @@ import type { ReceiptReason, ReceiptType, WarehouseItem, WarehouseReceiptItemCre
 import { showErrorToast } from '@/utils';
 import { SupplierFormDrawer } from '../supplier-form';
 import { refreshWarehouse } from '../utils/format';
+import type { ReceiptDocument } from '../utils/receipt-export';
 import { toBackendUnit } from '../utils/unit-mapping';
 import { ReceiptLines } from './receipt-lines';
 import { ReceiptRecipientField } from './receipt-recipient-field';
-import { needsLibraryColor, toExportRows, toInitialRows, toReturnRows, type FormRow } from './receipt-rows';
+import { needsLibraryColor, rowTotal, toExportRows, toInitialRows, toReturnRows, withCostPrice, type FormRow } from './receipt-rows';
 import { ReceiptSupplierField } from './receipt-supplier-field';
 import { PROJECT_REASONS, RECEIPT_FORM_ID, RECEIPT_REASONS, RECEIPT_TYPE_OPTIONS, SUPPLIER_REASONS } from './receipt.constants';
 import { useReceiptProject } from './use-receipt-project';
 
+export interface ReceiptFormHandle {
+  /** Phiếu theo đúng những gì đang nhập, để in / xuất Excel trước khi lưu */
+  getDocument: () => ReceiptDocument;
+}
+
 interface Props {
+  ref?: React.Ref<ReceiptFormHandle>;
   /** Loại phiếu do modal giữ để đổi tiêu đề theo */
   type: ReceiptType;
   onTypeChange: (type: ReceiptType) => void;
@@ -41,7 +48,7 @@ const blockEnterSubmit = (e: React.KeyboardEvent) => {
 };
 
 // Lập phiếu nhập hoặc xuất kho; mua hàng và trả hàng bắt buộc chọn nhà cung cấp
-export function ReceiptForm({ type, onTypeChange, items, suppliers, initialItems, approveRef, onSaved, onDone, onPendingChange }: Props) {
+export function ReceiptForm({ ref, type, onTypeChange, items, suppliers, initialItems, approveRef, onSaved, onDone, onPendingChange }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   const [reason, setReason] = useState<ReceiptReason>('purchase');
   const [supplierId, setSupplierId] = useState(() =>
@@ -84,6 +91,31 @@ export function ReceiptForm({ type, onTypeChange, items, suppliers, initialItems
   };
 
   const valid = rows.filter((r) => r.itemCode.trim() && r.itemName.trim());
+
+  useImperativeHandle(ref, () => ({
+    getDocument: () => {
+      // Trả hàng NCC: đơn giá là giá vốn, giống phần đang hiện trên màn hình
+      const lines = returnMode ? withCostPrice(valid, items) : valid;
+      return {
+        receiptType: type,
+        receiptReason: reason,
+        projectName: project.party?.projectName,
+        supplierName: needsSupplier ? suppliers.find((s) => String(s.id) === supplierId)?.name : undefined,
+        sourceReceiptCode: null,
+        note: note.trim(),
+        totalAmount: lines.reduce((sum, r) => sum + rowTotal(r), 0),
+        items: lines.map((r) => ({
+          itemCode: r.itemCode.trim(),
+          itemName: r.itemName.trim(),
+          unit: toBackendUnit(r.unit),
+          quantity: Number(r.quantity) || 0,
+          unitPrice: Number(r.unitPrice) || 0,
+          totalPrice: rowTotal(r),
+          note: r.note?.trim(),
+        })),
+      };
+    },
+  }));
 
   const save = useMutation({
     mutationFn: (approve: boolean) =>

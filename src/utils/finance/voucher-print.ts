@@ -1,4 +1,5 @@
 import { TAX_DEDUCTIBLE_BADGE_MAP } from '@/config/finance';
+import { COMPANY_BLANK_TEXT } from '@/config/organization-profile';
 import type { AccountingRegime, VoucherDetail } from '@/types';
 import { formatCurrency, readVietnameseNumber } from '@/utils/currency';
 import { escapeHtml } from '@/utils/html';
@@ -15,11 +16,15 @@ export interface VoucherPrintOptions {
   beneficiaryBankName?: string | null;
 }
 
-const DEFAULT_COMPANY_NAME = 'CÔNG TY TNHH XTTECH';
-const DEFAULT_COMPANY_ADDRESS = 'Hệ thống ERP Nội thất & Nhôm kính XTTECH';
+// Khổ A5 ngang: 210 x 148mm; vùng in = khổ trừ lề, chiều cao chừa 2mm sai số làm tròn
+const PAGE_MARGIN_MM = 7;
+const PAGE_WIDTH_MM = 210 - PAGE_MARGIN_MM * 2;
+const PAGE_HEIGHT_MM = 148 - PAGE_MARGIN_MM * 2 - 2;
+const PX_PER_MM = 96 / 25.4;
+const FIT_SCALES = [1, 0.95, 0.9, 0.85, 0.8, 0.75];
 
 const VOUCHER_PRINT_CSS = `
-@page { size: A5 landscape; margin: 10mm; }
+@page { size: A5 landscape; margin: ${PAGE_MARGIN_MM}mm; }
 @media print {
   body { margin: 0; }
 }
@@ -27,13 +32,15 @@ body {
   font-family: 'Times New Roman', Times, serif;
   color: #0f172a;
   font-size: 12pt;
-  line-height: 1.45;
+  line-height: 1.3;
   margin: 0;
-  padding: 8mm;
+}
+.vp-page + .vp-page {
+  break-before: page;
+  page-break-before: always;
 }
 .vp-wrap {
-  width: 100%;
-  max-width: 200mm;
+  width: ${PAGE_WIDTH_MM}mm;
   margin: 0 auto;
 }
 .vp-header {
@@ -41,7 +48,7 @@ body {
   justify-content: space-between;
   align-items: flex-start;
   gap: 12pt;
-  margin-bottom: 10pt;
+  margin-bottom: 4pt;
 }
 .vp-company {
   flex: 1;
@@ -66,7 +73,7 @@ body {
 }
 .vp-title-block {
   text-align: center;
-  margin: 6pt 0 10pt;
+  margin: 2pt 0 4pt;
 }
 .vp-title {
   margin: 0;
@@ -85,7 +92,7 @@ body {
   justify-content: space-between;
   align-items: flex-start;
   gap: 12pt;
-  margin-bottom: 8pt;
+  margin-bottom: 4pt;
   font-size: 10.5pt;
 }
 .vp-posting-box {
@@ -95,7 +102,7 @@ body {
   font-size: 10pt;
 }
 .vp-field {
-  margin: 3.5pt 0;
+  margin: 2pt 0;
 }
 .vp-label {
   font-weight: bold;
@@ -111,13 +118,16 @@ body {
 .vp-table {
   width: 100%;
   border-collapse: collapse;
-  margin: 8pt 0;
+  margin: 4pt 0;
   font-size: 10pt;
 }
 .vp-table th,
 .vp-table td {
   border: 1px solid #475569;
-  padding: 3.5pt 5pt;
+  padding: 2pt 5pt;
+}
+.vp-table tr {
+  break-inside: avoid;
 }
 .vp-table th {
   background: #f1f5f9;
@@ -135,7 +145,7 @@ body {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 8pt;
-  margin-top: 14pt;
+  margin-top: 6pt;
   page-break-inside: avoid;
 }
 .vp-sign-col {
@@ -151,21 +161,21 @@ body {
   color: #475569;
 }
 .vp-sign-space {
-  height: 44pt;
+  height: 34pt;
 }
 .vp-sign-name {
   font-weight: bold;
 }
 .vp-ack-line {
-  margin-top: 10pt;
+  margin-top: 4pt;
   font-size: 10pt;
   border-top: 1px dashed #cbd5e1;
-  padding-top: 6pt;
+  padding-top: 3pt;
 }
 .vp-unc-box {
   border: 1px solid #334155;
-  padding: 6pt 8pt;
-  margin-bottom: 6pt;
+  padding: 3pt 8pt;
+  margin-bottom: 4pt;
   font-size: 10.5pt;
 }
 .vp-unc-box-title {
@@ -189,6 +199,15 @@ function getCircularNotice(regime?: AccountingRegime): string {
     return '(Ban hành theo Thông tư số 133/2016/TT-BTC ngày 26/08/2016 của Bộ Tài chính)';
   }
   return '(Ban hành theo Thông tư số 99/2025/TT-BTC của Bộ Tài chính)';
+}
+
+/** Đơn vị in trên chứng từ; thiếu thì để trống bằng dấu chấm, MST thiếu thì ẩn dòng */
+function resolveCompany(options: VoucherPrintOptions) {
+  return {
+    companyName: options.companyName?.trim() || COMPANY_BLANK_TEXT,
+    companyAddress: options.companyAddress?.trim() || COMPANY_BLANK_TEXT,
+    companyTaxCode: options.companyTaxCode?.trim() || '',
+  };
 }
 
 function renderTaxStatusLine(voucher: VoucherDetail): string {
@@ -287,8 +306,7 @@ function buildCashVoucherHtml(
   const personName = voucher.contactName || voucher.partnerName || '---';
   const address = voucher.contactAddress || '---';
   const attachmentCount = voucher.attachments?.length ?? 0;
-  const companyName = options.companyName || DEFAULT_COMPANY_NAME;
-  const companyAddress = options.companyAddress || DEFAULT_COMPANY_ADDRESS;
+  const { companyName, companyAddress, companyTaxCode } = resolveCompany(options);
 
   return `
   <div class="vp-wrap">
@@ -296,7 +314,7 @@ function buildCashVoucherHtml(
       <div class="vp-company">
         <div class="vp-company-name">${escapeHtml(companyName)}</div>
         <div>Địa chỉ: ${escapeHtml(companyAddress)}</div>
-        ${options.companyTaxCode ? `<div>MST: ${escapeHtml(options.companyTaxCode)}</div>` : ''}
+        ${companyTaxCode ? `<div>MST: ${escapeHtml(companyTaxCode)}</div>` : ''}
       </div>
       <div class="vp-form-meta">
         <div class="vp-form-code">${formCode}</div>
@@ -356,7 +374,7 @@ function buildBankPaymentOrderHtml(
   const { debitCodes, creditCodes } = summarizeDebitCreditAccounts(voucher);
   const amountWords =
     voucher.amountInWords || readVietnameseNumber(Math.round(Math.abs(voucher.totalAmount)));
-  const companyName = options.companyName || DEFAULT_COMPANY_NAME;
+  const { companyName, companyTaxCode } = resolveCompany(options);
   const payerAccount = options.bankAccountNumber || voucher.bankAccountNumber || '---';
   const payerBank = options.bankName || voucher.bankName || '---';
   const beneficiaryName = voucher.contactName || voucher.partnerName || '---';
@@ -368,7 +386,7 @@ function buildBankPaymentOrderHtml(
     <div class="vp-header">
       <div class="vp-company">
         <div class="vp-company-name">${escapeHtml(companyName)}</div>
-        ${options.companyTaxCode ? `<div>MST: ${escapeHtml(options.companyTaxCode)}</div>` : ''}
+        ${companyTaxCode ? `<div>MST: ${escapeHtml(companyTaxCode)}</div>` : ''}
       </div>
       <div class="vp-form-meta">
         <div class="vp-form-code">ỦY NHIỆM CHI (CHUYỂN KHOẢN)</div>
@@ -433,8 +451,7 @@ function buildGeneralVoucherHtml(
   const { debitCodes, creditCodes } = summarizeDebitCreditAccounts(voucher);
   const amountWords =
     voucher.amountInWords || readVietnameseNumber(Math.round(Math.abs(voucher.totalAmount)));
-  const companyName = options.companyName || DEFAULT_COMPANY_NAME;
-  const companyAddress = options.companyAddress || DEFAULT_COMPANY_ADDRESS;
+  const { companyName, companyAddress } = resolveCompany(options);
   const title =
     voucher.voucherType === 'bank_receipt'
       ? 'GIẤY BÁO CÓ NGÂN HÀNG'
@@ -505,6 +522,35 @@ export function buildVoucherPrintHtml(
   return buildGeneralVoucherHtml(voucher, options);
 }
 
+// Thu nhỏ riêng từng phiếu cho vừa một trang; vẫn không vừa ở mức nhỏ nhất thì giữ cỡ gốc và để sang trang
+function fitVouchersToPage(doc: Document): void {
+  const maxHeight = PAGE_HEIGHT_MM * PX_PER_MM;
+  for (const wrap of Array.from(doc.querySelectorAll<HTMLElement>('.vp-wrap'))) {
+    // Đo ở bề rộng đã bù tỉ lệ (chưa zoom) để kết quả không phụ thuộc cách trình duyệt tính zoom
+    const scale = FIT_SCALES.find((value) => {
+      wrap.style.width = `${PAGE_WIDTH_MM / value}mm`;
+      return wrap.offsetHeight * value <= maxHeight;
+    });
+    wrap.style.width = `${PAGE_WIDTH_MM / (scale ?? 1)}mm`;
+    wrap.style.setProperty('zoom', String(scale ?? 1));
+  }
+}
+
+/**
+ * In một loạt chứng từ trong một lệnh in, mỗi phiếu bắt đầu ở trang mới.
+ */
+export async function printAccountingVouchers(
+  vouchers: VoucherDetail[],
+  options: VoucherPrintOptions = {},
+): Promise<void> {
+  if (vouchers.length === 0) return;
+  const html = vouchers
+    .map((voucher) => `<section class="vp-page">${buildVoucherPrintHtml(voucher, options)}</section>`)
+    .join('');
+  const title = vouchers.length === 1 ? vouchers[0].voucherNo : `${vouchers.length}-phieu`;
+  await printHtmlDocument(html, `Chung-tu-${title}`, VOUCHER_PRINT_CSS, fitVouchersToPage);
+}
+
 /**
  * Mở hộp thoại in chứng từ kế toán (01-TT / 02-TT / Ủy nhiệm chi) qua iframe ẩn dùng chung.
  */
@@ -512,7 +558,5 @@ export async function printAccountingVoucher(
   voucher: VoucherDetail,
   options: VoucherPrintOptions = {},
 ): Promise<void> {
-  const displayNo = voucher.voucherNo;
-  const html = buildVoucherPrintHtml(voucher, options);
-  await printHtmlDocument(html, `Chung-tu-${displayNo}`, VOUCHER_PRINT_CSS);
+  await printAccountingVouchers([voucher], options);
 }

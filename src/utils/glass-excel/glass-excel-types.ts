@@ -84,6 +84,8 @@ export interface WorksheetSpec {
   name: string;
   colWidths: number[];
   freezeTopRows?: number;
+  /** Khi in: thu cho vừa bề ngang một trang, chiều dọc bao nhiêu trang cũng được */
+  fitToWidth?: boolean;
   rows: SheetRowSpec[];
   merges: string[];
   anchors: SheetDrawingAnchor[];
