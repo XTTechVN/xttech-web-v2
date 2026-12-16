@@ -48,6 +48,7 @@ export const DoorCadRenderer: React.FC<DoorCadRendererProps> = ({
   selectedMullionId,
   onSelectCell,
   onSelectMullion,
+  onSelectCoupling,
   onEditDimension,
   onUpdateDimension,
   onResizeSplit,
@@ -531,6 +532,7 @@ export const DoorCadRenderer: React.FC<DoorCadRendererProps> = ({
           aluminumColor={aluminumColor}
           onSelectCell={onSelectCell}
           onSelectMullion={onSelectMullion}
+          onSelectCoupling={onSelectCoupling}
           onResizeSplit={onResizeSplit}
           onUpdateDimension={onUpdateDimension}
         />

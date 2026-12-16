@@ -131,6 +131,8 @@ export interface SceneCellNode {
   beadJoint?: BeadJointType;
   splitDirection?: 'vertical' | 'horizontal';
   splitType?: 'mullion' | 'coupling' | 'sash_pair' | 'sash_mullion';
+  /** Thanh nối riêng của khe (chỉ trên nút `splitType: 'coupling'`); không có = theo FrameConfig.couplingProfileId */
+  coupling?: ProfileIdRef;
   children?: SceneCellNode[];
   hasLock?: boolean;
   handleHeight?: number;

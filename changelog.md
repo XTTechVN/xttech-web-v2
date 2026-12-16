@@ -2,6 +2,17 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-16 (Cấu hình thanh nối khung theo từng khe)
+
+Chỉ giao diện Door Studio; không đổi công thức kích thước, không trừ bề rộng thanh nối.
+
+### Added
+- Bấm (không kéo) vào khe nối khung trên bản vẽ mở popup "Nối khung dọc / ngang" (cùng kiểu với popup đố chia): bề rộng hiện tại, thanh mặc định, chọn thanh riêng cho khe, Lưu / Hủy. Giá trị lưu ở `systemConfig.rootCell` -> `coupling`.
+- Cảnh báo khi khe nằm trong ô đã chia đố (bảng vật tư chưa bóc thanh nối ở đó).
+
+### Fixed
+- Tách lại một ô không còn giữ thanh nối riêng của lần tách trước.
+
 ## [Unreleased] - 2026-12-16 (Trình bày lại file Excel phiếu kho)
 
 Chỉ frontend, không đổi API.
