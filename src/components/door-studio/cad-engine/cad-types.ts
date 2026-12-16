@@ -33,6 +33,7 @@ export interface DoorCadRendererProps {
   selectedCellId: string | null;
   onSelectCell: (cellId: string | null) => void;
   onSelectMullion?: (mullion: MullionInfo) => void;
+  onSelectCoupling?: (nodeId: string) => void;
   selectedMullionId?: string | null;
   onEditDimension?: (
     target: 'w' | 'h' | 'cell' | 'cell-w' | 'cell-h' | 'handleHeight',
