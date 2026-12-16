@@ -9,7 +9,7 @@ import { RECEIPT_REASON_MAP } from '@/config';
 import type { WarehouseReceipt } from '@/types';
 import { showErrorToast } from '@/utils';
 import { exportReceiptToExcel, printReceiptDocument } from '../../_utils';
-import { RECEIPT_STATUS, RETURN_STATUS, fmtDateTime, money, refreshWarehouse } from '../format';
+import { RECEIPT_STATUS, fmtDateTime, getReturnStatusTag, money, refreshWarehouse } from '../format';
 import { ReceiptFooter } from './receipt-footer';
 import { ReceiptItems } from './receipt-items';
 import { ReceiptRelations } from './receipt-relations';
@@ -18,7 +18,7 @@ interface Props {
   receiptId: number | null;
   /** Dữ liệu có sẵn từ danh sách để hiện ngay trong lúc tải chi tiết */
   initial?: WarehouseReceipt | null;
-  /** Chỉ xem: ẩn toàn bộ nút duyệt / hủy / trả hàng */
+  /** Chỉ xem: ẩn toàn bộ nút duyệt / hủy / trả hàng / nhập lại kho */
   readOnly?: boolean;
   onClose: () => void;
   onCancel?: (r: WarehouseReceipt) => void;
@@ -27,7 +27,7 @@ interface Props {
   onOpenReceipt?: (receiptId: number) => void;
 }
 
-// Xem một phiếu kho kèm danh sách vật tư; duyệt, hủy hoặc trả hàng theo quyền trên phiếu
+// Xem một phiếu kho kèm danh sách vật tư; duyệt, hủy, trả hàng hoặc nhập lại kho theo quyền trên phiếu
 export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel, onReturn, onOpenReceipt }: Props) {
   const detail = useQuery({
     queryKey: ['warehouse', 'receipt', receiptId],
@@ -46,13 +46,13 @@ export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel,
     onError: (e) => showErrorToast(e, 'Không thể duyệt phiếu kho'),
   });
 
-  const returnStatus = r?.returnStatus ? RETURN_STATUS[r.returnStatus] : undefined;
+  const returnStatus = r ? getReturnStatusTag(r) : undefined;
   const canApprove = r?.status === 'draft' && r._can?.approve;
   const canCancel = !!onCancel && r?.status === 'draft' && r._can?.cancel;
   const canReturn = !!onReturn && r?._can?.return;
 
   return (
-    <Drawer isOpen={receiptId != null} onClose={onClose} label="Chi tiết phiếu kho" width={560}>
+    <Drawer isOpen={receiptId != null} onClose={onClose} label="Chi tiết phiếu kho" width={920}>
       {!r ? (
         <>
           <DrawerHeader compact title="Phiếu kho" onClose={onClose} />
@@ -91,20 +91,32 @@ export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel,
                 {returnStatus && <Tag tone={returnStatus.tone}>{returnStatus.label}</Tag>}
               </p>
               <DrawerSection title="Thông tin">
-                <InfoRow label="Lý do">{RECEIPT_REASON_MAP[r.receiptReason] ?? r.receiptReason}</InfoRow>
-                {r.supplierName && <InfoRow label="Nhà cung cấp">{r.supplierName}</InfoRow>}
-                {r.projectName && <InfoRow label="Dự án">{r.projectName}</InfoRow>}
-                {r.customerName && <InfoRow label="Khách hàng">{r.customerName}</InfoRow>}
-                {r.productionOrderCode && <InfoRow label="Lệnh sản xuất">{r.productionOrderCode}</InfoRow>}
-                <InfoRow label="Tổng giá trị">
-                  <strong className="font-semibold">{money(r.totalAmount)}</strong>
-                </InfoRow>
-                <InfoRow label="Ngày lập">{fmtDateTime(r.createdAt)}</InfoRow>
-                {r.approvedAt && <InfoRow label="Ngày duyệt">{fmtDateTime(r.approvedAt)}</InfoRow>}
-                {r.note && <InfoRow label="Ghi chú">{r.note}</InfoRow>}
+                <div className="grid gap-x-8 gap-y-3 md:grid-cols-2">
+                  <InfoRow label="Lý do">{RECEIPT_REASON_MAP[r.receiptReason] ?? r.receiptReason}</InfoRow>
+                  {r.supplierName && <InfoRow label="Nhà cung cấp">{r.supplierName}</InfoRow>}
+                  {r.projectName && <InfoRow label="Dự án">{r.projectName}</InfoRow>}
+                  {r.customerName && <InfoRow label="Khách hàng">{r.customerName}</InfoRow>}
+                  {r.productionOrderCode && <InfoRow label="Lệnh sản xuất">{r.productionOrderCode}</InfoRow>}
+                  <InfoRow label="Tổng giá trị">
+                    <strong className="font-semibold tabular-nums">{money(r.totalAmount)}</strong>
+                  </InfoRow>
+                  <InfoRow label="Ngày lập">{fmtDateTime(r.createdAt)}</InfoRow>
+                  {r.approvedAt && <InfoRow label="Ngày duyệt">{fmtDateTime(r.approvedAt)}</InfoRow>}
+                  {r.note && (
+                    <InfoRow label="Ghi chú" className="md:col-span-2">
+                      {r.note}
+                    </InfoRow>
+                  )}
+                </div>
               </DrawerSection>
               <ReceiptRelations receipt={r} onOpen={onOpenReceipt} />
-              <ReceiptItems items={r.items ?? []} loading={detail.isLoading} error={detail.isError} onRetry={() => detail.refetch()} />
+              <ReceiptItems
+                receiptType={r.receiptType}
+                items={r.items ?? []}
+                loading={detail.isLoading}
+                error={detail.isError}
+                onRetry={() => detail.refetch()}
+              />
             </div>
           </DrawerBody>
           {!readOnly && (
@@ -114,6 +126,7 @@ export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel,
               onApprove={canApprove ? () => approve.mutate(r.id) : undefined}
               onCancel={canCancel ? () => onCancel?.(r) : undefined}
               onReturn={canReturn ? () => onReturn?.(r) : undefined}
+              returnLabel={r.receiptType === 'export' ? 'Nhập lại kho' : 'Trả hàng'}
             />
           )}
         </>

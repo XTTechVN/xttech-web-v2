@@ -254,7 +254,7 @@ export function QuotationDoorsTable({
                   ) : (
                     <>
                       <th className={`${HEADER_CELL} text-right`}>Đơn giá (đ/m²)</th>
-                      <th className={`${HEADER_CELL} text-right`}>Thành tiền (đ)</th>
+                      <th className="min-w-[150px] px-2 py-2.5 text-right">Thành tiền (đ) - chưa gồm kính bổ sung</th>
                     </>
                   )}
                 </tr>

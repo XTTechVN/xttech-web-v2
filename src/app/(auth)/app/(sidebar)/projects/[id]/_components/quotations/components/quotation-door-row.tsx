@@ -4,14 +4,18 @@ import React from 'react';
 import { DOOR_FULFILLMENT_TYPE_MAP, FIXED_DOOR_TYPES, POSITION_COST_STATUS_MAP } from '@/config';
 import type { QuotationDoorItemSnapshot } from '@/types';
 import { formatCurrency, formatMoneyInput, onlyDigits } from '@/utils';
-import { isSeparatedManual } from '../utils/quotation-form-utils';
+import {
+  getBaseSellingPrice,
+  getBaseSuggestedPrice,
+  isSeparatedManual,
+} from '../utils/quotation-form-utils';
 import {
   getSavedUnitPriceM2,
   getSuggestedUnitPriceM2,
   getSavedDoorUnitPriceM2,
   getSuggestedDoorUnitPriceM2,
-  type useQuotationPriceDrafts,
-} from '../hooks/use-quotation-price-drafts';
+} from '../utils/quotation-price-drafts';
+import type { useQuotationPriceDrafts } from '../hooks/use-quotation-price-drafts';
 
 type PriceDrafts = ReturnType<typeof useQuotationPriceDrafts>;
 
@@ -55,6 +59,13 @@ export function QuotationDoorRow({
     item.accessoryCost === 0 &&
     (item.accessoriesDetail?.length ?? 0) === 0 &&
     !FIXED_DOOR_TYPES.has(item.doorType ?? '');
+  // Kính bổ sung đọc từ tầng ngoài của item (đã camelize), không đọc extraGlassesDetail
+  const extraGlassLive = drafts.getExtraGlassLive(item);
+  const hasExtraGlass =
+    !isOutsourced &&
+    (extraGlassLive > 0 ||
+      (item.extraGlassSuggestedPrice ?? 0) > 0 ||
+      (item.extraGlassSellingPrice ?? 0) > 0);
   const hasSeparatedDraft = drafts.doorTotalDrafts[id] !== undefined || drafts.accDrafts[id] !== undefined;
   const useSuggestedExtra = isSeparated
     ? (hasSeparatedDraft || !isManual)
@@ -119,7 +130,7 @@ export function QuotationDoorRow({
             ))}
             {!isSeparated && (
               <p className="text-xs italic text-slate-500">
-                Đơn giá/m² đang gồm kính bổ sung và sẽ tự tách dòng riêng trên bảng Xem trước báo giá / Excel.
+                Giá nhập là giá bộ cửa. Kính bổ sung được cộng riêng theo giá gợi ý và hiện thành dòng riêng ở Xem trước / Excel.
               </p>
             )}
           </div>
@@ -220,15 +231,23 @@ export function QuotationDoorRow({
           <td className="py-2 px-2 whitespace-nowrap text-right">
             <DraftPriceInput
               disabled={isLocked}
-              suggested={item.suggestedPrice}
+              suggested={getBaseSuggestedPrice(item)}
               draft={drafts.totalDrafts[id]}
-              savedValue={item.isManuallyEdited ? item.sellingPrice : undefined}
+              savedValue={item.isManuallyEdited ? getBaseSellingPrice(item) : undefined}
               onChange={(digits) => drafts.setTotalPriceDraft(item, digits)}
               widthClass="w-32"
               isDanger={isBelowCost}
             />
             {isOutsourced && (
               <span className="block text-xs text-slate-400 mt-0.5">đ/bộ</span>
+            )}
+            {hasExtraGlass && (
+              <div className="mt-0.5 text-xs text-slate-500 tabular-nums">
+                <span className="block">+ Kính bổ sung: {formatCurrency(extraGlassLive)}</span>
+                <span className={`block font-semibold ${isBelowCost ? 'text-red-600' : 'text-slate-700'}`}>
+                  Tổng bộ: {formatCurrency(drafts.getTotalLive(item))}
+                </span>
+              </div>
             )}
             {isLiveManual && <span className="block text-xs text-amber-600">Đã sửa giá tay</span>}
             {isBelowCost && <span className="block text-xs text-red-600">Thấp hơn chi phí</span>}

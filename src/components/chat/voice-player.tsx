@@ -108,7 +108,7 @@ export function VoicePlayer({ attachmentId, file, mine, load }: Props) {
           ))}
         </div>
       </div>
-      <p className={cn('mt-0.5 pl-[3.125rem] text-xs tabular-nums', mine ? 'text-white/80' : 'text-slate-500')}>
+      <p className={cn('mt-0.5 pl-[3.125rem] text-xs tabular-nums', mine ? 'text-white/90' : 'text-slate-600')}>
         {state === 'error' ? 'Không phát được' : `${formatDuration(shown)} · ${formatFileSize(file.size)}`}
       </p>
     </div>

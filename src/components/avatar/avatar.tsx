@@ -51,7 +51,7 @@ const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
 
     const statusColors = {
       online: 'bg-emerald-500 ring-white',
-      offline: 'bg-gray-400 ring-white',
+      offline: 'bg-slate-500 ring-white',
       away: 'bg-amber-500 ring-white',
       busy: 'bg-red-500 ring-white',
     };

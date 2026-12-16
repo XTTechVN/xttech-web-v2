@@ -8,6 +8,7 @@ interface ProductionSheetHeaderProps {
   index: number;
   compactHeader: boolean;
   customerName?: string | null;
+  publicMode?: boolean;
 }
 
 export function ProductionSheetHeader({
@@ -15,6 +16,7 @@ export function ProductionSheetHeader({
   index,
   compactHeader,
   customerName,
+  publicMode = false,
 }: ProductionSheetHeaderProps) {
   const isOutsourced = sheet.fulfillmentType === 'outsourced';
   const qtyText = String(Math.max(1, Number(sheet.quantity) || 1)).padStart(2, '0');
@@ -72,7 +74,7 @@ export function ProductionSheetHeader({
           )}
         </div>
 
-        {sheet.measureNote && (
+        {!publicMode && sheet.measureNote && (
           <div className="flex items-start gap-2 rounded-control border border-amber-300 bg-white px-3 py-2 text-xs text-slate-800">
             <StickyNote size={14} className="mt-px shrink-0 text-amber-600" />
             <p className="min-w-0 whitespace-pre-line break-words leading-relaxed">
@@ -99,7 +101,7 @@ export function ProductionSheetHeader({
             {qtyText}
           </span>
         </div>
-        {sheet.qrImage && (
+        {!publicMode && sheet.qrImage && (
           <div className="production-sheet-qr flex flex-col items-center gap-0.5 border border-dashed border-slate-400 bg-white p-1">
             <img
               src={sheet.qrImage}

@@ -92,6 +92,8 @@ export function ChatCallProvider({ children }: Readonly<{ children: React.ReactN
           onHangup={callState.hangup}
           onToggleMic={callState.toggleMic}
           onToggleCam={callState.toggleCam}
+          onFlipCam={() => void callState.flipCam()}
+          facing={callState.facing}
           onRequestVideo={callState.requestVideo}
           onAcceptUpgrade={() => void callState.acceptUpgrade()}
           onDeclineUpgrade={callState.declineUpgrade}

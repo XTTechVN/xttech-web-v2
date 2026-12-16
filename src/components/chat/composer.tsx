@@ -2,10 +2,13 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { ImagePlus, Mic, Paperclip, SendHorizontal } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
 import { cn } from '@/utils/cn';
+import { NativeMedia } from '@/utils/native-media';
 import type { ChatMention, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
 import { ContextBar, ProjectChip, replyBarProps } from './composer-bars';
-import { StagedStrip, useStagedFiles } from './composer-staged';
+import { MediaPickerSheet } from './media-picker';
+import { MAX_STAGED, StagedStrip, useStagedFiles, type Staged } from './composer-staged';
 import { ImageEditor } from './image-editor';
 import { SuggestPopup } from './suggest-popup';
 import { useSuggest, type Mentionable, type SuggestItem } from './use-suggest';
@@ -50,6 +53,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
   const [active, setActive] = useState(0);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [editingImage, setEditingImage] = useState<number | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const staged = useStagedFiles();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
@@ -115,9 +119,13 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
     setActive(0);
   };
 
-  const send = async () => {
-    const value = text.trim();
-    if (!hasContent || sending || disabled) return;
+  /** `picked`: gửi ngay các tệp vừa chọn từ bảng chọn ảnh/video (kèm chú thích), cùng luồng với tệp đang chờ trong ô soạn */
+  const send = async (picked?: { items: Staged[]; text: string }) => {
+    const value = picked ? picked.text : text.trim();
+    const queue = picked ? picked.items : staged.items;
+    if ((!picked && !hasContent) || sending || disabled) return;
+    // Ô nhập đang có con trỏ (bàn phím đang mở) thì giữ nguyên như vậy suốt lúc gửi; không thì không tự mở bàn phím sau khi gửi
+    const keepFocus = document.activeElement === inputRef.current;
     setSending(true);
     if (editing) {
       try {
@@ -134,7 +142,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
     const { signal } = controllerRef.current;
     try {
       // Ảnh/tệp gửi lần lượt trước, chữ gửi sau cùng; tệp nào lỗi thì dừng, giữ lại phần còn lại để thử lại
-      for (const item of staged.items) {
+      for (const item of queue) {
         if (!onAttach) break;
         staged.patch(item.id, { state: 'sending', percent: 0 });
         try {
@@ -162,7 +170,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
     } finally {
       controllerRef.current = null;
       setSending(false);
-      inputRef.current?.focus();
+      if (keepFocus && document.activeElement !== inputRef.current) inputRef.current?.focus();
     }
   };
 
@@ -182,6 +190,15 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
   useEffect(() => {
     sendVoiceRef.current = () => void sendVoice();
   });
+
+  /** Bảng chọn ảnh/video: tệp đã đọc xong thì thêm vào hàng chờ rồi gửi ngay cùng chữ trong ô soạn và chú thích */
+  const sendPicked = async (files: File[], caption: string) => {
+    const added = staged.add(files);
+    setPickerOpen(false);
+    await send({ items: [...staged.items, ...added], text: [text.trim(), caption].filter(Boolean).join('\n') });
+  };
+
+  const openImagePicker = () => (NativeMedia.isSupported() ? setPickerOpen(true) : imageRef.current?.click());
 
   const removeStaged = (id: number) => {
     const item = staged.items.find((s) => s.id === id);
@@ -228,7 +245,9 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
         <ContextBar label="Đang sửa tin nhắn" onClose={editing.onCancel} closeLabel="Hủy sửa" />
       ) : (
         <>
-          {replyTo && onCancelReply && <ContextBar {...replyBarProps(replyTo)} onClose={onCancelReply} closeLabel="Hủy trả lời" />}
+          <AnimatePresence initial={false} mode="wait">
+            {replyTo && onCancelReply && <ContextBar key={replyTo.id} {...replyBarProps(replyTo)} onClose={onCancelReply} closeLabel="Hủy trả lời" />}
+          </AnimatePresence>
           {project && <ProjectChip project={project} onRemove={() => setProject(null)} />}
           <StagedStrip items={staged.items} onRemove={removeStaged} onEdit={setEditingImage} />
         </>
@@ -241,7 +260,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
             <>
               <input ref={imageRef} type="file" accept="image/*,video/*" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target)} />
               <input ref={fileRef} type="file" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target)} />
-              <button type="button" onClick={() => imageRef.current?.click()} disabled={disabled || sending} aria-label="Chọn ảnh hoặc video" title="Chọn ảnh hoặc video (tối đa 200MB)" className={TOOL_BTN}>
+              <button type="button" onClick={openImagePicker} disabled={disabled || sending} aria-label="Chọn ảnh hoặc video" title="Chọn ảnh hoặc video (tối đa 200MB)" className={TOOL_BTN}>
                 <ImagePlus size={22} />
               </button>
               <button type="button" onClick={() => fileRef.current?.click()} disabled={disabled || sending} aria-label="Chọn tệp" title="Chọn tệp (tối đa 200MB)" className={TOOL_BTN}>
@@ -268,19 +287,28 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
             }}
             onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
             onKeyDown={onKeyDown}
-            className="max-h-30 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] bg-slate-100 px-4 py-2.5 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:ring-1 focus:ring-primary/30 disabled:opacity-60 md:min-h-10 md:py-2 md:text-sm"
+            className="max-h-30 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] border border-slate-300 bg-slate-100 px-4 py-2.5 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:ring-1 focus:ring-primary/30 disabled:opacity-60 md:min-h-10 md:py-2 md:text-sm"
           />
           {showMic ? (
             <button type="button" onClick={() => void voice.start()} disabled={disabled || sending} aria-label="Ghi âm tin nhắn thoại" title="Ghi âm" className={TOOL_BTN}>
               <Mic size={22} />
             </button>
           ) : (
-            <button type="button" onClick={send} disabled={disabled || sending || !hasContent} aria-label={editing ? 'Lưu' : 'Gửi'} className={cn(TOOL_BTN, sending && 'animate-pulse')}>
+            <button
+              type="button"
+              // Bấm nút không được cướp con trỏ khỏi ô nhập, nếu không điện thoại tắt bàn phím rồi bật lại khi gửi xong
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => void send()}
+              disabled={disabled || sending || !hasContent}
+              aria-label={editing ? 'Lưu' : 'Gửi'}
+              className={cn(TOOL_BTN, sending && 'animate-pulse')}
+            >
               <SendHorizontal size={22} />
             </button>
           )}
         </div>
       )}
+      {pickerOpen && <MediaPickerSheet max={Math.max(1, MAX_STAGED - staged.items.length)} onClose={() => setPickerOpen(false)} onSend={sendPicked} />}
       {imageBeingEdited && (
         <ImageEditor
           key={imageBeingEdited.id}

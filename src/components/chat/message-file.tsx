@@ -3,12 +3,15 @@
 import { useEffect, useState } from 'react';
 import { Image as AntdImage } from 'antd';
 import { Download, Eye, FileText, Loader2, Play } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { cn } from '@/utils/cn';
+import { VideoPlayer } from '@/components/video-player';
 import { formatDuration } from '@/utils/chat-call';
 import { formatFileSize, isImageMime, isVideoMime, previewKindOf } from '@/utils/chat-file';
-import { downloadOrShareBlob } from '@/utils/file';
+import { saveBlobToDevice } from '@/utils/save-file';
 import { FilePreviewDrawer } from './file-preview-drawer';
 import { openAttachment, useAttachmentUrl, type AttachmentRef } from './use-attachment-url';
+import type { ChatFileMeta } from '@/types';
 
 interface Props extends AttachmentRef {
   mine: boolean;
@@ -16,6 +19,13 @@ interface Props extends AttachmentRef {
 
 // Ảnh lớn hơn mức này không tự giải mã để xem trước; vẫn tải về được bằng thẻ tệp
 const PREVIEW_MAX_BYTES = 8 * 1024 * 1024;
+
+/** Lưu tệp đã giải mã (đường dẫn tạm đang xem) về thiết bị, không tải lại bản mã */
+const saveFromUrl = (url: string, file: ChatFileMeta) =>
+  fetch(url)
+    .then((r) => r.blob())
+    .then((blob) => saveBlobToDevice(blob, file.name, file.mime || 'application/octet-stream'))
+    .catch(() => void toast.error('Không tải được tệp, thử lại sau'));
 
 /** Tệp trong tin nhắn: ảnh thì giải mã và hiện nhỏ (bấm để xem lớn), tệp khác là thẻ tên + dung lượng, bấm để tải */
 export function MessageFile(props: Props) {
@@ -30,7 +40,22 @@ function MediaOrFile(props: Props) {
   if (previewable && !previewFailed) {
     return url ? (
       // Bấm mở khung xem ảnh của Antd (phóng to, xoay, lật); ảnh trong cùng `AntdImage.PreviewGroup` bấm chuyển qua lại được
-      <AntdImage src={url} alt={file.name} rootClassName="!block" className="!max-h-64 !max-w-full !rounded-block !object-contain" />
+      <AntdImage
+        src={url}
+        alt={file.name}
+        rootClassName="!block"
+        className="!max-h-64 !max-w-full !rounded-block !object-contain"
+        preview={{
+          actionsRender: (origin) => (
+            <div className="flex items-center gap-4">
+              <button type="button" onClick={() => void saveFromUrl(url, file)} aria-label="Tải ảnh về" title="Tải về" className="flex size-6 cursor-pointer items-center justify-center text-white">
+                <Download size={18} aria-hidden />
+              </button>
+              {origin}
+            </div>
+          ),
+        }}
+      />
     ) : (
       <div role="status" aria-label="Đang tải ảnh" className="h-40 w-56 max-w-full animate-pulse rounded-control bg-slate-200/70" />
     );
@@ -49,7 +74,7 @@ function FileCard({ attachmentId, file, mine, load }: Props) {
     setBusy(true);
     setFailed(false);
     try {
-      await downloadOrShareBlob(await openAttachment({ attachmentId, file, load }), file.name, file.mime || 'application/octet-stream');
+      await saveBlobToDevice(await openAttachment({ attachmentId, file, load }), file.name, file.mime || 'application/octet-stream');
     } catch {
       setFailed(true);
     } finally {
@@ -96,12 +121,16 @@ function FileCard({ attachmentId, file, mine, load }: Props) {
 
 /**
  * Video trong tin: hiện ảnh bìa (chụp ở máy người gửi) với nút phát, thời lượng và dung lượng. Bấm thì tải và giải mã ở máy rồi phát ngay
- * bằng bộ điều khiển của trình duyệt (phát/dừng, thanh tua theo thời gian, âm lượng, toàn màn hình). Video không tải trước để tiết kiệm băng thông.
+ * bằng `VideoPlayer` (bộ điều khiển riêng: phát/dừng, thanh tua, tốc độ, tiếng, toàn màn hình). Video không tải trước để tiết kiệm băng thông.
  */
 function VideoCard({ attachmentId, file, load }: Props) {
   const [url, setUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Tin mới có sẵn kích thước; tin cũ chưa có thì coi là ngang cho tới khi video đọc được kích thước thật
+  const [size, setSize] = useState<{ width: number; height: number } | null>(file.width && file.height ? { width: file.width, height: file.height } : null);
+  const portrait = size !== null && size.height > size.width;
+  const width = portrait ? 'w-40 md:w-44' : 'w-64 md:w-80';
 
   // Thu hồi đường dẫn tạm khi gỡ khỏi khung chat
   useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url]);
@@ -120,14 +149,15 @@ function VideoCard({ attachmentId, file, load }: Props) {
   };
 
   if (url) {
-    return <video src={url} poster={file.poster} controls autoPlay playsInline preload="auto" aria-label={file.name} className="max-h-72 w-64 max-w-full rounded-block bg-black object-contain md:w-80" />;
+    return <VideoPlayer src={url} poster={file.poster} label={file.name} autoPlay onDownload={() => void saveFromUrl(url, file)} onDimensions={(width, height) => width && height && setSize({ width, height })} className={cn(width, 'max-w-full')} />;
   }
   return (
     <button
       type="button"
       onClick={open}
       aria-label={`Phát video ${file.name}`}
-      className="relative flex aspect-video w-64 max-w-full items-center justify-center overflow-hidden rounded-block bg-slate-800 md:w-80"
+      style={{ aspectRatio: size ? `${size.width} / ${size.height}` : '16 / 9' }}
+      className={cn('relative flex max-w-full items-center justify-center overflow-hidden rounded-block bg-slate-800', width)}
     >
       {file.poster && <img src={file.poster} alt="" className="absolute inset-0 size-full object-cover" />}
       <span className="absolute inset-0 bg-slate-900/25" aria-hidden />

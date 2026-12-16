@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import { Image as AntdImage } from 'antd';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Download, Printer, ExternalLink, X, FileText, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Download, Printer, ExternalLink, X, FileText, AlertCircle, Loader2 } from 'lucide-react';
 import type { DocumentItem } from '@/types';
 import { getFileUrl, formatBytes, getFileVisualInfo, getFileExtension, api } from '@/utils';
 import { cn } from '@/utils/cn';
@@ -193,7 +193,7 @@ export default function DocumentPreviewModalBody({
         </div>
       </div>
 
-      <div className="flex-1 w-full h-[calc(100vh-56px)] flex items-center justify-center p-0 sm:p-4 md:p-6 overflow-hidden relative">
+      <div className="flex-1 w-full h-[calc(100dvh-56px)] flex items-center justify-center p-0 sm:p-4 md:p-6 overflow-hidden relative">
         {!downloadUrl ? (
           <div className="p-8 rounded-2xl bg-slate-900 border border-slate-800 text-center max-w-md shadow-2xl flex flex-col items-center gap-3">
             <div className="w-12 h-12 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center">
@@ -231,7 +231,32 @@ export default function DocumentPreviewModalBody({
         ) : isVideo ? (
           <VideoViewer src={downloadUrl} mimeType={currentVersion?.mimeType} onDownload={handleDownload} />
         ) : isPdf ? (
-          <PdfViewer file={fileBuffer || downloadUrl} downloadUrl={downloadUrl} onDownload={handleDownload} />
+          fileBuffer ? (
+            <PdfViewer key={downloadUrl} file={fileBuffer} downloadUrl={downloadUrl} onDownload={handleDownload} />
+          ) : bufferError ? (
+            <div className="p-8 rounded-2xl bg-slate-900 border border-slate-800 text-center max-w-md shadow-2xl flex flex-col items-center gap-3">
+              <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-400 flex items-center justify-center border border-rose-500/20">
+                <AlertCircle size={24} />
+              </div>
+              <div>
+                <p className="font-semibold text-white text-sm">Không thể nạp tệp PDF</p>
+                <p className="text-xs text-slate-400 mt-1">{bufferError}</p>
+              </div>
+              <button
+                type="button"
+                onClick={handleDownload}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-white text-xs font-medium transition-colors cursor-pointer"
+              >
+                <Download size={14} />
+                <span>Tải về máy</span>
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center gap-3 text-slate-300">
+              <Loader2 size={36} className="animate-spin text-rose-500" />
+              <p className="text-xs font-medium">Đang nạp dữ liệu PDF...</p>
+            </div>
+          )
         ) : (
           <FallbackViewer
             fileName={fileName}

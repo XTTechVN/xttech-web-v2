@@ -35,6 +35,7 @@ export const documentFields = {
   author: 'Người soạn',
   approver: 'Người được chỉ định duyệt',
   fileName: 'Tệp đính kèm',
+  fileSource: 'Nguồn tệp',
   fileVersion: 'Phiên bản tệp',
   fileSize: 'Dung lượng',
   previousFile: 'Tệp hiện hành',

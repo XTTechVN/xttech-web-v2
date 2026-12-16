@@ -52,6 +52,7 @@ public class NativeCallPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         CallRinger.stop();
+        CallForegroundService.stop(getContext());
         if (liveInstance == this) {
             liveInstance = null;
         }
@@ -67,6 +68,20 @@ public class NativeCallPlugin extends Plugin {
     @PluginMethod
     public void stopRinging(PluginCall call) {
         CallRinger.stop();
+        call.resolve();
+    }
+
+    /** Cuộc gọi bắt đầu (micro đã mở): bật dịch vụ nền giữ micro để tắt màn hình vẫn nói được. */
+    @PluginMethod
+    public void startCallService(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("started", CallForegroundService.start(getContext()));
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void stopCallService(PluginCall call) {
+        CallForegroundService.stop(getContext());
         call.resolve();
     }
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { decryptFile } from '@/utils/chat-crypto';
+import { saveBlobToDevice } from '@/utils/save-file';
 import type { ChatFileMeta } from '@/types';
 
 export interface AttachmentRef {
@@ -14,6 +15,10 @@ export const openAttachment = async ({ attachmentId, file, load }: AttachmentRef
   const plain = await decryptFile(await load(attachmentId), file.key, file.iv);
   return new Blob([plain], { type: file.mime || 'application/octet-stream' });
 };
+
+/** Tải bản mã, giải mã ở máy rồi lưu về thiết bị (điện thoại thì mở khay chia sẻ); ném lỗi nếu tải hoặc giải mã hỏng */
+export const downloadAttachment = async (ref: AttachmentRef): Promise<void> =>
+  saveBlobToDevice(await openAttachment(ref), ref.file.name, ref.file.mime || 'application/octet-stream');
 
 /** Đường dẫn tạm (object URL) tới tệp đã giải mã; chỉ tải khi `enabled`, thu hồi khi đổi tệp hoặc đóng khung */
 export function useAttachmentUrl(ref: AttachmentRef, enabled: boolean): { url: string | null; failed: boolean } {

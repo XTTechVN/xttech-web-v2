@@ -2,8 +2,11 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import axios from 'axios';
 import { ClipboardList } from 'lucide-react';
-import { getProject } from '@/actions';
+import toast from 'react-hot-toast';
+import { getProject, getTechnicalSheetShareLink } from '@/actions';
+import { TECHNICAL_SHEET_SHARE_DAYS } from '@/config';
 import { Skeleton } from '@/components';
 import type { ProjectFloor } from '@/types';
 import {
@@ -11,9 +14,23 @@ import {
   filterTechnicalSheets,
   printProductionSheets,
   type FulfillmentFilter,
-} from '../../shared/technical-sheets';
+} from '@/components/technical-sheets';
 import { useTechnicalSheets } from '../hooks/use-technical-sheets';
 import { QuotationTechnicalSheetsToolbar } from './quotation-technical-sheets-toolbar';
+
+const copyToClipboard = async (text: string): Promise<boolean> => {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const getShareErrorMessage = (error: unknown): string =>
+  axios.isAxiosError(error)
+    ? (error.response?.data?.details?.message ?? 'Không thể tạo link chia sẻ. Vui lòng thử lại.')
+    : 'Không thể tạo link chia sẻ. Vui lòng thử lại.';
 
 interface QuotationTechnicalSheetsTabProps {
   projectId: number;
@@ -30,6 +47,7 @@ export function QuotationTechnicalSheetsTab({
   const [fulfillmentFilter, setFulfillmentFilter] = useState<FulfillmentFilter>('all');
   const [selectedPositionId, setSelectedPositionId] = useState<number | 'all'>('all');
   const [isPrinting, setIsPrinting] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
   const printAreaRef = useRef<HTMLDivElement>(null);
 
   const { sheets, isLoading, isError } = useTechnicalSheets(projectId, designOptionId);
@@ -83,6 +101,23 @@ export function QuotationTechnicalSheetsTab({
     }
   };
 
+  const handleShare = async () => {
+    setIsSharing(true);
+    try {
+      const { url } = await getTechnicalSheetShareLink(projectId, designOptionId);
+      const copied = await copyToClipboard(url);
+      if (copied) {
+        toast.success(`Đã sao chép link (hết hạn sau ${TECHNICAL_SHEET_SHARE_DAYS} ngày)`);
+      } else {
+        window.prompt('Sao chép link chia sẻ (Ctrl+C):', url);
+      }
+    } catch (error: unknown) {
+      toast.error(getShareErrorMessage(error));
+    } finally {
+      setIsSharing(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -110,11 +145,13 @@ export function QuotationTechnicalSheetsTab({
         fulfillmentFilter={fulfillmentFilter}
         selectedPositionId={effectivePositionId}
         isPrinting={isPrinting}
+        isSharing={isSharing}
         isLoading={isLoading}
         onFloorChange={(nextFloor) => updateFilter(nextFloor, fulfillmentFilter)}
         onFulfillmentChange={(nextSource) => updateFilter(floorId, nextSource)}
         onSelectPosition={setSelectedPositionId}
         onPrint={handlePrint}
+        onShare={handleShare}
       />
 
       {displayedSheets.length === 0 ? (

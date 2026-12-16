@@ -129,6 +129,8 @@ export interface AssistantStatus {
   /** Backend cũ không trả hai trường này: giao diện ẩn nút chọn mức */
   thinkingLevels?: AssistantThinkingLevel[];
   defaultThinkingLevel?: AssistantThinkingLevel;
+  /** Tên nhà cung cấp AI đang chạy; backend cũ không trả: dùng chữ chung */
+  providerLabel?: string;
 }
 
 export type AssistantMessageRole = 'user' | 'assistant';
@@ -375,6 +377,8 @@ export interface AssistantMessage {
   drafts: AssistantDraft[];
   hasTable: boolean;
   tours: AssistantTour[];
+  /** Lựa chọn bấm nhanh (khung APEX riêng), 0..4 mục */
+  choices: string[];
   attachments: AssistantAttachment[];
   feedback: AssistantFeedback | null;
   createdAt: string;
@@ -445,6 +449,7 @@ export type AssistantStreamEvent =
   | { event: 'draft'; data: { draft: AssistantDraft } }
   | { event: 'table'; data: { table: AssistantTable } }
   | { event: 'tour'; data: { tour: AssistantTour } }
+  | { event: 'choices'; data: { options: string[] } }
   | { event: 'done'; data: { messageId: number; finishReason: AssistantFinishReason } }
   | { event: 'error'; data: { code: string; message: string; retryable: boolean; retryAfterSeconds: number | null } };
 
@@ -457,6 +462,7 @@ export interface AssistantChatEntry {
   drafts: AssistantDraft[];
   tables: AssistantTable[];
   tours: AssistantTour[];
+  choices: string[];
   /** Tệp đính kèm của tin người dùng */
   attachments?: AssistantAttachment[];
   /** Mã tin trả lời trên máy chủ, dùng để chấm đúng/sai */

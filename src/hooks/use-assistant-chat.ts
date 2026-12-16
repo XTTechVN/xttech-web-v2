@@ -35,6 +35,7 @@ const replyPlaceholder = ({ content, clientMessageId, replyKey, attachments }: T
   drafts: [],
   tables: [],
   tours: [],
+  choices: [],
   retry: { content, clientMessageId, attachments },
 });
 
@@ -158,7 +159,7 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
         const turn: Turn = { content, clientMessageId, replyKey: `a-${clientMessageId}`, attachments };
         const userKey = `u-${clientMessageId}`;
         const startedIn = conversationRef.current;
-        setEntries((list) => [...list, { key: userKey, role: 'user', content, status: 'ok', drafts: [], tables: [], tours: [], attachments }, replyPlaceholder(turn)]);
+        setEntries((list) => [...list, { key: userKey, role: 'user', content, status: 'ok', drafts: [], tables: [], tours: [], choices: [], attachments }, replyPlaceholder(turn)]);
 
         void runTurn(turn, resolve).then((outcome) => {
           if (outcome.accepted) return;

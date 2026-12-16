@@ -684,6 +684,35 @@ export interface ProductionOrder {
   items?: ProductionOrderItem[];
 }
 
+export interface CancelOrderPreviewDoor {
+  positionId: number;
+  positionCode: string;
+  doorName: string;
+  progressStatus: ProgressStepCode;
+  itemStatus: 'in_progress' | 'completed' | 'cancelled';
+}
+
+export interface CancelOrderPreviewReceipt {
+  id: number;
+  code: string;
+  approvedAt: string | null;
+}
+
+/** Kết quả xem trước khi hủy lệnh sản xuất. */
+export interface CancelOrderPreview {
+  orderId: number;
+  orderCode: string;
+  orderStatus: ProductionOrder['status'];
+  doors: CancelOrderPreviewDoor[];
+  /** null khi người gọi không có quyền đọc phiếu kho. */
+  approvedExportReceipts: CancelOrderPreviewReceipt[] | null;
+  approvedExportReceiptCount: number;
+  draftReceiptCount: number;
+  hasFinishedDoors: boolean;
+  blockedReason: string | null;
+  canCancel: boolean;
+}
+
 export interface ProgressStepStatus {
   isDone: boolean;
   isCurrent: boolean;
@@ -705,6 +734,9 @@ export interface ProgressMatrixItem {
   fulfillmentType?: DoorFulfillmentType;
   supplierName?: string | null;
   currentStatus: ProgressStepCode;
+  /** Lệnh sản xuất còn hiệu lực đang giữ cửa này (null nếu không thuộc lệnh nào). */
+  productionOrderId: number | null;
+  productionOrderCode: string | null;
   surveyed: ProgressStepStatus;
   producing: ProgressStepStatus;
   factoryDone: ProgressStepStatus;

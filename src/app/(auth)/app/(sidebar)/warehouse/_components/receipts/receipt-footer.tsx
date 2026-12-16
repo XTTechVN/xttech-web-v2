@@ -11,12 +11,14 @@ interface Props {
   onApprove?: () => void;
   onCancel?: () => void;
   onReturn?: () => void;
+  /** Nhãn nút theo loại phiếu gốc: trả hàng NCC hay nhập lại kho */
+  returnLabel: string;
 }
 
 const ROW = 'flex flex-col-reverse gap-2 md:flex-row md:justify-end';
 
-// Phiếu chờ duyệt: duyệt / hủy. Phiếu nhập đã duyệt còn trả được: trả hàng.
-export function ReceiptFooter({ status, approving, onApprove, onCancel, onReturn }: Props) {
+// Phiếu chờ duyệt: duyệt / hủy. Phiếu đã duyệt còn trả được: trả hàng (phiếu nhập) hoặc nhập lại kho (phiếu xuất).
+export function ReceiptFooter({ status, approving, onApprove, onCancel, onReturn, returnLabel }: Props) {
   if (status !== 'draft' && !onReturn) return null;
 
   return (
@@ -30,7 +32,7 @@ export function ReceiptFooter({ status, approving, onApprove, onCancel, onReturn
           )}
           {onReturn && (
             <Button variant="outline" icon={<Undo2 size={18} />} onClick={onReturn}>
-              Trả hàng
+              {returnLabel}
             </Button>
           )}
           {onApprove && (

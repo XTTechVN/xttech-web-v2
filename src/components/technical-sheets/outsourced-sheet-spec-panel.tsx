@@ -7,9 +7,10 @@ import type { ProductionSheet } from '@/types';
 
 interface OutsourcedSheetSpecPanelProps {
   sheet: ProductionSheet;
+  publicMode?: boolean;
 }
 
-export function OutsourcedSheetSpecPanel({ sheet }: OutsourcedSheetSpecPanelProps) {
+export function OutsourcedSheetSpecPanel({ sheet, publicMode = false }: OutsourcedSheetSpecPanelProps) {
   const qty = Math.max(1, Number(sheet.quantity) || 1);
   const visualModeLabel = POSITION_VISUAL_MODE_MAP[sheet.visualMode ?? 'cad'];
 
@@ -23,7 +24,9 @@ export function OutsourcedSheetSpecPanel({ sheet }: OutsourcedSheetSpecPanelProp
     },
     { label: 'Diện tích', value: `${(sheet.areaM2 || 0).toFixed(2)} m²`, mono: true },
     { label: 'Số lượng', value: `${qty} bộ`, mono: true },
-    { label: 'Nhà cung cấp', value: sheet.supplierName || 'Chưa gán NCC' },
+    ...(publicMode
+      ? []
+      : [{ label: 'Nhà cung cấp', value: sheet.supplierName || 'Chưa gán NCC' }]),
     { label: 'Chế độ hiển thị', value: visualModeLabel },
   ];
 

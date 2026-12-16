@@ -100,6 +100,9 @@ export interface ChatFileMeta {
   peaks?: number[];
   /** Video: ảnh bìa nhỏ (data URL JPEG) chụp ở máy người gửi, để hiện ngay trước khi tải và giải mã video */
   poster?: string;
+  /** Video: kích thước khung hình (điểm ảnh), để biết ngang hay dọc trước khi tải video */
+  width?: number;
+  height?: number;
 }
 
 /** Tin được trả lời: ảnh chụp nhanh tên người gửi và đoạn đầu nội dung lúc trả lời */
@@ -166,11 +169,18 @@ export interface ChatIceServers {
   expiresIn: number;
 }
 
+/** Vai trò trong nhóm: trưởng nhóm, phó nhóm, thành viên */
+export type ChatGroupRole = 'owner' | 'deputy' | 'member';
+
 export interface ChatConversation {
   id: number;
   kind: 'direct' | 'group' | 'guest';
   /** Người tạo nhóm; rỗng với cuộc 1-1 */
   createdBy: string | null;
+  /** Vai trò của mình trong nhóm; rỗng với cuộc 1-1 */
+  myRole: ChatGroupRole | null;
+  /** Trưởng nhóm và phó nhóm (gồm cả mình); ai không có tên ở đây là thành viên thường */
+  roles: Record<string, ChatGroupRole>;
   /** Tên nhóm; rỗng với cuộc 1-1 */
   name: string | null;
   /** Ảnh nhóm; rỗng với cuộc 1-1 hoặc nhóm chưa đặt ảnh */

@@ -63,6 +63,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NativeTrackingPlugin.class);
         registerPlugin(AppUpdatePlugin.class);
         registerPlugin(NativeCallPlugin.class);
+        registerPlugin(NativeMediaPlugin.class);
+        registerPlugin(NativeFilePlugin.class);
         // Chỉ hiện trên màn hình khóa khi Activity được mở bởi cuộc gọi (không đặt cố định trong manifest)
         applyCallLockScreenMode(getIntent());
         super.onCreate(savedInstanceState);

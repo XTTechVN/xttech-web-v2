@@ -1,8 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { getProjects } from '@/actions';
 import { Button, Input, Modal, Select } from '@/components';
-import { WarehouseSupplier } from '@/types';
+import { useCan } from '@/hooks';
 import { GlassOrderPanesEditor } from './glass-order-panes-editor';
 import { useGlassOrderGenerate } from './use-glass-order-generate';
 
@@ -11,16 +13,23 @@ export interface GlassOrderGenerateModalProps {
   onClose: () => void;
   projectId?: number;
   productionOrderId?: number;
-  glassSuppliers?: WarehouseSupplier[];
   onSuccess: () => void;
 }
 
+interface ProjectPicker {
+  value: string;
+  onChange: (value: string) => void;
+  options: Array<{ value: string; label: string }>;
+}
+
+// Mở từ tab Kho (chưa có dự án): có thêm ô chọn Dự án bắt buộc; đổi dự án thì hook tự đặt lại mọi lựa chọn (Modal giữ nguyên, không dựng lại)
 function GlassOrderGenerateModalBody({
   onClose,
   projectId,
-  productionOrderId,
+  productionOrderId: initialOrderId,
   onSuccess,
-}: Omit<GlassOrderGenerateModalProps, 'isOpen' | 'glassSuppliers'>) {
+  picker,
+}: Omit<GlassOrderGenerateModalProps, 'isOpen'> & { picker?: ProjectPicker }) {
   const {
     expectedDate,
     setExpectedDate,
@@ -30,6 +39,9 @@ function GlassOrderGenerateModalBody({
     setPanes,
     knownDoors,
     floors,
+    productionOrders,
+    productionOrderId,
+    handleProductionOrderChange,
     selectedFloorId,
     handleFloorChange,
     filterGlassType,
@@ -41,7 +53,7 @@ function GlassOrderGenerateModalBody({
     isLoadingPanes,
     isSubmitting,
     handleSubmit,
-  } = useGlassOrderGenerate({ projectId, productionOrderId, onSuccess, onClose });
+  } = useGlassOrderGenerate({ projectId, productionOrderId: initialOrderId, onSuccess, onClose });
 
   const footerNode = (
     <div className="flex items-center justify-between w-full">
@@ -70,7 +82,7 @@ function GlassOrderGenerateModalBody({
           form="glass-order-form"
           variant="primary"
           size="sm"
-          disabled={isSubmitting || panes.length === 0 || summary.unmeasuredCount > 0}
+          disabled={isSubmitting || !projectId || panes.length === 0 || summary.unmeasuredCount > 0}
         >
           {isSubmitting ? 'Đang Xử Lý...' : 'Tạo Đơn Đặt Kính'}
         </Button>
@@ -87,7 +99,35 @@ function GlassOrderGenerateModalBody({
       footer={footerNode}
     >
       <form id="glass-order-form" onSubmit={handleSubmit} className="flex flex-col h-full md:h-[84vh] space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg items-end">
+        {picker && (
+          <div className="max-w-md">
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              Dự Án <span className="text-red-500">*</span>
+            </label>
+            <Select
+              value={picker.value}
+              onChange={(e) => picker.onChange(e.target.value)}
+              options={[{ value: '', label: '— Chọn dự án —' }, ...picker.options]}
+              className="text-xs h-8"
+            />
+          </div>
+        )}
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg items-end">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              Lọc Theo Lệnh SX
+            </label>
+            <Select
+              value={productionOrderId ? String(productionOrderId) : ''}
+              onChange={(e) => handleProductionOrderChange(e.target.value ? Number(e.target.value) : undefined)}
+              options={[
+                { value: '', label: '— Toàn bộ dự án —' },
+                ...productionOrders.map((o) => ({ value: String(o.id), label: `${o.code} - ${o.name}` })),
+              ]}
+              className="text-xs h-8"
+            />
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
               Lọc Theo Tầng
@@ -152,10 +192,44 @@ function GlassOrderGenerateModalBody({
             glassOptions={glassCatalogNames}
             defaultGlassType={defaultGlassType}
             isLoading={isLoadingPanes}
+            emptyHint={projectId ? undefined : 'Chọn dự án để bóc tách ô kính'}
           />
         </div>
       </form>
     </Modal>
+  );
+}
+
+function GlassOrderGenerateModalShell({
+  onClose,
+  projectId,
+  productionOrderId,
+  onSuccess,
+}: Omit<GlassOrderGenerateModalProps, 'isOpen'>) {
+  const { can } = useCan();
+  const [picked, setPicked] = useState('');
+  const projects = useQuery({
+    queryKey: ['warehouse', 'glass-projects'],
+    queryFn: () => getProjects({ limit: 100 }),
+    enabled: !projectId && can('project:read'),
+    staleTime: 5 * 60 * 1000,
+  });
+  const effectiveProjectId = projectId ?? (picked ? Number(picked) : undefined);
+  const picker: ProjectPicker | undefined = projectId
+    ? undefined
+    : {
+        value: picked,
+        onChange: setPicked,
+        options: (projects.data?.items ?? []).map((p) => ({ value: String(p.id), label: `${p.code} - ${p.name}` })),
+      };
+  return (
+    <GlassOrderGenerateModalBody
+      onClose={onClose}
+      projectId={effectiveProjectId}
+      productionOrderId={productionOrderId}
+      onSuccess={onSuccess}
+      picker={picker}
+    />
   );
 }
 
@@ -168,8 +242,7 @@ export function GlassOrderGenerateModal({
 }: GlassOrderGenerateModalProps) {
   if (!isOpen) return null;
   return (
-    <GlassOrderGenerateModalBody
-      key={`${projectId ?? 0}-${productionOrderId ?? 0}`}
+    <GlassOrderGenerateModalShell
       onClose={onClose}
       projectId={projectId}
       productionOrderId={productionOrderId}

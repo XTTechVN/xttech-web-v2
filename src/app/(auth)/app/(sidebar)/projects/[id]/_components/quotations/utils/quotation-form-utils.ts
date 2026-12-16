@@ -29,10 +29,20 @@ export const DEFAULT_PRICING_CONFIG: ProjectQuotationPreviewRequest = {
   supplierMultiplier: 1.85,
 };
 
-// Giá phụ kiện coi là nhập tay khi khác giá gợi ý (bị trần bởi giá bộ cửa)
+// `sellingPrice`/`suggestedPrice` trên snapshot là TỔNG bộ (cửa + kính bổ sung + phụ kiện).
+// Giá nhập tay (`customSellingPrices`) là giá bộ cửa CHƯA gồm kính bổ sung (`base`):
+// kính bổ sung luôn được cộng riêng theo giá gợi ý. Chỗ khác chỉ gọi 2 hàm này, không tự trừ kính.
+export const getBaseSellingPrice = (item: QuotationDoorItemSnapshot): number =>
+  Math.max(0, item.sellingPrice - (item.extraGlassSellingPrice ?? 0));
+
+export const getBaseSuggestedPrice = (item: QuotationDoorItemSnapshot): number =>
+  Math.max(0, item.suggestedPrice - (item.extraGlassSuggestedPrice ?? 0));
+
+// Giá phụ kiện coi là nhập tay khi khác giá gợi ý (bị trần bởi giá bộ cửa chưa gồm kính)
 export const isAccessoryManual = (item: QuotationDoorItemSnapshot): boolean =>
   item.accessoryMode === 'separated' &&
-  item.accessorySellingPrice !== Math.min(item.accessorySuggestedPrice, item.sellingPrice);
+  item.accessorySellingPrice !==
+    Math.min(item.accessorySuggestedPrice, getBaseSellingPrice(item));
 
 // Khi tính riêng phụ kiện: bộ đã có giá tay (giá cửa hoặc giá phụ kiện)
 export const isSeparatedManual = (item: QuotationDoorItemSnapshot): boolean =>
@@ -48,7 +58,7 @@ export const extractManualPrices = (items: QuotationDoorItemSnapshot[]): ManualP
   const customSellingPrices: Record<number, number> = {};
   const customAccessoryPrices: Record<number, number> = {};
   items.forEach((item) => {
-    if (item.isManuallyEdited) customSellingPrices[item.positionId] = item.sellingPrice;
+    if (item.isManuallyEdited) customSellingPrices[item.positionId] = getBaseSellingPrice(item);
     if (isAccessoryManual(item)) customAccessoryPrices[item.positionId] = item.accessorySellingPrice;
   });
   return { customSellingPrices, customAccessoryPrices };

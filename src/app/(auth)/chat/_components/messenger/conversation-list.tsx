@@ -3,13 +3,15 @@
 import { useMemo, useState } from 'react';
 import { Pin } from 'lucide-react';
 import { Avatar, Badge } from '@/components';
-import { Chip, SearchField, TabState } from '@/components-remake';
+import { SearchField, TabState } from '@/components-remake';
 import useDebounce from '@/hooks/use-debounce';
 import { cn } from '@/utils/cn';
 import { getFileUrl } from '@/utils/string';
-import type { ChatConversationView } from '@/types';
+import type { ChatContact, ChatConversationView } from '@/types';
+import { ContactStrip } from './contact-strip';
 import { avatarOf, titleOf } from '@/utils/chat-conversation';
 import { listTime } from '@/utils/chat-format';
+import { useLongPress } from '@/components/chat/use-long-press';
 
 interface Props {
   conversations: ChatConversationView[];
@@ -23,6 +25,15 @@ interface Props {
   meId: string;
   /** Cuộc trò chuyện đã ghim: lên đầu danh sách */
   pins?: number[];
+  /** Có thì hiện dải người có thể nhắn phía trên ô tìm kiếm */
+  onPickContact?: (contact: ChatContact) => Promise<void>;
+  /** Có thì nhấn giữ một dòng (điện thoại) sẽ gọi hàm này để mở bảng chức năng */
+  onLongPress?: (conversation: ChatConversationView) => void;
+}
+
+function LongPressItem({ onLong, children }: { onLong?: () => void; children: (handlers: ReturnType<typeof useLongPress>) => React.ReactNode }) {
+  const handlers = useLongPress(() => onLong?.(), !!onLong);
+  return <>{children(handlers)}</>;
 }
 
 const previewOf = (conv: ChatConversationView, meId: string) => {
@@ -40,7 +51,7 @@ const FILTERS: { value: Filter; label: string }[] = [
 ];
 const matches = (conv: ChatConversationView, filter: Filter) => filter === 'all' || (filter === 'unread' ? conv.unreadCount > 0 : conv.kind !== 'direct');
 
-export function ConversationList({ conversations, loading, error, onRetry, selectedId, onSelect, onlineIds, meId, pins = [] }: Props) {
+export function ConversationList({ conversations, loading, error, onRetry, selectedId, onSelect, onlineIds, meId, pins = [], onPickContact, onLongPress }: Props) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const term = useDebounce(search, 250).trim().toLowerCase();
@@ -57,11 +68,25 @@ export function ConversationList({ conversations, loading, error, onRetry, selec
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex-none px-3 pb-2">
         <SearchField value={search} onChange={setSearch} placeholder="Tìm theo tên" label="Tìm cuộc trò chuyện theo tên" className="md:max-w-none" />
-        <div className="mt-2 flex gap-2" role="group" aria-label="Lọc cuộc trò chuyện">
+        {onPickContact && (
+          <div className="mt-2">
+            <ContactStrip meId={meId} onlineIds={onlineIds} onPick={onPickContact} />
+          </div>
+        )}
+        <div className="mt-1 flex gap-1" role="group" aria-label="Lọc cuộc trò chuyện">
           {FILTERS.map((f) => (
-            <Chip key={f.value} selected={filter === f.value} onClick={() => setFilter(f.value)}>
+            <button
+              key={f.value}
+              type="button"
+              aria-pressed={filter === f.value}
+              onClick={() => setFilter(f.value)}
+              className={cn(
+                'h-8 rounded-full px-3 text-sm transition active:scale-95',
+                filter === f.value ? 'bg-primary/15 font-medium text-primary' : 'text-slate-700 md:hover:bg-slate-100',
+              )}
+            >
               {f.label}
-            </Chip>
+            </button>
           ))}
         </div>
       </div>
@@ -81,23 +106,26 @@ export function ConversationList({ conversations, loading, error, onRetry, selec
               const online = conv.kind === 'direct' && !!conv.peer && onlineIds.has(conv.peer.id);
               return (
                 <li key={conv.id}>
+                  <LongPressItem onLong={onLongPress ? () => onLongPress(conv) : undefined}>
+                  {(press) => (
                   <button
                     type="button"
+                    {...press}
                     onClick={() => onSelect(conv.id)}
                     aria-current={conv.id === selectedId ? 'true' : undefined}
                     className={cn(
-                      'flex w-full items-center gap-3 rounded-control px-2 py-3 text-left transition active:bg-slate-100 md:hover:bg-slate-50',
-                      conv.id === selectedId && 'bg-primary/10 md:hover:bg-primary/10',
+                      'flex w-full items-center gap-3 rounded-control px-2 py-2 text-left transition active:bg-slate-100 md:hover:bg-slate-50',
+                      conv.id === selectedId && 'bg-primary/15 md:hover:bg-primary/15',
                       unread && conv.id !== selectedId && 'bg-slate-50',
                     )}
                   >
-                    <Avatar src={avatar ? getFileUrl(avatar) : undefined} name={name} size="xl" shape="square" className="!rounded-[16px]" status={online ? 'online' : undefined} />
+                    <Avatar src={avatar ? getFileUrl(avatar) : undefined} name={name} size="lg" status={online ? 'online' : undefined} />
                     <span className="min-w-0 flex-1">
                       {online && <span className="sr-only">Đang hoạt động. </span>}
                       <span className="flex items-baseline gap-2">
                         <span className={cn('min-w-0 flex-1 truncate text-sm text-slate-900', unread ? 'font-semibold' : 'font-medium')}>{name}</span>
                         {pins.includes(conv.id) && <Pin size={12} aria-label="Đã ghim" className="flex-none text-slate-400" />}
-                        <span className={cn('flex-none text-xs tabular-nums', unread ? 'font-medium text-primary' : 'text-slate-500')}>{listTime(conv.lastMessageAt)}</span>
+                        <span className={cn('flex-none text-xs tabular-nums', unread ? 'font-medium text-primary' : 'text-slate-600')}>{listTime(conv.lastMessageAt)}</span>
                       </span>
                       <span className="mt-0.5 flex items-center gap-2">
                         <span className={cn('min-w-0 flex-1 truncate text-sm', unread ? 'font-medium text-slate-900' : 'text-slate-600')}>{previewOf(conv, meId)}</span>
@@ -109,6 +137,8 @@ export function ConversationList({ conversations, loading, error, onRetry, selec
                       </span>
                     </span>
                   </button>
+                  )}
+                  </LongPressItem>
                 </li>
               );
             })}

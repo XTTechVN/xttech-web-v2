@@ -81,11 +81,12 @@ const without = (runs: Record<number, ApexRun>, id: number) => {
 async function gatherContext(
   conversation: ChatConversationView,
   callId: number,
+  replyId?: number,
 ): Promise<{ lines: AssistantChatContextLine[]; pool: ChatMessageView[] }> {
   const cache = queryClient.getQueryData<InfiniteData<MessagePageView>>(messagesKey(conversation));
   let pool = cache?.pages.flatMap((page) => page.items) ?? [];
   let hasMore = cache ? (cache.pages[cache.pages.length - 1]?.hasMore ?? false) : true;
-  let lines = collectApexContext(pool, callId);
+  let lines = collectApexContext(pool, callId, replyId);
   for (let i = 0; i < APEX_CONTEXT_EXTRA_PAGES && hasMore && lines.length < APEX_CONTEXT_LIMIT; i++) {
     const before = pool.reduce((min, m) => Math.min(min, m.id), callId);
     try {
@@ -95,7 +96,7 @@ async function gatherContext(
     } catch {
       break; // gửi phần ngữ cảnh đang có
     }
-    lines = collectApexContext(pool, callId);
+    lines = collectApexContext(pool, callId, replyId);
   }
   return { lines, pool };
 }
@@ -211,14 +212,14 @@ export const useApexCallStore = create<ApexCallState>()((set, get) => {
         }
         const controller = new AbortController();
         controllers.set(call.id, controller);
-        const entry: AssistantChatEntry = { key: `apex-${call.id}`, role: 'assistant', content: '', status: 'streaming', drafts: [], tables: [], tours: [] };
+        const entry: AssistantChatEntry = { key: `apex-${call.id}`, role: 'assistant', content: '', status: 'streaming', drafts: [], tables: [], tours: [], choices: [] };
         set((s) => ({ runs: { ...s.runs, [call.id]: { callMessageId: call.id, chatConversationId: conversation.id, entry, turn: null, masked: false, phase: 'streaming' } } }));
 
         let accepted = false;
         let finished = null as 'done' | 'error' | null;
         const run = async () => {
           try {
-            const { lines: context, pool } = await gatherContext(conversation, call.id);
+            const { lines: context, pool } = await gatherContext(conversation, call.id, call.reply?.id);
             const files = await gatherFiles(conversation, call, pool, controller.signal);
             await streamAssistantChatTurn(
               {

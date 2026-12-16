@@ -13,6 +13,8 @@ interface DoorProgressCardProps {
   position: ProjectDoorPosition;
   matrixItem?: ProgressMatrixItem;
   isSelected: boolean;
+  /** Cửa thuộc lệnh sản xuất mà người dùng chọn thiếu cửa khi lùi mốc (phải lùi cả lệnh). */
+  isOrderConflict?: boolean;
   onToggle: (id: number) => void;
 }
 
@@ -20,6 +22,7 @@ export function DoorProgressCard({
   position,
   matrixItem,
   isSelected,
+  isOrderConflict = false,
   onToggle,
 }: DoorProgressCardProps) {
   const isOutsourced = position.fulfillmentType === 'outsourced';
@@ -31,6 +34,7 @@ export function DoorProgressCard({
   });
   const doorName = position.description || (position.doorType === 'window' ? 'Cửa sổ' : 'Cửa đi');
   const floorText = position.floor?.name || matrixItem?.floorName || 'Tầng 1';
+  const orderCode = matrixItem?.productionOrderCode ?? null;
   const secondaryMeta = isOutsourced ? position.supplier?.name : position.color?.name;
 
   return (
@@ -40,8 +44,13 @@ export function DoorProgressCard({
       className={cn(
         'group relative flex cursor-pointer select-none flex-col overflow-hidden rounded-block border bg-white text-left transition-all duration-200',
         isSelected
-          ? 'border-primary bg-primary/[0.02] shadow-sm ring-2 ring-primary/20'
-          : 'border-slate-200/80 hover:border-primary/50 hover:shadow-md',
+          ? cn(
+              'border-primary bg-primary/[0.02] shadow-sm ring-2',
+              isOrderConflict ? 'ring-red-400' : 'ring-primary/20',
+            )
+          : isOrderConflict
+            ? 'border-red-400 bg-red-50/60 ring-2 ring-red-200'
+            : 'border-slate-200/80 hover:border-primary/50 hover:shadow-md',
       )}
     >
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2">
@@ -54,6 +63,23 @@ export function DoorProgressCard({
               className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold ${DOOR_FULFILLMENT_TYPE_MAP.outsourced.badgeClass}`}
             >
               {DOOR_FULFILLMENT_TYPE_MAP.outsourced.shortLabel}
+            </span>
+          )}
+          {orderCode && (
+            <span
+              className={cn(
+                'shrink-0 truncate rounded border px-1.5 py-0.5 text-[9px] font-semibold tabular-nums',
+                isOrderConflict
+                  ? 'border-red-300 bg-red-100 text-red-700'
+                  : 'border-primary/20 bg-primary/5 text-primary',
+              )}
+              title={
+                isOrderConflict
+                  ? `Cùng lệnh ${orderCode}: phải lùi cả lệnh`
+                  : `Thuộc lệnh sản xuất ${orderCode}`
+              }
+            >
+              {isOrderConflict ? `Cùng lệnh ${orderCode}` : orderCode}
             </span>
           )}
         </div>

@@ -1,13 +1,13 @@
 'use client';
 
 import React from 'react';
-import { Layers, Printer } from 'lucide-react';
+import { Layers, Printer, Share2 } from 'lucide-react';
 import { Button, Select } from '@/components';
 import type { ProductionSheet, ProjectFloor } from '@/types';
 import {
   FULFILLMENT_FILTER_OPTIONS,
   type FulfillmentFilter,
-} from '../../shared/technical-sheets';
+} from '@/components/technical-sheets';
 
 interface QuotationTechnicalSheetsToolbarProps {
   floors: ProjectFloor[];
@@ -17,11 +17,13 @@ interface QuotationTechnicalSheetsToolbarProps {
   fulfillmentFilter: FulfillmentFilter;
   selectedPositionId: number | 'all';
   isPrinting: boolean;
+  isSharing: boolean;
   isLoading: boolean;
   onFloorChange: (floorId: number | 'all') => void;
   onFulfillmentChange: (filter: FulfillmentFilter) => void;
   onSelectPosition: (positionId: number | 'all') => void;
   onPrint: () => void;
+  onShare: () => void;
 }
 
 export function QuotationTechnicalSheetsToolbar({
@@ -32,11 +34,13 @@ export function QuotationTechnicalSheetsToolbar({
   fulfillmentFilter,
   selectedPositionId,
   isPrinting,
+  isSharing,
   isLoading,
   onFloorChange,
   onFulfillmentChange,
   onSelectPosition,
   onPrint,
+  onShare,
 }: QuotationTechnicalSheetsToolbarProps) {
   const floorOptions = [
     { value: 'all', label: 'Tất cả tầng' },
@@ -85,18 +89,32 @@ export function QuotationTechnicalSheetsToolbar({
           </div>
         </div>
 
-        <Button
-          type="button"
-          variant="primary"
-          size="sm"
-          leftIcon={<Printer size={14} />}
-          loading={isPrinting}
-          disabled={isLoading || displayedCount === 0}
-          onClick={onPrint}
-          className="h-8 shrink-0 text-xs font-semibold"
-        >
-          In Thẻ A4 ({displayedCount})
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            leftIcon={<Share2 size={14} />}
+            loading={isSharing}
+            disabled={isLoading}
+            onClick={onShare}
+            className="h-8 text-xs font-semibold"
+          >
+            Chia sẻ
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            leftIcon={<Printer size={14} />}
+            loading={isPrinting}
+            disabled={isLoading || displayedCount === 0}
+            onClick={onPrint}
+            className="h-8 text-xs font-semibold"
+          >
+            In Thẻ A4 ({displayedCount})
+          </Button>
+        </div>
       </div>
 
       {selectableSheets.length > 0 && (

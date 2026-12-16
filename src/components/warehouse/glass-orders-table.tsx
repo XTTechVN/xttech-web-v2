@@ -10,7 +10,7 @@ import {
 } from '@/actions';
 import { GLASS_ORDER_STATUS_MAP } from '@/config/warehouse';
 import { useCan } from '@/hooks';
-import { GlassOrder } from '@/types';
+import { GlassOrder, GlassOrderListItem } from '@/types';
 import {
   exportGlassOrderToDxf, exportGlassOrderToExcel, printGlassOrderHtml, showErrorToast,
 } from '@/utils';
@@ -19,20 +19,24 @@ import { GlassPanesDetailTable } from './glass-panes-detail-table';
 
 export interface GlassOrdersTableProps {
   projectId?: number;
-  orders: GlassOrder[];
+  orders: GlassOrderListItem[];
   loading: boolean;
+  /** Hiện cột Dự án (danh sách xuyên dự án) */
+  showProject?: boolean;
+  /** Đang có tìm kiếm/bộ lọc: đổi nội dung khi danh sách trống */
+  filtered?: boolean;
   onRefresh: () => void;
 }
 
-export function GlassOrdersTable({ projectId, orders, loading, onRefresh }: GlassOrdersTableProps) {
+export function GlassOrdersTable({ projectId, orders, loading, showProject = false, filtered = false, onRefresh }: GlassOrdersTableProps) {
   const { can } = useCan();
   const [expandedOrderId, setExpandedOrderId] = useState<number | null>(null);
   const [activeOrderDetail, setActiveOrderDetail] = useState<GlassOrder | null>(null);
   const [exportingExcelId, setExportingExcelId] = useState<number | null>(null);
 
-  const resolveProjId = (order: GlassOrder): number | undefined => projectId ?? order.projectId;
+  const resolveProjId = (order: GlassOrderListItem): number | undefined => projectId ?? order.projectId;
 
-  const handleToggleExpand = async (order: GlassOrder) => {
+  const handleToggleExpand = async (order: GlassOrderListItem) => {
     const targetProjId = resolveProjId(order);
     if (expandedOrderId === order.id) {
       setExpandedOrderId(null);
@@ -48,7 +52,7 @@ export function GlassOrdersTable({ projectId, orders, loading, onRefresh }: Glas
     }
   };
 
-  const handleSendToSupplier = async (order: GlassOrder) => {
+  const handleSendToSupplier = async (order: GlassOrderListItem) => {
     const targetProjId = resolveProjId(order);
     if (!targetProjId) return;
     try {
@@ -60,7 +64,7 @@ export function GlassOrdersTable({ projectId, orders, loading, onRefresh }: Glas
     }
   };
 
-  const handleReceiveDelivery = async (order: GlassOrder) => {
+  const handleReceiveDelivery = async (order: GlassOrderListItem) => {
     const targetProjId = resolveProjId(order);
     if (!targetProjId) return;
     try {
@@ -75,7 +79,7 @@ export function GlassOrdersTable({ projectId, orders, loading, onRefresh }: Glas
     }
   };
 
-  const handleExportCad = async (order: GlassOrder) => {
+  const handleExportCad = async (order: GlassOrderListItem) => {
     const targetProjId = resolveProjId(order);
     if (!targetProjId) return;
     try {
@@ -85,7 +89,7 @@ export function GlassOrdersTable({ projectId, orders, loading, onRefresh }: Glas
     }
   };
 
-  const handleExportExcel = async (order: GlassOrder) => {
+  const handleExportExcel = async (order: GlassOrderListItem) => {
     const targetProjId = resolveProjId(order);
     if (!targetProjId || exportingExcelId !== null) return;
     setExportingExcelId(order.id);
@@ -99,7 +103,7 @@ export function GlassOrdersTable({ projectId, orders, loading, onRefresh }: Glas
     }
   };
 
-  const handlePrintOrder = async (order: GlassOrder) => {
+  const handlePrintOrder = async (order: GlassOrderListItem) => {
     const targetProjId = resolveProjId(order);
     if (!targetProjId) return;
     try {
@@ -116,6 +120,8 @@ export function GlassOrdersTable({ projectId, orders, loading, onRefresh }: Glas
           <thead className="bg-slate-50 text-slate-700 font-semibold uppercase tracking-wider border-b border-slate-200">
             <tr>
               <th className="p-3 w-36">Mã Đơn Đặt Kính</th>
+              {showProject && <th className="p-3">Dự Án</th>}
+              <th className="p-3">Lệnh SX</th>
               <th className="p-3 text-right">Số Tấm</th>
               <th className="p-3 text-right">Tổng Diện Tích (m²)</th>
               <th className="p-3 text-center">Trạng Thái</th>
@@ -126,11 +132,13 @@ export function GlassOrdersTable({ projectId, orders, loading, onRefresh }: Glas
           <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
-                <td colSpan={6} className="p-8 text-center text-slate-400">Đang tải danh sách đơn đặt kính...</td>
+                <td colSpan={showProject ? 8 : 7} className="p-8 text-center text-slate-400">Đang tải danh sách đơn đặt kính...</td>
               </tr>
             ) : orders.length === 0 ? (
               <tr>
-                <td colSpan={6} className="p-8 text-center text-slate-400">Chưa có đơn đặt kính nào cho dự án này.</td>
+                <td colSpan={showProject ? 8 : 7} className="p-8 text-center text-slate-400">
+                  {filtered ? 'Không có đơn nào khớp bộ lọc.' : 'Chưa có đơn đặt kính nào.'}
+                </td>
               </tr>
             ) : (
               orders.map((order) => {
@@ -144,6 +152,15 @@ export function GlassOrdersTable({ projectId, orders, loading, onRefresh }: Glas
                   <React.Fragment key={order.id}>
                     <tr data-highlight-id={highlightKey('glass_order', order.id)} className="hover:bg-slate-50/70 transition-colors">
                       <td className="p-3 font-mono font-bold text-slate-900">{order.code}</td>
+                      {showProject && (
+                        <td className="p-3 text-slate-800">
+                          {order.projectName ?? <span className="text-slate-400">—</span>}
+                          {order.projectCode && <div className="font-mono text-[11px] text-slate-500">{order.projectCode}</div>}
+                        </td>
+                      )}
+                      <td className="p-3 font-mono text-slate-700">
+                        {order.productionOrderCode ?? <span className="text-slate-400">—</span>}
+                      </td>
                       <td className="p-3 text-right font-mono tabular-nums font-bold text-primary">{order.totalPanes} tấm</td>
                       <td className="p-3 text-right font-mono tabular-nums font-semibold text-slate-800">{order.totalAreaM2.toFixed(3)} m²</td>
                       <td className="p-3 text-center">
@@ -182,7 +199,7 @@ export function GlassOrdersTable({ projectId, orders, loading, onRefresh }: Glas
                     </tr>
                     {isExpanded && activeOrderDetail && activeOrderDetail.id === order.id && (
                       <tr>
-                        <td colSpan={6} className="p-4 bg-slate-50/90 border-t border-b border-slate-200">
+                        <td colSpan={showProject ? 8 : 7} className="p-4 bg-slate-50/90 border-t border-b border-slate-200">
                           <GlassPanesDetailTable items={activeOrderDetail.items || []} />
                         </td>
                       </tr>

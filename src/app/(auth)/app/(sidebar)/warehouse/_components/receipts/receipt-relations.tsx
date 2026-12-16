@@ -15,7 +15,7 @@ interface Props {
 const ROW = 'flex w-full items-center gap-2 p-3 text-left';
 const LINK = 'cursor-pointer transition active:bg-slate-100 md:hover:bg-slate-50';
 
-// Liên kết hai chiều: phiếu trả trỏ về phiếu nhập gốc, phiếu gốc liệt kê các phiếu trả
+// Liên kết hai chiều: phiếu trả / nhập lại trỏ về phiếu gốc, phiếu gốc liệt kê các phiếu đó
 export function ReceiptRelations({ receipt, onOpen }: Props) {
   const related = receipt.relatedReceipts ?? [];
   if (!receipt.sourceReceiptId && !related.length) return null;
@@ -38,7 +38,8 @@ export function ReceiptRelations({ receipt, onOpen }: Props) {
             {row(
               receipt.sourceReceiptId,
               <span className="min-w-0 flex-1 text-sm text-slate-500">
-                Phiếu nhập gốc <strong className="font-semibold text-primary">{receipt.sourceReceiptCode ?? `#${receipt.sourceReceiptId}`}</strong>
+                {receipt.receiptReason === 'issue_return' ? 'Phiếu xuất gốc' : 'Phiếu nhập gốc'}{' '}
+                <strong className="font-semibold text-primary">{receipt.sourceReceiptCode ?? `#${receipt.sourceReceiptId}`}</strong>
               </span>,
             )}
           </li>

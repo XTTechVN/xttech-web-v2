@@ -39,6 +39,8 @@ interface GlassOrderPanesEditorProps {
   glassOptions?: string[];
   defaultGlassType?: string;
   isLoading?: boolean;
+  /** Thay nội dung khi chưa có tấm nào (ví dụ chưa chọn dự án) */
+  emptyHint?: string;
 }
 
 export function GlassOrderPanesEditor({
@@ -48,6 +50,7 @@ export function GlassOrderPanesEditor({
   glassOptions = [],
   defaultGlassType,
   isLoading,
+  emptyHint,
 }: GlassOrderPanesEditorProps) {
   const handleUpdateField = <K extends keyof EditablePaneItem>(
     index: number,
@@ -162,7 +165,7 @@ export function GlassOrderPanesEditor({
             {panes.length === 0 ? (
               <tr>
                 <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
-                  Chưa có tấm kính nào. Nhấn &quot;Thêm Tấm Kính&quot; để bổ sung ô kính vào đơn.
+                  {emptyHint ?? 'Chưa có tấm kính nào. Nhấn "Thêm Tấm Kính" để bổ sung ô kính vào đơn.'}
                 </td>
               </tr>
             ) : (

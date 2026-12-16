@@ -1,4 +1,5 @@
 import { FolderKanban, X } from 'lucide-react';
+import { motion } from 'motion/react';
 import type { ChatProjectRef, ChatReplyRef } from '@/types';
 
 const CLOSE_BTN = 'inline-flex size-9 flex-none items-center justify-center rounded-full active:bg-slate-200 md:hover:bg-slate-200';
@@ -6,15 +7,23 @@ const CLOSE_BTN = 'inline-flex size-9 flex-none items-center justify-center roun
 /** Dải phía trên ô nhập: đang sửa / đang trả lời một tin */
 export function ContextBar({ label, detail, onClose, closeLabel }: { label: string; detail?: string; onClose: () => void; closeLabel: string }) {
   return (
-    <div className="mb-2 flex items-center gap-2 rounded-control border-l-[3px] border-primary bg-slate-100 py-1 pl-3 pr-1 text-sm text-slate-700" role="status">
+    <motion.div
+      // Nảy lên từ ô nhập; đóng thì mờ dần nhanh (cần `AnimatePresence` ở nơi dùng)
+      initial={{ opacity: 0, y: 16, scale: 0.94 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 8, scale: 0.97, transition: { duration: 0.12 } }}
+      transition={{ type: 'spring', stiffness: 480, damping: 20 }}
+      className="mb-1 flex items-center gap-2 rounded-[14px] bg-slate-100 py-1 pl-3 pr-1 text-slate-500"
+      role="status"
+    >
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{label}</span>
-        {detail && <span className="block truncate text-xs text-slate-500">{detail}</span>}
+        <span className="block truncate text-xs font-semibold">{label}</span>
+        {detail && <span className="block truncate text-xs">{detail}</span>}
       </span>
       <button type="button" onClick={onClose} aria-label={closeLabel} className={CLOSE_BTN}>
         <X size={16} />
       </button>
-    </div>
+    </motion.div>
   );
 }
 

@@ -52,6 +52,14 @@ export const leaveChatGroup = async (conversationId: number): Promise<void> => {
   await api.post(`${BASE}/groups/${conversationId}/leave`);
 };
 
+/** Trưởng nhóm đặt/gỡ phó nhóm; phó nhóm chỉ đặt thêm phó nhóm */
+export const setChatGroupRole = async (conversationId: number, userId: string, role: 'deputy' | 'member'): Promise<ChatConversation> =>
+  (await api.put<ChatConversation>(`${BASE}/groups/${conversationId}/members/${userId}/role`, { role })).data;
+
+/** Trưởng nhóm giao quyền cho người khác; người giao thành phó nhóm */
+export const transferChatGroupOwner = async (conversationId: number, userId: string): Promise<ChatConversation> =>
+  (await api.put<ChatConversation>(`${BASE}/groups/${conversationId}/owner`, { userId })).data;
+
 /** Id người có chung cuộc trò chuyện với mình đang online */
 /** Tổng tin chưa đọc của mình ở mọi cuộc trò chuyện */
 export const getChatUnread = async (): Promise<number> => (await api.get<{ unread: number }>(`${BASE}/unread`)).data.unread;

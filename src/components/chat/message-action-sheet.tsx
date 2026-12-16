@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { motion } from 'motion/react';
 import { cn } from '@/utils/cn';
 import type { MessageMenuItem } from './message-menu';
 import { EmojiRow } from './message-reactions';
@@ -21,8 +22,19 @@ export function MessageActionSheet({ items, onReact, myReaction, onClose }: Prop
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/40 p-6" onClick={onClose}>
-      <div role="menu" aria-label="Tùy chọn tin nhắn" onClick={(e) => e.stopPropagation()} className="w-full max-w-64 overflow-hidden rounded-block bg-white py-1 shadow-xl">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.12 } }}
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/40 p-6"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.88, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.1 } }}
+        transition={{ type: 'spring', stiffness: 520, damping: 28 }}
+        role="menu" aria-label="Tùy chọn tin nhắn" onClick={(e) => e.stopPropagation()} className="w-full max-w-64 overflow-hidden rounded-block bg-white py-1 shadow-xl">
         {onReact && (
           <div className="border-b border-slate-100 px-1 pb-1 pt-0.5">
             <EmojiRow
@@ -50,7 +62,7 @@ export function MessageActionSheet({ items, onReact, myReaction, onClose }: Prop
             <span className="truncate">{item.label}</span>
           </button>
         ))}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

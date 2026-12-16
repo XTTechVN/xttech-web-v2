@@ -16,14 +16,17 @@ export type ReceiptReason =
   | 'rework_issue'
   | 'adjustment'
   | 'scrap'
-  | 'supplier_return';
+  | 'supplier_return'
+  | 'issue_return';
 
-export type ImportReceiptReason = 'purchase' | 'offcut_return' | 'adjustment';
+export type ImportReceiptReason = 'purchase' | 'offcut_return' | 'adjustment' | 'issue_return';
 export type ExportReceiptReason = 'production_issue' | 'rework_issue' | 'adjustment' | 'scrap' | 'supplier_return';
 
 export type ReceiptStatus = 'draft' | 'approved' | 'cancelled';
 
 export type ReturnStatus = 'none' | 'partial' | 'full';
+
+export type ReturnBlockedReason = 'production_profile';
 
 export type GlassOrderStatus =
   | 'draft'
@@ -197,13 +200,15 @@ export interface WarehouseReceiptItem {
   unitPrice: number;
   totalPrice: number;
   note?: string | null;
-  /** Dòng của phiếu nhập gốc (chỉ có trên phiếu trả) */
+  /** Dòng của phiếu gốc (chỉ có trên phiếu trả và phiếu nhập lại) */
   sourceLineId: number | null;
   /** Đã trả, tính từ phiếu trả đã duyệt */
   returnedQuantity: number;
   /** Đang nằm trong phiếu trả chờ duyệt */
   pendingReturnQuantity: number;
   returnableQuantity: number;
+  /** Dòng của phiếu xuất không được nhập lại kho */
+  returnBlockedReason: ReturnBlockedReason | null;
   /** Chỉ có trên phiếu nhập gốc trả hàng được */
   availableStock: number | null;
   /** Dòng nhập chưa có vật tư trong kho, vật tư được tạo khi duyệt phiếu */
@@ -269,7 +274,7 @@ export interface ReceiptCatalog {
   stocked: ReceiptCatalogStocked[];
 }
 
-/** Phiếu trả hàng lập từ một phiếu nhập, kể cả phiếu đã hủy */
+/** Phiếu trả hàng / nhập lại lập từ một phiếu gốc, kể cả phiếu đã hủy */
 export interface RelatedReceiptSummary {
   id: number;
   code: string;
@@ -284,7 +289,7 @@ export interface WarehouseReceipt {
   _can?: Partial<Record<'approve' | 'cancel' | 'return', boolean>> | null;
   sourceReceiptId: number | null;
   sourceReceiptCode: string | null;
-  /** null nếu không phải phiếu nhập mua đã duyệt */
+  /** null nếu không phải phiếu gốc hợp lệ (phiếu nhập mua hoặc phiếu xuất đã duyệt) */
   returnStatus: ReturnStatus | null;
   /** Chỉ có ở API chi tiết */
   relatedReceipts?: RelatedReceiptSummary[];
@@ -323,7 +328,8 @@ export interface WarehouseReceiptCreatePayload {
   items: WarehouseReceiptItemCreatePayload[];
 }
 
-export interface SupplierReturnCreatePayload {
+/** Dùng chung cho trả hàng NCC và nhập lại kho từ phiếu xuất */
+export interface ReceiptReturnCreatePayload {
   reason: string;
   lines: Array<{ sourceLineId: number; quantity: number }>;
 }
@@ -417,6 +423,21 @@ export interface GlassOrder {
   positions?: GlassOrderPositionVisual[];
   supplierName?: string | null;
   projectName?: string | null;
+}
+
+// Dòng của danh sách đơn đặt kính xuyên dự án (GET /api/v1/glass-orders)
+export interface GlassOrderListItem extends GlassOrder {
+  projectCode?: string | null;
+}
+
+export interface GlassOrderListParams {
+  search?: string;
+  projectId?: number;
+  productionOrderId?: number;
+  supplierId?: number;
+  status?: GlassOrderStatus;
+  offset?: number;
+  limit?: number;
 }
 
 export interface GlassOrderGeneratePayload {

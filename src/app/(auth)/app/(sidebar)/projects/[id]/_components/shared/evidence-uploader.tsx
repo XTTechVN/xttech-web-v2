@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { Camera, Trash2 } from 'lucide-react';
+import { Camera, ImagePlus, Play, X } from 'lucide-react';
 import { uploadProgressEvidence } from '@/actions';
 import { Button } from '@/components';
 import { BASE_MINIO_URL } from '@/config';
@@ -41,8 +41,8 @@ export function EvidenceUploader({ projectId, value, onChange, label, required }
   };
 
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between">
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-slate-700">
           {label ?? 'Ảnh / video thực tế'}
           {required && <span className="text-red-500"> *</span>}
@@ -51,7 +51,6 @@ export function EvidenceUploader({ projectId, value, onChange, label, required }
           ref={inputRef}
           type="file"
           accept="image/*,video/*"
-          capture="environment"
           multiple
           hidden
           onChange={(e) => void handleFiles(e.target.files)}
@@ -63,38 +62,51 @@ export function EvidenceUploader({ projectId, value, onChange, label, required }
           leftIcon={<Camera size={12} />}
           onClick={() => inputRef.current?.click()}
         >
-          Chụp / chọn ảnh
+          Chụp / chọn ảnh, video
         </Button>
       </div>
       {value.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-3">
           {value.map((media, index) => (
-            <div key={`${media.url}-${index}`} className="group relative">
+            <div key={`${media.url}-${index}`} className="relative">
               {media.type === 'video' ? (
-                <div className="flex h-16 w-16 items-center justify-center rounded-control border border-slate-200 bg-slate-100 text-[10px] text-slate-500">
-                  Video
+                <div className="relative h-20 w-20 overflow-hidden rounded-control border border-slate-200 bg-slate-900">
+                  <video
+                    src={mediaUrl(media.url)}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className="h-full w-full object-cover opacity-80"
+                  />
+                  <span className="absolute bottom-0.5 left-0.5 flex items-center gap-0.5 rounded bg-black/60 px-1 text-xs font-semibold text-white">
+                    <Play size={9} fill="currentColor" />
+                    Video
+                  </span>
                 </div>
               ) : (
-                 
                 <img
                   src={mediaUrl(media.url)}
                   alt={media.name ?? 'Minh chứng'}
-                  className="h-16 w-16 rounded-control border border-slate-200 object-cover"
+                  className="h-20 w-20 rounded-control border border-slate-200 object-cover"
                 />
               )}
               <button
                 type="button"
                 onClick={() => onChange(value.filter((_, i) => i !== index))}
-                className="absolute -right-1.5 -top-1.5 hidden cursor-pointer rounded-full bg-red-500 p-0.5 text-white group-hover:block"
-                title="Xóa"
+                className="absolute -right-2 -top-2 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-red-500 text-white shadow-sm hover:bg-red-600"
+                aria-label="Xóa tệp"
+                title="Xóa tệp"
               >
-                <Trash2 size={10} />
+                <X size={14} />
               </button>
             </div>
           ))}
         </div>
       ) : (
-        <p className="text-[11px] text-slate-400">Chưa có tệp nào.</p>
+        <div className="flex items-center gap-2 rounded-control bg-slate-50 px-3 py-3 text-xs text-slate-500">
+          <ImagePlus size={16} className="flex-none text-slate-400" />
+          Chụp hoặc chọn ảnh, video nghiệm thu
+        </div>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { motion } from 'motion/react';
 import { cn } from '@/utils/cn';
 import type { ChatReaction } from '@/types';
 
@@ -8,17 +9,22 @@ export const REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'
 export function EmojiRow({ mine, onPick, className }: { mine?: string; onPick: (emoji: string) => void; className?: string }) {
   return (
     <div role="group" aria-label="Thả cảm xúc" className={cn('flex items-center gap-0.5', className)}>
-      {REACTION_EMOJIS.map((emoji) => (
-        <button
+      {REACTION_EMOJIS.map((emoji, i) => (
+        <motion.button
           key={emoji}
+          initial={{ opacity: 0, scale: 0.4, y: 6 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ type: 'spring', stiffness: 520, damping: 20, delay: 0.03 * i }}
+          whileHover={{ scale: 1.25 }}
+          whileTap={{ scale: 0.9 }}
           type="button"
           aria-label={`Thả ${emoji}`}
           aria-pressed={mine === emoji}
           onClick={() => onPick(emoji)}
-          className={cn('inline-flex size-9 items-center justify-center rounded-full text-xl leading-none transition active:scale-90 md:hover:scale-125', mine === emoji && 'bg-primary/10')}
+          className={cn('inline-flex size-9 items-center justify-center rounded-full text-xl leading-none', mine === emoji && 'bg-primary/10')}
         >
           {emoji}
-        </button>
+        </motion.button>
       ))}
     </div>
   );

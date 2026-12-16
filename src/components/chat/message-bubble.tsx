@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Eye, Reply } from 'lucide-react';
+import { Download, Eye, Reply } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Avatar } from '@/components';
 import { ApexMark } from '@/components/assistant/apex-mark';
 import { cn } from '@/utils/cn';
@@ -12,6 +14,7 @@ import { timeOfDay } from '@/utils/chat-format';
 import { isAudioMime } from '@/utils/chat-file';
 import { MentionText, ProjectCard, ReplyQuote } from './message-extras';
 import { MessageFile } from './message-file';
+import { downloadAttachment, type AttachmentRef } from './use-attachment-url';
 import { MessageActionSheet } from './message-action-sheet';
 import { MessageMenu, type MessageMenuItem } from './message-menu';
 import { useLongPress } from './use-long-press';
@@ -31,6 +34,18 @@ const NAME_COLORS = [
   'text-indigo-700',
 ];
 const nameColor = (senderId: string) => NAME_COLORS[[...senderId].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % NAME_COLORS.length];
+
+/** Thêm mục "Tải về" ngay sau "Trả lời" (trước Sửa, Thu hồi); không có tệp thì giữ nguyên danh sách */
+const withDownload = (actions: MessageMenuItem[], attachment: AttachmentRef | null): MessageMenuItem[] => {
+  if (!attachment) return actions;
+  const item: MessageMenuItem = {
+    label: 'Tải về',
+    icon: <Download size={16} />,
+    onClick: () => void downloadAttachment(attachment).catch(() => toast.error('Không tải được tệp, thử lại sau')),
+  };
+  const at = actions.findIndex((a) => a.label === 'Trả lời') + 1;
+  return [...actions.slice(0, at), item, ...actions.slice(at)];
+};
 
 interface Props {
   message: ChatMessageView;
@@ -68,6 +83,8 @@ interface Props {
   onReact?: (emoji: string) => void;
   /** Có thì hiện tin gọi / câu trả lời APEX (máy chủ đã xác nhận liên kết); phòng khách không truyền */
   apex?: ApexBubbleContext;
+  /** Tin vừa đến sau khi mở cuộc trò chuyện: nảy ra khi hiện */
+  animateIn?: boolean;
 }
 
 export function MessageBubble({
@@ -77,6 +94,7 @@ export function MessageBubble({
   joined: joinedProp,
   senderName,
   senderTag,
+  animateIn = false,
   avatar,
   showAvatar,
   roundAvatar,
@@ -91,6 +109,7 @@ export function MessageBubble({
   onReact,
   apex,
 }: Props) {
+  const reduceMotion = useReducedMotion();
   const link = apex ? message.apex : null;
   // Câu trả lời APEX nằm bên trái với mọi người (kể cả người gọi), không nối với tin liền trước
   const apexReply = link?.role === 'reply';
@@ -105,12 +124,14 @@ export function MessageBubble({
   const showText = !message.project || message.text !== `Dự án ${message.project.code}`;
   const edited = !!message.editedAt && !recalled;
   const myReaction = message.reactions?.find((r) => r.userId === meId)?.emoji;
-  const hasMenu = !recalled && !!actions && actions.length > 0;
-  const menu = hasMenu ? <MessageMenu items={actions} onReact={onReact} myReaction={myReaction} /> : null;
+  // "Tải về" cho mọi tin có tệp (ảnh, video, tin thoại, tệp), của mình hay của người khác; chỉ cần quyền đọc nên không phụ thuộc `actions`
+  const items = withDownload(actions ?? [], !recalled && message.file && message.attachmentId && loadAttachment ? { attachmentId: message.attachmentId, file: message.file, load: loadAttachment } : null);
+  const hasMenu = !recalled && items.length > 0;
+  const menu = hasMenu ? <MessageMenu items={items} onReact={onReact} myReaction={myReaction} mine={mine} /> : null;
   const [sheetOpen, setSheetOpen] = useState(false);
   const press = useLongPress(() => setSheetOpen(true), hasMenu);
-  const replyAction = hasMenu ? actions.find((item) => item.label === 'Trả lời') : undefined;
-  const swipe = useSwipeReply(() => replyAction?.onClick(), !!replyAction, mine ? -1 : 1);
+  const replyAction = hasMenu ? items.find((item) => item.label === 'Trả lời') : undefined;
+  const swipe = useSwipeReply(() => replyAction?.onClick(), !!replyAction);
   // Một phần tử chỉ nhận một bộ xử lý chạm: ghép bấm giữ với vuốt trả lời
   const touch = {
     ...press,
@@ -134,7 +155,7 @@ export function MessageBubble({
 
   const bubbleCls = cn(
     'relative rounded-[18px] px-3.5 py-2',
-    mine ? 'rounded-br-[6px] bg-primary text-white' : 'rounded-bl-[6px] bg-slate-100 text-slate-900',
+    mine ? 'rounded-br-[6px] bg-primary text-white' : 'rounded-bl-[6px] bg-slate-200 text-slate-900',
     joined && (mine ? 'rounded-tr-[6px]' : 'rounded-tl-[6px]'),
     mentionsMe && 'bg-amber-50 ring-1 ring-amber-300',
   );
@@ -145,7 +166,7 @@ export function MessageBubble({
     <span
       className={cn(
         'absolute bottom-1.5 right-3 flex items-center gap-1.5 text-[11px] leading-none tabular-nums',
-        mine ? 'text-white/75' : 'text-slate-500',
+        mine ? 'text-white/90' : 'text-slate-600',
       )}
     >
       {edited && (
@@ -177,8 +198,12 @@ export function MessageBubble({
   );
 
   const row = (
-    <div
+    <motion.div
       data-message-id={message.id}
+      // Chỉ dùng opacity + dịch lên (chạy trên GPU, không làm chữ bị nhòe như khi scale)
+      initial={animateIn && !reduceMotion ? { opacity: 0, y: 10 } : false}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
       className={cn('group relative flex items-end gap-2 max-md:overflow-x-clip', mine ? 'justify-end' : 'justify-start', joined ? 'mt-[3px]' : 'mt-3')}
     >
       {mine && menu}
@@ -202,16 +227,17 @@ export function MessageBubble({
           )}
         </div>
       )}
-      <div
+      <motion.div
+        // Kéo theo tay 1:1; thả ra thì bật về chỗ cũ bằng lò xo
+        animate={{ x: swipe.offset }}
+        transition={swipe.dragging ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 38 }}
         className={cn(
           'flex max-w-[85%] flex-col md:max-w-[70%]',
           mine ? 'items-end' : 'items-start',
           !mine && avatar && 'max-w-[calc(85%-2.5rem)] md:max-w-[70%]',
           hasMenu && 'max-md:select-none max-md:[-webkit-touch-callout:none]',
           replyAction && 'max-md:touch-pan-y',
-          !swipe.dragging && 'transition-transform',
         )}
-        style={swipe.offset ? { transform: `translateX(${swipe.offset}px)` } : undefined}
         {...touch}
       >
         {senderName && !joined && !apexReply && (
@@ -252,7 +278,7 @@ export function MessageBubble({
           </>
         ) : (
           <>
-            {message.reply && <ReplyQuote reply={message.reply} mine={mine} onJump={onJumpTo ? () => onJumpTo(message.reply!.id) : undefined} />}
+            {message.reply && <ReplyQuote reply={message.reply} mine={mine} tucked onJump={onJumpTo ? () => onJumpTo(message.reply!.id) : undefined} />}
             <div className={bubbleCls}>
               {voice && message.file && message.attachmentId && loadAttachment ? (
                 <VoicePlayer attachmentId={message.attachmentId} file={message.file} mine={mine} load={loadAttachment} />
@@ -269,21 +295,35 @@ export function MessageBubble({
           </>
         )}
         {!recalled && message.reactions && <ReactionBadges reactions={message.reactions} meId={meId} align={mine ? 'end' : 'start'} onToggle={onReact} />}
-        {showTime && (
-          <p className="mt-0.5 px-1 text-[11px] tabular-nums text-slate-500">
-            <time dateTime={message.createdAt}>{timeOfDay(message.createdAt)}</time>
-            {timeNote && ` · ${timeNote}`}
-          </p>
-        )}
-      </div>
+      </motion.div>
       {!mine && menu}
-      {sheetOpen && hasMenu && <MessageActionSheet items={actions} onReact={onReact} myReaction={myReaction} onClose={() => setSheetOpen(false)} />}
-    </div>
+      <AnimatePresence>{sheetOpen && hasMenu && <MessageActionSheet items={items} onReact={onReact} myReaction={myReaction} onClose={() => setSheetOpen(false)} />}</AnimatePresence>
+    </motion.div>
   );
-  if (!apex || link?.role !== 'call') return row;
+  // Giờ gửi nằm ngoài hàng chứa avatar để avatar ngang đáy bong bóng, không bị đẩy xuống theo dòng giờ
+  const timeLine = showTime && (
+    <motion.p
+      initial={animateIn && !reduceMotion ? { opacity: 0 } : false}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.22 }}
+      className={cn('mt-0.5 px-1 text-[11px] tabular-nums text-slate-600', mine ? 'text-right' : avatar && 'pl-[44px]')}
+    >
+      <time dateTime={message.createdAt}>{timeOfDay(message.createdAt)}</time>
+      {timeNote && ` · ${timeNote}`}
+    </motion.p>
+  );
+  if (!apex || link?.role !== 'call') {
+    return (
+      <>
+        {row}
+        {timeLine}
+      </>
+    );
+  }
   return (
     <>
       {row}
+      {timeLine}
       <ApexCallNotice message={message} link={link} context={apex} />
     </>
   );

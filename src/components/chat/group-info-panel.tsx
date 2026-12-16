@@ -1,13 +1,16 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Camera, LogOut, Trash2, UserMinus } from 'lucide-react';
+import { Camera, LogOut, Trash2 } from 'lucide-react';
 import { Avatar, Input } from '@/components';
 import { Button } from '@/components-remake';
 import { getFileUrl } from '@/utils/string';
 import type { ChatConversationView } from '@/types';
 import { avatarOf, MIN_GROUP_MEMBERS, memberCountOf } from '@/utils/chat-conversation';
+import { memberActions, ROLE_LABEL, roleOf } from '@/utils/chat-group-roles';
+import { AvatarPreview } from './avatar-preview';
 import { InfoActions } from './info-actions';
+import { MemberMenu, type MemberMenuItem } from './member-menu';
 import { SharedMedia } from './shared-media';
 
 interface Props {
@@ -16,12 +19,14 @@ interface Props {
   me: { fullName?: string | null; avatar?: string | null } | undefined;
   /** Chỉ truyền khi người dùng được phép thêm thành viên */
   onAdd?: () => void;
-  /** Chỉ truyền khi người dùng được bớt thành viên (người tạo nhóm có quyền tạo nhóm) */
+  /** Chỉ truyền khi người dùng có quyền chat:create: thao tác quản lý nhóm theo vai trò của mình (xem `memberActions`) */
   onRemove?: (member: { id: string; name: string }) => void;
+  onSetRole?: (member: { id: string; name: string }, role: 'deputy' | 'member') => Promise<void>;
+  onTransfer?: (member: { id: string; name: string }) => void;
   onLeave: () => void;
-  /** Chỉ truyền cho người tạo nhóm có quyền tạo nhóm: xóa hẳn nhóm */
+  /** Chỉ truyền cho trưởng nhóm: xóa hẳn nhóm */
   onDelete?: () => void;
-  /** Chỉ truyền khi người dùng được đổi tên/ảnh nhóm (người tạo nhóm có quyền tạo nhóm) */
+  /** Chỉ truyền khi người dùng được đổi tên/ảnh nhóm (trưởng nhóm hoặc phó nhóm) */
   onRename?: (name: string) => Promise<void>;
   onChangeAvatar?: (file: File) => Promise<void>;
   pinned: boolean;
@@ -31,6 +36,7 @@ interface Props {
 const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 const NAME_MAX = 100;
+const ROLE_FAIL = 'Không đổi được vai trò. Thử lại sau.';
 
 interface Row {
   id: string;
@@ -40,7 +46,7 @@ interface Row {
 }
 
 // Nội dung cột thông tin nhóm (bên phải trên desktop, drawer trên màn hẹp): tên, thêm thành viên, danh sách thành viên
-export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onLeave, onDelete, onRename, onChangeAvatar, pinned, onTogglePin }: Props) {
+export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onSetRole, onTransfer, onLeave, onDelete, onRename, onChangeAvatar, pinned, onTogglePin }: Props) {
   const title = conversation.name || 'Nhóm chat';
   const groupAvatar = avatarOf(conversation);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -80,11 +86,27 @@ export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onLeav
     if (file.size > AVATAR_MAX_BYTES) return setError('Ảnh nhóm tối đa 5MB.');
     await run(() => onChangeAvatar(file), 'Không đổi được ảnh nhóm. Thử lại sau.');
   };
+  const myRole = conversation.myRole;
   const base: Row[] = [
     { id: meId, name: me?.fullName || 'Bạn', avatar: me?.avatar ?? null, tag: 'Bạn' },
     ...conversation.members.map((m) => ({ id: m.id, name: m.fullName || 'Người dùng', avatar: m.avatar })),
   ];
-  const rows = base.map((row) => (row.id === conversation.createdBy ? { ...row, tag: row.tag ? `${row.tag} · Người tạo` : 'Người tạo' } : row));
+  // Nhãn vai trò hiện cạnh tên: thành viên thường không có nhãn
+  const rows = base.map((row) => {
+    const role = roleOf(conversation, row.id, meId);
+    return role === 'member' ? row : { ...row, tag: row.tag ? `${row.tag} · ${ROLE_LABEL[role]}` : ROLE_LABEL[role] };
+  });
+  const owner = myRole === 'owner';
+  const menuFor = (row: Row): MemberMenuItem[] => {
+    const act = memberActions(myRole, roleOf(conversation, row.id, meId));
+    const who = { id: row.id, name: row.name };
+    const items: MemberMenuItem[] = [];
+    if (onSetRole && act.setDeputy) items.push({ label: 'Đặt làm phó nhóm', onClick: () => void run(() => onSetRole(who, 'deputy'), ROLE_FAIL) });
+    if (onSetRole && act.unsetDeputy) items.push({ label: 'Gỡ phó nhóm', onClick: () => void run(() => onSetRole(who, 'member'), ROLE_FAIL) });
+    if (onTransfer && act.transfer) items.push({ label: 'Chuyển quyền trưởng nhóm', onClick: () => onTransfer(who) });
+    if (onRemove && act.remove) items.push({ label: 'Bớt khỏi nhóm', danger: true, disabledReason: tooSmall ? tooSmallReason : undefined, onClick: () => onRemove(who) });
+    return items;
+  };
 
   const tooSmall = memberCountOf(conversation) <= MIN_GROUP_MEMBERS;
   const tooSmallReason = `Nhóm cần ít nhất ${MIN_GROUP_MEMBERS} người`;
@@ -101,7 +123,7 @@ export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onLeav
               onClick={() => fileRef.current?.click()}
               className="relative cursor-pointer rounded-[24px] disabled:cursor-wait disabled:opacity-60"
             >
-              <Avatar src={groupAvatar ? getFileUrl(groupAvatar) : undefined} name={title} size="xl" shape="square" className="size-20 !rounded-[24px] text-2xl" />
+              <Avatar src={groupAvatar ? getFileUrl(groupAvatar) : undefined} name={title} size="xl" className="size-20 text-2xl" />
               <span className="absolute -bottom-0.5 -right-0.5 flex size-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600">
                 <Camera size={14} />
               </span>
@@ -118,7 +140,9 @@ export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onLeav
             />
           </>
         ) : (
-          <Avatar src={groupAvatar ? getFileUrl(groupAvatar) : undefined} name={title} size="xl" shape="square" className="size-20 !rounded-[24px] text-2xl" />
+          <AvatarPreview src={groupAvatar ? getFileUrl(groupAvatar) : undefined} name={title}>
+            <Avatar src={groupAvatar ? getFileUrl(groupAvatar) : undefined} name={title} size="xl" className="size-20 text-2xl" />
+          </AvatarPreview>
         )}
         {editing ? (
           <form
@@ -172,18 +196,7 @@ export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onLeav
                 <span className="block truncate text-sm font-medium text-slate-900">{row.name}</span>
                 {row.tag && <span className="block text-xs text-slate-500">{row.tag}</span>}
               </span>
-              {onRemove && row.id !== meId && (
-                <button
-                  type="button"
-                  aria-label={`Bớt ${row.name} khỏi nhóm`}
-                  title={tooSmall ? tooSmallReason : undefined}
-                  disabled={tooSmall}
-                  onClick={() => onRemove({ id: row.id, name: row.name })}
-                  className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-full text-slate-500 transition active:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 md:size-9 md:hover:bg-slate-100 md:hover:text-red-600"
-                >
-                  <UserMinus size={16} />
-                </button>
-              )}
+              {row.id !== meId && <MemberMenu label={`Thao tác với ${row.name}`} items={menuFor(row)} />}
             </li>
           ))}
         </ul>
@@ -191,13 +204,17 @@ export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onLeav
       <section className="border-t border-slate-100 pt-4">
         <button
           type="button"
-          disabled={tooSmall}
+          disabled={tooSmall || owner}
           onClick={onLeave}
           className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-control px-2 text-sm font-medium text-red-600 transition active:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 md:hover:bg-red-50"
         >
           <LogOut size={16} aria-hidden /> Rời nhóm
         </button>
-        {tooSmall && <p className="px-2 text-xs text-slate-500">{tooSmallReason}, nên chưa rời được.</p>}
+        {owner ? (
+          <p className="px-2 text-xs text-slate-500">Trưởng nhóm cần chuyển quyền cho người khác (menu ⋮ cạnh thành viên) trước khi rời nhóm.</p>
+        ) : (
+          tooSmall && <p className="px-2 text-xs text-slate-500">{tooSmallReason}, nên chưa rời được.</p>
+        )}
         {onDelete && (
           <button
             type="button"

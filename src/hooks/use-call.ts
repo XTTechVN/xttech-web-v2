@@ -61,6 +61,8 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
+  // Camera đang dùng (trước/sau)
+  const [facing, setFacing] = useState<'user' | 'environment'>('user');
   const [error, setError] = useState('');
   // Cuộc gọi đến được yêu cầu trả lời tự động (bấm Trả lời trên thông báo native), chờ socket mở
   const [answerId, setAnswerId] = useState<string | null>(null);
@@ -115,10 +117,12 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     void pc?.then((p) => p.close()).catch(() => undefined);
     localRef.current?.getTracks().forEach((t) => t.stop());
     localRef.current = null;
+    void NativeCall.stopCallService();
     pendingIce.current = [];
     setLocalStream(null);
     setRemoteStream(null);
     setMicOn(true);
+    setFacing('user');
     setCamOn(true);
   };
 
@@ -173,6 +177,8 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: video ? { facingMode: 'user' } : false });
       localRef.current = stream;
       setLocalStream(stream);
+      // Micro đã mở lúc app còn ở phía trước: bật dịch vụ nền để tắt màn hình vẫn không mất micro
+      void NativeCall.startCallService();
       return stream;
     } catch (e) {
       setError(mediaErrorText(e, video));
@@ -287,6 +293,33 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     if (!track) return;
     track.enabled = !track.enabled;
     setCamOn(track.enabled);
+  };
+
+  /** Lật camera trước/sau: mở camera mới rồi đổi track ngay trên đường gửi, không thương lượng lại. Lỗi: giữ camera cũ và báo */
+  const flipCam = async () => {
+    const local = localRef.current;
+    const old = local?.getVideoTracks()[0];
+    if (!local || !old) return;
+    const next = facing === 'user' ? 'environment' : 'user';
+    try {
+      const media = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: next } } });
+      const track = media.getVideoTracks()[0];
+      const pc = await pcRef.current;
+      const sender = pc?.getSenders().find((x) => x.track?.kind === 'video');
+      if (!track || !sender || localRef.current !== local) {
+        track?.stop();
+        return;
+      }
+      track.enabled = old.enabled; // đang tắt camera thì lật xong vẫn tắt
+      await sender.replaceTrack(track);
+      local.removeTrack(old);
+      old.stop();
+      local.addTrack(track);
+      setLocalStream(new MediaStream(local.getTracks()));
+      setFacing(next);
+    } catch {
+      setError('Không lật được camera. Máy này có thể chỉ có một camera.');
+    }
   };
 
   /** Mở camera và thêm vào cuộc gọi đang có (chưa thương lượng lại, người gọi sẽ gửi offer mới). Lỗi: báo và trả false */
@@ -446,6 +479,8 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     hangup,
     toggleMic,
     toggleCam,
+    flipCam,
+    facing,
     requestVideo,
     acceptUpgrade,
     declineUpgrade,

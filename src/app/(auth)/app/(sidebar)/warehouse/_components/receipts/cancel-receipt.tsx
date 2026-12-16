@@ -33,7 +33,8 @@ function CancelForm({ receipt, onClose, onCancelled }: { receipt: WarehouseRecei
     mutationFn: () => cancelWarehouseReceipt(receipt.id, reason.trim()),
     onSuccess: () => {
       refreshWarehouse();
-      toast.success('Đã hủy phiếu kho và giải phóng vật tư giữ chỗ');
+      // Phiếu nhập không giữ chỗ vật tư
+      toast.success(receipt.receiptType === 'export' ? 'Đã hủy phiếu kho và giải phóng vật tư giữ chỗ' : 'Đã hủy phiếu kho');
       onCancelled();
     },
     onError: (e) => showErrorToast(e, 'Không thể hủy phiếu kho'),

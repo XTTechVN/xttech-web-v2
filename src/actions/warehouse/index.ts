@@ -11,9 +11,11 @@ import {
   WarehouseReceipt,
   WarehouseReceiptCreatePayload,
   ReceiptCatalog,
-  SupplierReturnCreatePayload,
+  ReceiptReturnCreatePayload,
   ShortageCheckResponse,
   GlassOrder,
+  GlassOrderListItem,
+  GlassOrderListParams,
   GlassOrderGeneratePayload,
   GlassPanePreviewItem,
   GlassOrderCreatePayload,
@@ -238,9 +240,18 @@ export async function createWarehouseReceipt(
 // Trả hàng theo phiếu nhập đã duyệt; máy chủ tự lấy nhà cung cấp, vật tư và đơn giá từ phiếu gốc
 export async function createSupplierReturn(
   receiptId: number,
-  payload: SupplierReturnCreatePayload
+  payload: ReceiptReturnCreatePayload
 ): Promise<WarehouseReceipt> {
   const response = await api.post<WarehouseReceipt>(`/api/v1/warehouse/receipts/${receiptId}/supplier-returns`, payload);
+  return response.data;
+}
+
+// Nhập lại kho theo phiếu xuất đã duyệt; máy chủ tự lấy vật tư và đơn giá từ phiếu gốc
+export async function createIssueReturn(
+  receiptId: number,
+  payload: ReceiptReturnCreatePayload
+): Promise<WarehouseReceipt> {
+  const response = await api.post<WarehouseReceipt>(`/api/v1/warehouse/receipts/${receiptId}/issue-returns`, payload);
   return response.data;
 }
 
@@ -315,14 +326,14 @@ export async function createReworkIssue(
 // =========================================================================
 // 6. GLASS ORDERS
 // =========================================================================
-export async function getProjectGlassOrders(
-  projectId: number,
-  params?: { status?: string; supplier_id?: number; limit?: number; offset?: number }
-): Promise<BaseResponseWithPagination<GlassOrder>> {
-  const response = await api.get(`/api/v1/projects/${projectId}/glass-orders`, { params });
+// Danh sách đơn đặt kính toàn doanh nghiệp (không bắt buộc dự án); lọc phía server, phân trang theo meta
+export async function getGlassOrders(
+  params?: GlassOrderListParams
+): Promise<BaseResponseWithPagination<GlassOrderListItem>> {
+  const response = await api.get('/api/v1/glass-orders', { params });
   return {
     items: response.data?.items || [],
-    meta: response.data?.meta || { total: 0, offset: 0, limit: 10, next: false },
+    meta: response.data?.meta || { total: 0, offset: 0, limit: 20, next: false },
   };
 }
 

@@ -6,7 +6,7 @@ import { Loader2 } from 'lucide-react';
 import { Drawer, DrawerHeader } from '@/components-remake';
 import { decryptFile } from '@/utils/chat-crypto';
 import { previewKindOf } from '@/utils/chat-file';
-import { downloadOrShareBlob } from '@/utils/file';
+import { saveBlobToDevice } from '@/utils/save-file';
 import type { AttachmentRef } from './use-attachment-url';
 
 // Bộ xem trước dùng chung với trang Tài liệu; tải khi cần để khung chat không phải kéo thư viện Word/Excel/PDF
@@ -30,7 +30,7 @@ export function FilePreviewDrawer({ attachmentId, file, load, isOpen, onClose }:
     gcTime: 60_000,
   });
   const mime = file.mime || 'application/octet-stream';
-  const onDownload = () => void downloadOrShareBlob(new Blob([buffer ?? new ArrayBuffer(0)], { type: mime }), file.name, mime);
+  const onDownload = () => void saveBlobToDevice(new Blob([buffer ?? new ArrayBuffer(0)], { type: mime }), file.name, mime);
   const message = error ? 'Không mở được tệp để xem trước.' : null;
 
   return (
