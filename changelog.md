@@ -2,6 +2,22 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-17 (Kết chuyển cuối kỳ theo từng bước, Đợt 1)
+
+### Added
+- Tab "Kết chuyển cuối kỳ" hiện bút toán theo từng bước (621/622/623/627 → 154, 521 → 511, 511/515/711 → 911, chi phí → 911, 821 → 911, 911 ↔ 4212): mỗi bước một khối với cột Nợ TK | Có TK | Công trình | Được trừ thuế | Số tiền (điện thoại hiện dạng thẻ); bước chưa áp dụng hiện một dòng xám kèm lý do.
+- Danh sách kiểm tra trước khi kết chuyển (chặn / cảnh báo / lưu ý); mục có tab đích có nút "Đi tới", ví dụ chi phí chung chưa phân bổ đưa sang tab Phân bổ chi phí chung.
+- Bảng kết quả kinh doanh rút gọn kiểu B02 và dòng kiểm tra các TK loại 5-9 về 0 sau kết chuyển.
+- Kỳ đã kết chuyển: cảnh báo kèm nút "Chạy lại" (hỏi xác nhận, hủy bộ cũ rồi lập bộ mới); lỗi `CLOSING_ALREADY_RUN` được báo dễ hiểu và tải lại xem trước.
+- Action `previewClosing` (POST `/finance/closing/preview`), các kiểu `ClosingPreviewResponse`, `ClosingStep`, `ClosingEntry`, `ClosingCheck`, `ClosingPeriodSummary`... và từ điển `CLOSING_STEP_MAP`, `CLOSING_CHECK_MAP`, `CLOSING_CHECK_LEVEL_MAP`, `COGS_REASON_MAP`, `CLOSING_PERIOD_STATUS_MAP`.
+
+### Changed
+- Xem trước kết chuyển tự tải theo tháng/năm và cần quyền `finance_statutory:read`; nút thực hiện chỉ hiện với `finance_voucher:post` và khi không còn mục chặn.
+- Bỏ tùy chọn chứng từ kết chuyển dạng nháp (`autoPost`): chứng từ luôn ghi sổ ngay.
+
+### Removed
+- `closing-preview-panel.tsx`, `TRANSFER_DIRECTION_MAP`, kiểu `ClosingPreview`, `ClosingPreviewLine`, `ClosingExecutePayload` (FE không dùng `items`/`transferDirection` nữa).
+
 ## [Unreleased] - 2026-12-17 (Sửa chứng từ tải lỗi không còn hiện form trống)
 
 ### Fixed

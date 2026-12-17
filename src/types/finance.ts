@@ -899,59 +899,198 @@ export interface SourceQueueImportPayload {
   autoPost?: boolean;
 }
 
-export interface ClosingPreviewLine {
+/** Các bước kết chuyển cuối kỳ, theo thứ tự hạch toán */
+export type ClosingStepCode =
+  | 'wip_to_154'
+  | 'cogs_154_to_632'
+  | 'revenue_deduction_to_511'
+  | 'revenue_to_911'
+  | 'expense_to_911'
+  | 'cit_accrual'
+  | 'cit_to_911'
+  | 'result_to_4212'
+  | 'retained_earnings_rollover';
+
+export type ClosingCheckLevel = 'blocker' | 'warning' | 'info';
+
+export type ClosingCheckCode =
+  | 'PERIOD_LOCKED'
+  | 'PERIOD_TAX_FILED'
+  | 'CLOSING_ACCOUNT_MISSING'
+  | 'UNALLOCATED_OVERHEAD'
+  | 'UNPOSTED_VOUCHERS'
+  | 'DEPRECIATION_NOT_RUN'
+  | 'PRIOR_PERIOD_NOT_CLOSED'
+  | 'LATER_PERIOD_CLOSED'
+  | 'WIP_NEGATIVE'
+  | 'REVENUE_WITHOUT_COGS'
+  | 'COMPLETED_PROJECT_WIP_REMAINS'
+  | 'RETAINED_EARNINGS_NOT_ROLLED'
+  | 'FOREIGN_CURRENCY_VOUCHERS'
+  | 'LEGACY_CLOSING_AMBIGUOUS'
+  | 'NEXT_YEAR_ROLLOVER_EXISTS';
+
+/** Tab đích khi bấm "Đi tới" ở một mục kiểm tra (khớp tab con của Tổng hợp & khóa sổ) */
+export type ClosingCheckTarget =
+  | 'overhead_allocation'
+  | 'fixed_asset_depreciation'
+  | 'journal'
+  | 'period_locks';
+
+export type CogsReason =
+  | 'completed'
+  | 'handed_over'
+  | 'acceptance_signed'
+  | 'revenue_in_period'
+  | 'manual';
+
+export type ClosingPeriodStatus = 'posted' | 'voided';
+
+export interface ClosingPreviewRequest {
+  year: number;
+  month: number;
+}
+
+export interface ClosingExecuteRequest {
+  year: number;
+  month: number;
+  postingDate: string | null;
+  description: string | null;
+  /** Kỳ đã kết chuyển thì phải gửi true để hủy bộ cũ và lập lại */
+  replaceExisting: boolean;
+}
+
+export interface ClosingCheck {
+  code: ClosingCheckCode;
+  level: ClosingCheckLevel;
+  message: string;
+  count: number | null;
+  targetTab: ClosingCheckTarget | null;
+}
+
+export interface CogsCandidate {
+  projectId: number | null;
+  projectCode: string | null;
+  projectName: string | null;
+  projectStatus: string | null;
+  completedDate: string | null;
+  acceptanceSignedAt: string | null;
+  wipBalance: number;
+  wipDeductible: number;
+  wipNonDeductible: number;
+  revenueInPeriod: number;
+  reason: CogsReason | null;
+  suggestedAmount: number;
+  selectedAmount: number;
+}
+
+export interface ClosingEntry {
+  debitAccountId: number;
+  debitAccountCode: string;
+  debitAccountName: string;
+  creditAccountId: number;
+  creditAccountCode: string;
+  creditAccountName: string;
+  amount: number;
+  projectId: number | null;
+  projectCode: string | null;
+  projectName: string | null;
+  isTaxDeductible: boolean;
+  description: string;
+}
+
+export interface ClosingStep {
+  stepCode: ClosingStepCode;
+  order: number;
+  voucherType: Extract<VoucherType, 'closing_entry' | 'general_journal'>;
+  postingDate: string;
+  isApplicable: boolean;
+  skipReason: string | null;
+  totalAmount: number;
+  entries: ClosingEntry[];
+}
+
+/** Kết quả kinh doanh rút gọn (kiểu B02) sau khi giả lập các bước kết chuyển */
+export interface ClosingResultSummary {
+  grossRevenue: number;
+  revenueDeductions: number;
+  netRevenue: number;
+  cogs: number;
+  grossProfit: number;
+  financialIncome: number;
+  financialExpense: number;
+  sellingExpense: number;
+  adminExpense: number;
+  otherIncome: number;
+  otherExpense: number;
+  profitBeforeTax: number;
+  citExpense: number;
+  netProfitAfterTax: number;
+}
+
+/** TK loại 5-9 còn số dư sau khi giả lập kết chuyển (mong đợi rỗng) */
+export interface ClosingResidualAccount {
   accountId: number;
   accountCode: string;
   accountName: string;
-  category: AccountCategory;
-  debitBalance: number;
-  creditBalance: number;
-  closingAmount: number;
-  isTaxDeductible: boolean;
-  transferDirection: 'to_911_debit' | 'to_911_credit' | 'profit_to_4212' | 'loss_to_4212';
+  balance: number;
 }
 
-export interface ClosingPreview {
+export interface ClosingPeriodSummary {
   year: number;
   month: number;
+  status: ClosingPeriodStatus;
+  postedAt: string | null;
+  postedByName: string | null;
+  profitBeforeTax: number;
+  citExpense: number;
+  netProfitAfterTax: number;
+  voucherCount: number;
+  _can?: { void?: boolean };
+}
+
+export interface ClosingPeriodVoucher {
+  /** null với phiếu kết chuyển kiểu cũ `KC-YYYY-MM` */
+  stepCode: ClosingStepCode | null;
+  voucherId: number;
+  voucherNo: string;
+  voucherType: Extract<VoucherType, 'closing_entry' | 'general_journal'>;
+  postingDate: string;
+  totalAmount: number;
+  status: ClosingPeriodStatus;
+}
+
+export interface ClosingPeriodDetail extends ClosingPeriodSummary {
+  vouchers: ClosingPeriodVoucher[];
+}
+
+export interface ClosingPreviewResponse {
+  year: number;
+  month: number;
+  regime: AccountingRegime;
+  periodStartDate: string;
   periodEndDate: string;
   isPeriodLocked: boolean;
-  revenueTotal: number;
-  expenseTotal: number;
-  netProfitBeforeTax: number;
-  b4NonDeductibleTotal: number;
+  isTaxFiled: boolean;
+  isFiscalYearStart: boolean;
+  existingPeriod: ClosingPeriodSummary | null;
+  checks: ClosingCheck[];
+  cogsCandidates: CogsCandidate[];
+  steps: ClosingStep[];
+  summary: ClosingResultSummary;
+  residualAccounts: ClosingResidualAccount[];
+  citRatePercent: number;
   accountingProfit: number;
   nonDeductibleExpenseTotal: number;
   nonDeductibleInventoryWipTotal: number;
   taxableIncome: number;
   estimatedCitAmount: number;
   taxSavingsLostEstimate: number;
-  items: ClosingPreviewLine[];
-  alreadyClosedVoucherId?: number | null;
-  alreadyClosedVoucherNo?: string | null;
-  hasUnallocatedOverhead?: boolean;
-}
-
-export interface ClosingExecutePayload {
-  year: number;
-  month: number;
-  postingDate?: string;
-  description?: string;
-  autoPost?: boolean;
 }
 
 export interface ClosingExecuteResponse {
-  vouchers: VoucherDetail[];
-  closedCount: number;
-  netProfitBeforeTax: number;
-  b4NonDeductibleTotal: number;
-  accountingProfit: number;
-  nonDeductibleExpenseTotal: number;
-  nonDeductibleInventoryWipTotal: number;
-  taxableIncome: number;
-  estimatedCitAmount: number;
-  taxSavingsLostEstimate: number;
-  message?: string | null;
+  period: ClosingPeriodDetail;
+  message: string;
 }
 
 // =========================================================================

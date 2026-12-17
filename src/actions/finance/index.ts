@@ -28,9 +28,10 @@ import type {
   CashCountVoidPayload,
   CashflowQueryParams,
   CashflowReport,
-  ClosingExecutePayload,
+  ClosingExecuteRequest,
   ClosingExecuteResponse,
-  ClosingPreview,
+  ClosingPreviewRequest,
+  ClosingPreviewResponse,
   ComparativeBaselineFormCode,
   ComparativeBaselineItem,
   ComparativeBaselineResponse,
@@ -499,30 +500,29 @@ export const importSourceQueueItem = async (
   return response.data;
 };
 
-export async function getClosingPreview(
-  year: number,
-  month: number,
-): Promise<ClosingPreview>;
-export async function getClosingPreview(params: {
-  year: number;
-  month: number;
-}): Promise<ClosingPreview>;
-export async function getClosingPreview(
-  yearOrParams: number | { year: number; month: number },
-  monthArg?: number,
-): Promise<ClosingPreview> {
-  const params =
-    typeof yearOrParams === 'number'
-      ? { year: yearOrParams, month: monthArg ?? 1 }
-      : yearOrParams;
-  const response = await api.get<ClosingPreview>(`${FINANCE_BASE}/closing/preview`, {
+/** Xem trước kết chuyển với số mặc định (giá vốn, thuế TNDN theo gợi ý của hệ thống) */
+export const getClosingPreview = async (
+  params: ClosingPreviewRequest,
+): Promise<ClosingPreviewResponse> => {
+  const response = await api.get<ClosingPreviewResponse>(`${FINANCE_BASE}/closing/preview`, {
     params,
   });
   return response.data;
-}
+};
+
+/** Xem trước kết chuyển với số giá vốn / thuế đã sửa (không ghi sổ) */
+export const previewClosing = async (
+  data: ClosingPreviewRequest,
+): Promise<ClosingPreviewResponse> => {
+  const response = await api.post<ClosingPreviewResponse>(
+    `${FINANCE_BASE}/closing/preview`,
+    data,
+  );
+  return response.data;
+};
 
 export const executeClosing = async (
-  data: ClosingExecutePayload,
+  data: ClosingExecuteRequest,
 ): Promise<ClosingExecuteResponse> => {
   const response = await api.post<ClosingExecuteResponse>(
     `${FINANCE_BASE}/closing/execute`,
