@@ -26,7 +26,7 @@ export function SuggestPopup({ suggest, active, onPick, onHover, listId }: Props
         )}
         {empty && (
           <li role="status" className="px-3 py-2.5 text-sm text-slate-500">
-            {suggest.kind === 'project' ? 'Không có dự án khớp' : 'Không có thành viên khớp'}
+            {suggest.kind === 'project' ? 'Không có dự án khớp' : suggest.kind === 'item' ? 'Không có bản ghi khớp' : 'Không có thành viên khớp'}
           </li>
         )}
         {suggest.items.map((item, index) => (
@@ -46,7 +46,7 @@ export function SuggestPopup({ suggest, active, onPick, onHover, listId }: Props
                 </span>
               )}
               <span className={cn('min-w-0 flex-1 truncate text-sm', item.apex ? 'apex-text font-heading font-semibold' : 'text-slate-900')}>{item.label}</span>
-              {item.hint && <span className="flex-none text-xs tabular-nums text-slate-500">{item.hint}</span>}
+              {item.hint && <span className="min-w-0 max-w-[45%] flex-none truncate text-xs tabular-nums text-slate-500">{item.hint}</span>}
             </button>
           </li>
         ))}

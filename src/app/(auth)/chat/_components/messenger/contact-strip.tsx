@@ -64,7 +64,7 @@ export function ContactStrip({ meId, onlineIds, onPick }: Props) {
                 className="flex min-h-[44px] w-16 flex-col items-center gap-1 rounded-control px-1 py-1.5 active:bg-slate-100 disabled:opacity-60 md:hover:bg-slate-50"
               >
                 <Avatar src={contact.avatar ? getFileUrl(contact.avatar) : undefined} name={name} size="lg" status={online ? 'online' : 'offline'} />
-                <span className={cn('w-full truncate text-center text-xs', online ? 'font-medium text-slate-900' : 'text-slate-600')}>{name.split(' ').slice(-1)[0]}</span>
+                <span className={cn('w-full truncate text-center text-xs', online ? 'font-medium text-slate-900' : 'text-slate-600')}>{name.trim().split(/\s+/).pop()}</span>
               </button>
             </li>
           );

@@ -1,5 +1,5 @@
 import { ASSISTANT_NAME } from '@/config/assistant';
-import type { ChatApexRich, ChatMention, ChatMessageView, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
+import type { ChatApexRich, ChatItemRef, ChatMention, ChatMessageView, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
 
 const REPLY_PREVIEW_CHARS = 120;
 
@@ -11,6 +11,9 @@ export const fold = (value: string): string =>
     .replace(/đ/g, 'd')
     .replace(/Đ/g, 'D')
     .toLowerCase();
+
+/** Nhãn ngắn của bản ghi đính kèm, dùng làm nội dung xem trước của tin */
+export const itemLabel = (item: ChatItemRef): string => (item.kind === 'location' ? `Vị trí ${item.title}` : item.title);
 
 export const projectLabel = (project: ChatProjectRef): string => `Dự án ${project.code}`;
 
@@ -24,6 +27,7 @@ export const richMessageText = (text: string, rich: ChatRich): string => {
     ...(rich.reply ? { reply: rich.reply } : {}),
     ...(mentions && mentions.length ? { mentions } : {}),
     ...(rich.project ? { project: rich.project } : {}),
+    ...(rich.item ? { item: rich.item } : {}),
     ...(rich.apex ? { apex: rich.apex } : {}),
   };
   return Object.keys(extras).length === 0 ? text : JSON.stringify({ t: 'msg', text, ...extras });
@@ -33,6 +37,11 @@ const isReply = (v: unknown): v is ChatReplyRef => !!v && typeof v === 'object' 
 const isMention = (v: unknown): v is ChatMention => !!v && typeof v === 'object' && typeof (v as ChatMention).id === 'string' && typeof (v as ChatMention).name === 'string';
 const isProject = (v: unknown): v is ChatProjectRef =>
   !!v && typeof v === 'object' && typeof (v as ChatProjectRef).id === 'number' && typeof (v as ChatProjectRef).code === 'string' && typeof (v as ChatProjectRef).name === 'string' && typeof (v as ChatProjectRef).status === 'string';
+const ITEM_KINDS = ['leave', 'complaint', 'attendance', 'document', 'customer', 'location'];
+const isItem = (v: unknown): v is ChatItemRef => {
+  const i = v as ChatItemRef;
+  return !!i && typeof i === 'object' && ITEM_KINDS.includes(i.kind) && (typeof i.id === 'number' || typeof i.id === 'string') && typeof i.title === 'string' && typeof i.detail === 'string' && typeof i.status === 'string' && (i.person == null || typeof i.person === 'string') && (i.avatar == null || typeof i.avatar === 'string') && (i.kind !== 'location' || (typeof i.lat === 'number' && typeof i.lng === 'number'));
+};
 const isApexRich = (v: unknown): v is ChatApexRich =>
   !!v && typeof v === 'object' && Array.isArray((v as ChatApexRich).drafts) && typeof (v as ChatApexRich).tableShown === 'boolean';
 const apexRichOf = (v: ChatApexRich): ChatApexRich => ({
@@ -51,6 +60,7 @@ export const parseRich = (raw: string): { text: string } & ChatRich => {
       reply: isReply(v.reply) ? v.reply : undefined,
       mentions: Array.isArray(v.mentions) ? v.mentions.filter(isMention) : undefined,
       project: isProject(v.project) ? v.project : undefined,
+      item: isItem(v.item) ? { ...v.item, person: v.item.person ?? undefined, avatar: v.item.avatar ?? undefined } : undefined,
       apex: isApexRich(v.apex) ? apexRichOf(v.apex) : undefined,
     };
   } catch {
@@ -61,9 +71,9 @@ export const parseRich = (raw: string): { text: string } & ChatRich => {
 /** Tin giải mã được là gói mở rộng thì tách ra. `text` là chữ; tin chỉ có dự án thì `text` là nhãn ngắn để xem trước */
 export const withRich = (view: ChatMessageView): ChatMessageView => {
   if (view.text === null || view.file || view.call) return view;
-  const { text, reply, mentions, project, apex } = parseRich(view.text);
+  const { text, reply, mentions, project, item, apex } = parseRich(view.text);
   if (text === view.text) return view;
-  return { ...view, text: text || (project ? projectLabel(project) : ''), reply, mentions, project, apexRich: apex };
+  return { ...view, text: text || (project ? projectLabel(project) : item ? itemLabel(item) : ''), reply, mentions, project, item, apexRich: apex };
 };
 
 /** Dòng xem trước ở danh sách cuộc trò chuyện: câu trả lời của APEX có tiền tố "APEX: " */

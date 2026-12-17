@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios';
 import api from '@/utils/api';
-import type { ChatMessageEdit, ChatCallData, ChatCallKind, ChatIceServers, ChatPendingCall, ChatContact, ChatGuestInvited, ChatConversation, ChatConversationCreated, ChatGroupCreateInput, ChatKeys, ChatMessage, ChatMessagePage } from '@/types';
+import type { ChatMessageEdit, ChatCallData, ChatCallKind, ChatIceServers, ChatPendingCall, ChatContact, ChatGuestInvited, ChatConversation, ChatConversationCreated, ChatMuteDuration, ChatGroupCreateInput, ChatKeys, ChatMessage, ChatMessagePage } from '@/types';
 
 const BASE = '/api/v1/chat';
 
@@ -66,8 +66,9 @@ export const getChatUnread = async (): Promise<number> => (await api.get<{ unrea
 
 export const getChatPresence = async (): Promise<{ online: string[] }> => (await api.get<{ online: string[] }>(`${BASE}/presence`)).data;
 
-export const getChatMessages = async (conversationId: number, before?: number, limit = 30): Promise<ChatMessagePage> =>
-  (await api.get<ChatMessagePage>(`${BASE}/conversations/${conversationId}/messages`, { params: { before, limit } })).data;
+/** `attachmentsOnly`: chỉ tin có ảnh/tệp đính kèm (cột ảnh, tệp ở thông tin cuộc trò chuyện) */
+export const getChatMessages = async (conversationId: number, before?: number, limit = 30, attachmentsOnly = false): Promise<ChatMessagePage> =>
+  (await api.get<ChatMessagePage>(`${BASE}/conversations/${conversationId}/messages`, { params: { before, limit, ...(attachmentsOnly ? { attachmentsOnly: true } : {}) } })).data;
 
 /** `apexCallMessageId`: đây là câu trả lời của APEX cho tin gọi đó (chỉ người gọi đăng được, khi lượt đã xong) */
 export const sendChatMessage = async (
@@ -97,6 +98,14 @@ export const getChatAttachment = async (attachmentId: number): Promise<ArrayBuff
 /** Mã lỗi máy chủ trả về (details.code), rỗng nếu không có */
 export const chatErrorCode = (error: unknown): string => (isAxiosError(error) ? (error.response?.data?.details?.code ?? '') : '');
 
+/** Tắt thông báo đẩy của một cuộc trò chuyện (riêng mình) trong một khoảng; tin vẫn tới và vẫn tính chưa đọc */
+export const setChatMute = async (conversationId: number, duration: ChatMuteDuration): Promise<{ duration: ChatMuteDuration; mutedUntil: string | null }> =>
+  (await api.put(`${BASE}/conversations/${conversationId}/mute`, { duration })).data;
+
+export const clearChatMute = async (conversationId: number): Promise<void> => {
+  await api.delete(`${BASE}/conversations/${conversationId}/mute`);
+};
+
 export const markChatRead = async (conversationId: number, lastMessageId: number): Promise<void> => {
   await api.post(`${BASE}/conversations/${conversationId}/read`, { lastMessageId });
 };
@@ -124,6 +133,11 @@ export const sendChatCallSignal = async (conversationId: number, data: { callId:
   await api.post(`${BASE}/conversations/${conversationId}/calls/signal`, data);
 };
 
+/** Báo trạng thái kết nối của cuộc gọi (ICE, đường nối, RTT, mất gói) để máy chủ ghi log dò lỗi; lỗi mạng bỏ qua */
+export const reportChatCallDiagnostic = async (data: { callId: string; event: string; detail?: Record<string, unknown> }): Promise<void> => {
+  await api.post(`${BASE}/calls/diagnostics`, data);
+};
+
 export const updateChatMessage = async (conversationId: number, messageId: number, data: { keyVersion: number; nonce: string; ciphertext: string }): Promise<ChatMessage> =>
   (await api.put<ChatMessage>(`${BASE}/conversations/${conversationId}/messages/${messageId}`, data)).data;
 
@@ -138,6 +152,10 @@ export const getChatMessageEdits = async (conversationId: number, messageId: num
   (await api.get<ChatMessageEdit[]>(`${BASE}/conversations/${conversationId}/messages/${messageId}/edits`)).data;
 
 /** Báo máy này đã nhận tin tới mới nhất (một cuộc, hoặc mọi cuộc nếu bỏ trống) */
+export const sendChatTyping = async (conversationId: number): Promise<void> => {
+  await api.post(`${BASE}/conversations/${conversationId}/typing`);
+};
+
 export const markChatDelivered = async (conversationId?: number): Promise<void> => {
   await api.post(`${BASE}/delivered`, null, { params: conversationId ? { conversationId } : undefined });
 };

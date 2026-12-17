@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { ImagePlus, Mic, Paperclip, SendHorizontal } from 'lucide-react';
-import { AnimatePresence } from 'motion/react';
+import { ChevronRight, ImagePlus, Mic, Paperclip, SendHorizontal } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { cn } from '@/utils/cn';
 import { NativeMedia } from '@/utils/native-media';
-import type { ChatMention, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
-import { ContextBar, ProjectChip, replyBarProps } from './composer-bars';
+import type { ChatItemKind, ChatItemRef, ChatMention, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
+import { ContextBar, ItemChip, ProjectChip, replyBarProps } from './composer-bars';
 import { MediaPickerPanel, usePickedMedia } from './media-picker';
 import { StagedStrip, useStagedFiles } from './composer-staged';
 import { ImageEditor } from './image-editor';
@@ -37,19 +37,30 @@ interface Props {
   apex?: boolean;
   /** Có thì gõ `/duan` để tìm và đính kèm dự án */
   searchProjects?: (query: string) => Promise<ChatProjectRef[]>;
+  /** Có thì gõ /nghiphep, /khieunai, /chamcong, /tailieu để đính kèm bản ghi */
+  searchItems?: { kinds: ChatItemKind[]; search: (kind: ChatItemKind, query: string) => Promise<ChatItemRef[]> };
   /** Báo lỗi ngoài luồng gửi (ví dụ micro bị chặn) */
   onNotice?: (message: string) => void;
+  /** Gọi mỗi lần gõ chữ (nơi gọi tự giãn nhịp) để báo "đang soạn" */
+  onTyping?: () => void;
 }
 
+// Chuyển động thu gọn nút công cụ: tween êm, không lò xo nên không nảy
+const TOOLS_HIDDEN = { width: 0, opacity: 0 };
+const TOOLS_SHOWN = { width: 'auto', opacity: 1 };
+const TOOLS_MOTION = { duration: 0.22, ease: [0.4, 0, 0.2, 1] as const };
 const TOOL_BTN =
   'inline-flex size-11 flex-none items-center justify-center rounded-full text-primary transition active:bg-primary/10 disabled:text-slate-400 md:size-10 md:hover:bg-primary/10';
 
-export function Composer({ disabled, disabledReason, error, onSend, onAttach, onSendVoice, editing, replyTo, onCancelReply, mentionables, apex, searchProjects, onNotice }: Props) {
+export function Composer({ disabled, disabledReason, error, onSend, onAttach, onSendVoice, editing, replyTo, onCancelReply, mentionables, apex, searchProjects, searchItems, onNotice, onTyping }: Props) {
   const [text, setText] = useState(editing?.initialText ?? '');
   const [caret, setCaret] = useState(0);
   const [sending, setSending] = useState(false);
   const [mentions, setMentions] = useState<ChatMention[]>(editing?.mentions ?? []);
   const [project, setProject] = useState<ChatProjectRef | null>(null);
+  const [item, setItem] = useState<ChatItemRef | null>(null);
+  // Đang gõ thì nút ảnh/tệp gọn thành một mũi tên; bấm để mở lại
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [editingImage, setEditingImage] = useState<number | null>(null);
@@ -66,7 +77,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
   const sendVoiceRef = useRef<() => void>(() => undefined);
   const voice = useVoiceRecorder((message) => onNotice?.(message), () => sendVoiceRef.current());
 
-  const suggest = useSuggest({ text, caret, mentionables, apex: apex && !editing, searchProjects: editing ? undefined : searchProjects });
+  const suggest = useSuggest({ text, caret, mentionables, apex: apex && !editing, searchProjects: editing ? undefined : searchProjects, items: editing ? undefined : searchItems });
   const popup = suggest && dismissed !== `${suggest.kind}:${text}:${caret}` ? suggest : null;
   const activeIndex = popup ? Math.min(active, Math.max(0, popup.items.length - 1)) : 0;
 
@@ -79,11 +90,14 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
   const grow = () => {
     const el = inputRef.current;
     if (!el) return;
+    const top = el.scrollTop;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+    // Tối đa 5 dòng (max-height trong CSS), quá thì cuộn trong ô; giữ chỗ cuộn và bám theo dòng đang gõ
+    el.style.height = `${Math.min(el.scrollHeight, parseFloat(getComputedStyle(el).maxHeight) || Infinity)}px`;
+    el.scrollTop = el.selectionStart >= el.value.length ? el.scrollHeight : top;
   };
 
-  const hasContent = !!text.trim() || (!editing && (staged.items.length > 0 || !!project));
+  const hasContent = !!text.trim() || (!editing && (staged.items.length > 0 || !!project || !!item));
 
   // Vào chế độ sửa (Composer được tạo lại theo `key`) hoặc bắt đầu trả lời thì đưa con trỏ vào ô nhập
   useEffect(() => {
@@ -102,19 +116,21 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
     });
   };
 
-  const applySuggestion = (item: SuggestItem) => {
+  const applySuggestion = (picked: SuggestItem) => {
     if (!popup) return;
-    if (popup.kind === 'mention' && (item.mention || item.apex)) {
-      const insert = `@${item.mention?.name ?? item.label} `;
+    if (popup.kind === 'mention' && (picked.mention || picked.apex)) {
+      const insert = `@${picked.mention?.name ?? picked.label} `;
       setText(text.slice(0, popup.from) + insert + text.slice(popup.to));
-      if (item.mention) setMentions((list) => (list.some((m) => m.id === item.mention!.id) ? list : [...list, item.mention!]));
+      if (picked.mention) setMentions((list) => (list.some((m) => m.id === picked.mention!.id) ? list : [...list, picked.mention!]));
       moveCaret(popup.from + insert.length);
     } else if (popup.kind === 'command') {
-      const insert = `/${item.id} `;
+      const insert = `/${picked.id} `;
       setText(insert + text.slice(popup.to));
       moveCaret(insert.length);
-    } else if (item.project) {
-      setProject(item.project);
+    } else if (picked.project || picked.item) {
+      // Mỗi tin chỉ đính kèm một thứ: chọn cái mới thì bỏ cái cũ
+      setProject(picked.project ?? null);
+      setItem(picked.item ?? null);
       setText(text.slice(popup.to));
       moveCaret(0);
     }
@@ -158,11 +174,13 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
         }
         staged.remove(item.id);
       }
-      if (value || project) {
-        await onSend(value, { mentions, ...(project ? { project } : {}) });
+      if (value || project || item) {
+        await onSend(value, { mentions, ...(project ? { project } : {}), ...(item ? { item } : {}) });
         setText('');
+        setToolsOpen(false);
         setMentions([]);
         setProject(null);
+        setItem(null);
         if (inputRef.current) inputRef.current.style.height = 'auto';
       }
     } catch {
@@ -242,6 +260,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
             {replyTo && onCancelReply && <ContextBar key={replyTo.id} {...replyBarProps(replyTo)} onClose={onCancelReply} closeLabel="Hủy trả lời" />}
           </AnimatePresence>
           {project && <ProjectChip project={project} onRemove={() => setProject(null)} />}
+          {item && <ItemChip item={item} onRemove={() => setItem(null)} />}
           <StagedStrip items={staged.items} onRemove={removeStaged} onEdit={setEditingImage} />
         </>
       )}
@@ -253,12 +272,25 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
             <>
               <input ref={imageRef} type="file" accept="image/*,video/*" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target)} />
               <input ref={fileRef} type="file" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target)} />
-              <button type="button" onClick={openImagePicker} disabled={disabled || sending} aria-label="Chọn ảnh hoặc video" title="Chọn ảnh hoặc video (tối đa 200MB)" className={TOOL_BTN}>
-                <ImagePlus size={22} />
-              </button>
-              <button type="button" onClick={() => fileRef.current?.click()} disabled={disabled || sending} aria-label="Chọn tệp" title="Chọn tệp (tối đa 200MB)" className={TOOL_BTN}>
-                <Paperclip size={22} />
-              </button>
+              {/* Thu gọn / mở ra bằng độ rộng + độ mờ, không nảy; ô nhập co giãn theo */}
+              <AnimatePresence initial={false}>
+                {text === '' || toolsOpen ? (
+                  <motion.div key="tools" className="flex flex-none overflow-hidden" initial={TOOLS_HIDDEN} animate={TOOLS_SHOWN} exit={TOOLS_HIDDEN} transition={TOOLS_MOTION}>
+                    <button type="button" onClick={openImagePicker} disabled={disabled || sending} aria-label="Chọn ảnh hoặc video" title="Chọn ảnh hoặc video (tối đa 200MB)" className={TOOL_BTN}>
+                      <ImagePlus size={22} />
+                    </button>
+                    <button type="button" onClick={() => fileRef.current?.click()} disabled={disabled || sending} aria-label="Chọn tệp" title="Chọn tệp (tối đa 200MB)" className={TOOL_BTN}>
+                      <Paperclip size={22} />
+                    </button>
+                  </motion.div>
+                ) : (
+                  <motion.div key="more" className="flex flex-none overflow-hidden" initial={TOOLS_HIDDEN} animate={TOOLS_SHOWN} exit={TOOLS_HIDDEN} transition={TOOLS_MOTION}>
+                    <button type="button" onClick={() => setToolsOpen(true)} aria-label="Hiện nút chọn ảnh và tệp" className={TOOL_BTN}>
+                      <ChevronRight size={22} />
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </>
           )}
           <textarea
@@ -275,6 +307,8 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
             onFocus={() => setPickerOpen(false)}
             onChange={(e) => {
               setText(e.target.value);
+              if (e.target.value === '') setToolsOpen(false);
+              else if (!editing) onTyping?.();
               setCaret(e.target.selectionStart);
               setActive(0);
               if (staged.error) staged.clearError();
@@ -282,7 +316,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
             }}
             onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
             onKeyDown={onKeyDown}
-            className="max-h-30 min-h-11 min-w-0 flex-1 resize-none rounded-[22px] border border-slate-300 bg-slate-100 px-4 py-2.5 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:ring-1 focus:ring-primary/30 disabled:opacity-60 md:min-h-10 md:py-2 md:text-sm"
+            className="max-h-[8.75rem] min-h-11 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0 flex-1 resize-none rounded-[22px] border border-slate-300 bg-slate-100 px-4 py-2.5 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:ring-1 focus:ring-primary/30 disabled:opacity-60 md:max-h-[7.25rem] md:min-h-10 md:py-2 md:text-sm"
           />
           {showMic ? (
             <button type="button" onClick={() => void voice.start()} disabled={disabled || sending} aria-label="Ghi âm tin nhắn thoại" title="Ghi âm" className={TOOL_BTN}>

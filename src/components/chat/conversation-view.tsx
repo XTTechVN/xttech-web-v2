@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowLeft, CornerUpLeft, Info, MessageCircle, Pencil, Phone, Undo2, Video } from 'lucide-react';
+import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { ArrowDown, ArrowLeft, Copy, CornerUpLeft, Forward, Info, MessageCircle, Pencil, Phone, Undo2, Video } from 'lucide-react';
 import {
   chatErrorCode,
   getChatAttachment,
@@ -16,11 +16,15 @@ import {
 } from '@/actions/chat';
 import { Image as AntdImage } from 'antd';
 import { Avatar } from '@/components';
-import { AvatarPreview } from './avatar-preview';
 import { AnimatePresence } from 'motion/react';
 import { Button, IconAction, TabState } from '@/components-remake';
 import { getProjects } from '@/actions/project';
+import { sendChatTyping } from '@/actions/chat';
+import { useCan, useDebounce } from '@/hooks';
 import { getFileUrl } from '@/utils/string';
+import { copyText } from '@/utils/copy-text';
+import { showSuccessToast } from '@/utils/error';
+import { CHAT_ITEM_KINDS, CHAT_ITEM_ORDER, searchChatItems } from '@/utils/chat-items';
 import { replyRefOf, richMessageText, withRich } from '@/utils/chat-rich';
 import type { VoiceResult } from '@/components/chat/voice-recorder';
 import { voicePeaks } from '@/utils/chat-voice';
@@ -29,10 +33,13 @@ import { fileErrorText, fileMessageText, isVideoMime, withFile } from '@/utils/c
 import { videoMeta } from '@/utils/chat-video';
 import { useKeepScrollOnResize } from './use-keep-scroll-on-resize';
 import { MessageConfirm } from './message-confirm';
-import type { ChatConversationView, ChatMention, ChatMessageView, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
+import type { ChatConversationView, ChatItemKind, ChatMention, ChatMessageView, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
 import { applyMessage, clearUnread, messagesKey, replaceMessage, type MessagePageView } from '@/utils/chat-cache';
 import { encryptForSend, RECALLED_TEXT, toMessageView } from '@/utils/chat-decrypt';
+import { canForward } from '@/utils/chat-forward';
 import { receiptText } from '@/utils/chat-receipts';
+import { SeenAvatars } from './seen-avatars';
+import { TypingIndicator, useTypingUserIds } from './typing-indicator';
 import { MessageHistoryDrawer } from './message-history-drawer';
 import { avatarOf, memberCountOf, titleOf } from '@/utils/chat-conversation';
 import { endsRun, GAP_MS, JOIN_MS, stampLabel } from '@/utils/chat-format';
@@ -40,6 +47,9 @@ import { ApexConsent } from './apex-consent';
 import { Composer } from './composer';
 import { MessageBubble } from './message-bubble';
 import { useApex } from './use-apex';
+import { MessagesSkeleton } from './messages-skeleton';
+import { MessageSearchBar } from './message-search-bar';
+import { useMessageSearch } from './use-message-search';
 
 interface Props {
   conversation: ChatConversationView;
@@ -55,16 +65,24 @@ interface Props {
   /** Chỉ dùng cho nhóm và phòng khách: bật/tắt cột thông tin */
   infoOpen?: boolean;
   onToggleInfo?: () => void;
+  /** Bấm khối ảnh + tên ở đầu khung: mở thông tin cuộc trò chuyện (có ô Tìm tin) */
+  onOpenInfo?: () => void;
+  /** Tăng lên mỗi lần nơi khác (ngăn thông tin) yêu cầu mở thanh tìm tin */
+  searchSignal?: number;
   /** Cửa sổ chat nhanh tự vẽ đầu khung riêng */
   hideHeader?: boolean;
   /** Avatar người gửi tròn hoàn toàn (cửa sổ chat nhỏ) */
   roundAvatars?: boolean;
   /** Đã báo "đã đọc" lên máy chủ xong (làm mới số chưa đọc ở nơi khác) */
   onMarkedRead?: () => void;
+  /** Có thì menu tin có "Chuyển tiếp"; nơi gọi mở hộp chọn cuộc trò chuyện đích */
+  onForward?: (message: ChatMessageView) => void;
 }
 
 const LOAD_OLDER_PX = 160;
 const NEAR_BOTTOM_PX = 80;
+/** Tối đa số trang tải thêm khi nhảy tới một tin rất cũ */
+const MAX_JUMP_PAGES = 200;
 
 // Tìm dự án để đính kèm (API tự lọc theo phạm vi quyền của người dùng); định nghĩa ngoài component để tham chiếu ổn định
 const searchProjects = async (query: string): Promise<ChatProjectRef[]> => {
@@ -74,8 +92,12 @@ const searchProjects = async (query: string): Promise<ChatProjectRef[]> => {
 // Khớp EDIT_WINDOW ở máy chủ (chat_message.py)
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
 
-export function ConversationView({ conversation, meId, canSend, onlineIds, onBack, onCall, canViewProjects, infoOpen, onToggleInfo, hideHeader, roundAvatars, onMarkedRead }: Props) {
+export function ConversationView({ conversation, meId, canSend, onlineIds, onBack, onCall, canViewProjects, infoOpen, onToggleInfo, onOpenInfo, searchSignal = 0, hideHeader, roundAvatars, onMarkedRead, onForward }: Props) {
   const queryClient = useQueryClient();
+  const { can } = useCan();
+  // Loại bản ghi người này được xem: quyết định lệnh nào hiện và thẻ nào bấm mở được
+  const itemKinds = useMemo(() => CHAT_ITEM_ORDER.filter((k) => can(CHAT_ITEM_KINDS[k].permission)), [can]);
+  const canOpenItem = (kind: ChatItemKind) => itemKinds.includes(kind);
   const listRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true);
   const markedRef = useRef(0);
@@ -88,6 +110,15 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
   const [recallPending, setRecallPending] = useState(false);
   const [replyTo, setReplyTo] = useState<ChatReplyRef | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [searchOpen, setSearchOpen] = useState(false);
+  // Có yêu cầu tìm mới từ ngăn thông tin thì mở thanh tìm (đổi state ngay trong lúc render theo mẫu của React, không dùng effect)
+  const [seenSearchSignal, setSeenSearchSignal] = useState(searchSignal);
+  if (seenSearchSignal !== searchSignal) {
+    setSeenSearchSignal(searchSignal);
+    setSearchOpen(true);
+  }
+  const [searchText, setSearchText] = useState('');
+  const [cursor, setCursor] = useState({ q: '', i: 0 });
   const name = titleOf(conversation);
   const avatar = avatarOf(conversation);
   const isGroup = conversation.kind !== 'direct';
@@ -100,6 +131,15 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
       ]),
     [conversation.members, conversation.guests],
   );
+  const typingIds = useTypingUserIds(conversation.id, meId);
+  // Báo "đang soạn" tối đa 3 giây một lần
+  const lastTypingSent = useRef(0);
+  const notifyTyping = () => {
+    const now = Date.now();
+    if (isGuestRoom || now - lastTypingSent.current < 3000) return;
+    lastTypingSent.current = now;
+    void sendChatTyping(conversation.id).catch(() => undefined);
+  };
   const senderAvatars = useMemo(
     () =>
       new Map<string, { name: string; src?: string }>([
@@ -119,6 +159,12 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
       ]),
     [conversation.members, conversation.peer, conversation.guests],
   );
+  const typingPeople = isGuestRoom
+    ? []
+    : typingIds.flatMap((id) => {
+        const person = senderAvatars.get(id);
+        return person ? [{ id, ...person }] : [];
+      });
   const readable = !!conversation.wrappedConvKey;
   const peerOnline = !isGroup && !!conversation.peer && onlineIds.has(conversation.peer.id);
   const onlineMembers = isGroup ? conversation.members.filter((m) => onlineIds.has(m.id)).length : 0;
@@ -256,16 +302,42 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
     );
   };
 
-  // Cuộn tới tin gốc của một trích dẫn và nháy nền cho dễ thấy; tin gốc ở trang cũ chưa tải thì báo
-  const jumpTo = (messageId: number) => {
-    const el = listRef.current?.querySelector<HTMLElement>(`[data-message-id="${messageId}"]`);
+  // Cuộn tới một tin và nháy nền cho dễ thấy (tin gốc của trích dẫn, kết quả tìm kiếm). Tin ở trang cũ chưa tải thì tải dần tới khi có
+  const jumpTo = async (messageId: number) => {
+    const find = () => listRef.current?.querySelector<HTMLElement>(`[data-message-id="${messageId}"]`);
+    const loadedPages = () => queryClient.getQueryData<InfiniteData<MessagePageView>>(messagesKey(conversation))?.pages ?? [];
+    const has = () => loadedPages().some((p) => p.items.some((m) => m.id === messageId));
+    stickRef.current = false;
+    for (let n = 0; !has() && loadedPages().at(-1)?.hasMore && n < MAX_JUMP_PAGES; n += 1) await messagesQuery.fetchNextPage();
+    // Chờ khung vẽ xong các tin mới tải rồi mới đo vị trí
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const el = find();
     if (!el) {
-      setSendError('Tin gốc nằm ở phần tin cũ hơn, bấm "Xem tin cũ hơn" để tải thêm.');
+      setSendError('Không tìm thấy tin này (có thể đã bị thu hồi).');
       return;
     }
-    stickRef.current = false;
     el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    el.animate([{ backgroundColor: 'rgba(245, 158, 11, 0.25)' }, { backgroundColor: 'transparent' }], { duration: 1400 });
+    el.animate([{ backgroundColor: 'rgba(245, 158, 11, 0.35)' }, { backgroundColor: 'transparent' }], { duration: 1800 });
+  };
+
+  const debouncedQuery = useDebounce(searchText, 250);
+  const search = useMessageSearch(conversation, searchOpen, debouncedQuery, messages);
+  const resultIndex = cursor.q === debouncedQuery ? Math.min(cursor.i, Math.max(0, search.results.length - 1)) : 0;
+  const goToResult = (i: number) => {
+    const hit = search.results[i];
+    if (!hit) return;
+    setCursor({ q: debouncedQuery, i });
+    void jumpTo(hit.id);
+  };
+  const firstHitId = search.results[0]?.id;
+  // Gõ xong từ khóa thì nhảy tới kết quả mới nhất (chỉ tác động DOM, không đặt state)
+  useEffect(() => {
+    if (searchOpen && firstHitId) void jumpTo(firstHitId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ khi từ khóa đổi hoặc tìm ra kết quả đầu tiên
+  }, [debouncedQuery, firstHitId]);
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setSearchText('');
   };
 
   // Mốc giờ để ẩn nút "Sửa" khi hết 15 phút
@@ -279,7 +351,7 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
     setSendError('');
     try {
       // Giữ trích dẫn và dự án của tin gốc; tag chỉ giữ người còn được nhắc trong nội dung mới
-      const full = richMessageText(text, { reply: editing.reply ?? undefined, project: editing.project ?? undefined, mentions });
+      const full = richMessageText(text, { reply: editing.reply ?? undefined, project: editing.project ?? undefined, item: editing.item ?? undefined, mentions });
       const saved = await updateChatMessage(conversation.id, editing.id, await encryptForSend(conversation, meId, full));
       replaceMessage(queryClient, conversation, withRich({ ...saved, text: full }));
     } catch (error) {
@@ -323,7 +395,19 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
 
   // Trả lời: mọi tin đọc được; Sửa/Thu hồi: chỉ tin của mình. Cần quyền nhắn tin, không áp dụng ở phòng khách
   const actionsFor = (message: ChatMessageView) => {
-    if (!canSend || !readable || isGuestRoom || message.recalledAt || message.text === null) return undefined;
+    if (!readable || message.recalledAt || message.text === null) return undefined;
+    // Sao chép: ai đọc được tin cũng chép được (kể cả không có quyền nhắn, phòng khách); tin tệp/cuộc gọi không có chữ để chép
+    const copy =
+      message.text.trim() && !message.file && !message.call
+        ? [
+            {
+              label: 'Sao chép',
+              icon: <Copy size={16} />,
+              onClick: () => void copyText(message.text ?? '').then((ok) => (ok ? showSuccessToast('Đã sao chép tin nhắn') : setSendError('Không sao chép được, hãy thử chọn chữ rồi chép'))),
+            },
+          ]
+        : [];
+    if (!canSend || isGuestRoom) return copy.length ? copy : undefined;
     const reply = message.call
       ? []
       : [
@@ -334,10 +418,16 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
               setReplyTo(replyRefOf(message, message.apex?.role === 'reply' ? 'APEX' : message.senderId === meId ? 'Bạn' : (senderAvatars.get(message.senderId)?.name ?? 'Người dùng'))),
           },
         ];
-    if (message.senderId !== meId) return reply;
+    const forward =
+      onForward && !isGuestRoom && canForward(message)
+        ? [{ label: 'Chuyển tiếp', icon: <Forward size={16} />, onClick: () => onForward(message) }]
+        : [];
+    if (message.senderId !== meId) return [...reply, ...copy, ...forward];
     const editable = !message.apex && !message.file && !message.call && !message.attachmentId && now - +new Date(message.createdAt) <= EDIT_WINDOW_MS;
     return [
       ...reply,
+      ...copy,
+      ...forward,
       ...(editable
         ? [
             {
@@ -379,20 +469,27 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
         >
           <ArrowLeft size={20} />
         </button>
-        <AvatarPreview src={avatar ? getFileUrl(avatar) : undefined} name={name}>
+        {/* Bấm cả khối ảnh + tên để vào trang thông tin (tìm tin, ghim, thành viên…) */}
+        <button
+          type="button"
+          onClick={onOpenInfo ?? onToggleInfo}
+          disabled={!onOpenInfo && !onToggleInfo}
+          aria-label={`Thông tin ${name}`}
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-control py-0.5 text-left enabled:cursor-pointer enabled:active:bg-slate-100 enabled:md:hover:bg-slate-50"
+        >
           <Avatar src={avatar ? getFileUrl(avatar) : undefined} name={name} size="md" status={peerOnline ? 'online' : undefined} />
-        </AvatarPreview>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-base font-semibold text-slate-900">{name}</h2>
-          {isGroup ? (
-            <p className="truncate text-xs text-slate-500">
-              {memberCountOf(conversation)} thành viên{isGuestRoom && ` · ${conversation.guests.length} khách`}
-              {onlineMembers > 0 && ` · ${onlineMembers} đang hoạt động`}
-            </p>
-          ) : (
-            peerOnline && <p className="truncate text-xs text-emerald-700">Đang hoạt động</p>
-          )}
-        </div>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold leading-tight text-slate-900">{name}</span>
+            {isGroup ? (
+              <span className="block truncate text-[11px] leading-tight text-slate-500">
+                {memberCountOf(conversation)} thành viên{isGuestRoom && ` · ${conversation.guests.length} khách`}
+                {onlineMembers > 0 && ` · ${onlineMembers} đang hoạt động`}
+              </span>
+            ) : (
+              peerOnline && <span className="block truncate text-[11px] leading-tight text-emerald-700">Đang hoạt động</span>
+            )}
+          </span>
+        </button>
         {onCall && (
           <>
             <IconAction label="Gọi thoại" onClick={() => onCall(false)} className="size-9 text-primary">
@@ -404,11 +501,26 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
           </>
         )}
         {onToggleInfo && (
-          <IconAction label={infoOpen ? 'Ẩn thông tin' : 'Xem thông tin'} aria-pressed={infoOpen} onClick={onToggleInfo} className="size-9 text-primary">
+          // Màn hẹp: bấm khối ảnh + tên là vào thông tin, nên chỉ giữ nút này ở màn rộng (ẩn/hiện cột bên phải)
+          <IconAction label={infoOpen ? 'Ẩn thông tin' : 'Xem thông tin'} aria-pressed={infoOpen} onClick={onToggleInfo} className="hidden size-9 text-primary lg:inline-flex">
             <Info size={20} />
           </IconAction>
         )}
       </header>
+      )}
+
+      {searchOpen && !hideHeader && (
+        <MessageSearchBar
+          query={searchText}
+          onQuery={setSearchText}
+          total={search.results.length}
+          index={resultIndex}
+          scanning={search.scanning}
+          pending={searchText !== debouncedQuery}
+          onOlder={() => goToResult(Math.min(resultIndex + 1, search.results.length - 1))}
+          onNewer={() => goToResult(Math.max(resultIndex - 1, 0))}
+          onClose={closeSearch}
+        />
       )}
 
       <div className="relative min-h-0 flex-1">
@@ -429,8 +541,9 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
                 : `Bạn đã đặt lại mã chat nên tin cũ không đọc được. Nhờ ${name} mở lại cuộc trò chuyện này từ phía họ để nhắn tiếp.`}
             </p>
           )}
+          {messagesQuery.isLoading && <MessagesSkeleton />}
           <TabState
-            loading={messagesQuery.isLoading}
+            loading={false}
             error={messagesQuery.isError}
             onRetry={() => messagesQuery.refetch()}
             empty={false}
@@ -449,9 +562,14 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
                 const stamp = !prev || +new Date(message.createdAt) - +new Date(prev.createdAt) >= GAP_MS;
                 const joined = !stamp && prev.senderId === message.senderId && +new Date(message.createdAt) - +new Date(prev.createdAt) < JOIN_MS;
                 const isLast = index === messages.length - 1;
-                const rawReceipt = message.id === lastMineId ? receiptText(conversation, message.id) : null;
-                // Nhóm: "Đã xem" đã có số người xem trên bong bóng nên không lặp lại
-                const receipt = rawReceipt && !(isGroup && !isGuestRoom && rawReceipt.startsWith('Đã xem')) ? rawReceipt : null;
+                // Dưới tin cuối của mình: avatar những người đã xem; chưa ai xem thì chữ Đã gửi / Đã nhận
+                const readers =
+                  message.id === lastMineId && !isGuestRoom
+                    ? conversation.receipts
+                        .filter((r) => (r.readId ?? 0) >= message.id)
+                        .map((r) => ({ id: r.userId, ...(senderAvatars.get(r.userId) ?? { name: 'Người dùng' }) }))
+                    : [];
+                const receipt = message.id === lastMineId && readers.length === 0 ? receiptText(conversation, message.id) : null;
                 return (
                   <div key={message.id}>
                     {stamp && <p className="my-3 text-center text-xs tabular-nums text-slate-500">{stampLabel(message.createdAt)}</p>}
@@ -476,16 +594,13 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
                       actions={actionsFor(message)}
                       onJumpTo={jumpTo}
                       canOpenProject={!!canViewProjects}
+                      canOpenItem={canOpenItem}
                       onReact={canSend && readable && !isGuestRoom && !message.call ? (emoji) => void react(message, emoji) : undefined}
-                      seenBy={
-                        isGroup && !isGuestRoom && message.senderId === meId
-                          ? conversation.receipts.filter((r) => (r.readId ?? 0) >= message.id).length
-                          : 0
-                      }
                       onShowHistory={isGuestRoom ? undefined : () => setHistoryOf(message)}
                       apex={isGuestRoom ? undefined : apex.bubble}
                     />
                     {message.id === lastMineId && !isLast && receipt && <p className="mt-0.5 pr-1 text-right text-xs text-slate-500">{receipt}</p>}
+                    <SeenAvatars people={readers} />
                   </div>
                 );
               })}
@@ -503,8 +618,10 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
         )}
       </div>
 
+      <TypingIndicator people={typingPeople} />
       <Composer
         key={editing?.id ?? 'new'}
+        onTyping={canSend && readable ? notifyTyping : undefined}
         editing={
           editing ? { initialText: editing.text ?? '', mentions: editing.mentions, onSave: saveEdit, onCancel: () => setEditing(null) } : undefined
         }
@@ -526,6 +643,7 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
             : undefined
         }
         searchProjects={canViewProjects && !isGuestRoom ? searchProjects : undefined}
+        searchItems={!isGuestRoom && itemKinds.length > 0 ? { kinds: itemKinds, search: searchChatItems } : undefined}
         onNotice={setSendError}
       />
       <MessageHistoryDrawer conversation={conversation} message={historyOf} onClose={() => setHistoryOf(null)} />
