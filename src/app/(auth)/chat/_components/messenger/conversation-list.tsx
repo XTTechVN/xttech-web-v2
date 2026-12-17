@@ -1,16 +1,18 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Pin } from 'lucide-react';
+import { BellOff, Pin } from 'lucide-react';
 import { Avatar, Badge } from '@/components';
 import { SearchField, TabState } from '@/components-remake';
 import useDebounce from '@/hooks/use-debounce';
 import { cn } from '@/utils/cn';
 import { getFileUrl } from '@/utils/string';
 import type { ChatContact, ChatConversationView } from '@/types';
+import { ConversationListSkeleton } from './conversation-list-skeleton';
 import { ContactStrip } from './contact-strip';
 import { avatarOf, titleOf } from '@/utils/chat-conversation';
 import { listTime } from '@/utils/chat-format';
+import { isMuted } from '@/utils/chat-mute';
 import { useLongPress } from '@/components/chat/use-long-press';
 
 interface Props {
@@ -91,12 +93,13 @@ export function ConversationList({ conversations, loading, error, onRetry, selec
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+        {loading && <ConversationListSkeleton />}
         <TabState
-          loading={loading}
+          loading={false}
           error={error}
           onRetry={onRetry}
-          empty={items.length === 0}
-          emptyText={term || filter !== 'all' ? 'Không có cuộc trò chuyện nào khớp.' : 'Chưa có cuộc trò chuyện. Bấm + để bắt đầu.'}
+          empty={!loading && items.length === 0}
+          emptyText={term || filter !== 'all' ? 'Không có cuộc trò chuyện nào khớp.' : 'Chưa có cuộc trò chuyện. Chọn một người ở trên để bắt đầu.'}
         >
           <ul className="flex flex-col gap-0.5">
             {items.map((conv) => {
@@ -124,6 +127,7 @@ export function ConversationList({ conversations, loading, error, onRetry, selec
                       {online && <span className="sr-only">Đang hoạt động. </span>}
                       <span className="flex items-baseline gap-2">
                         <span className={cn('min-w-0 flex-1 truncate text-sm text-slate-900', unread ? 'font-semibold' : 'font-medium')}>{name}</span>
+                        {isMuted(conv) && <BellOff size={12} aria-label="Đã tắt thông báo" className="flex-none text-slate-400" />}
                         {pins.includes(conv.id) && <Pin size={12} aria-label="Đã ghim" className="flex-none text-slate-400" />}
                         <span className={cn('flex-none text-xs tabular-nums', unread ? 'font-medium text-primary' : 'text-slate-600')}>{listTime(conv.lastMessageAt)}</span>
                       </span>

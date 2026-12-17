@@ -6,6 +6,8 @@ import { Tag } from '@/components-remake';
 import { getFileUrl } from '@/utils/string';
 import type { ChatConversationView, ChatGuest } from '@/types';
 import { memberCountOf } from '@/utils/chat-conversation';
+import { InfoActions } from './info-actions';
+import { MuteSelect } from './mute-select';
 
 interface Props {
   conversation: ChatConversationView;
@@ -20,6 +22,8 @@ interface Props {
   /** Bớt nhân viên; chỉ người tạo phòng có quyền */
   onRemove?: (member: { id: string; name: string }) => void;
   onLeave: () => void;
+  /** Có thì hiện ô Tìm tin */
+  onSearch?: () => void;
 }
 
 const STATUS = { invited: { label: 'Chờ vào', tone: 'amber' }, active: { label: 'Đã vào', tone: 'green' }, revoked: { label: 'Đã thu hồi', tone: 'slate' } } as const;
@@ -28,7 +32,7 @@ const iconButton =
   'flex size-11 flex-none cursor-pointer items-center justify-center rounded-full text-slate-500 transition active:bg-slate-100 md:size-9 md:hover:bg-slate-100';
 
 // Cột thông tin phòng khách: nhân viên trong phòng và danh sách khách (số điện thoại đã che)
-export function GuestRoomPanel({ conversation, meId, me, onInvite, onRelink, onRevoke, onAdd, onRemove, onLeave }: Props) {
+export function GuestRoomPanel({ conversation, meId, me, onInvite, onRelink, onRevoke, onAdd, onRemove, onLeave, onSearch }: Props) {
   const staff = [{ id: meId, name: me?.fullName || 'Bạn', avatar: me?.avatar ?? null, mine: true }, ...conversation.members.map((m) => ({ id: m.id, name: m.fullName || 'Người dùng', avatar: m.avatar, mine: false }))];
   const lastStaff = staff.length <= 1; // phòng khách cần còn ít nhất một nhân viên
   return (
@@ -38,6 +42,11 @@ export function GuestRoomPanel({ conversation, meId, me, onInvite, onRelink, onR
         <p className="text-sm text-slate-500">
           {memberCountOf(conversation)} thành viên · {conversation.guests.length} khách
         </p>
+        {onSearch && (
+          <div className="mt-2 w-full max-w-[8rem]">
+            <InfoActions onSearch={onSearch} />
+          </div>
+        )}
         {onInvite && (
           <button type="button" onClick={onInvite} className="mt-1 flex cursor-pointer flex-col items-center gap-1 text-xs text-slate-600">
             <span className="flex size-11 items-center justify-center rounded-full bg-slate-100 transition active:scale-95 md:size-10 md:hover:bg-slate-200">
@@ -47,6 +56,7 @@ export function GuestRoomPanel({ conversation, meId, me, onInvite, onRelink, onR
           </button>
         )}
       </div>
+      <MuteSelect conversation={conversation} />
       <section className="border-t border-slate-100 pt-4">
         <h4 className="mb-2 text-xs font-medium text-slate-500">Khách ({conversation.guests.length})</h4>
         {conversation.guests.length === 0 ? (

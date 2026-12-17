@@ -126,11 +126,32 @@ export interface ChatProjectRef {
   status: string;
 }
 
+/** Loại bản ghi đính kèm bằng lệnh /nghiphep, /khieunai, /chamcong, /tailieu */
+export type ChatItemKind = 'leave' | 'complaint' | 'attendance' | 'document' | 'customer' | 'location';
+
+/** Bản ghi đính kèm: ảnh chụp tiêu đề, dòng phụ, trạng thái lúc gửi (không phải dữ liệu sống) */
+export interface ChatItemRef {
+  kind: ChatItemKind;
+  id: number | string;
+  title: string;
+  /** Người liên quan (chủ đơn, nhân viên); có thì hiện hàng avatar chữ cái */
+  person?: string;
+  /** Các dòng phụ, ngăn bằng xuống dòng */
+  detail: string;
+  status: string;
+  /** Đường dẫn ảnh đại diện của người liên quan (kind `location`) */
+  avatar?: string;
+  /** Chỉ có ở kind `location`: tọa độ lúc gửi */
+  lat?: number;
+  lng?: number;
+}
+
 /** Phần mở rộng nằm trong nội dung đã mã hóa của tin */
 export interface ChatRich {
   reply?: ChatReplyRef;
   mentions?: ChatMention[];
   project?: ChatProjectRef;
+  item?: ChatItemRef;
   apex?: ChatApexRich;
 }
 
@@ -144,6 +165,7 @@ export interface ChatMessageView extends ChatMessage {
   reply?: ChatReplyRef | null;
   mentions?: ChatMention[];
   project?: ChatProjectRef | null;
+  item?: ChatItemRef | null;
   /** Gói câu trả lời APEX (`ChatRich.apex`); chỉ dùng khi `apex?.role === 'reply'` */
   apexRich?: ChatApexRich | null;
 }
@@ -198,7 +220,13 @@ export interface ChatConversation {
   unreadCount: number;
   receipts: ChatReceipt[];
   lastMessageAt: string | null;
+  /** Đang tắt thông báo (của mình): mã thời hạn; rỗng = đang bật */
+  muteDuration?: ChatMuteDuration | null;
+  /** Hết tắt lúc nào; rỗng khi đang bật hoặc tắt vĩnh viễn */
+  mutedUntil?: string | null;
 }
+
+export type ChatMuteDuration = '15m' | '30m' | '1h' | '6h' | '12h' | 'forever';
 
 export interface ChatConversationView extends ChatConversation {
   /** Nội dung tin cuối đã giải mã; rỗng nếu không giải được */
@@ -228,6 +256,8 @@ export type ChatSocketEvent =
   /** Tin đã được sửa hoặc thu hồi */
   | { type: 'message_update'; conversationId: number; message: ChatMessage }
   /** Một thành viên đã nhận hoặc đã xem tới tin `deliveredId` / `readId` */
+  /** Một thành viên đang soạn tin trong cuộc này */
+  | { type: 'typing'; conversationId: number; userId: string }
   | { type: 'receipt'; conversationId: number; userId: string; deliveredId: number | null; readId: number | null }
   /** Tín hiệu cuộc gọi 1-1 (chuyển tiếp nguyên trạng từ người kia, hoặc từ tab khác của mình) */
   | {

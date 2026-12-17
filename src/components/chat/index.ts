@@ -3,6 +3,7 @@ export * from './message-bubble';
 export * from './message-file';
 export * from './message-menu';
 export * from './conversation-view';
+export * from './forward-drawer';
 export * from './apex-call-notice';
 export * from './apex-consent';
 export * from './apex-live-reply';

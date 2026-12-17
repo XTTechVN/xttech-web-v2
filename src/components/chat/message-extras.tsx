@@ -1,9 +1,5 @@
-import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
-import { Badge } from '@/components';
-import { PROJECT_STATUS_MAP } from '@/config/project';
 import { cn } from '@/utils/cn';
-import type { ChatMention, ChatProjectRef, ChatReplyRef, ProjectStatus } from '@/types';
+import type { ChatMention, ChatReplyRef } from '@/types';
 
 const escapeRe = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -18,7 +14,7 @@ export function MentionText({ text, mentions, meId, mine }: { text: string; ment
         const hit = part.startsWith('@') ? names.find((m) => `@${m.name}` === part) : undefined;
         if (!hit) return part;
         return (
-          <span key={i} className={cn('font-semibold', hit.id === meId && 'rounded bg-amber-200/80 px-0.5 text-amber-950', hit.id !== meId && !mine && 'text-primary')}>
+          <span key={i} className={cn('font-semibold', (hit.id === meId || hit.id === 'all') && 'rounded bg-amber-200/80 px-0.5 text-amber-950', hit.id !== meId && hit.id !== 'all' && !mine && 'text-primary')}>
             {part}
           </span>
         );
@@ -45,34 +41,5 @@ export function ReplyQuote({ reply, mine, onJump, tucked }: { reply: ChatReplyRe
       <span className="block truncate text-xs font-semibold">{reply.name}</span>
       <span className="line-clamp-2 text-xs [overflow-wrap:anywhere]">{reply.text || 'Tin nhắn'}</span>
     </button>
-  );
-}
-
-/** Thẻ dự án đính kèm (ảnh chụp mã, tên, trạng thái lúc gửi). Chỉ bấm mở được khi người xem có quyền xem dự án */
-export function ProjectCard({ project, canOpen }: { project: ChatProjectRef; canOpen: boolean }) {
-  const status = PROJECT_STATUS_MAP[project.status as ProjectStatus];
-  const body = (
-    <>
-      <span className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-xs tabular-nums text-slate-500">{project.code}</span>
-        {canOpen && <ArrowUpRight size={14} aria-hidden className="flex-none text-slate-500" />}
-      </span>
-      <span className="mt-0.5 line-clamp-2 block text-sm font-medium text-slate-900 [overflow-wrap:anywhere]">{project.name}</span>
-      {status && (
-        <span className="mt-1.5 block">
-          <Badge variant={status.variant} size="sm">
-            {status.label}
-          </Badge>
-        </span>
-      )}
-    </>
-  );
-  const cls = 'block w-60 max-w-full rounded-block border border-slate-200 bg-white px-3 py-2 text-left shadow-sm';
-  return canOpen ? (
-    <Link href={`/app/projects/${project.id}`} aria-label={`Mở dự án ${project.code} ${project.name}`} className={cn(cls, 'active:bg-slate-50 md:hover:bg-slate-50')}>
-      {body}
-    </Link>
-  ) : (
-    <div className={cls}>{body}</div>
   );
 }

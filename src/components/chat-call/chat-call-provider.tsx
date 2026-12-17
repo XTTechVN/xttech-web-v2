@@ -24,6 +24,8 @@ export function ChatCallProvider({ children }: Readonly<{ children: React.ReactN
   const canCall = can('chat:call') && can('chat:create');
   const [socketOpen, setSocketOpen] = useState(false);
   const socketListeners = useRef(new Set<ChatSocketListener>());
+  // Thu nhỏ cuộc gọi thành thanh nổi; mở lại tự động khi có cuộc mới hoặc người kia xin chuyển sang video
+  const [minimizedFor, setMinimizedFor] = useState<string | null>(null);
   const finishedHandlers = useRef(new Set<CallFinishedHandler>());
 
   const subscribeSocket = useCallback((listener: ChatSocketListener) => {
@@ -54,6 +56,9 @@ export function ChatCallProvider({ children }: Readonly<{ children: React.ReactN
     () => socketListeners.current.forEach((listener) => listener.onReconnect()),
     setSocketOpen,
   );
+
+  const callId = callState.call?.callId;
+  const minimized = !!callId && minimizedFor === callId && callState.call?.upgrade !== 'received';
 
   usePendingCallSync({
     enabled: socketEnabled && canCall,
@@ -87,6 +92,10 @@ export function ChatCallProvider({ children }: Readonly<{ children: React.ReactN
           remoteStream={callState.remoteStream}
           micOn={callState.micOn}
           camOn={callState.camOn}
+          quality={callState.quality}
+          minimized={minimized}
+          onMinimize={() => setMinimizedFor(callId ?? null)}
+          onExpand={() => setMinimizedFor(null)}
           onAccept={() => void callState.accept()}
           onReject={callState.reject}
           onHangup={callState.hangup}

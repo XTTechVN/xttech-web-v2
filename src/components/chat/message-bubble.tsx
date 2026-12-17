@@ -1,18 +1,20 @@
 import { useState } from 'react';
-import { Download, Eye, Reply } from 'lucide-react';
+import { Download, Reply } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Avatar } from '@/components';
 import { ApexMark } from '@/components/assistant/apex-mark';
 import { cn } from '@/utils/cn';
 import { APEX_MENTION } from '@/utils/chat-apex';
-import type { ChatMessageView } from '@/types';
+import type { ChatItemKind, ChatMessageView } from '@/types';
 import { ApexCallNotice } from './apex-call-notice';
 import { ApexReplyBubble } from './apex-reply-bubble';
 import type { ApexBubbleContext } from './use-apex';
 import { timeOfDay } from '@/utils/chat-format';
 import { isAudioMime } from '@/utils/chat-file';
-import { MentionText, ProjectCard, ReplyQuote } from './message-extras';
+import { itemLabel } from '@/utils/chat-rich';
+import { ItemCard, ProjectCard } from './item-card';
+import { MentionText, ReplyQuote } from './message-extras';
 import { MessageFile } from './message-file';
 import { downloadAttachment, type AttachmentRef } from './use-attachment-url';
 import { MessageActionSheet } from './message-action-sheet';
@@ -77,8 +79,8 @@ interface Props {
   onJumpTo?: (messageId: number) => void;
   /** Người xem có quyền mở dự án đính kèm */
   canOpenProject?: boolean;
-  /** Số người đã xem tin của mình (nhóm): hiện biểu tượng mắt ở góc bong bóng */
-  seenBy?: number;
+  /** Loại bản ghi đính kèm mà người xem được mở (theo quyền) */
+  canOpenItem?: (kind: ChatItemKind) => boolean;
   /** Thả/gỡ cảm xúc (chọn lại đúng cảm xúc đang có là gỡ); không truyền thì chỉ xem */
   onReact?: (emoji: string) => void;
   /** Có thì hiện tin gọi / câu trả lời APEX (máy chủ đã xác nhận liên kết); phòng khách không truyền */
@@ -105,7 +107,7 @@ export function MessageBubble({
   onShowHistory,
   onJumpTo,
   canOpenProject = false,
-  seenBy = 0,
+  canOpenItem,
   onReact,
   apex,
 }: Props) {
@@ -119,9 +121,10 @@ export function MessageBubble({
   const unreadable = message.text === null;
   const voice = !!message.file && isAudioMime(message.file.mime);
   // Ảnh, tệp và thẻ dự án đứng riêng, không khung bong bóng (tin thoại thì có khung)
-  const bare = !recalled && ((!!message.file && !voice && !!message.attachmentId && !!loadAttachment) || !!message.project);
-  const mentionsMe = !mine && !!meId && !!message.mentions?.some((m) => m.id === meId);
-  const showText = !message.project || message.text !== `Dự án ${message.project.code}`;
+  const bare = !recalled && ((!!message.file && !voice && !!message.attachmentId && !!loadAttachment) || !!message.project || !!message.item);
+  const mentionsMe = !mine && !!meId && !!message.mentions?.some((m) => m.id === meId || m.id === 'all');
+  const showText = message.project ? message.text !== `Dự án ${message.project.code}` : message.item ? message.text !== itemLabel(message.item) : true;
+  const attached = !!message.project || !!message.item;
   const edited = !!message.editedAt && !recalled;
   const myReaction = message.reactions?.find((r) => r.userId === meId)?.emoji;
   // "Tải về" cho mọi tin có tệp (ảnh, video, tin thoại, tệp), của mình hay của người khác; chỉ cần quyền đọc nên không phụ thuộc `actions`
@@ -160,12 +163,16 @@ export function MessageBubble({
     mentionsMe && 'bg-amber-50 ring-1 ring-amber-300',
   );
 
-  // Số người đã xem và nhãn "Đã sửa" nằm ở góc dưới phải bong bóng; chữ chừa chỗ bằng một khoảng trống cuối dòng. Giờ gửi ở dưới tin cuối
-  const hasFooter = edited || seenBy > 0;
+  // Nhãn "Đã sửa" và giờ gửi (tin cuối) nằm ở góc dưới phải bong bóng; chữ chừa chỗ bằng một khoảng trống cuối dòng
+  // Tin cuối có bong bóng chữ thì giờ gửi nằm trong bong bóng; tin dạng thẻ/tệp/thu hồi thì giờ nằm dưới như cũ
+  const timeInside = !!showTime && !recalled && !(link && apexReply && apex) && (!bare || (attached && showText));
+  const hasFooter = edited || timeInside;
   const footer = !hasFooter ? null : (
     <span
       className={cn(
-        'absolute bottom-1.5 right-3 flex items-center gap-1.5 text-[11px] leading-none tabular-nums',
+        'flex items-center gap-1.5 text-[11px] leading-none tabular-nums',
+        // Có giờ: một dòng riêng dưới chữ, căn phải; chỉ "Đã sửa": góc dưới phải, chữ chừa chỗ
+        timeInside ? (mine ? 'mt-1 justify-end' : 'mt-1 justify-start') : 'absolute bottom-1.5 right-3',
         mine ? 'text-white/90' : 'text-slate-600',
       )}
     >
@@ -180,15 +187,11 @@ export function MessageBubble({
           Đã sửa
         </button>
       )}
-      {seenBy > 0 && (
-        <span className="inline-flex items-center gap-0.5" aria-label={`${seenBy} người đã xem`}>
-          <Eye size={12} aria-hidden /> {seenBy}
-        </span>
-      )}
+      {timeInside && <time dateTime={message.createdAt}>{timeOfDay(message.createdAt)}</time>}
     </span>
   );
-  // Mỗi mục (Đã sửa, mắt + số) cần thêm chỗ
-  const spacer = !hasFooter ? null : <span aria-hidden className="inline-block" style={{ width: `${(edited ? 3.25 : 0) + (seenBy > 0 ? 2.25 : 0)}rem` }} />;
+  // Mỗi mục (Đã sửa, giờ) cần thêm chỗ
+  const spacer = !hasFooter || timeInside ? null : <span aria-hidden className="inline-block" style={{ width: `${(edited ? 3.25 : 0)}rem` }} />;
 
   const textBlock = (
     <p className="whitespace-pre-wrap text-sm leading-[1.35] [overflow-wrap:anywhere]">
@@ -256,16 +259,17 @@ export function MessageBubble({
           <>
             {message.reply && <ReplyQuote reply={message.reply} mine={mine} onJump={onJumpTo ? () => onJumpTo(message.reply!.id) : undefined} />}
             {message.project && <ProjectCard project={message.project} canOpen={canOpenProject} />}
+            {message.item && <ItemCard item={message.item} canOpen={!!canOpenItem?.(message.item.kind)} />}
             {message.file && message.attachmentId && loadAttachment && (
               <MessageFile attachmentId={message.attachmentId} file={message.file} mine={mine} load={loadAttachment} />
             )}
-            {message.project && showText && (
+            {attached && showText && (
               <div className={cn(bubbleCls, 'mt-1')}>
                 {textBlock}
                 {footer}
               </div>
             )}
-            {edited && !message.project && (
+            {edited && !attached && (
               <button
                 type="button"
                 onClick={onShowHistory}
@@ -301,15 +305,15 @@ export function MessageBubble({
     </motion.div>
   );
   // Giờ gửi nằm ngoài hàng chứa avatar để avatar ngang đáy bong bóng, không bị đẩy xuống theo dòng giờ
-  const timeLine = showTime && (
+  const timeLine = showTime && (!timeInside || !!timeNote) && (
     <motion.p
       initial={animateIn && !reduceMotion ? { opacity: 0 } : false}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.22 }}
       className={cn('mt-0.5 px-1 text-[11px] tabular-nums text-slate-600', mine ? 'text-right' : avatar && 'pl-[44px]')}
     >
-      <time dateTime={message.createdAt}>{timeOfDay(message.createdAt)}</time>
-      {timeNote && ` · ${timeNote}`}
+      {!timeInside && <time dateTime={message.createdAt}>{timeOfDay(message.createdAt)}</time>}
+      {timeNote && (timeInside ? timeNote : ` · ${timeNote}`)}
     </motion.p>
   );
   if (!apex || link?.role !== 'call') {

@@ -1,6 +1,6 @@
 import type { ChatConversationView } from '@/types';
 
-/** Dòng trạng thái dưới tin cuối của mình: Đã gửi / Đã nhận / Đã xem (nhóm: kèm số người). Phòng khách không có biên nhận */
+/** Dòng trạng thái dưới tin cuối của mình: Đã gửi / Đã nhận / Đã xem (nhóm: kèm số người, khi chưa ai xem). Phòng khách không có biên nhận */
 export const receiptText = (conv: Pick<ChatConversationView, 'kind' | 'receipts'>, messageId: number): string | null => {
   if (conv.kind === 'guest') return null;
   const total = conv.receipts.length;

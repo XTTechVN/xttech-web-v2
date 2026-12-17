@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, DoorOpen, MessageCircle, PhoneIncoming, Plus, Users } from 'lucide-react';
+import { ArrowLeft, DoorOpen, MessageCircle, PhoneIncoming, Users } from 'lucide-react';
 import {
   addChatGroupMembers,
   createChatConversation,
@@ -30,7 +30,7 @@ import { useChatKeysStore } from '@/stores/useChatKeysStore';
 import { cn } from '@/utils/cn';
 import { closeHistoryLayers, openHistoryLayer } from '@/utils/history-layer';
 import { createConversationKeys, createGroupKeys, createRoomKeyForMe, newLinkSecret, shareGroupKey, wrapRoomKeyForLink } from '@/utils/chat-crypto';
-import type { ChatContact, ChatConversationView, ChatGuest, ChatGuestInvited, ChatSocketEvent } from '@/types';
+import type { ChatContact, ChatConversationView, ChatGuest, ChatGuestInvited, ChatMessageView, ChatSocketEvent } from '@/types';
 import { useChatPins } from '@/hooks/use-chat-pins';
 import { useChatPresence } from '@/hooks/use-chat-presence';
 import { applyMessage, applyReceipt, CONVERSATIONS_KEY, replaceMessage } from '@/utils/chat-cache';
@@ -40,12 +40,11 @@ import type { ChatCallMeta } from '@/types';
 import { useCallFinished, useChatCall, useChatSocketEvents } from '@/components/chat-call';
 import { ConversationList } from './conversation-list';
 import { ConversationActionsSheet } from './conversation-actions-sheet';
-import { ConversationView, DirectInfoPanel, GroupInfoPanel, GuestRoomPanel } from '@/components/chat';
+import { ConversationView, DirectInfoPanel, ForwardDrawer, GroupInfoPanel, GuestRoomPanel } from '@/components/chat';
 import { AddMembersDrawer } from './add-members-drawer';
 import { confirmCopy, type ConfirmState } from './confirm-copy';
 import { InviteGuestDrawer } from './invite-guest-drawer';
 import { NewGuestRoomDrawer } from './new-guest-room-drawer';
-import { NewChatDrawer } from './new-chat-drawer';
 import { NewGroupDrawer } from './new-group-drawer';
 
 interface Props {
@@ -78,7 +77,8 @@ export function Messenger({ myPublicKey, meId }: Props) {
   };
   const closeConversation = () => closeHistoryLayers(INFO_PARAM, CONVERSATION_PARAM);
   // Chỉ một ngăn kéo con mở một lúc
-  const [panel, setPanel] = useState<'chat' | 'group' | 'add' | 'guest-room' | 'invite' | null>(null);
+  const [panel, setPanel] = useState<'group' | 'add' | 'guest-room' | 'invite' | null>(null);
+  const [forwarding, setForwarding] = useState<ChatMessageView | null>(null);
   const [guestLink, setGuestLink] = useState<{ name: string; url: string } | null>(null);
   // Màn rộng: cột thông tin mở sẵn, người dùng bấm thì giữ lựa chọn (không cần bước lịch sử). Màn hẹp: ngăn kéo theo `?info=1`.
   const [infoPref, setInfoPref] = useState<boolean | null>(null);
@@ -145,6 +145,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
       refreshAll();
       return;
     }
+    if (event.type === 'typing') return; // chỉ khung hội thoại đang mở quan tâm
     if (event.type === 'receipt') {
       applyReceipt(queryClient, event);
       return;
@@ -284,6 +285,12 @@ export function Messenger({ myPublicKey, meId }: Props) {
   const canInvite = can('chat:invite_guest') && !!selected?.wrappedConvKey;
   const canAdd = can('chat:create') && (selected?.myRole === 'owner' || (selected?.kind === 'group' && selected.myRole === 'deputy')) && !!selected?.wrappedConvKey;
   const showInfo = !!selected && infoOpen;
+  // Tìm tin nằm ở cột/ngăn thông tin: bấm thì đóng ngăn (màn hẹp) và báo khung chat mở thanh tìm
+  const [searchSignal, setSearchSignal] = useState(0);
+  const startSearch = () => {
+    if (narrow) setInfoOpen(false);
+    setSearchSignal((n) => n + 1);
+  };
   const openInvite = () => {
     if (narrow) setInfoOpen(false);
     setGuestLink(null);
@@ -303,6 +310,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
         conversation: selected,
         meId,
         me: meUser,
+        onSearch: startSearch,
         onAdd: canAdd ? openAdd : undefined,
         onRename: canManage ? (name: string) => updateGroup({ name }) : undefined,
         onChangeAvatar: canManage ? (file: File) => updateGroup({}, file) : undefined,
@@ -321,6 +329,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
         conversation: selected,
         meId,
         me: meUser,
+        onSearch: startSearch,
         onInvite: canInvite ? openInvite : undefined,
         onRelink: canInvite ? (guest: ChatGuest) => void relinkGuest(guest).catch(() => undefined) : undefined,
         onRevoke: canInvite ? (guest: ChatGuest) => setConfirm({ kind: 'revoke', guest }) : undefined,
@@ -342,6 +351,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
       online={!!selected.peer && onlineIds.has(selected.peer.id)}
       pinned={pins.includes(selected.id)}
       onTogglePin={() => togglePin(selected.id)}
+      onSearch={startSearch}
       onCall={callPeer && !call ? (video) => void start(selected.id, video, callPeer) : undefined}
     />
   );
@@ -377,11 +387,6 @@ export function Messenger({ myPublicKey, meId }: Props) {
                 setPanel('guest-room');
               }}>
               <DoorOpen size={20} />
-            </IconAction>
-          )}
-          {can('chat:create') && (
-            <IconAction label="Cuộc trò chuyện mới" onClick={() => setPanel('chat')}>
-              <Plus size={20} />
             </IconAction>
           )}
         </header>
@@ -422,6 +427,9 @@ export function Messenger({ myPublicKey, meId }: Props) {
             onCall={callPeer && !call ? (video) => void start(selected.id, video, callPeer) : undefined}
             infoOpen={showInfo}
             onToggleInfo={() => setInfoOpen((open) => !open)}
+            onOpenInfo={() => setInfoOpen(true)}
+            searchSignal={searchSignal}
+            onForward={can('chat:create') ? setForwarding : undefined}
           />
         ) : (
           <div className="m-auto flex max-w-xs flex-col items-center gap-2 p-4 text-center">
@@ -431,6 +439,8 @@ export function Messenger({ myPublicKey, meId }: Props) {
           </div>
         )}
       </section>
+
+      <ForwardDrawer message={forwarding} conversations={conversations} meId={meId} onClose={() => setForwarding(null)} />
 
       {showInfo && selected && !narrow && (
         <aside aria-label={infoLabel} className="hidden w-80 flex-none flex-col overflow-y-auto bg-white lg:flex lg:rounded-block">
@@ -466,7 +476,6 @@ export function Messenger({ myPublicKey, meId }: Props) {
         {copy.body}
         {confirmError && <span role="alert" className="mt-2 block text-red-600">{confirmError}</span>}
       </ConfirmDelete>
-      <NewChatDrawer isOpen={panel === 'chat'} onClose={() => setPanel(null)} onPick={startWith} />
       {can('chat:invite_guest') && <NewGuestRoomDrawer isOpen={panel === 'guest-room'} onClose={() => setPanel(null)} onCreate={createGuestRoom} />}
       {canInvite && selected && isGuestRoom && (
         <InviteGuestDrawer
