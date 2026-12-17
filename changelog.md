@@ -2,6 +2,16 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-17 (Kết chuyển cuối kỳ: giá vốn 154 → 632, Đợt 2)
+
+### Added
+- Bảng "Kết chuyển giá vốn công trình (154 → 632)" đặt trước các bước: mã + tên công trình, trạng thái, ngày hoàn thành/nghiệm thu, doanh thu kỳ, số dư 154 (trừ thuế / không trừ), lý do gợi ý; ô nhập số giá vốn (0..số dư 154, báo lỗi tại chỗ khi vượt) với nút nhanh "Toàn bộ" / "0", nút "Theo gợi ý" cho cả bảng và dòng tổng. Từ 1024px hiện bảng, nhỏ hơn hiện thẻ. Không có quyền `finance_voucher:post` thì chỉ xem.
+- Kiểu `CogsSelection`; `ClosingPreviewRequest` thêm `postingDate`, `cogsSelections` (chỉ POST); `ClosingExecuteRequest` thêm `cogsSelections` (null = theo gợi ý).
+- Lỗi `COGS_EXCEEDS_WIP_BALANCE`, `COGS_PROJECT_INVALID` được báo bằng thông báo dễ hiểu (khi xem trước và khi thực hiện).
+
+### Changed
+- Sửa số giá vốn hoặc chọn ngày ghi sổ thì xem trước gọi POST `/finance/closing/preview` (trễ 400ms) để bước, kết quả kinh doanh và kiểm tra tính lại; chưa sửa gì vẫn dùng GET. Đổi tháng/năm thì bỏ số đã sửa. Nút thực hiện bị khóa khi còn ô vượt số dư hoặc xem trước lỗi.
+
 ## [Unreleased] - 2026-12-17 (Kết chuyển cuối kỳ theo từng bước, Đợt 1)
 
 ### Added

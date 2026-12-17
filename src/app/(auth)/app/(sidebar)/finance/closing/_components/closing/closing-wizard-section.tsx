@@ -1,21 +1,23 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { BookCheck, Calculator, Eye, Play, RotateCcw } from 'lucide-react';
 import { Alert, Input } from '@/components';
 import { Button, ConfirmDelete, DateTimeField, Select, TabState, Tag } from '@/components-remake';
-import { executeClosing, getClosingPreview } from '@/actions';
+import { executeClosing } from '@/actions';
 import { CitEstimateCard } from '@/components/finance/shared';
 import { ACCOUNTING_REGIME_MAP, CLOSING_STEP_MAP, FINANCE_BADGE_TONE_MAP } from '@/config/finance';
 import { useCan } from '@/hooks';
 import type { ClosingCheckTarget, ClosingExecuteResponse } from '@/types';
 import { getErrorCode, showErrorToast, showSuccessToast } from '@/utils';
 import { ClosingChecklist } from './closing-checklist';
+import { ClosingCogsTable } from './closing-cogs-table';
 import { ClosingResultSummary } from './closing-result-summary';
 import { ClosingStepsPanel } from './closing-steps-panel';
 import { MONTH_LABELS } from './closing.constants';
+import { cogsKey, getClosingErrorMessage, useClosingPreview, type CogsOverrides } from './use-closing-preview';
 
 interface ClosingWizardSectionProps {
   onOpenVoucherDetail: (voucherId: number) => void;
@@ -44,14 +46,22 @@ export function ClosingWizardSection({
   const [lastResult, setLastResult] = useState<ClosingExecuteResponse | null>(null);
   const [confirmMode, setConfirmMode] = useState<ConfirmMode | null>(null);
   const [executing, setExecuting] = useState(false);
+  // null = chưa sửa giá vốn (dùng gợi ý); đổi kỳ thì về null
+  const [cogsOverrides, setCogsOverrides] = useState<CogsOverrides | null>(null);
 
-  const previewQuery = useQuery({
-    queryKey: ['finance', 'closing', 'preview', year, month],
-    queryFn: () => getClosingPreview({ year, month }),
-    enabled: canRead,
-    retry: false,
-  });
-  const preview = previewQuery.data;
+  const previewState = useClosingPreview({ year, month, postingDate, overrides: cogsOverrides, enabled: canRead });
+  const { preview, invalidKeys, postError } = previewState;
+
+  const changeYear = (value: number) => {
+    setYear(value);
+    setCogsOverrides(null);
+  };
+  const changeMonth = (value: number) => {
+    setMonth(value);
+    setCogsOverrides(null);
+  };
+  const changeCogsAmount = (projectId: number | null, amount: number) =>
+    setCogsOverrides((prev) => ({ ...(prev ?? {}), [cogsKey(projectId)]: amount }));
 
   const periodLabel = `tháng ${month}/${year}`;
   const yearOptions = [now.year() - 1, now.year(), now.year() + 1].map((y) => ({
@@ -60,7 +70,13 @@ export function ClosingWizardSection({
   }));
   const hasBlocker = Boolean(preview?.checks.some((c) => c.level === 'blocker'));
   const existing = preview?.existingPeriod ?? null;
-  const canRun = canPost && Boolean(preview) && !hasBlocker && !previewQuery.isFetching;
+  const canRun =
+    canPost &&
+    Boolean(preview) &&
+    !hasBlocker &&
+    !previewState.isFetching &&
+    invalidKeys.size === 0 &&
+    postError === null;
   const regimeMeta = preview ? ACCOUNTING_REGIME_MAP[preview.regime] : undefined;
   const shownResult =
     lastResult && lastResult.period.year === year && lastResult.period.month === month ? lastResult : null;
@@ -75,6 +91,7 @@ export function ClosingWizardSection({
         postingDate: postingDate || null,
         description: description.trim() || null,
         replaceExisting: confirmMode === 'rerun',
+        cogsSelections: previewState.cogsSelections,
       });
       setLastResult(res);
       setConfirmMode(null);
@@ -88,9 +105,9 @@ export function ClosingWizardSection({
           err,
           `Kỳ ${periodLabel} đã được kết chuyển (có thể vừa có người khác chạy). Màn hình đã tải lại; dùng nút "Chạy lại" nếu muốn lập lại.`,
         );
-        await previewQuery.refetch();
+        previewState.refetch();
       } else {
-        showErrorToast(err, 'Không thể thực hiện kết chuyển cuối kỳ');
+        showErrorToast(getClosingErrorMessage(err, 'Không thể thực hiện kết chuyển cuối kỳ'));
       }
     } finally {
       setExecuting(false);
@@ -104,7 +121,8 @@ export function ClosingWizardSection({
           <div className="flex items-center gap-2 text-xs text-slate-700">
             <BookCheck size={16} className="shrink-0 text-primary" />
             <span>
-              Kết chuyển cuối kỳ theo đúng trình tự: chi phí sản xuất vào <strong>154</strong>, giảm trừ vào{' '}
+              Kết chuyển cuối kỳ theo đúng trình tự: chi phí sản xuất vào <strong>154</strong>, giá vốn công trình{' '}
+              <strong>154 → 632</strong>, giảm trừ vào{' '}
               <strong>511</strong>, doanh thu và chi phí vào <strong>911</strong>, lãi/lỗ sang <strong>4212</strong>. Mỗi bước là một chứng từ, ghi sổ ngay.
             </span>
           </div>
@@ -116,8 +134,8 @@ export function ClosingWizardSection({
         </div>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-          <Select label="Năm tài chính" value={String(year)} onChange={(v) => setYear(Number(v))} options={yearOptions} />
-          <Select label="Tháng kết chuyển" value={String(month)} onChange={(v) => setMonth(Number(v))} options={MONTH_OPTIONS} />
+          <Select label="Năm tài chính" value={String(year)} onChange={(v) => changeYear(Number(v))} options={yearOptions} />
+          <Select label="Tháng kết chuyển" value={String(month)} onChange={(v) => changeMonth(Number(v))} options={MONTH_OPTIONS} />
           <DateTimeField label="Ngày ghi sổ (mặc định cuối tháng)" value={postingDate} onChange={setPostingDate} />
           <Input label="Diễn giải" placeholder={`Kết chuyển cuối kỳ T${month}/${year}`} value={description} onChange={(e) => setDescription(e.target.value)} fullWidth />
         </div>
@@ -126,8 +144,8 @@ export function ClosingWizardSection({
           <Button
             variant="outline"
             disabled={!canRead}
-            loading={previewQuery.isFetching}
-            onClick={() => previewQuery.refetch()}
+            loading={previewState.isFetching}
+            onClick={previewState.refetch}
             icon={<Calculator size={16} />}
           >
             Tính lại xem trước
@@ -191,15 +209,28 @@ export function ClosingWizardSection({
 
       {canRead && (
         <TabState
-          loading={previewQuery.isLoading}
-          error={previewQuery.isError}
-          onRetry={() => previewQuery.refetch()}
+          loading={previewState.isLoading}
+          error={previewState.isError}
+          onRetry={previewState.refetch}
           empty={false}
           emptyText=""
         >
           {preview && (
             <div className="space-y-4">
               <ClosingChecklist checks={preview.checks} onNavigateTab={onNavigateTab} />
+              <ClosingCogsTable
+                candidates={previewState.candidates}
+                overrides={cogsOverrides}
+                invalidKeys={invalidKeys}
+                editable={canPost}
+                onChangeAmount={changeCogsAmount}
+                onResetSuggested={() => setCogsOverrides(null)}
+              />
+              {postError !== null && (
+                <Alert variant="danger" title="Không tính lại được xem trước">
+                  {getClosingErrorMessage(postError, 'Không tính lại được xem trước theo số đã sửa')}
+                </Alert>
+              )}
               <ClosingStepsPanel steps={preview.steps} />
               <ClosingResultSummary
                 summary={preview.summary}

@@ -84,6 +84,17 @@ export const CLOSING_SUMMARY_ROWS: ClosingSummaryRowMeta[] = [
   { key: 'netProfitAfterTax', label: 'Lợi nhuận sau thuế', code: '60', strong: true },
 ];
 
+/** Lỗi 400 khi gửi số giá vốn đã chọn: thông báo dễ hiểu cho kế toán */
+export const CLOSING_COGS_ERROR_MESSAGES: Record<string, string> = {
+  COGS_EXCEEDS_WIP_BALANCE:
+    'Số giá vốn nhập vượt số dư chi phí dở dang (154) của công trình. Bấm "Tính lại xem trước" để lấy số dư mới nhất rồi nhập lại.',
+  COGS_PROJECT_INVALID:
+    'Có công trình trong bảng giá vốn không còn hợp lệ (đã xóa hoặc không thuộc doanh nghiệp). Bấm "Theo gợi ý" để tải lại danh sách.',
+};
+
+/** Độ trễ trước khi gửi xem trước theo số đã sửa (ms) */
+export const CLOSING_PREVIEW_DEBOUNCE_MS = 400;
+
 export const MONTH_LABELS: Array<{ month: number; name: string }> = [
   { month: 1, name: 'Tháng 01' },
   { month: 2, name: 'Tháng 02' },

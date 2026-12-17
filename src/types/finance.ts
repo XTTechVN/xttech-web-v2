@@ -946,9 +946,19 @@ export type CogsReason =
 
 export type ClosingPeriodStatus = 'posted' | 'voided';
 
+/** Số giá vốn 154 -> 632 kế toán chọn cho một công trình (`projectId` null = phần không gắn công trình) */
+export interface CogsSelection {
+  projectId: number | null;
+  amount: number;
+}
+
 export interface ClosingPreviewRequest {
   year: number;
   month: number;
+  /** Chỉ gửi ở POST preview */
+  postingDate?: string | null;
+  /** Chỉ gửi ở POST preview. null = dùng gợi ý; mảng = đúng danh sách đã chọn, công trình vắng mặt = 0 */
+  cogsSelections?: CogsSelection[] | null;
 }
 
 export interface ClosingExecuteRequest {
@@ -958,6 +968,8 @@ export interface ClosingExecuteRequest {
   description: string | null;
   /** Kỳ đã kết chuyển thì phải gửi true để hủy bộ cũ và lập lại */
   replaceExisting: boolean;
+  /** null = dùng gợi ý của hệ thống */
+  cogsSelections: CogsSelection[] | null;
 }
 
 export interface ClosingCheck {
