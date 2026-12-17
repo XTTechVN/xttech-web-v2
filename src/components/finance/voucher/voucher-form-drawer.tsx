@@ -32,16 +32,20 @@ export function VoucherFormDrawer({
   onSuccess,
 }: VoucherFormDrawerProps) {
   const shouldFetch = isOpen && Boolean(voucherId) && !initialData;
-  const { data: fetchedVoucher, isLoading } = useQuery({
+  const { data: fetchedVoucher, isError, refetch } = useQuery({
     queryKey: ['finance', 'voucher', voucherId],
     queryFn: () => getVoucher(voucherId as number),
     enabled: shouldFetch,
   });
 
   const resolvedData = initialData || fetchedVoucher || null;
+  // Đang sửa mà chưa có dữ liệu (đang tải, lỗi, mất mạng) thì không dựng form: form trống sẽ lưu thành chứng từ mới
+  const isAwaitingVoucher = shouldFetch && !fetchedVoucher;
   const title = resolvedData
     ? `Chỉnh sửa chứng từ ${resolvedData.voucherNo}`
-    : 'Lập chứng từ Kế toán / Phiếu Thu Chi';
+    : voucherId
+      ? 'Chỉnh sửa chứng từ'
+      : 'Lập chứng từ Kế toán / Phiếu Thu Chi';
 
   const dirtyRef = useRef(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
@@ -63,10 +67,10 @@ export function VoucherFormDrawer({
       <Drawer isOpen={isOpen} onClose={requestClose} label={title} width={1100}>
         <DrawerHeader compact title={title} onClose={requestClose} />
         {isOpen && (
-          shouldFetch && isLoading ? (
+          isAwaitingVoucher ? (
             <DrawerBody>
               <div className="pt-4">
-                <TabState loading empty={false} emptyText="">
+                <TabState loading={!isError} error={isError} onRetry={() => refetch()} empty={false} emptyText="">
                   {null}
                 </TabState>
               </div>

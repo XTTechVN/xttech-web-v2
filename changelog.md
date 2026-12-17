@@ -2,6 +2,12 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-17 (Sửa chứng từ tải lỗi không còn hiện form trống)
+
+### Fixed
+- Form sửa chứng từ kế toán: khi tải chứng từ lỗi hoặc chưa tải được thì hiện trạng thái lỗi kèm nút "Thử lại", không còn dựng form tạo mới (lưu lúc đó sẽ sinh thêm chứng từ).
+- Màn nhập số dư đầu kỳ: tải số dư cũ lỗi thì hiện "Thử lại", không còn dựng bảng trống (lưu lúc đó sẽ ghi đè toàn bộ số dư đã nhập).
+
 ## [Unreleased] - 2026-12-17 (Không mất combo phụ kiện đã xóa ở Door Studio, cảnh báo trên BOM)
 
 ### Fixed
