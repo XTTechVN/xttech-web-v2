@@ -348,7 +348,7 @@ export interface GasketBOMItem {
   note?: string | null;
 }
 
-export type HardwareWarningTarget = 'frame' | 'sash' | 'safety_frame' | 'opening' | 'dynamic_mullion';
+export type HardwareWarningTarget = 'frame' | 'sash' | 'safety_frame' | 'opening' | 'dynamic_mullion' | 'combo';
 export type HardwareWarningSeverity = 'warning' | 'info';
 export type HardwareWarningCode =
   | 'missing_frame_corner_joint'
@@ -360,7 +360,8 @@ export type HardwareWarningCode =
   | 'missing_opening_hardware'
   | 'insufficient_opening_combo_sashes'
   | 'missing_dynamic_mullion_accessory'
-  | 'insufficient_dynamic_mullion_accessory';
+  | 'insufficient_dynamic_mullion_accessory'
+  | 'unavailable_combo';
 
 export interface HardwareWarningItem {
   code: HardwareWarningCode;

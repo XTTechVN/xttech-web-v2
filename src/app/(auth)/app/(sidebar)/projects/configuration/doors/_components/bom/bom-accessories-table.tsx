@@ -14,7 +14,9 @@ interface BomAccessoriesTableProps {
 
 export const BomAccessoriesTable: React.FC<BomAccessoriesTableProps> = ({ accessories = [], warnings, totalAccessoryQty, totalAccessoryPrice, joints = [] }) => {
   const uncounted = findUncountedAccessoryIndexes(joints, accessories);
-  const accWarnings = (warnings ?? []).filter((w) => w.target === 'opening' || w.target === 'dynamic_mullion');
+  const accWarnings = (warnings ?? []).filter(
+    (w) => w.target === 'opening' || w.target === 'dynamic_mullion' || w.target === 'combo'
+  );
 
   return (
     <div className="space-y-3">

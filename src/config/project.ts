@@ -158,6 +158,7 @@ export const HARDWARE_WARNING_TARGET_MAP: Record<HardwareWarningTarget, string> 
   safety_frame: 'Khung bảo vệ',
   opening: 'Hướng mở & Vận hành',
   dynamic_mullion: 'Đố động',
+  combo: 'Combo phụ kiện',
 };
 
 export const HARDWARE_WARNING_SEVERITY_STYLES: Record<
