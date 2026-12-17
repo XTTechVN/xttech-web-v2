@@ -25,6 +25,8 @@ import { HardwarePricingTotals } from './results';
 interface AccessoriesTabViewProps {
   combos: AccessoryCombo[];
   selectedComboIds: number[];
+  /** Danh sách combo đã tải xong (không đang tải, không lỗi) */
+  isComboListReady: boolean;
   onToggleCombo: (comboId: number) => void;
   comboQuantity: ComboQuantityControl;
   accessories: Accessory[];
@@ -49,6 +51,7 @@ const CATEGORY_TABS: { value: ComboCategoryTab; label: string; icon: string }[] 
 export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
   combos,
   selectedComboIds,
+  isComboListReady,
   onToggleCombo,
   comboQuantity,
   accessories,
@@ -126,6 +129,18 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
     combos.filter((c) => selectedComboIds.includes(c.id)),
     [combos, selectedComboIds]
   );
+
+  // Id đã chọn nhưng không có trong danh mục: chỉ kết luận khi danh sách đã tải xong
+  const missingComboIds = useMemo(() => {
+    if (!isComboListReady) return [];
+    const listedIds = new Set(combos.map((c) => c.id));
+    return selectedComboIds.filter((id) => !listedIds.has(id));
+  }, [isComboListReady, combos, selectedComboIds]);
+  // Đã chọn nhưng chưa hiển thị được vì danh mục đang tải hoặc tải lỗi
+  const pendingComboCount = isComboListReady
+    ? 0
+    : Math.max(0, new Set(selectedComboIds).size - selectedCombos.length);
+  const selectedComboCount = selectedCombos.length + missingComboIds.length + pendingComboCount;
 
   const totalIndividualCount = selectedAccessories.reduce((sum, a) => sum + a.quantity, 0);
 
@@ -458,6 +473,8 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
           <div className="p-3">
             <SelectedItemsPanel
               selectedCombos={selectedCombos}
+              missingComboIds={missingComboIds}
+              pendingComboCount={pendingComboCount}
               onToggleCombo={onToggleCombo}
               comboQuantity={comboQuantity}
               selectedAccessories={selectedAccessories}
@@ -476,9 +493,9 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
       <div className="bg-white border-t border-slate-200 px-4 py-2.5 shrink-0 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-slate-500 text-[11px]">Đã chọn</span>
-          {selectedCombos.length > 0 && (
+          {selectedComboCount > 0 && (
             <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20">
-              {selectedCombos.length} Combo
+              {selectedComboCount} Combo
             </span>
           )}
           {totalIndividualCount > 0 && (
@@ -486,7 +503,7 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
               {totalIndividualCount} Phụ kiện rời
             </span>
           )}
-          {selectedCombos.length === 0 && totalIndividualCount === 0 && (
+          {selectedComboCount === 0 && totalIndividualCount === 0 && (
             <span className="text-[11px] text-slate-400 italic">Chưa có gì</span>
           )}
         </div>
