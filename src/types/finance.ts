@@ -1099,6 +1099,10 @@ export interface ClosingPeriodDetail extends ClosingPeriodSummary {
   vouchers: ClosingPeriodVoucher[];
 }
 
+export interface ClosingPeriodVoidRequest {
+  reason: string;
+}
+
 export interface ClosingPreviewResponse {
   year: number;
   month: number;

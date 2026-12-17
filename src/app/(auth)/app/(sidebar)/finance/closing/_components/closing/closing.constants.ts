@@ -93,6 +93,10 @@ export const CLOSING_INPUT_ERROR_MESSAGES: Record<string, string> = {
     'Có công trình trong bảng giá vốn không còn hợp lệ (đã xóa hoặc không thuộc doanh nghiệp). Bấm "Theo gợi ý" để tải lại danh sách.',
   CIT_AMOUNT_INVALID:
     'Số thuế TNDN trích kỳ này không hợp lệ (phải là số tiền nguyên, không âm). Sửa lại ô "Số trích kỳ này" hoặc bấm "Theo gợi ý".',
+  CLOSING_VOID_REASON_REQUIRED: 'Vui lòng nhập lý do hủy kết chuyển kỳ (tối thiểu 5 ký tự).',
+  NEXT_YEAR_ROLLOVER_EXISTS:
+    'Tháng đầu năm tài chính tiếp theo đã chuyển lợi nhuận 4212 → 4211; hãy hủy kỳ đó trước.',
+  CLOSING_PERIOD_NOT_FOUND: 'Không tìm thấy chứng từ kết chuyển của kỳ này.',
 };
 
 /** Số chữ số tối đa của ô số thuế trích (dưới giới hạn số nguyên an toàn của JS) */

@@ -2,6 +2,15 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-17 (Kết chuyển cuối kỳ: checklist đầy đủ, lịch sử & hủy kỳ, Đợt 4)
+
+### Added
+- Lịch sử các kỳ kết chuyển theo năm (`closing-periods-table.tsx`, `closing-period-detail-drawer.tsx`, `closing-period-void-dialog.tsx`): xem bảng/thẻ kỳ theo năm, mở drawer chi tiết chứng từ từng bước để xem chứng từ kế toán, và hủy kết chuyển kỳ qua `ConfirmDelete` có ô lý do bắt buộc (>= 5 ký tự), nút hủy chỉ hiện theo `_can.void` từ API.
+- Actions `getClosingPeriods`, `getClosingPeriodDetail`, `voidClosingPeriod` (`src/actions/finance/index.ts`), kiểu `ClosingPeriodVoidRequest` (`src/types/finance.ts`), thông báo lỗi `CLOSING_VOID_REASON_REQUIRED`, `NEXT_YEAR_ROLLOVER_EXISTS`, `CLOSING_PERIOD_NOT_FOUND`.
+
+### Changed
+- `closing-checklist.tsx`: bổ sung tóm tắt số mục kiểm tra theo mức độ (chặn / cảnh báo / lưu ý) và trạng thái đạt tất cả kiểm tra khi không có cảnh báo; gắn lịch sử kỳ vào `closing-wizard-section.tsx`.
+
 ## [Unreleased] - 2026-12-17 (Kết chuyển cuối kỳ: trích thuế TNDN 8211/3334, Đợt 3)
 
 ### Added

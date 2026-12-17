@@ -30,6 +30,9 @@ import type {
   CashflowReport,
   ClosingExecuteRequest,
   ClosingExecuteResponse,
+  ClosingPeriodDetail,
+  ClosingPeriodSummary,
+  ClosingPeriodVoidRequest,
   ClosingPreviewRequest,
   ClosingPreviewResponse,
   ComparativeBaselineFormCode,
@@ -526,6 +529,41 @@ export const executeClosing = async (
 ): Promise<ClosingExecuteResponse> => {
   const response = await api.post<ClosingExecuteResponse>(
     `${FINANCE_BASE}/closing/execute`,
+    data,
+  );
+  return response.data;
+};
+
+export const getClosingPeriods = async (params?: {
+  year?: number;
+}): Promise<ClosingPeriodSummary[]> => {
+  const response = await api.get<ClosingPeriodSummary[] | { items?: ClosingPeriodSummary[] }>(
+    `${FINANCE_BASE}/closing/periods`,
+    { params },
+  );
+  if (Array.isArray(response.data)) {
+    return response.data;
+  }
+  return response.data?.items ?? [];
+};
+
+export const getClosingPeriodDetail = async (
+  year: number,
+  month: number,
+): Promise<ClosingPeriodDetail> => {
+  const response = await api.get<ClosingPeriodDetail>(
+    `${FINANCE_BASE}/closing/periods/${year}/${month}`,
+  );
+  return response.data;
+};
+
+export const voidClosingPeriod = async (
+  year: number,
+  month: number,
+  data: ClosingPeriodVoidRequest,
+): Promise<ClosingPeriodDetail> => {
+  const response = await api.post<ClosingPeriodDetail>(
+    `${FINANCE_BASE}/closing/periods/${year}/${month}/void`,
     data,
   );
   return response.data;

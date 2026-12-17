@@ -14,6 +14,7 @@ import { cn, getErrorCode, showErrorToast, showSuccessToast } from '@/utils';
 import { ClosingChecklist } from './closing-checklist';
 import { ClosingCitForm } from './closing-cit-form';
 import { ClosingCogsTable } from './closing-cogs-table';
+import { ClosingPeriodsTable } from './closing-periods-table';
 import { ClosingResultSummary } from './closing-result-summary';
 import { ClosingStepsPanel } from './closing-steps-panel';
 import { MONTH_LABELS } from './closing.constants';
@@ -267,6 +268,17 @@ export function ClosingWizardSection({
             </div>
           )}
         </TabState>
+      )}
+
+      {canRead && (
+        <ClosingPeriodsTable
+          defaultYear={year}
+          onOpenVoucherDetail={onOpenVoucherDetail}
+          onClosingVoided={() => {
+            setLastResult(null);
+            onClosingExecuted?.();
+          }}
+        />
       )}
 
       <ConfirmDelete
