@@ -48,7 +48,9 @@ const DoorBOMModalContent: React.FC<{ door: Door; isOpen: boolean; onClose: () =
   const hasJointWarnings =
     allWarnings.some((w) => w.target === 'frame' || w.target === 'sash' || w.target === 'safety_frame') ||
     (!allWarnings.length && Boolean(bom?.hasUnconfiguredJoints));
-  const hasAccessoryWarnings = allWarnings.some((w) => w.target === 'opening' || w.target === 'dynamic_mullion');
+  const hasAccessoryWarnings = allWarnings.some(
+    (w) => w.target === 'opening' || w.target === 'dynamic_mullion' || w.target === 'combo'
+  );
 
   const tabs: Array<{ key: BomTabKey; label: string; count: number; show?: boolean; warning?: boolean; amber?: boolean }> = [
     { key: 'bars', label: 'Cắt nhôm', count: bom?.groupedBars?.length || 0 },

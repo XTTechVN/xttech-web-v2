@@ -2,6 +2,16 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-17 (Không mất combo phụ kiện đã xóa ở Door Studio, cảnh báo trên BOM)
+
+### Fixed
+- Door Studio không còn tự gỡ combo phụ kiện không có trong danh mục: id, số bộ, đích và ghi đè được giữ khi tính BOM và khi lưu.
+- Danh sách combo trong Door Studio lấy tối đa 9999 (trước là 500) để không báo nhầm combo ngoài trang đầu.
+
+### Added
+- Tab Phụ kiện hiện dòng "Combo không còn trong danh mục (ID n)" kèm nút bỏ chọn; chỉ gỡ khi người dùng bấm.
+- Bảng bóc tách và Door Studio hiện cảnh báo `unavailable_combo` (nhãn "Combo phụ kiện"). Cần backend trả mã cảnh báo này.
+
 ## [Unreleased] - 2026-12-16 (Cấu hình thanh nối khung theo từng khe)
 
 Chỉ giao diện Door Studio; không đổi công thức kích thước, không trừ bề rộng thanh nối.

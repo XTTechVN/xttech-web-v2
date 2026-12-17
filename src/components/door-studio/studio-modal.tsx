@@ -282,6 +282,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
             <AccessoriesTabView
               combos={state.availableCombos}
               selectedComboIds={state.selectedComboIds}
+              isComboListReady={state.isComboListReady}
               onToggleCombo={state.handleToggleCombo}
               comboQuantity={{
                 quantities: state.selectedComboQuantities,

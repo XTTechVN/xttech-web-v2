@@ -61,9 +61,12 @@ export const HardwareWarningsBanner: React.FC<HardwareWarningsBannerProps> = ({
           })}
         </ul>
 
-        <p className={cn('text-[10px] italic opacity-85 pt-0.5', styles.textClass)}>
-          Hệ thống giữ nguyên vật tư và đơn giá gốc của gói combo bạn đã chọn.
-        </p>
+        {/* Câu này không đúng với combo không nạp được, nên ẩn khi chỉ có loại cảnh báo đó */}
+        {list.some((w) => w.target !== 'combo') && (
+          <p className={cn('text-[10px] italic opacity-85 pt-0.5', styles.textClass)}>
+            Hệ thống giữ nguyên vật tư và đơn giá gốc của gói combo bạn đã chọn.
+          </p>
+        )}
       </div>
     );
   }
