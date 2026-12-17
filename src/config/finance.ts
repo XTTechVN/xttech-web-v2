@@ -1166,6 +1166,7 @@ export const CLOSING_CHECK_MAP: Record<ClosingCheckCode, { label: string }> = {
   FOREIGN_CURRENCY_VOUCHERS: { label: 'Có chứng từ ngoại tệ (chưa đánh giá lại tỷ giá)' },
   LEGACY_CLOSING_AMBIGUOUS: { label: 'Có phiếu kết chuyển cũ cần kế toán tự xử lý' },
   NEXT_YEAR_ROLLOVER_EXISTS: { label: 'Năm sau đã chuyển lợi nhuận sang lũy kế' },
+  CIT_OVER_ACCRUED: { label: 'Thuế TNDN đã trích vượt số ước tính' },
 };
 
 export const COGS_REASON_MAP: Record<CogsReason, FinanceDictItem> = {

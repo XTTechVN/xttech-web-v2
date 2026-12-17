@@ -5,7 +5,11 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getClosingPreview, previewClosing } from '@/actions';
 import type { ClosingPreviewRequest, CogsCandidate, CogsSelection } from '@/types';
 import { getErrorCode, getErrorMessage } from '@/utils';
-import { CLOSING_COGS_ERROR_MESSAGES, CLOSING_PREVIEW_DEBOUNCE_MS } from './closing.constants';
+import {
+  CIT_AMOUNT_MAX_DIGITS,
+  CLOSING_INPUT_ERROR_MESSAGES,
+  CLOSING_PREVIEW_DEBOUNCE_MS,
+} from './closing.constants';
 
 /** Số giá vốn kế toán đã sửa, theo khóa công trình; null = chưa sửa (dùng gợi ý) */
 export type CogsOverrides = Record<string, number>;
@@ -20,10 +24,18 @@ export const cogsMax = (candidate: CogsCandidate): number => Math.max(0, candida
 export const cogsAmountOf = (candidate: CogsCandidate, overrides: CogsOverrides | null): number =>
   overrides?.[cogsKey(candidate.projectId)] ?? candidate.selectedAmount;
 
-/** Thông báo dễ hiểu cho lỗi giá vốn; mã khác dùng thông báo của máy chủ */
+/** Thông báo dễ hiểu cho lỗi giá vốn / thuế; mã khác dùng thông báo của máy chủ */
 export function getClosingErrorMessage(err: unknown, fallback: string): string {
   const code = getErrorCode(err);
-  return (code && CLOSING_COGS_ERROR_MESSAGES[code]) || getErrorMessage(err, fallback);
+  return (code && CLOSING_INPUT_ERROR_MESSAGES[code]) || getErrorMessage(err, fallback);
+}
+
+/** Lỗi của ô số thuế trích (chuỗi chữ số đã lọc); null = hợp lệ hoặc chưa sửa */
+export function getCitInputError(citText: string | null): string | null {
+  if (citText === null) return null;
+  if (citText === '') return 'Nhập số tiền (nhập 0 nếu không trích kỳ này)';
+  if (citText.length > CIT_AMOUNT_MAX_DIGITS) return 'Số tiền quá lớn';
+  return null;
 }
 
 interface UseClosingPreviewArgs {
@@ -31,14 +43,16 @@ interface UseClosingPreviewArgs {
   month: number;
   postingDate: string;
   overrides: CogsOverrides | null;
+  /** Chữ số ô "Số trích kỳ này"; null = chưa sửa (dùng gợi ý) */
+  citText: string | null;
   enabled: boolean;
 }
 
 /**
- * Xem trước kết chuyển: GET khi chưa sửa gì; POST (trễ 400ms) khi đã sửa giá vốn hoặc chọn ngày ghi sổ.
+ * Xem trước kết chuyển: GET khi chưa sửa gì; POST (trễ 400ms) khi đã sửa giá vốn, số thuế hoặc chọn ngày ghi sổ.
  * Danh sách công trình lấy từ GET (gợi ý gốc) để bảng giá vốn không nhảy theo từng lần POST.
  */
-export function useClosingPreview({ year, month, postingDate, overrides, enabled }: UseClosingPreviewArgs) {
+export function useClosingPreview({ year, month, postingDate, overrides, citText, enabled }: UseClosingPreviewArgs) {
   const baseQuery = useQuery({
     queryKey: ['finance', 'closing', 'preview', year, month],
     queryFn: () => getClosingPreview({ year, month }),
@@ -66,13 +80,17 @@ export function useClosingPreview({ year, month, postingDate, overrides, enabled
     [candidates, overrides],
   );
 
-  const isDirty = overrides !== null || postingDate !== '';
+  const citError = getCitInputError(citText);
+  const citAmount = citText === null || citError !== null ? null : Number(citText);
+
+  const isDirty = overrides !== null || postingDate !== '' || citText !== null;
+  const hasInvalidInput = invalidKeys.size > 0 || citError !== null;
   const payload = useMemo<ClosingPreviewRequest | null>(
     () =>
-      isDirty && invalidKeys.size === 0
-        ? { year, month, postingDate: postingDate || null, cogsSelections }
+      isDirty && !hasInvalidInput
+        ? { year, month, postingDate: postingDate || null, cogsSelections, citAmount }
         : null,
-    [isDirty, invalidKeys, year, month, postingDate, cogsSelections],
+    [isDirty, hasInvalidInput, year, month, postingDate, cogsSelections, citAmount],
   );
 
   const [debounced, setDebounced] = useState<ClosingPreviewRequest | null>(payload);
@@ -104,6 +122,9 @@ export function useClosingPreview({ year, month, postingDate, overrides, enabled
     candidates,
     cogsSelections,
     invalidKeys,
+    citAmount,
+    citError,
+    hasInvalidInput,
     isLoading: baseQuery.isLoading,
     isError: baseQuery.isError,
     isFetching: baseQuery.isFetching || isPending,

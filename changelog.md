@@ -2,6 +2,15 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-17 (Kết chuyển cuối kỳ: trích thuế TNDN 8211/3334, Đợt 3)
+
+### Added
+- Khối "Trích thuế TNDN tạm tính (Nợ 8211 / Có 3334; TT133 Nợ 821)" (`closing-cit-form.tsx`): hiển thị thuế suất năm, quý theo năm tài chính, 6 chỉ số lũy kế từ đầu năm tài chính, ô nhập số trích kỳ này kèm nút "Theo gợi ý" / "Không trích kỳ này", và cảnh báo theo dõi tồn kho/dở dang không hóa đơn.
+- Kiểu `ClosingCitInfo`, `ClosingCheckCode` (`CIT_OVER_ACCRUED`), `citAmount` trên `ClosingPreviewRequest` / `ClosingExecuteRequest`; từ điển `CLOSING_CHECK_MAP` và thông báo lỗi `CIT_AMOUNT_INVALID`.
+
+### Changed
+- `use-closing-preview.ts` và `closing-wizard-section.tsx`: gửi `citAmount` khi xem trước (POST debounce) và thực hiện; làm mờ khối các bước, bảng KQKD và chỉ số thuế kèm trạng thái "Đang tính lại…" khi đang debounce/tải lại hoặc có ô nhập chưa hợp lệ; thay thẻ `CitEstimateCard` ở màn kết chuyển bằng `ClosingCitForm`.
+
 ## [Unreleased] - 2026-12-17 (Kết chuyển cuối kỳ: giá vốn 154 → 632, Đợt 2)
 
 ### Added

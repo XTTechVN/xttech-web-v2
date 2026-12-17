@@ -3,16 +3,16 @@
 import React, { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { BookCheck, Calculator, Eye, Play, RotateCcw } from 'lucide-react';
+import { BookCheck, Calculator, Eye, Loader2, Play, RotateCcw } from 'lucide-react';
 import { Alert, Input } from '@/components';
 import { Button, ConfirmDelete, DateTimeField, Select, TabState, Tag } from '@/components-remake';
 import { executeClosing } from '@/actions';
-import { CitEstimateCard } from '@/components/finance/shared';
 import { ACCOUNTING_REGIME_MAP, CLOSING_STEP_MAP, FINANCE_BADGE_TONE_MAP } from '@/config/finance';
 import { useCan } from '@/hooks';
 import type { ClosingCheckTarget, ClosingExecuteResponse } from '@/types';
-import { getErrorCode, showErrorToast, showSuccessToast } from '@/utils';
+import { cn, getErrorCode, showErrorToast, showSuccessToast } from '@/utils';
 import { ClosingChecklist } from './closing-checklist';
+import { ClosingCitForm } from './closing-cit-form';
 import { ClosingCogsTable } from './closing-cogs-table';
 import { ClosingResultSummary } from './closing-result-summary';
 import { ClosingStepsPanel } from './closing-steps-panel';
@@ -48,17 +48,25 @@ export function ClosingWizardSection({
   const [executing, setExecuting] = useState(false);
   // null = chưa sửa giá vốn (dùng gợi ý); đổi kỳ thì về null
   const [cogsOverrides, setCogsOverrides] = useState<CogsOverrides | null>(null);
+  // null = chưa sửa số thuế trích (dùng gợi ý); đổi kỳ thì về null
+  const [citText, setCitText] = useState<string | null>(null);
 
-  const previewState = useClosingPreview({ year, month, postingDate, overrides: cogsOverrides, enabled: canRead });
-  const { preview, invalidKeys, postError } = previewState;
+  const previewState = useClosingPreview({
+    year,
+    month,
+    postingDate,
+    overrides: cogsOverrides,
+    citText,
+    enabled: canRead,
+  });
+  const { preview, postError } = previewState;
+  const isStale = previewState.isFetching || previewState.hasInvalidInput;
 
-  const changeYear = (value: number) => {
-    setYear(value);
+  const changePeriod = (nextYear: number, nextMonth: number) => {
+    setYear(nextYear);
+    setMonth(nextMonth);
     setCogsOverrides(null);
-  };
-  const changeMonth = (value: number) => {
-    setMonth(value);
-    setCogsOverrides(null);
+    setCitText(null);
   };
   const changeCogsAmount = (projectId: number | null, amount: number) =>
     setCogsOverrides((prev) => ({ ...(prev ?? {}), [cogsKey(projectId)]: amount }));
@@ -74,8 +82,7 @@ export function ClosingWizardSection({
     canPost &&
     Boolean(preview) &&
     !hasBlocker &&
-    !previewState.isFetching &&
-    invalidKeys.size === 0 &&
+    !isStale &&
     postError === null;
   const regimeMeta = preview ? ACCOUNTING_REGIME_MAP[preview.regime] : undefined;
   const shownResult =
@@ -92,6 +99,7 @@ export function ClosingWizardSection({
         description: description.trim() || null,
         replaceExisting: confirmMode === 'rerun',
         cogsSelections: previewState.cogsSelections,
+        citAmount: previewState.citAmount,
       });
       setLastResult(res);
       setConfirmMode(null);
@@ -123,7 +131,8 @@ export function ClosingWizardSection({
             <span>
               Kết chuyển cuối kỳ theo đúng trình tự: chi phí sản xuất vào <strong>154</strong>, giá vốn công trình{' '}
               <strong>154 → 632</strong>, giảm trừ vào{' '}
-              <strong>511</strong>, doanh thu và chi phí vào <strong>911</strong>, lãi/lỗ sang <strong>4212</strong>. Mỗi bước là một chứng từ, ghi sổ ngay.
+              <strong>511</strong>, doanh thu và chi phí vào <strong>911</strong>, trích thuế TNDN{' '}
+              <strong>3334</strong>, lãi/lỗ sau thuế sang <strong>4212</strong>. Mỗi bước là một chứng từ, ghi sổ ngay.
             </span>
           </div>
           {regimeMeta && (
@@ -134,8 +143,8 @@ export function ClosingWizardSection({
         </div>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-          <Select label="Năm tài chính" value={String(year)} onChange={(v) => changeYear(Number(v))} options={yearOptions} />
-          <Select label="Tháng kết chuyển" value={String(month)} onChange={(v) => changeMonth(Number(v))} options={MONTH_OPTIONS} />
+          <Select label="Năm tài chính" value={String(year)} onChange={(v) => changePeriod(Number(v), month)} options={yearOptions} />
+          <Select label="Tháng kết chuyển" value={String(month)} onChange={(v) => changePeriod(year, Number(v))} options={MONTH_OPTIONS} />
           <DateTimeField label="Ngày ghi sổ (mặc định cuối tháng)" value={postingDate} onChange={setPostingDate} />
           <Input label="Diễn giải" placeholder={`Kết chuyển cuối kỳ T${month}/${year}`} value={description} onChange={(e) => setDescription(e.target.value)} fullWidth />
         </div>
@@ -221,23 +230,40 @@ export function ClosingWizardSection({
               <ClosingCogsTable
                 candidates={previewState.candidates}
                 overrides={cogsOverrides}
-                invalidKeys={invalidKeys}
+                invalidKeys={previewState.invalidKeys}
                 editable={canPost}
                 onChangeAmount={changeCogsAmount}
                 onResetSuggested={() => setCogsOverrides(null)}
+              />
+              <ClosingCitForm
+                cit={preview.cit}
+                regime={preview.regime}
+                citText={citText}
+                error={previewState.citError}
+                editable={canPost}
+                stale={isStale}
+                inventoryWipNonDeductible={preview.nonDeductibleInventoryWipTotal}
+                onChangeText={setCitText}
               />
               {postError !== null && (
                 <Alert variant="danger" title="Không tính lại được xem trước">
                   {getClosingErrorMessage(postError, 'Không tính lại được xem trước theo số đã sửa')}
                 </Alert>
               )}
-              <ClosingStepsPanel steps={preview.steps} />
-              <ClosingResultSummary
-                summary={preview.summary}
-                residualAccounts={preview.residualAccounts}
-                periodLabel={periodLabel}
-              />
-              <CitEstimateCard metrics={preview} periodLabel={`Tháng ${month}/${year}`} />
+              {isStale && (
+                <p role="status" className="flex items-center gap-2 text-xs font-medium text-primary">
+                  {previewState.isFetching && <Loader2 size={14} className="animate-spin" />}
+                  {previewState.isFetching ? 'Đang tính lại…' : 'Sửa ô số liệu không hợp lệ để tính lại các bước.'}
+                </p>
+              )}
+              <div className={cn('space-y-4 transition-opacity', isStale && 'pointer-events-none opacity-50')} aria-busy={isStale}>
+                <ClosingStepsPanel steps={preview.steps} />
+                <ClosingResultSummary
+                  summary={preview.summary}
+                  residualAccounts={preview.residualAccounts}
+                  periodLabel={periodLabel}
+                />
+              </div>
             </div>
           )}
         </TabState>

@@ -928,7 +928,8 @@ export type ClosingCheckCode =
   | 'RETAINED_EARNINGS_NOT_ROLLED'
   | 'FOREIGN_CURRENCY_VOUCHERS'
   | 'LEGACY_CLOSING_AMBIGUOUS'
-  | 'NEXT_YEAR_ROLLOVER_EXISTS';
+  | 'NEXT_YEAR_ROLLOVER_EXISTS'
+  | 'CIT_OVER_ACCRUED';
 
 /** Tab đích khi bấm "Đi tới" ở một mục kiểm tra (khớp tab con của Tổng hợp & khóa sổ) */
 export type ClosingCheckTarget =
@@ -959,6 +960,8 @@ export interface ClosingPreviewRequest {
   postingDate?: string | null;
   /** Chỉ gửi ở POST preview. null = dùng gợi ý; mảng = đúng danh sách đã chọn, công trình vắng mặt = 0 */
   cogsSelections?: CogsSelection[] | null;
+  /** Chỉ gửi ở POST preview. null = số gợi ý; 0 = không trích kỳ này */
+  citAmount?: number | null;
 }
 
 export interface ClosingExecuteRequest {
@@ -970,6 +973,26 @@ export interface ClosingExecuteRequest {
   replaceExisting: boolean;
   /** null = dùng gợi ý của hệ thống */
   cogsSelections: CogsSelection[] | null;
+  /** Số thuế TNDN trích kỳ này: null = số gợi ý; 0 = không trích */
+  citAmount: number | null;
+}
+
+/** Thuế TNDN tạm tính lũy kế từ đầu năm tài chính tới hết kỳ kết chuyển */
+export interface ClosingCitInfo {
+  ratePercent: number;
+  isQuarterEnd: boolean;
+  /** Quý theo năm tài chính (1-4) */
+  quarter: number;
+  ytdFromDate: string;
+  ytdProfitBeforeTax: number;
+  ytdNonDeductible: number;
+  ytdTaxableIncome: number;
+  ytdEstimatedCit: number;
+  /** Thuế TNDN đã trích (8211) từ đầu năm, không gồm bộ kết chuyển của kỳ đang xem */
+  ytdAccrued: number;
+  suggestedAmount: number;
+  /** Số sẽ trích kỳ này (bằng `suggestedAmount` khi không gửi `citAmount`) */
+  selectedAmount: number;
 }
 
 export interface ClosingCheck {
@@ -1092,6 +1115,7 @@ export interface ClosingPreviewResponse {
   summary: ClosingResultSummary;
   residualAccounts: ClosingResidualAccount[];
   citRatePercent: number;
+  cit: ClosingCitInfo;
   accountingProfit: number;
   nonDeductibleExpenseTotal: number;
   nonDeductibleInventoryWipTotal: number;
