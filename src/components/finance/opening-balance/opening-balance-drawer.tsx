@@ -30,8 +30,9 @@ export function OpeningBalanceDrawer({
   const { lookups } = useVoucherLookups(isOpen);
 
   const {
-    data: entries = [],
-    isLoading,
+    data: entries,
+    isError,
+    refetch,
     dataUpdatedAt,
   } = useQuery({
     queryKey: ['finance', 'opening-balances'],
@@ -59,10 +60,11 @@ export function OpeningBalanceDrawer({
       <Drawer isOpen={isOpen} onClose={requestClose} label={TITLE} width={1100}>
         <DrawerHeader compact title={TITLE} onClose={requestClose} />
         {isOpen && (
-          isLoading ? (
+          // Chưa có số dư cũ (đang tải, lỗi, mất mạng) thì không dựng bảng: lưu từ bảng trống sẽ ghi đè toàn bộ số dư đã nhập
+          !entries ? (
             <DrawerBody>
               <div className="pt-4">
-                <TabState loading empty={false} emptyText="">
+                <TabState loading={!isError} error={isError} onRetry={() => refetch()} empty={false} emptyText="">
                   {null}
                 </TabState>
               </div>

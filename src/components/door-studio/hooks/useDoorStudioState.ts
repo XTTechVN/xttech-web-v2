@@ -903,19 +903,15 @@ export function useDoorStudioState({
   }, [availableProfiles]);
 
   // Fetch Accessory Combos (Đầy đủ toàn bộ combo từ CSDL)
-  const { data: combosData, isSuccess: isCombosLoaded } = useQuery({
+  const { data: combosData, isSuccess: isCombosLoaded, isFetching: isCombosFetching } = useQuery({
     queryKey: ['accessory-combos-list'],
-    queryFn: () => getAccessoryCombos({ limit: 500 }),
+    queryFn: () => getAccessoryCombos({ limit: 9999 }),
     enabled: isOpen && !sketchMode,
   });
   const availableCombos = combosData?.items || [];
 
-  const validSelectedComboIds = useMemo(() => {
-    const deduped = Array.from(new Set(selectedComboIds));
-    if (!isCombosLoaded || !combosData?.items) return deduped;
-    const activeIds = new Set(combosData.items.map((c) => c.id));
-    return deduped.filter((id) => activeIds.has(id));
-  }, [selectedComboIds, isCombosLoaded, combosData]);
+  // Chỉ khử trùng, KHÔNG lọc theo danh mục: id không còn trong danh mục vẫn phải giữ khi tính và khi lưu
+  const validSelectedComboIds = useMemo(() => Array.from(new Set(selectedComboIds)), [selectedComboIds]);
 
   // Số lượng từng combo đang chọn (1..99, thiếu key = 1) — gửi lên BE dưới dạng selectedComboQuantities
   const validSelectedComboQuantities = useMemo(() => {
@@ -2542,6 +2538,7 @@ export function useDoorStudioState({
     setSeriesId,
     selectedComboIds: validSelectedComboIds,
     selectedComboQuantities: validSelectedComboQuantities,
+    isComboListReady: isCombosLoaded && !isCombosFetching,
     comboSettings,
     selectedAccessories,
     frameConfig,

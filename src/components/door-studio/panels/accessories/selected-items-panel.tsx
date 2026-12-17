@@ -11,10 +11,15 @@ import {
 import { Trash2, X, Package, Boxes, Minus, Plus } from 'lucide-react';
 import type { ComboQuantityControl } from './types';
 import { SelectedComboCard } from './selected-combo-card';
+import { MissingComboRow } from './missing-combo-row';
 import { HardwareWarningsBanner } from '../results';
 
 interface SelectedItemsPanelProps {
   selectedCombos: AccessoryCombo[];
+  /** Id combo đã chọn nhưng không còn trong danh mục */
+  missingComboIds: number[];
+  /** Số combo đã chọn đang chờ danh mục tải xong */
+  pendingComboCount: number;
   onToggleCombo: (comboId: number) => void;
   comboQuantity: ComboQuantityControl;
   selectedAccessories: SelectedAccessoryItem[];
@@ -28,6 +33,8 @@ interface SelectedItemsPanelProps {
 
 export const SelectedItemsPanel: React.FC<SelectedItemsPanelProps> = ({
   selectedCombos,
+  missingComboIds,
+  pendingComboCount,
   onToggleCombo,
   comboQuantity,
   selectedAccessories,
@@ -46,7 +53,8 @@ export const SelectedItemsPanel: React.FC<SelectedItemsPanelProps> = ({
     );
   };
 
-  const totalCount = selectedCombos.length + selectedAccessories.length;
+  const comboCount = selectedCombos.length + missingComboIds.length + pendingComboCount;
+  const totalCount = comboCount + selectedAccessories.length;
 
   return (
     <div className="space-y-2.5">
@@ -55,9 +63,9 @@ export const SelectedItemsPanel: React.FC<SelectedItemsPanelProps> = ({
       <div className="flex items-center justify-between">
         <div className="font-bold text-xs text-gray-800 flex items-center gap-1.5">
           <span>Chi tiết ({totalCount} mục đã chọn)</span>
-          {selectedCombos.length > 0 && (
+          {comboCount > 0 && (
             <span className="text-[11px] font-normal text-blue-600">
-              ({selectedCombos.length} combo)
+              ({comboCount} combo)
             </span>
           )}
           {selectedAccessories.length > 0 && (
@@ -93,15 +101,23 @@ export const SelectedItemsPanel: React.FC<SelectedItemsPanelProps> = ({
         </div>
       ) : (
         <div className="space-y-2.5">
-          {selectedCombos.length > 0 && (
+          {comboCount > 0 && (
             <div className="bg-white border border-primary/20 rounded-xl overflow-hidden shadow-2xs">
               <div className="px-3.5 py-2 bg-primary/5 border-b border-primary/10 font-bold text-[11px] text-primary flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <Boxes size={13} />
-                  <span>Combo phụ kiện đã chọn ({selectedCombos.length})</span>
+                  <span>Combo phụ kiện đã chọn ({comboCount})</span>
                 </div>
               </div>
               <div className="divide-y divide-gray-100">
+                {pendingComboCount > 0 && (
+                  <p className="px-3.5 py-2 text-[11px] text-slate-500">
+                    {pendingComboCount} combo đã chọn đang chờ tải danh mục, vẫn được giữ nguyên trên cửa.
+                  </p>
+                )}
+                {missingComboIds.map((id) => (
+                  <MissingComboRow key={id} comboId={id} onRemove={() => onToggleCombo(id)} />
+                ))}
                 {selectedCombos.map((c) => (
                   <SelectedComboCard
                     key={c.id}
