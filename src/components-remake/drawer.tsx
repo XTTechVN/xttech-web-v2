@@ -15,6 +15,8 @@ interface DrawerProps {
   sheet?: boolean;
   /** Từ 768px: chiều rộng px (mặc định 440) hoặc 'content' = theo nội dung (320–640px) */
   width?: number | 'content';
+  /** Drawer mở/đóng theo một bước lịch sử riêng (vd `?info=1` qua `utils/history-layer`): không thêm bước lịch sử thứ hai, nếu không Back phải bấm hai lần và lệch bước */
+  historyManaged?: boolean;
   children: React.ReactNode;
 }
 
@@ -24,7 +26,7 @@ export const EXIT_MS = 300;
 // Drawer trống: chỉ có nền trắng, bo góc, hiệu ứng, scrim, Esc, khóa cuộn. Bên trong là children tùy ý
 // (có thể ghép DrawerHeader / DrawerBody / DrawerFooter). Điện thoại: toàn màn hình nổi từ đáy lên.
 // Từ 768px: panel bên phải, cao hết màn hình.
-export function Drawer({ isOpen, onClose, label, sheet, width = DEFAULT_WIDTH, children }: DrawerProps) {
+export function Drawer({ isOpen, onClose, label, sheet, width = DEFAULT_WIDTH, historyManaged, children }: DrawerProps) {
   const { mounted, closing, view } = usePresence(isOpen, children, EXIT_MS);
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -38,7 +40,7 @@ export function Drawer({ isOpen, onClose, label, sheet, width = DEFAULT_WIDTH, c
     const previous = document.activeElement as HTMLElement | null;
     lockScroll();
     panelRef.current?.focus();
-    const layer = pushLayer(() => onCloseRef.current());
+    const layer = pushLayer(historyManaged ? undefined : () => onCloseRef.current());
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && isTopLayer(layer) && onCloseRef.current();
     document.addEventListener('keydown', onKey);
     return () => {
@@ -47,7 +49,7 @@ export function Drawer({ isOpen, onClose, label, sheet, width = DEFAULT_WIDTH, c
       unlockScroll();
       previous?.focus();
     };
-  }, [isOpen]);
+  }, [isOpen, historyManaged]);
 
   // Cho drawer con biết bề rộng panel để nằm sát bên trái
   useEffect(() => {

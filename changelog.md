@@ -2,6 +2,12 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-18 (Nút Back Android: chi tiết cuộc trò chuyện, lên trang cha)
+
+### Fixed
+- Chat trên màn hẹp: ngăn thông tin cuộc trò chuyện vừa theo `?info=1` vừa tự đẩy thêm một bước lịch sử (do `Drawer`), nên Back lệch bước và văng khỏi đoạn chat. `Drawer` có thêm `historyManaged` (không đẩy bước lịch sử riêng); `messenger.tsx` bật cho ngăn thông tin để Back đóng ngăn thông tin rồi mới đóng đoạn chat.
+- Android `MainActivity`: hết lịch sử WebView (mở từ thông báo, app khởi động lại) mà chưa ở trang gốc thì Back lên trang cha gần nhất (`/app/a/b` -> `/app/a` -> Dashboard; `/chat` -> Dashboard) thay vì đưa app xuống nền. Ở Dashboard hoặc trang công khai / đăng nhập vẫn đưa app xuống nền như cũ.
+
 ## [Unreleased] - 2026-12-18 (Cuộc gọi: chuyển loa ngoài / loa trong trong app)
 
 ### Added
