@@ -16,7 +16,6 @@ import type {
   FilingFrequency,
   FinancePageKey,
   MaturityTerm,
-  OverheadAllocationBasis,
   PartnerType,
   PitContractCategory,
   ProjectPnlDrilldownMetric,
@@ -32,7 +31,7 @@ import type {
   VoucherType,
 } from '@/types';
 
-type BadgeVariant = NonNullable<BadgeProps['variant']>;
+export type BadgeVariant = NonNullable<BadgeProps['variant']>;
 
 export interface FinanceDictItem {
   label: string;
@@ -623,36 +622,6 @@ export function getLegacyFinanceTabPath(tab: string): string {
 // =========================================================================
 // BATCH 1A DICTIONARIES (CONTROLS, CASH COUNT & OVERHEAD ALLOCATION)
 // =========================================================================
-export const OVERHEAD_ALLOCATION_BASIS_MAP: Record<OverheadAllocationBasis, FinanceDictItem> = {
-  direct_cost_621_622: {
-    label: 'Theo tổng chi phí trực tiếp (621 + 622)',
-    shortLabel: 'NVL + Nhân công (621+622)',
-    variant: 'primary',
-    badgeClass: 'bg-primary/10 text-primary border-primary/20',
-  },
-  material_621: {
-    label: 'Theo chi phí nguyên vật liệu trực tiếp (TK 621)',
-    shortLabel: 'NVL trực tiếp (621)',
-    variant: 'info',
-    badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
-  },
-  labor_622: {
-    label: 'Theo chi phí nhân công trực tiếp (TK 622)',
-    shortLabel: 'Nhân công (622)',
-    variant: 'warning',
-    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
-  },
-};
-
-export const OVERHEAD_ALLOCATION_BASIS_OPTIONS: Array<{
-  value: OverheadAllocationBasis;
-  label: string;
-}> = [
-  { value: 'direct_cost_621_622', label: OVERHEAD_ALLOCATION_BASIS_MAP.direct_cost_621_622.label },
-  { value: 'material_621', label: OVERHEAD_ALLOCATION_BASIS_MAP.material_621.label },
-  { value: 'labor_622', label: OVERHEAD_ALLOCATION_BASIS_MAP.labor_622.label },
-];
-
 export const CASH_COUNT_STATUS_MAP: Record<CashCountStatus, FinanceDictItem> = {
   draft: {
     label: 'Bản nháp',

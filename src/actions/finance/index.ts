@@ -60,8 +60,11 @@ import type {
   OpeningBalanceEntry,
   OpeningBalanceUpsertPayload,
   OverheadAllocationExecutePayload,
+  OverheadAllocationPreviewPayload,
   OverheadAllocationPreview,
   OverheadAllocationRun,
+  OverheadSourceLine,
+  OverheadSourceQueryParams,
   ParsedEinvoiceXml,
   PeriodLock,
   PeriodLockActionPayload,
@@ -755,10 +758,9 @@ export const upsertFiscalYearConfig = async (
   return response.data;
 };
 
-export const previewOverheadAllocation = async (params: {
-  year: number;
-  month: number;
-}): Promise<OverheadAllocationPreview> => {
+export const previewOverheadAllocation = async (
+  params: OverheadAllocationPreviewPayload,
+): Promise<OverheadAllocationPreview> => {
   const response = await api.post<OverheadAllocationPreview>(
     `${FINANCE_BASE}/closing/overhead-allocation/preview`,
     params,
@@ -774,6 +776,16 @@ export const executeOverheadAllocation = async (
     payload,
   );
   return response.data;
+};
+
+/** Chứng từ nguồn (dòng sổ cái 627x / 154 chung) cấu thành pool phân bổ của kỳ */
+export const getOverheadAllocationSources = async (
+  params: OverheadSourceQueryParams,
+): Promise<BaseResponseWithPagination<OverheadSourceLine>> => {
+  const response = await api.get(`${FINANCE_BASE}/closing/overhead-allocation/sources`, {
+    params,
+  });
+  return normalizePaginatedResponse<OverheadSourceLine>(response.data);
 };
 
 // =========================================================================

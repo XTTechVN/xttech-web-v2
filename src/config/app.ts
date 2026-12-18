@@ -43,3 +43,9 @@ export const FB_PIXEL_ID = process.env.NEXT_PUBLIC_FB_PIXEL_ID || '';
 
 /** Nhóm Zalo hỗ trợ kỹ thuật, mở từ chân sidebar */
 export const ZALO_SUPPORT_URL = 'https://zalo.me/g/erv3bny3uug6i1qgbqez';
+
+/**
+ * Tải tệp lên thẳng MinIO (link ký tạm) thay vì qua API. MẶC ĐỊNH TẮT;
+ * chỉ bật (NEXT_PUBLIC_DIRECT_UPLOAD=true) sau khi MinIO đã cấu hình CORS và expose header ETag.
+ */
+export const DIRECT_UPLOAD_ENABLED = process.env.NEXT_PUBLIC_DIRECT_UPLOAD === 'true';

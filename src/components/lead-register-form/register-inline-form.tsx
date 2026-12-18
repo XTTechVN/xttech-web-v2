@@ -43,10 +43,6 @@ export function RegisterInlineForm({
       newErrors.email = 'Email không hợp lệ';
     }
 
-    if (!formData.taxCode.trim()) {
-      newErrors.taxCode = 'Vui lòng nhập mã số thuế';
-    }
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -70,7 +66,6 @@ export function RegisterInlineForm({
         phone: formData.phone.trim(),
         email: formData.email.trim() || undefined,
         companyName: formData.companyName.trim() || undefined,
-        taxCode: formData.taxCode.trim() || undefined,
         note: formData.note.trim() || undefined,
         pageUrl: typeof window !== 'undefined' ? window.location.href : undefined,
       });
@@ -184,25 +179,14 @@ export function RegisterInlineForm({
               />
             </div>
 
-            <div className={isCompact ? 'grid grid-cols-2 items-end gap-2' : 'grid grid-cols-1 sm:grid-cols-2 gap-2.5'}>
-              <Input
-                label="Tên doanh nghiệp / Xưởng"
-                placeholder="VD: Công ty Nhôm Kính Thịnh Phát"
-                value={formData.companyName}
-                onChange={(e) => handleChange('companyName', e.target.value)}
-                fullWidth
-                className="h-9 text-xs"
-              />
-              <Input
-                label="Mã số thuế *"
-                placeholder="VD: 0102030405"
-                value={formData.taxCode}
-                onChange={(e) => handleChange('taxCode', e.target.value)}
-                error={errors.taxCode}
-                fullWidth
-                className="h-9 text-xs"
-              />
-            </div>
+            <Input
+              label="Tên doanh nghiệp / Xưởng"
+              placeholder="VD: Công ty Nhôm Kính Thịnh Phát"
+              value={formData.companyName}
+              onChange={(e) => handleChange('companyName', e.target.value)}
+              fullWidth
+              className="h-9 text-xs"
+            />
 
             <Input
               label="Nhu cầu cụ thể của xưởng"

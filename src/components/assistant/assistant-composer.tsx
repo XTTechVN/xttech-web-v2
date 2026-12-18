@@ -5,8 +5,10 @@ import { ArrowUp, FileText, Loader2, Paperclip, Square, X } from 'lucide-react';
 import { ASSISTANT_ATTACHMENT_ACCEPT, ASSISTANT_ATTACHMENT_MAX_COUNT } from '@/config/assistant';
 import type { PendingAttachment, useAssistantAttachments } from '@/hooks/use-assistant-attachments';
 import type { AssistantThinking } from '@/hooks/use-assistant-thinking';
+import type { useDrawingReader } from '@/hooks/use-drawing-reader';
 import type { AssistantAttachment } from '@/types';
 import { cn } from '@/utils/cn';
+import { DrawingCard } from './drawing-card';
 import { ThinkingPicker } from './thinking-picker';
 
 const MAX_CHARS = 2000;
@@ -19,6 +21,7 @@ export interface ComposerDraft {
   text: string;
   setText: (text: string) => void;
   files: ReturnType<typeof useAssistantAttachments>;
+  drawing: ReturnType<typeof useDrawingReader>;
 }
 
 interface Props {
@@ -36,7 +39,7 @@ interface Props {
   quota?: ReactNode;
 }
 
-function PendingChip({ item, onRemove }: { item: PendingAttachment; onRemove: () => void }) {
+function PendingChip({ item, onRemove }: { item: PendingAttachment; onRemove?: () => void }) {
   const failed = item.status === 'error';
   return (
     <li
@@ -57,20 +60,24 @@ function PendingChip({ item, onRemove }: { item: PendingAttachment; onRemove: ()
         </span>
       </span>
       {item.status === 'uploading' && <Loader2 size={14} className="absolute right-7 top-1 animate-spin text-slate-400" aria-hidden />}
-      <button
-        type="button"
-        aria-label={`Bỏ tệp ${item.name}`}
-        onClick={onRemove}
-        className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full text-slate-500 md:hover:bg-slate-200"
-      >
-        <X size={14} />
-      </button>
+      {onRemove && (
+        <button
+          type="button"
+          aria-label={`Bỏ tệp ${item.name}`}
+          onClick={onRemove}
+          className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full text-slate-500 md:hover:bg-slate-200"
+        >
+          <X size={14} />
+        </button>
+      )}
     </li>
   );
 }
 
 export function AssistantComposer({ draft, disabled, disabledReason, error, onSend, streaming, onStop, thinking, quota }: Props) {
-  const { text, setText, files } = draft;
+  const { text, setText, files, drawing } = draft;
+  // Đang đọc bản vẽ: khóa chữ và tệp, vì đọc xong sẽ tự gửi rồi xóa ô nhập
+  const reading = !!drawing.progress;
   const [sending, setSending] = useState(false);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -84,15 +91,20 @@ export function AssistantComposer({ draft, disabled, disabledReason, error, onSe
     el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
   }, [text]);
 
-  const hasContent = !!text.trim() || files.ready.length > 0;
-  const canSend = hasContent && !files.isUploading && !disabled;
+  const hasContent = !!text.trim() || files.ready.length > 0 || !!drawing.candidate?.on;
+  const canSend = hasContent && !files.isUploading && !disabled && !reading && !drawing.candidate?.checking && !drawing.wrongProject;
 
   const send = async () => {
     const value = text.trim();
     if (!canSend || sending || streaming) return;
     setSending(true);
     try {
-      await onSend(value, files.ready);
+      if (drawing.candidate?.on) {
+        if (!(await drawing.run(value, files.ready, onSend))) return;
+      } else {
+        drawing.clearNotice();
+        await onSend(value, files.ready);
+      }
       setText('');
       files.reset();
     } catch {
@@ -104,7 +116,7 @@ export function AssistantComposer({ draft, disabled, disabledReason, error, onSe
   };
 
   const pick = (list: FileList | File[] | null) => {
-    if (list && list.length && !disabled) files.add(Array.from(list));
+    if (list && list.length && !disabled && !reading) drawing.add(Array.from(list));
   };
 
   const full = files.items.length >= ASSISTANT_ATTACHMENT_MAX_COUNT;
@@ -136,6 +148,8 @@ export function AssistantComposer({ draft, disabled, disabledReason, error, onSe
       )}
       {disabled && disabledReason && <p className="px-1 pb-1.5 text-sm text-slate-600">{disabledReason}</p>}
 
+      <DrawingCard drawing={drawing} />
+
       {/* Một khung soạn tin: chữ ở trên, công cụ ở dưới */}
       <div
         className={cn(
@@ -147,7 +161,7 @@ export function AssistantComposer({ draft, disabled, disabledReason, error, onSe
         {files.items.length > 0 && (
           <ul className="flex flex-wrap gap-2 px-2.5 pt-2.5" aria-label="Tệp đính kèm">
             {files.items.map((item) => (
-              <PendingChip key={item.localId} item={item} onRemove={() => files.remove(item.localId)} />
+              <PendingChip key={item.localId} item={item} onRemove={reading ? undefined : () => files.remove(item.localId)} />
             ))}
           </ul>
         )}
@@ -168,6 +182,7 @@ export function AssistantComposer({ draft, disabled, disabledReason, error, onSe
           rows={1}
           maxLength={MAX_CHARS}
           disabled={disabled}
+          readOnly={reading}
           aria-label="Nhập tin nhắn"
           placeholder="Nhập tin nhắn"
           onChange={(e) => setText(e.target.value)}
@@ -191,7 +206,7 @@ export function AssistantComposer({ draft, disabled, disabledReason, error, onSe
             type="button"
             aria-label="Đính kèm ảnh hoặc tài liệu"
             title={`Đính kèm ảnh hoặc tài liệu (tối đa ${ASSISTANT_ATTACHMENT_MAX_COUNT} tệp)`}
-            disabled={disabled || full}
+            disabled={disabled || full || reading}
             onClick={() => fileRef.current?.click()}
             className={cn(ROUND_BUTTON, 'text-slate-600 active:bg-slate-100 md:hover:bg-slate-100')}
           >

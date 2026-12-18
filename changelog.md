@@ -2,6 +2,37 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-18 (Tăng tốc tải tệp, Đợt 5: tải tệp chat lên thẳng MinIO)
+
+### Added
+- `@uppy/core` + `@uppy/aws-s3` 6.4.0 (pnpm, chỉ headless, không dùng UI).
+- `src/utils/direct-upload.ts` (`uploadDirect`, `DirectUploadTransferError`, `splitParts`): mode `post` dùng Uppy (POST policy); mode `multipart` dùng hàng đợi riêng chia đúng `partSize` máy chủ, tối đa 4 phần song song, thử lại 3 lần mỗi phần, đọc ETag. Không gửi token/cookie tới kho.
+- `src/actions/uploads/index.ts` (`signUploadParts`, `abortUpload`), `src/config/upload.ts` (`UPLOAD_MODE`), `src/types/upload.ts`, cờ `DIRECT_UPLOAD_ENABLED` (`NEXT_PUBLIC_DIRECT_UPLOAD`, MẶC ĐỊNH TẮT, ghi trong `.env.example`).
+### Changed
+- `uploadChatAttachment` (chữ ký không đổi): khi bật cờ thì init -> tải thẳng -> complete; lùi về đường qua API khi init 501 hoặc tải lên kho lỗi mạng/CORS (hủy phiên best-effort); `UPLOAD_INCOMPLETE` thử complete lại 1 lần. Chưa thử trình duyệt.
+
+## [Unreleased] - 2026-12-18 (Tăng tốc tải tệp, Đợt 4: tải tệp chat thẳng từ MinIO)
+
+### Changed
+- `getChatAttachment` (`src/actions/chat/index.ts`) xin link ký tạm qua `getChatAttachmentUrl` rồi tải bằng `fetchPublicFile`; lùi về route cũ có token khi `/url` trả 501 hoặc tải từ kho lỗi (mạng/CORS/HTTP). Chữ ký giữ nguyên; khách chat (`guest.ts`) không đổi. Thêm type `ChatAttachmentUrl`. Chưa thử trình duyệt.
+
+## [Unreleased] - 2026-12-18 (Tăng tốc tải tệp, Đợt 3: tải tệp công khai không token, PDF theo Range, nén ảnh ở máy)
+
+### Added
+- `src/utils/fetch-public-file.ts` (`fetchPublicFile`, `isPublicFileUrl`): fetch thuần, `credentials: 'omit'`, dùng cho tệp MinIO công khai.
+- `src/utils/image-compress.ts` (`compressImage`, `compressFormDataImages`): thu cạnh dài 2560px, JPEG 0.82 (PNG trong suốt -> WebP), bỏ qua GIF/SVG/HEIC/tệp < 500KB, không nhỏ hơn thì giữ bản gốc.
+### Changed
+- 3 trình xem tài liệu (`file-viewer`, `viewer-overlay`, `document-preview-modal-body`) tải tệp MinIO bằng `fetchPublicFile`, không gửi Authorization; PDF ở MinIO để pdf.js đọc theo Range (`PdfViewer` nhận `file` là URL).
+- `api` (axios) tự nén ảnh trong FormData trước khi gửi, chỉ lưu bản nén; bỏ qua `/assistant`, `/documents`, `/organization-profile` (BE chỉ nhận png/jpg) và `positions/{id}/preview-image` (ép PNG); `PdfViewer` đọc URL lỗi thì lùi một lần về nạp trọn tệp. `loadCanvas` nhận thêm `maxSide`. Chưa thử trình duyệt.
+
+## [Unreleased] - 2026-12-18 (Phân bổ chi phí SXC, Đợt 1: pool theo tài khoản, cảnh báo, chứng từ nguồn, xuất Excel)
+
+### Added
+- Màn xem trước phân bổ chi phí chung: bảng pool theo tài khoản (được trừ/không được trừ, tổng gộp, đã phân bổ, còn lại; thẻ dưới 1024px), danh sách cảnh báo dịch theo mã (`OVERHEAD_WARNING_MAP`, 7 mã), ghi chú "Kỳ này đã phân bổ (một phần)", Drawer "Xem chứng từ nguồn" có phân trang (mã phiếu mở chi tiết chứng từ), nút "Xuất Excel bảng phân bổ" (2 sheet: theo tài khoản, theo công trình).
+- Mã mới: `src/types/finance-overhead.ts`, `src/config/finance-overhead.ts`, thư mục `.../finance/closing/_components/closing/overhead/`, action `getOverheadAllocationSources`, `exportOverheadAllocationExcel`.
+### Changed
+- `overhead-allocation-preview-panel.tsx` chỉ giữ khung; không đổi cách chặn nút chạy. Cần BE Đợt 1 (endpoint `sources`, `poolByAccount`, `warnings`); các trường mới FE khai optional nên chạy được cả khi BE cũ. Chưa thử trình duyệt.
+
 ## [Unreleased] - 2026-12-18 (Nút Back Android: chi tiết cuộc trò chuyện, lên trang cha)
 
 ### Fixed
@@ -18,6 +49,19 @@ All notable changes to the frontend project will be documented in this file.
 - `use-audio-output.ts`: trong app dùng plugin native thay cho `setSinkId`; mặc định cuộc gọi video ra loa ngoài, cuộc gọi thoại ra loa trong. Web trình duyệt giữ nguyên.
 - iOS `NativeCallPlugin.swift`: bỏ `.defaultToSpeaker` khỏi `AVAudioSession` (mặc định loa trong), thêm `setSpeaker` bằng `overrideOutputAudioPort`, đặt lại về loa trong khi `stopCallService`.
 - Cần build lại APK / IPA mới có tác dụng; màn thu nhỏ (`CallMini`) chưa có nút loa.
+
+## [Unreleased] - 2026-12-18 (APEX đọc bản vẽ PDF rồi tạo loạt cửa, Đợt 2)
+
+### Added
+- Đang ở trang dự án, đính kèm PDF vào khung trợ lý có công tắc "Đọc như bản vẽ cửa" (tự bật khi tệp quá 10 MB hoặc khổ trang lớn hơn A3). Bật thì tệp không tải lên máy chủ: trình duyệt tách ảnh từng trang (tối đa 80) rồi ảnh cắt nét cao từng cửa, gửi lần lượt qua `POST /api/v1/assistant/drawing-reads`, hiện tiến độ, có nút dừng, đọc xong tự gửi tin chat.
+- `utils/pdf/` (worker, dựng ảnh, đọc hai lượt), `hooks/use-drawing-reader.ts`, `components/assistant/drawing-card.tsx`, action `createDrawingRead`.
+- Thẻ loạt cửa: nhãn "cần kiểm kỹ" và danh sách cửa không tạo kèm lý do; thẻ cửa trong dự án cũng hiện "cần kiểm kỹ" khi cửa chưa kiểm có `systemConfig.drawingSource`.
+
+### Changed
+- Đọc bản vẽ: 429 "đang đọc ở tab khác" chỉ bỏ qua trang (hết hạn mức mới dừng); mất mạng hoặc 3 trang liền lỗi 5xx thì dừng và báo mất kết nối; `AssistantDrawingRead.id` là `string` kèm các trường dòng đủ; nhãn `unsupported_shape` nói rõ lùa ghép ô cố định.
+- Đọc bản vẽ lượt 2 (ảnh cắt từng cửa) gửi tối đa 4 yêu cầu song song (`DRAWING_DETAIL_CONCURRENCY`), tiến độ đếm số cửa đã xong, lỗi dừng hẳn hoặc nút dừng hủy mọi yêu cầu đang bay; lượt 1 giữ tuần tự.
+- Thông báo riêng tư nói rõ ảnh trang bản vẽ, kể cả khung tên, được gửi cho dịch vụ AI; khóa đồng ý lên `v7`.
+- `pdf-viewer.tsx` dùng chung đường dẫn worker pdf.js ở `utils/pdf/worker.ts`.
 
 ## [Unreleased] - 2026-12-17 (Kết chuyển cuối kỳ: checklist đầy đủ, lịch sử & hủy kỳ, Đợt 4)
 
@@ -62,6 +106,15 @@ All notable changes to the frontend project will be documented in this file.
 
 ### Removed
 - `closing-preview-panel.tsx`, `TRANSFER_DIRECTION_MAP`, kiểu `ClosingPreview`, `ClosingPreviewLine`, `ClosingExecutePayload` (FE không dùng `items`/`transferDirection` nữa).
+
+## [Unreleased] - 2026-12-17 (APEX tạo cửa trực tiếp trong dự án, Đợt 1)
+
+### Added
+- Đang mở một dự án, nhắn APEX tạo cửa: cửa ghi thẳng vào dự án, danh sách tự làm mới, khung chat hiện thẻ loạt cửa (dự án, mã, kích thước, cửa chưa tính được BOM) kèm nút hoàn tác có hỏi lại và lý do các cửa được giữ lại.
+- Danh sách cửa dự án: nhãn "APEX tạo, chưa kiểm" trên thẻ cửa và dải thông báo theo loạt với nút "Đã kiểm" (quyền `project_door_position:update`) và "Hoàn tác" (quyền `project_door_position:delete`).
+
+### Changed
+- Thông báo riêng tư của trợ lý nói rõ APEX tạo được cửa mà không hỏi xác nhận; khóa đồng ý lên `v6` nên người dùng được hỏi đồng ý lại.
 
 ## [Unreleased] - 2026-12-17 (Sửa chứng từ tải lỗi không còn hiện form trống)
 

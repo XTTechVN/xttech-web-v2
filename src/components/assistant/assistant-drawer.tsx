@@ -11,6 +11,7 @@ import { ASSISTANT_NAME, ASSISTANT_PRIVACY_STORAGE_KEY } from '@/config/assistan
 import { useAssistantAttachments } from '@/hooks/use-assistant-attachments';
 import { useAssistantChat } from '@/hooks/use-assistant-chat';
 import { useAssistantThinking } from '@/hooks/use-assistant-thinking';
+import { useDrawingReader } from '@/hooks/use-drawing-reader';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useGuideStore } from '@/stores/useGuideStore';
 import { safeAppPath } from '@/utils/assistant';
@@ -56,6 +57,7 @@ export function AssistantDrawer({ isOpen, onOpen, onClose, status, userKey }: Pr
   // Chữ đang soạn và tệp đính kèm giữ ở đây để không mất khi đổi giữa khung lớn và khung nhỏ
   const [text, setText] = useState('');
   const files = useAssistantAttachments();
+  const drawing = useDrawingReader(files, status.capabilities.some((c) => c.key === 'create_project_doors_from_drawing'));
 
   // Đang được hướng dẫn (chỉ từ 768px): khung lớn nhường chỗ cho khung nhỏ, `isOpen` là mở rộng hay thu gọn
   const hasTour = useGuideStore((s) => !!s.tour);
@@ -114,7 +116,7 @@ export function AssistantDrawer({ isOpen, onOpen, onClose, status, userKey }: Pr
         onNavigate={close}
       />
       <AssistantComposer
-        draft={{ text, setText, files }}
+        draft={{ text, setText, files, drawing }}
         disabled={!canSend}
         disabledReason={blockedReason}
         error={chat.sendError}

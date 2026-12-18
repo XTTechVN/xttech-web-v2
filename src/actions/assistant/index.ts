@@ -5,6 +5,8 @@ import type {
   AssistantConversationDetail,
   AssistantConversationSummary,
   AssistantDraft,
+  AssistantDrawingRead,
+  AssistantDrawingReadPayload,
   AssistantFeedback,
   AssistantStatus,
 } from '@/types';
@@ -71,5 +73,18 @@ export const deleteAssistantAttachment = async (id: string): Promise<void> => {
 /** Tệp có xác thực nên không dùng được thẻ img trỏ thẳng: tải về dạng blob */
 export const getAssistantAttachmentBlob = async (id: string): Promise<Blob> => {
   const response = await api.get(`${BASE}/attachments/${id}/content`, { responseType: 'blob' });
+  return response.data;
+};
+
+/** Đọc một ảnh của bản vẽ cửa; cùng tệp, trang, mã thì máy chủ trả bản đã đọc */
+export const createDrawingRead = async (
+  payload: AssistantDrawingReadPayload,
+  image: Blob,
+  signal?: AbortSignal,
+): Promise<AssistantDrawingRead> => {
+  const form = new FormData();
+  form.append('payload', JSON.stringify(payload));
+  form.append('file', image, `page-${payload.pageNumber}.jpg`);
+  const response = await api.post(`${BASE}/drawing-reads`, form, { signal });
   return response.data;
 };

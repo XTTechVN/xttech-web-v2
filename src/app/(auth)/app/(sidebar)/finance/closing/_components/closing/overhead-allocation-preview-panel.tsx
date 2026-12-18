@@ -1,25 +1,55 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Alert } from '@/components';
-import { LEDGER_CLASS, LedgerSummary, LedgerTable } from '@/components/finance/shared';
+import { LedgerSummary } from '@/components/finance/shared';
 import { ACCOUNTING_REGIME_MAP } from '@/config/finance';
 import type { OverheadAllocationPreview } from '@/types';
 import { formatCurrency } from '@/utils';
-import { cn } from '@/utils/cn';
+import {
+  OverheadAdjustmentEditor,
+  type OverheadAdjustmentControls,
+  OverheadAllocatedNote,
+  OverheadAppliedRules,
+  formatPlainNumber,
+  hasManualBase,
+  OverheadPoolTable,
+  OverheadPreviewToolbar,
+  OverheadShareTable,
+  OverheadWarningList,
+} from './overhead';
 
 export interface OverheadAllocationPreviewPanelProps {
   preview: OverheadAllocationPreview;
+  /** Có thì mã phiếu trong danh sách chứng từ nguồn bấm được */
+  onOpenVoucherDetail?: (voucherId: number) => void;
+  /** Điều khiển điều chỉnh tay theo công trình; vắng thì không hiện trình soạn */
+  adjustments?: OverheadAdjustmentControls;
 }
-
-const NUM_TH = cn(LEDGER_CLASS.th, LEDGER_CLASS.num);
-const NUM_TD = cn(LEDGER_CLASS.td, LEDGER_CLASS.num);
-// Mã công trình, Tên công trình (phần còn lại), Cơ sở trực tiếp, Tỷ trọng, Được trừ, Loại trừ (B4), Tổng phân bổ
-const COLS = ['w-[12%]', '', 'w-[14%]', 'w-[9%]', 'w-[14%]', 'w-[14%]', 'w-[14%]'];
 
 export function OverheadAllocationPreviewPanel({
   preview,
+  onOpenVoucherDetail,
+  adjustments,
 }: OverheadAllocationPreviewPanelProps) {
+  const poolLines = preview.poolByAccount ?? [];
+  const warnings = preview.warnings ?? [];
+  const appliedRules = preview.appliedRules ?? [];
+  const alreadyAllocated =
+    (preview.alreadyAllocatedDeductible ?? 0) + (preview.alreadyAllocatedNonDeductible ?? 0);
+  const remaining =
+    poolLines.length > 0
+      ? poolLines.reduce((sum, l) => sum + l.remaining, 0)
+      : Math.max(0, preview.totalPoolDeductible + preview.totalPoolNonDeductible - alreadyAllocated);
+  const manualBase = hasManualBase(preview.shares);
+  const applied = adjustments?.applied;
+  const projectLabels = useMemo(() => {
+    const labels = new Map<number, string>();
+    (applied ?? []).forEach((a) => labels.set(a.projectId, `${a.code} - ${a.name}`));
+    preview.shares.forEach((s) => labels.set(s.projectId, `${s.projectCode} - ${s.projectName}`));
+    return labels;
+  }, [preview.shares, applied]);
+
   return (
     <div className="space-y-4">
       {preview.basisChangedMidYear && preview.basisChangeDisclosure && (
@@ -52,6 +82,18 @@ export function OverheadAllocationPreviewPanel({
         </Alert>
       )}
 
+      <OverheadAllocatedNote
+        allocatedDeductible={preview.alreadyAllocatedDeductible ?? 0}
+        allocatedNonDeductible={preview.alreadyAllocatedNonDeductible ?? 0}
+        remaining={remaining}
+      />
+
+      {warnings.length > 0 && <OverheadWarningList warnings={warnings} projectLabels={projectLabels} />}
+
+      {appliedRules.length > 0 && <OverheadAppliedRules rules={appliedRules} />}
+
+      <OverheadPreviewToolbar preview={preview} onOpenVoucherDetail={onOpenVoucherDetail} />
+
       <LedgerSummary
         className="grid-cols-1 sm:grid-cols-3"
         items={[
@@ -66,50 +108,25 @@ export function OverheadAllocationPreviewPanel({
             valueClassName: 'text-amber-700',
           },
           {
-            label: 'Tổng Cơ sở Phân bổ trực tiếp',
-            value: formatCurrency(preview.totalBaseAmount),
+            label: manualBase ? 'Tổng cơ sở nhập tay (đơn vị tự chọn)' : 'Tổng Cơ sở Phân bổ trực tiếp',
+            value: manualBase ? formatPlainNumber(preview.totalBaseAmount) : formatCurrency(preview.totalBaseAmount),
             valueClassName: 'text-primary',
           },
         ]}
       />
 
-      <LedgerTable caption="Phân bổ chi phí chung theo công trình" cols={COLS} tableClassName="min-w-[72rem]">
-        <thead className={LEDGER_CLASS.head}>
-          <tr>
-            <th className={LEDGER_CLASS.th}>Mã công trình</th>
-            <th className={LEDGER_CLASS.th}>Tên công trình</th>
-            <th className={NUM_TH}>Cơ sở trực tiếp</th>
-            <th className={NUM_TH}>Tỷ trọng</th>
-            <th className={NUM_TH}>Phân bổ Được trừ</th>
-            <th className={NUM_TH}>Phân bổ Loại trừ (B4)</th>
-            <th className={NUM_TH}>Tổng phân bổ</th>
-          </tr>
-        </thead>
-        <tbody className={LEDGER_CLASS.body}>
-          {preview.shares.length === 0 ? (
-            <tr>
-              <td colSpan={7} className="p-8 text-center text-slate-400">
-                Không có công trình phát sinh cơ sở phân bổ trong kỳ {preview.month}/
-                {preview.year}.
-              </td>
-            </tr>
-          ) : (
-            preview.shares.map((s) => (
-              <tr key={s.projectId} className={LEDGER_CLASS.row}>
-                <td className={cn(LEDGER_CLASS.td, 'font-mono font-bold text-slate-900')}>{s.projectCode}</td>
-                <td className={cn(LEDGER_CLASS.td, 'min-w-44 font-medium text-slate-800')}>{s.projectName}</td>
-                <td className={NUM_TD}>{formatCurrency(s.baseAmount)}</td>
-                <td className={cn(NUM_TD, 'font-semibold')}>{s.ratioPercent}%</td>
-                <td className={cn(NUM_TD, 'font-semibold text-emerald-700')}>{formatCurrency(s.allocatedDeductible)}</td>
-                <td className={cn(NUM_TD, 'font-semibold text-amber-700')}>{formatCurrency(s.allocatedNonDeductible)}</td>
-                <td className={cn(NUM_TD, 'font-bold text-primary')}>
-                  {formatCurrency(s.allocatedDeductible + s.allocatedNonDeductible)}
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </LedgerTable>
+      {poolLines.length > 0 && <OverheadPoolTable lines={poolLines} />}
+
+      <OverheadShareTable shares={preview.shares} month={preview.month} year={preview.year} />
+
+      {adjustments?.canEdit && (
+        <OverheadAdjustmentEditor
+          key={adjustments.version}
+          shares={preview.shares}
+          controls={adjustments}
+          hasRules={appliedRules.length > 0}
+        />
+      )}
     </div>
   );
 }

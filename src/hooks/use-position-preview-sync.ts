@@ -112,6 +112,19 @@ async function runPreviewSync(projectId: number, positionIds?: number[]): Promis
   return result;
 }
 
+/** Chạy (hoặc nhập vào phiên đang chạy) việc tạo bù ảnh của dự án. Nơi gọi tự kiểm quyền `PREVIEW_SYNC_PERMISSION` */
+export function startPositionPreviewSync(projectId: number, positionIds?: number[]): Promise<PositionPreviewSyncResult> {
+  const existing = inflightByProject.get(projectId);
+  if (existing) return existing;
+  const promise = runPreviewSync(projectId, positionIds)
+    .catch((): PositionPreviewSyncResult => ({ uploaded: 0, failed: 0 }))
+    .finally(() => {
+      inflightByProject.delete(projectId);
+    });
+  inflightByProject.set(projectId, promise);
+  return promise;
+}
+
 /**
  * Tạo bù ảnh PNG xem trước cho cửa CAD (nền, không chặn UI, không toast).
  * Chỉ chạy khi có quyền cập nhật vị trí cửa. Mỗi dự án một phiên tại một thời điểm.
@@ -123,15 +136,7 @@ export function usePositionPreviewSync(projectId: number) {
   const sync = useCallback(
     (positionIds?: number[]): Promise<PositionPreviewSyncResult> => {
       if (!canSync || !projectId) return Promise.resolve({ uploaded: 0, failed: 0 });
-      const existing = inflightByProject.get(projectId);
-      if (existing) return existing;
-      const promise = runPreviewSync(projectId, positionIds)
-        .catch((): PositionPreviewSyncResult => ({ uploaded: 0, failed: 0 }))
-        .finally(() => {
-          inflightByProject.delete(projectId);
-        });
-      inflightByProject.set(projectId, promise);
-      return promise;
+      return startPositionPreviewSync(projectId, positionIds);
     },
     [canSync, projectId],
   );

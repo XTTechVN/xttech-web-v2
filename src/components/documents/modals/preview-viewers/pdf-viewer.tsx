@@ -3,13 +3,15 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Document, pdfjs } from 'react-pdf';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
+import { PDF_WORKER_SRC } from '@/utils/pdf/worker';
+import { fetchPublicFile } from '@/utils/fetch-public-file';
 import { AlertCircle, Download, ExternalLink, Loader2 } from 'lucide-react';
 import { PdfPageSlot } from './pdf-page-slot';
 import { PdfViewerToolbar } from './pdf-viewer-toolbar';
 import { loadPdfPageSizes, useElementWidth, usePdfPageVisibility, type PdfPageSize } from './use-pdf-viewport';
 
 // Worker đóng gói cùng ứng dụng (không phụ thuộc CDN, chạy ổn trên mạng di động)
-pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
+pdfjs.GlobalWorkerOptions.workerSrc = PDF_WORKER_SRC;
 
 interface PdfViewerProps {
   file: string | ArrayBuffer | Blob;
@@ -34,6 +36,9 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ file, downloadUrl, onDownl
   const [pageDraft, setPageDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [useIframe, setUseIframe] = useState(false);
+  // Đọc theo URL (Range) lỗi, ví dụ MinIO chưa mở CORS Range: lùi một lần về nạp trọn tệp rồi hiển thị bằng buffer
+  const [fallbackBuffer, setFallbackBuffer] = useState<ArrayBuffer | null>(null);
+  const triedFallback = useRef(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollRatio = useRef(0);
@@ -42,8 +47,14 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ file, downloadUrl, onDownl
   // Chuẩn bị nguồn 1 lần: ArrayBuffer được sao chép để pdfjs chuyển sang worker không làm hỏng bản trong cache,
   // và tham chiếu ổn định để Document không nạp lại khi re-render.
   const source = useMemo(
-    () => (file instanceof ArrayBuffer ? { data: new Uint8Array(file.slice(0)) } : file),
-    [file],
+    () => {
+      if (fallbackBuffer) return { data: new Uint8Array(fallbackBuffer.slice(0)) };
+      if (file instanceof ArrayBuffer) return { data: new Uint8Array(file.slice(0)) };
+      // URL công khai: đọc theo Range từng khúc 64KB, không gửi cookie
+      if (typeof file === 'string') return { url: file, rangeChunkSize: 65536, disableAutoFetch: true, withCredentials: false };
+      return file;
+    },
+    [file, fallbackBuffer],
   );
 
   const containerWidth = useElementWidth(scrollRef);
@@ -68,6 +79,16 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ file, downloadUrl, onDownl
     const el = scrollRef.current;
     if (el && el.scrollHeight > 0) scrollRatio.current = el.scrollTop / el.scrollHeight;
   };
+
+  // Trả true nếu đã chuyển sang nạp trọn tệp (không báo lỗi ngay)
+  const retryWithBuffer = useCallback(() => {
+    if (typeof file !== 'string' || triedFallback.current) return false;
+    triedFallback.current = true;
+    fetchPublicFile(file)
+      .then(setFallbackBuffer)
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Không thể tải tệp PDF từ máy chủ.'));
+    return true;
+  }, [file]);
 
   const handleLoadSuccess = useCallback((pdf: PDFDocumentProxy) => {
     const token = ++loadToken.current;
@@ -179,8 +200,8 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({ file, downloadUrl, onDownl
           <Document
             file={source}
             onLoadSuccess={handleLoadSuccess}
-            onLoadError={(err) => setError(err.message || 'Không thể hiển thị tệp PDF.')}
-            onSourceError={(err) => setError(err.message || 'Không thể kết nối hoặc tải tệp PDF từ máy chủ.')}
+            onLoadError={(err) => !retryWithBuffer() && setError(err.message || 'Không thể hiển thị tệp PDF.')}
+            onSourceError={(err) => !retryWithBuffer() && setError(err.message || 'Không thể kết nối hoặc tải tệp PDF từ máy chủ.')}
             error={null}
             suspense={false}
             loading={spinner}

@@ -6,6 +6,7 @@ import { useCan } from '@/hooks';
 import type { ProjectDoorPosition, ProjectFloor } from '@/types';
 import { SupplierQuoteUpdateModal } from '../shared';
 import { FloorSidebar } from './components/floor-sidebar';
+import { PositionApexBanner } from './components/position-apex-banner';
 import { PositionBomStaleBanner } from './components/position-bom-stale-banner';
 import { PositionCard } from './components/position-card';
 import { PositionSupplierPriceDrawer } from './components/position-supplier-price-drawer';
@@ -133,6 +134,8 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
           onOpenSupplierPicker={() => setIsSupplierPickerOpen(true)}
           onOpenRfqModal={() => setIsRfqModalOpen(true)}
         />
+
+        <PositionApexBanner projectId={projectId} positions={allPositions} />
 
         {isLoadingPositions ? (
           <div className="py-16 text-center text-xs text-slate-400">Đang tải dữ liệu cửa...</div>

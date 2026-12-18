@@ -5,6 +5,7 @@ import { useCan } from '@/hooks';
 import React from 'react';
 import { BadgeDollarSign, Copy, Edit, ImageOff, Layers, PenTool, QrCode, Ruler, Trash2 } from 'lucide-react';
 import { Badge, DoorThumbnail } from '@/components';
+import { APEX_NEEDS_REVIEW_LABEL, APEX_UNREVIEWED_LABEL } from '@/config/assistant';
 import {
   DOOR_FULFILLMENT_TYPE_MAP,
   DOOR_STATUS_MAP,
@@ -150,6 +151,10 @@ export function PositionCard({
             {(pos.areaM2 ?? 0).toFixed(2)} m²
           </span>
         </div>
+        {group.members.some((member) => member.apexBatchId) && <Tag tone="violet">{APEX_UNREVIEWED_LABEL}</Tag>}
+        {group.members.some((member) => member.apexBatchId && member.systemConfig?.drawingSource) && (
+          <Tag tone="orange">{APEX_NEEDS_REVIEW_LABEL}</Tag>
+        )}
         {isGroup && (
           <p className="text-xs text-slate-400 tabular-nums text-right">
             × {summary.count} cửa = {summary.totalAreaM2.toFixed(2)} m²

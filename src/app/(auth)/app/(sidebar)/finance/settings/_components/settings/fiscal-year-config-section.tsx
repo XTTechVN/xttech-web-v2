@@ -1,21 +1,21 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { AlertTriangle, FileSpreadsheet, RefreshCw, Save } from 'lucide-react';
 import { Alert, CurrencyInput, Input } from '@/components';
 import { Button, Select, TabState, Tag } from '@/components-remake';
 import { getFiscalYearConfigs, upsertFiscalYearConfig } from '@/actions';
-import {
-  FINANCE_BADGE_TONE_MAP,
-  OVERHEAD_ALLOCATION_BASIS_MAP,
-  OVERHEAD_ALLOCATION_BASIS_OPTIONS,
-} from '@/config/finance';
+import { FINANCE_BADGE_TONE_MAP } from '@/config/finance';
+import { getOverheadBasisOptions, OVERHEAD_ALLOCATION_BASIS_MAP } from '@/config/finance-overhead';
 import { useCan } from '@/hooks';
+import { useFinanceSetting } from '@/hooks/finance';
 import type { FiscalYearConfig, OverheadAllocationBasis } from '@/types';
-import { formatCurrency, showErrorToast, showSuccessToast } from '@/utils';
+import { formatCurrency, getErrorCode, showErrorToast, showSuccessToast } from '@/utils';
+import { getOverheadErrorMessage } from '@/utils/finance';
 import { ComparativeBaselinesDrawer } from './comparative-baselines-drawer';
+import { OverheadPolicySection, useOverheadPolicy } from './overhead-rules';
 
 function FiscalYearEditorForm({
   config,
@@ -42,16 +42,18 @@ function FiscalYearEditorForm({
   );
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const regime = useFinanceSetting()?.accountingRegime ?? null;
+  const policy = useOverheadPolicy(config);
 
-  const isBasisModified = Boolean(config) && basis !== initialBasis;
+  const [reasonError, setReasonError] = useState('');
+  const reasonRef = useRef<HTMLInputElement>(null);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanedReason = reason.trim();
-    if (isBasisModified && cleanedReason.length < 5) {
-      showErrorToast('Khi đổi tiêu thức phân bổ 627 cần nhập lý do tối thiểu 5 ký tự để lưu Nhật ký Kiểm toán.');
-      return;
-    }
+    setReasonError('');
+    setSaveError('');
     setSaving(true);
     try {
       await upsertFiscalYearConfig(year, {
@@ -60,13 +62,20 @@ function FiscalYearEditorForm({
         citRatePercent: Number(citRate) || 20,
         lossCarryforwardAmount: lossCarryforward,
         openingVatCredit22,
+        ...policy.payload(regime),
         reason: cleanedReason || undefined,
       });
       setReason('');
       await queryClient.invalidateQueries({ queryKey: ['finance'] });
       showSuccessToast(`Đã lưu cấu hình năm tài chính ${year}`);
     } catch (err) {
-      showErrorToast(err, 'Không thể lưu cấu hình năm tài chính');
+      const known = getOverheadErrorMessage(err);
+      if (getErrorCode(err) === 'ALLOCATION_BASIS_CHANGE_REASON_REQUIRED') {
+        // Năm đã có phân bổ: bắt buộc lý do, đưa người dùng về ô lý do để nhập rồi lưu lại
+        setReasonError(known ?? 'Cần nhập lý do tối thiểu 5 ký tự.');
+        reasonRef.current?.focus();
+      } else if (known) setSaveError(known);
+      else showErrorToast(err, 'Không thể lưu cấu hình năm tài chính');
     } finally {
       setSaving(false);
     }
@@ -107,7 +116,7 @@ function FiscalYearEditorForm({
             label="Tiêu thức phân bổ chi phí chung (TK 627 / 154) *"
             value={basis}
             onChange={(value) => setBasis(value as OverheadAllocationBasis)}
-            options={OVERHEAD_ALLOCATION_BASIS_OPTIONS}
+            options={getOverheadBasisOptions(regime)}
             disabled={saving}
           />
           <Input
@@ -144,19 +153,20 @@ function FiscalYearEditorForm({
           />
         </div>
 
+        <OverheadPolicySection policy={policy} regime={regime} disabled={saving} />
+
         {priorRevenue > 0 && (
           <div className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-600">
             Doanh thu năm trước: <strong>{formatCurrency(priorRevenue)}</strong> — theo Luật TNDN 67/2025/QH15: ≤ 3 tỷ (15%), &gt; 3–50 tỷ (17%), &gt; 50 tỷ (20%).
           </div>
         )}
 
+        {saveError && <Alert variant="danger">{saveError}</Alert>}
+
         <Input
-          label={
-            isBasisModified
-              ? 'Lý do thay đổi tiêu thức phân bổ (Bắt buộc ≥ 5 ký tự) *'
-              : 'Ghi chú điều chỉnh cấu hình (Tùy chọn)'
-          }
-          value={reason}
+          ref={reasonRef}
+          label="Lý do thay đổi chính sách phân bổ (Tùy chọn; bắt buộc ≥ 5 ký tự nếu năm đã có phân bổ)"
+          error={reasonError || undefined}
           placeholder="VD: Thống nhất phân bổ theo chi phí NVL + Nhân công trực tiếp từ kỳ kế toán..."
           onChange={(e) => setReason(e.target.value)}
           disabled={saving}

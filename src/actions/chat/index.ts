@@ -1,6 +1,10 @@
 import { isAxiosError } from 'axios';
 import api from '@/utils/api';
-import type { ChatMessageEdit, ChatCallData, ChatCallKind, ChatIceServers, ChatPendingCall, ChatContact, ChatGuestInvited, ChatConversation, ChatConversationCreated, ChatMuteDuration, ChatGroupCreateInput, ChatKeys, ChatMessage, ChatMessagePage } from '@/types';
+import { fetchPublicFile } from '@/utils/fetch-public-file';
+import { DirectUploadTransferError, uploadDirect } from '@/utils/direct-upload';
+import { DIRECT_UPLOAD_ENABLED } from '@/config';
+import { abortUpload, signUploadParts } from '@/actions/uploads';
+import type { ChatAttachmentUploadInit, DirectUploadSession, UploadedPart, ChatAttachmentUrl, ChatMessageEdit, ChatCallData, ChatCallKind, ChatIceServers, ChatPendingCall, ChatContact, ChatGuestInvited, ChatConversation, ChatConversationCreated, ChatMuteDuration, ChatGroupCreateInput, ChatKeys, ChatMessage, ChatMessagePage } from '@/types';
 
 const BASE = '/api/v1/chat';
 
@@ -82,6 +86,18 @@ export const uploadChatAttachment = async (
   blob: ArrayBuffer,
   options: { onProgress?: (percent: number) => void; signal?: AbortSignal } = {},
 ): Promise<{ id: number; size: number }> => {
+  if (DIRECT_UPLOAD_ENABLED) {
+    const direct = await uploadChatAttachmentDirect(conversationId, blob, options);
+    if (direct) return direct;
+  }
+  return uploadChatAttachmentViaApi(conversationId, blob, options);
+};
+
+const uploadChatAttachmentViaApi = async (
+  conversationId: number,
+  blob: ArrayBuffer,
+  options: { onProgress?: (percent: number) => void; signal?: AbortSignal },
+): Promise<{ id: number; size: number }> => {
   const formData = new FormData();
   formData.append('file', new Blob([blob], { type: 'application/octet-stream' }), 'file.bin');
   const res = await api.post<{ id: number; size: number }>(`${BASE}/conversations/${conversationId}/attachments`, formData, {
@@ -92,7 +108,79 @@ export const uploadChatAttachment = async (
   return res.data;
 };
 
-export const getChatAttachment = async (attachmentId: number): Promise<ArrayBuffer> =>
+export const initChatAttachmentUpload = async (conversationId: number, data: ChatAttachmentUploadInit): Promise<DirectUploadSession> =>
+  (await api.post<DirectUploadSession>(`${BASE}/conversations/${conversationId}/attachments/uploads`, data)).data;
+
+export const completeChatAttachmentUpload = async (
+  conversationId: number,
+  uploadId: string,
+  parts: UploadedPart[] | null,
+): Promise<{ id: number; size: number }> =>
+  (await api.post<{ id: number; size: number }>(`${BASE}/conversations/${conversationId}/attachments/uploads/${uploadId}/complete`, { parts })).data;
+
+/**
+ * Đường tải thẳng lên kho. Trả null để nơi gọi lùi về đường qua API khi: máy chủ chưa bật (501) hoặc
+ * truyền lên kho lỗi mạng/CORS (đã hủy phiên best-effort). Lỗi nghiệp vụ và lỗi sau complete thì ném ra.
+ */
+const uploadChatAttachmentDirect = async (
+  conversationId: number,
+  blob: ArrayBuffer,
+  options: { onProgress?: (percent: number) => void; signal?: AbortSignal },
+): Promise<{ id: number; size: number } | null> => {
+  let session: DirectUploadSession;
+  try {
+    session = await initChatAttachmentUpload(conversationId, { fileName: 'file.bin', size: blob.byteLength, contentType: 'application/octet-stream' });
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 501) return null;
+    throw error;
+  }
+  let parts: UploadedPart[] | null;
+  try {
+    parts = await uploadDirect({
+      data: new Blob([blob], { type: 'application/octet-stream' }),
+      fileName: 'file.bin',
+      session,
+      signParts: async (uploadId, partNumbers) => (await signUploadParts(uploadId, partNumbers)).parts,
+      onProgress: options.onProgress,
+      signal: options.signal,
+    });
+  } catch (error) {
+    abortUpload(session.uploadId).catch(() => undefined);
+    if (error instanceof DirectUploadTransferError) return null;
+    throw error;
+  }
+  try {
+    return await completeChatAttachmentUpload(conversationId, session.uploadId, parts);
+  } catch (error) {
+    if (chatErrorCode(error) !== 'UPLOAD_INCOMPLETE') throw error;
+    return completeChatAttachmentUpload(conversationId, session.uploadId, parts);
+  }
+};
+
+/** Xin link ký tạm (600 giây) để tải bản mã thẳng từ kho tệp */
+export const getChatAttachmentUrl = async (attachmentId: number): Promise<ChatAttachmentUrl> =>
+  (await api.get<ChatAttachmentUrl>(`${BASE}/attachments/${attachmentId}/url`)).data;
+
+/**
+ * Tải bản mã: ưu tiên link ký tạm (fetch thuần, không token); lùi về route cũ có token khi
+ * máy chủ chưa bật tải trực tiếp (501) hoặc tải từ kho lỗi mạng/CORS/HTTP. 404/401/403 của /url thì ném lỗi.
+ */
+export const getChatAttachment = async (attachmentId: number): Promise<ArrayBuffer> => {
+  let direct: ChatAttachmentUrl;
+  try {
+    direct = await getChatAttachmentUrl(attachmentId);
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 501) return getChatAttachmentViaApi(attachmentId);
+    throw error;
+  }
+  try {
+    return await fetchPublicFile(direct.url, 'arrayBuffer');
+  } catch {
+    return getChatAttachmentViaApi(attachmentId);
+  }
+};
+
+const getChatAttachmentViaApi = async (attachmentId: number): Promise<ArrayBuffer> =>
   (await api.get<ArrayBuffer>(`${BASE}/attachments/${attachmentId}`, { responseType: 'arraybuffer' })).data;
 
 /** Mã lỗi máy chủ trả về (details.code), rỗng nếu không có */

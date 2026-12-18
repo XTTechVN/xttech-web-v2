@@ -11,9 +11,9 @@ export type Rect = { x: number; y: number; w: number; h: number };
 export const isEditableImage = (mime: string) => /^image\/(png|jpe?g|webp)$/.test(mime);
 
 /** Đưa ảnh vào canvas (theo chiều EXIF, thu nhỏ nếu cạnh dài quá 2560px để đỡ nặng máy) */
-export async function loadCanvas(file: File): Promise<HTMLCanvasElement> {
+export async function loadCanvas(file: File, maxSide = MAX_SIDE): Promise<HTMLCanvasElement> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));

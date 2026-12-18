@@ -2,6 +2,8 @@ import api from '@/utils/api';
 import { downloadOrShareBlob, getFilenameFromContentDisposition } from '@/utils';
 import type { BaseResponseWithPagination } from '@/components';
 import type {
+  ApexBatchReviewResult,
+  ApexBatchUndoResult,
   OutsourcedRfqExportParams,
   ProductionSheet,
   Project,
@@ -432,6 +434,22 @@ export const deleteProjectPosition = async (
     console.warn('API error deleteProjectPosition', error);
     throw error;
   }
+};
+
+/** Xóa các cửa còn nguyên của một loạt APEX tạo; cửa đã sửa hoặc đã đi tiếp được giữ lại */
+export const undoApexBatch = async (projectId: number, batchId: string): Promise<ApexBatchUndoResult> => {
+  const response = await api.post<ApexBatchUndoResult>(`/api/v1/projects/${projectId}/positions/apex-batches/${batchId}/undo`);
+  return response.data;
+};
+
+/** Bỏ nhãn "chưa kiểm"; `positionIds` null là cả loạt */
+export const reviewApexBatch = async (
+  projectId: number,
+  batchId: string,
+  positionIds: number[] | null = null,
+): Promise<ApexBatchReviewResult> => {
+  const response = await api.post<ApexBatchReviewResult>(`/api/v1/projects/${projectId}/positions/apex-batches/${batchId}/review`, { positionIds });
+  return response.data;
 };
 
 export const addProjectPositionGroupMembers = async (

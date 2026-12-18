@@ -77,6 +77,7 @@ export function useAssistantAttachments() {
     [patch],
   );
 
+  /** Trả `localId` của các tệp được nhận */
   const add = useCallback(
     (files: File[]) => {
       const messages: string[] = [];
@@ -91,7 +92,7 @@ export function useAssistantAttachments() {
         } else accepted.push(file);
       }
       setNotice(messages.join(' '));
-      for (const file of accepted) {
+      return accepted.map((file) => {
         const localId = crypto.randomUUID();
         const isImage = ASSISTANT_IMAGE_EXTENSIONS.includes(extensionOf(file.name));
         const entry: PendingAttachment = {
@@ -108,7 +109,8 @@ export function useAssistantAttachments() {
         itemsRef.current = [...itemsRef.current, entry];
         setItems(itemsRef.current);
         void upload(localId, file);
-      }
+        return localId;
+      });
     },
     [upload],
   );

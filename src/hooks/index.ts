@@ -27,3 +27,5 @@ export * from './use-assistant-chat';
 export * from './use-apex-drafts';
 export * from './use-linked-record';
 export * from './use-highlight-tab';
+export * from './use-apex-batch';
+export * from './use-drawing-reader';

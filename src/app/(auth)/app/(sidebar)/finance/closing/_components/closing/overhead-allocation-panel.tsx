@@ -1,25 +1,18 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { Calculator, Eye, Play, Split } from 'lucide-react';
 import { Alert, Input } from '@/components';
 import { Button, ConfirmDelete, DateTimeField, Select, TabState, Tag } from '@/components-remake';
-import {
-  executeOverheadAllocation,
-  previewOverheadAllocation,
-} from '@/actions';
-import { FINANCE_BADGE_TONE_MAP, OVERHEAD_ALLOCATION_BASIS_MAP } from '@/config/finance';
+import { FINANCE_BADGE_TONE_MAP } from '@/config/finance';
+import { OVERHEAD_ALLOCATION_BASIS_MAP } from '@/config/finance-overhead';
 import { useCan } from '@/hooks';
 import { useDepreciationPreviewQuery } from '@/hooks/finance';
-import type {
-  OverheadAllocationPreview,
-  OverheadAllocationRun,
-} from '@/types';
-import { formatCurrency, showErrorToast, showSuccessToast } from '@/utils';
+import { formatCurrency } from '@/utils';
 import { formatPeriodKey, toPeriodKey } from '@/utils/finance';
 import { MONTH_LABELS } from './closing.constants';
+import { deviatingRows, describeAdjustments, useOverheadAllocation } from './overhead';
 import { OverheadAllocationPreviewPanel } from './overhead-allocation-preview-panel';
 
 export interface OverheadAllocationPanelProps {
@@ -32,17 +25,25 @@ export function OverheadAllocationPanel({
   onAllocated,
 }: OverheadAllocationPanelProps) {
   const canPost = useCan().can('finance_voucher:post');
-  const queryClient = useQueryClient();
   const now = dayjs();
-  const [year, setYear] = useState<number>(now.year());
-  const [month, setMonth] = useState<number>(now.month() + 1);
   const [postingDate, setPostingDate] = useState('');
   const [description, setDescription] = useState('');
-  const [preview, setPreview] = useState<OverheadAllocationPreview | null>(null);
-  const [lastRun, setLastRun] = useState<OverheadAllocationRun | null>(null);
-  const [loadingPreview, setLoadingPreview] = useState(false);
-  const [executing, setExecuting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const {
+    year,
+    month,
+    changePeriod,
+    preview,
+    lastRun,
+    loadingPreview,
+    executing,
+    applied,
+    adjVersion,
+    draftDirty,
+    setDraftDirty,
+    handlePreview,
+    handleExecute,
+  } = useOverheadAllocation(onAllocated);
 
   const yearOptions = [now.year() - 1, now.year(), now.year() + 1].map((y) => ({
     value: String(y),
@@ -53,50 +54,20 @@ export function OverheadAllocationPanel({
     label: m.name,
   }));
 
-  const handlePreview = async () => {
-    setLoadingPreview(true);
-    setLastRun(null);
-    try {
-      const res = await previewOverheadAllocation({ year, month });
-      setPreview(res);
-    } catch (err) {
-      showErrorToast(err, 'Không thể tính toán xem trước phân bổ chi phí chung');
-    } finally {
-      setLoadingPreview(false);
-    }
-  };
-
-  const handleExecute = async () => {
-    setExecuting(true);
-    try {
-      const run = await executeOverheadAllocation({
-        year,
-        month,
-        postingDate: postingDate || undefined,
-        description: description.trim() || undefined,
-      });
-      setLastRun(run);
-      setConfirmOpen(false);
-      await queryClient.invalidateQueries({ queryKey: ['finance'] });
-      showSuccessToast(
-        `Đã phân bổ chi phí chung kỳ ${month}/${year} (${run.voucherNo || `#${run.id}`})`,
-      );
-      await handlePreview();
-      onAllocated?.();
-    } catch (err) {
-      showErrorToast(err, 'Không thể thực thi phân bổ chi phí chung');
-    } finally {
-      setExecuting(false);
-    }
+  const confirmExecute = async () => {
+    if (await handleExecute(postingDate, description)) setConfirmOpen(false);
   };
 
   const totalPool =
     (preview?.totalPoolDeductible ?? 0) + (preview?.totalPoolNonDeductible ?? 0);
+  // Nhóm dùng cơ sở nhập tay chưa có giá trị: execute sẽ bị từ chối nên khóa nút chạy
+  const manualDriverPending = (preview?.warnings ?? []).some((w) => w.code === 'MANUAL_DRIVER_PENDING');
   const canExecute =
     Boolean(preview) &&
     totalPool > 0 &&
     !preview?.alreadyAllocatedRunId &&
-    !loadingPreview;
+    !loadingPreview &&
+    !manualDriverPending;
   const basisMeta = preview ? OVERHEAD_ALLOCATION_BASIS_MAP[preview.allocationBasis] : undefined;
 
   // Cảnh báo (không chặn): kỳ còn tài sản cố định chưa khấu hao thì nên chạy khấu hao trước khi phân bổ
@@ -129,13 +100,13 @@ export function OverheadAllocationPanel({
           <Select
             label="Năm tài chính"
             value={String(year)}
-            onChange={(v) => setYear(Number(v))}
+            onChange={(v) => changePeriod(Number(v), month)}
             options={yearOptions}
           />
           <Select
             label="Tháng phân bổ"
             value={String(month)}
-            onChange={(v) => setMonth(Number(v))}
+            onChange={(v) => changePeriod(year, Number(v))}
             options={monthOptions}
           />
           <DateTimeField
@@ -156,13 +127,13 @@ export function OverheadAllocationPanel({
           <Button
             variant="outline"
             loading={loadingPreview}
-            onClick={handlePreview}
+            onClick={() => handlePreview()}
             icon={<Calculator size={16} />}
           >
             Xem trước Phân bổ
           </Button>
           <Button
-            disabled={!canExecute || !canPost}
+            disabled={!canExecute || !canPost || draftDirty}
             onClick={() => setConfirmOpen(true)}
             icon={<Play size={16} />}
           >
@@ -194,8 +165,22 @@ export function OverheadAllocationPanel({
         </Alert>
       )}
 
-      <TabState loading={loadingPreview} empty={false} emptyText="">
-        {preview && <OverheadAllocationPreviewPanel preview={preview} />}
+      <TabState loading={loadingPreview && !preview} empty={false} emptyText="">
+        {preview && (
+          <OverheadAllocationPreviewPanel
+            preview={preview}
+            onOpenVoucherDetail={onOpenVoucherDetail}
+            adjustments={{
+              canEdit: canPost,
+              applied,
+              version: adjVersion,
+              applying: loadingPreview,
+              onApply: (rows) => void handlePreview(deviatingRows(rows)),
+              onReset: () => void handlePreview([]),
+              onDirtyChange: setDraftDirty,
+            }}
+          />
+        )}
       </TabState>
 
       <ConfirmDelete
@@ -206,9 +191,9 @@ export function OverheadAllocationPanel({
         confirmLabel="Thực thi Phân bổ"
         title={`Xác nhận Phân bổ Chi phí chung Tháng ${month}/${year}`}
         pending={executing}
-        onConfirm={handleExecute}
+        onConfirm={confirmExecute}
       >
-        {`Hệ thống sẽ sinh 1 chứng từ Tổng hợp (PB) phân bổ ${formatCurrency(totalPool)} chi phí sản xuất chung theo tiêu thức năm tài chính, giữ nguyên phân tách chi phí Được trừ và B4.`}
+        {`${describeAdjustments(applied)}Hệ thống sẽ sinh 1 chứng từ Tổng hợp (PB) phân bổ ${formatCurrency(totalPool)} chi phí sản xuất chung theo tiêu thức năm tài chính, giữ nguyên phân tách chi phí Được trừ và B4.`}
       </ConfirmDelete>
     </div>
   );

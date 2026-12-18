@@ -1,3 +1,11 @@
+import type {
+  OverheadAllocationBasis,
+  OverheadPoolAccountLine,
+  OverheadProjectAdjustment,
+  OverheadRule,
+  OverheadWarning,
+} from './finance-overhead';
+
 export type AccountingRegime = 'tt99' | 'tt133';
 
 export type AccountRegimeScope = 'tt99' | 'tt133' | 'both';
@@ -70,11 +78,6 @@ export type FinancePageKey =
 // =========================================================================
 // 1. FINANCE SETTINGS & SEEDING
 // =========================================================================
-export type OverheadAllocationBasis =
-  | 'direct_cost_621_622'
-  | 'material_621'
-  | 'labor_622';
-
 export type CashCountStatus = 'draft' | 'confirmed' | 'voided';
 
 export interface FinanceSetting {
@@ -1596,6 +1599,8 @@ export interface FiscalYearConfig {
   citRatePercent: number;
   lossCarryforwardAmount: number;
   openingVatCredit22?: number;
+  overheadRules: OverheadRule[];
+  excludedProjectStatuses: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -1606,6 +1611,9 @@ export interface FiscalYearConfigUpdate {
   citRatePercent?: number;
   lossCarryforwardAmount?: number;
   openingVatCredit22?: number;
+  /** Có gửi = thay toàn bộ quy tắc của năm; `[]` = xóa hết; không gửi = giữ nguyên */
+  overheadRules?: OverheadRule[];
+  excludedProjectStatuses?: string[];
   reason?: string | null;
 }
 
@@ -1617,6 +1625,9 @@ export interface OverheadAllocationProjectShare {
   ratioPercent: number;
   allocatedDeductible: number;
   allocatedNonDeductible: number;
+  projectStatus?: string | null;
+  isManual?: boolean;
+  adjustmentNote?: string | null;
 }
 
 export interface OverheadAllocationPreview {
@@ -1634,6 +1645,13 @@ export interface OverheadAllocationPreview {
   isIdleCapacityToCogs: boolean;
   alreadyAllocatedRunId?: number | null;
   alreadyAllocatedVoucherNo?: string | null;
+  /** Đã phân bổ ở các lần chạy còn hiệu lực trong kỳ (nhóm được trừ / loại trừ B4) */
+  alreadyAllocatedDeductible?: number | null;
+  alreadyAllocatedNonDeductible?: number | null;
+  poolByAccount?: OverheadPoolAccountLine[] | null;
+  warnings?: OverheadWarning[] | null;
+  /** Quy tắc theo nhóm TK đã dùng; null = tiêu thức mặc định cả năm */
+  appliedRules?: OverheadRule[] | null;
   shares: OverheadAllocationProjectShare[];
 }
 
@@ -1650,6 +1668,11 @@ export interface OverheadAllocationRun {
   unallocatedToCogsAmount: number;
   status: string;
   allocationDetails: OverheadAllocationProjectShare[];
+  poolByAccount?: OverheadPoolAccountLine[] | null;
+  warnings?: OverheadWarning[] | null;
+  adjustments?: OverheadProjectAdjustment[] | null;
+  appliedRules?: OverheadRule[] | null;
+  rulesSnapshot?: OverheadRule[] | null;
   createdById?: string | null;
   createdByName?: string | null;
   createdAt: string;
@@ -1661,6 +1684,7 @@ export interface OverheadAllocationExecutePayload {
   month: number;
   postingDate?: string | null;
   description?: string | null;
+  projectAdjustments?: OverheadProjectAdjustment[] | null;
 }
 
 // =========================================================================
