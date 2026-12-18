@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getChatIceServers, sendChatCallSignal } from '@/actions/chat';
+import { getChatIceServers, reportChatCallDiagnostic, sendChatCallSignal } from '@/actions/chat';
 import { mediaErrorText, newCallId } from '@/utils/chat-call';
 import { startRingback, startRingtone, stopRingback, stopRingtone } from '@/utils/chat-ringtone';
 import { NativeCall } from '@/utils/native-call';
+import { useCallMonitor } from './use-call-monitor';
 import type { ChatCallData, ChatCallKind, ChatCallMeta, ChatSocketEvent } from '@/types';
 
 type CallEvent = Extract<ChatSocketEvent, { type: 'call' }>;
@@ -47,7 +48,10 @@ interface Options {
 }
 
 const RING_TIMEOUT_MS = 45_000;
-const DISCONNECT_GRACE_MS = 8_000;
+/** Mất kết nối: người gọi thử nối lại (ICE restart); quá mốc này vẫn chưa nối được mới cúp */
+const RECOVER_MS = 20_000;
+const RESTART_AFTER_MS = 3_000;
+const MAX_RESTARTS = 4;
 const ENDED_SHOW_MS = 2_500;
 const UPGRADE_TIMEOUT_MS = 30_000;
 const MAX_HANDLED = 50;
@@ -70,7 +74,8 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
   const pcRef = useRef<Promise<RTCPeerConnection> | null>(null);
   const localRef = useRef<MediaStream | null>(null);
   const pendingIce = useRef<RTCIceCandidateInit[]>([]);
-  const timers = useRef<{ ring?: ReturnType<typeof setTimeout>; drop?: ReturnType<typeof setTimeout>; hide?: ReturnType<typeof setTimeout>; upgrade?: ReturnType<typeof setTimeout> }>({});
+  const timers = useRef<{ ring?: ReturnType<typeof setTimeout>; drop?: ReturnType<typeof setTimeout>; hide?: ReturnType<typeof setTimeout>; upgrade?: ReturnType<typeof setTimeout>; restart?: ReturnType<typeof setTimeout> }>({});
+  const restarts = useRef(0);
   const optionsRef = useRef({ onFinished });
   const ringing = useRef(false);
   const answerRef = useRef<string | null>(null);
@@ -95,6 +100,14 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
   const signal = (c: CallInfo, kind: ChatCallKind, data?: ChatCallData) =>
     sendChatCallSignal(c.conversationId, { callId: c.callId, kind, video: c.video, data }).catch(() => undefined);
 
+  /** Báo chẩn đoán lên máy chủ (log `call_diag`): không chứa SDP hay địa chỉ IP */
+  const report = (event: string, detail?: Record<string, unknown>) => {
+    const c = callRef.current;
+    if (c) void reportChatCallDiagnostic({ callId: c.callId, event, detail: { outgoing: c.outgoing, video: c.video, ...detail } }).catch(() => undefined);
+  };
+
+  const quality = useCallMonitor(() => pcRef.current, call?.phase === 'active' ? call.callId : null, report);
+
   const ringOn = () => {
     if (ringing.current) return;
     ringing.current = true;
@@ -112,6 +125,8 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     clearTimeout(timers.current.ring);
     clearTimeout(timers.current.drop);
     clearTimeout(timers.current.upgrade);
+    clearTimeout(timers.current.restart);
+    restarts.current = 0;
     const pc = pcRef.current;
     pcRef.current = null;
     void pc?.then((p) => p.close()).catch(() => undefined);
@@ -132,6 +147,7 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     if (!c || c.phase === 'ended') return;
     if (notify) void signal(c, c.phase === 'incoming' ? 'reject' : 'end');
     const seconds = c.startedAt ? Math.round((Date.now() - c.startedAt) / 1000) : 0;
+    report('end', { reason, seconds, notify });
     release();
     if (!c.outgoing) {
       markHandled(c.callId);
@@ -149,20 +165,54 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     timers.current.hide = setTimeout(() => callRef.current?.callId === c.callId && update(null), ENDED_SHOW_MS);
   };
 
+  /** Chỉ người gọi (bên tạo offer) nối lại để hai bên không gửi offer chồng nhau */
+  const restartIce = async (pc: RTCPeerConnection, c: CallInfo) => {
+    if (!c.outgoing || callRef.current?.callId !== c.callId || pc.connectionState === 'connected' || pc.connectionState === 'closed') return;
+    if (restarts.current >= MAX_RESTARTS) return;
+    restarts.current += 1;
+    report('ice_restart', { n: restarts.current });
+    try {
+      pc.restartIce();
+      await pc.setLocalDescription(await pc.createOffer({ iceRestart: true }));
+      await signal(c, 'offer', { sdp: pc.localDescription?.toJSON() });
+      timers.current.restart = setTimeout(() => void restartIce(pc, c), RESTART_AFTER_MS * 2);
+    } catch {
+      /* peer đã đóng */
+    }
+  };
+
   const createPeer = (c: CallInfo, stream: MediaStream): Promise<RTCPeerConnection> => {
     const promise = (async () => {
       const { iceServers } = await getChatIceServers();
       const pc = new RTCPeerConnection({ iceServers: iceServers.map((s) => ({ urls: s.urls, username: s.username ?? undefined, credential: s.credential ?? undefined })) });
       stream.getTracks().forEach((t) => pc.addTrack(t, stream));
-      pc.onicecandidate = (e) => e.candidate && void signal(c, 'ice', { candidate: e.candidate.toJSON() });
+      const gathered: Record<string, number> = {};
+      pc.onicecandidate = (e) => {
+        if (!e.candidate) return;
+        gathered[e.candidate.type ?? 'unknown'] = (gathered[e.candidate.type ?? 'unknown'] ?? 0) + 1;
+        void signal(c, 'ice', { candidate: e.candidate.toJSON() });
+      };
+      // Lỗi xin TURN (sai thông tin xác thực, không tới được máy chủ) hiện ở đây; thiếu `relay` ở `gathered` cũng là dấu hiệu
+      pc.onicecandidateerror = (e) => {
+        const ev = e as RTCPeerConnectionIceErrorEvent;
+        report('ice_error', { code: ev.errorCode, text: ev.errorText, url: ev.url });
+      };
+      pc.onicegatheringstatechange = () => pc.iceGatheringState === 'complete' && report('gathered', { candidates: gathered });
+      pc.oniceconnectionstatechange = () => report(`ice_${pc.iceConnectionState}`);
       pc.ontrack = (e) => setRemoteStream(e.streams[0] ?? new MediaStream([e.track]));
       pc.onconnectionstatechange = () => {
         clearTimeout(timers.current.drop);
+        clearTimeout(timers.current.restart);
+        report(`pc_${pc.connectionState}`);
         if (pc.connectionState === 'connected') {
+          restarts.current = 0;
           const cur = callRef.current;
           if (cur?.callId === c.callId && cur.phase !== 'active') update({ ...cur, phase: 'active', startedAt: Date.now() });
-        } else if (pc.connectionState === 'failed') finish('failed', true);
-        else if (pc.connectionState === 'disconnected') timers.current.drop = setTimeout(() => finish('failed', true), DISCONNECT_GRACE_MS);
+        } else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+          // Không cúp ngay: người gọi thử nối lại, người nhận chờ offer mới; hết RECOVER_MS vẫn chưa nối được mới cúp
+          timers.current.drop = setTimeout(() => finish('failed', true), RECOVER_MS);
+          timers.current.restart = setTimeout(() => void restartIce(pc, c), pc.connectionState === 'failed' ? 0 : RESTART_AFTER_MS);
+        }
       };
       return pc;
     })();
@@ -471,6 +521,7 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     remoteStream,
     micOn,
     camOn,
+    quality,
     error,
     clearError: () => setError(''),
     start,

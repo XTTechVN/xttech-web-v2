@@ -10,6 +10,7 @@ import { avatarOf, MIN_GROUP_MEMBERS, memberCountOf } from '@/utils/chat-convers
 import { memberActions, ROLE_LABEL, roleOf } from '@/utils/chat-group-roles';
 import { AvatarPreview } from './avatar-preview';
 import { InfoActions } from './info-actions';
+import { MuteSelect } from './mute-select';
 import { MemberMenu, type MemberMenuItem } from './member-menu';
 import { SharedMedia } from './shared-media';
 
@@ -31,6 +32,8 @@ interface Props {
   onChangeAvatar?: (file: File) => Promise<void>;
   pinned: boolean;
   onTogglePin: () => void;
+  /** Có thì hiện ô Tìm tin */
+  onSearch?: () => void;
 }
 
 const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
@@ -46,7 +49,7 @@ interface Row {
 }
 
 // Nội dung cột thông tin nhóm (bên phải trên desktop, drawer trên màn hẹp): tên, thêm thành viên, danh sách thành viên
-export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onSetRole, onTransfer, onLeave, onDelete, onRename, onChangeAvatar, pinned, onTogglePin }: Props) {
+export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onSetRole, onTransfer, onLeave, onDelete, onRename, onChangeAvatar, pinned, onTogglePin, onSearch }: Props) {
   const title = conversation.name || 'Nhóm chat';
   const groupAvatar = avatarOf(conversation);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -184,7 +187,8 @@ export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onSetR
         {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
         <p className="text-sm text-slate-500">{memberCountOf(conversation)} thành viên</p>
       </div>
-      <InfoActions pinned={pinned} onTogglePin={onTogglePin} onAdd={onAdd} onRename={onRename ? startEdit : undefined} />
+      <InfoActions pinned={pinned} onTogglePin={onTogglePin} onSearch={onSearch} onAdd={onAdd} onRename={onRename ? startEdit : undefined} />
+      <MuteSelect conversation={conversation} />
       <SharedMedia conversation={conversation} />
       <section className="border-t border-slate-100 pt-4">
         <h4 className="mb-2 text-sm font-semibold text-slate-900">Thành viên nhóm ({rows.length})</h4>

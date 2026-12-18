@@ -1,6 +1,7 @@
 import { FolderKanban, X } from 'lucide-react';
 import { motion } from 'motion/react';
-import type { ChatProjectRef, ChatReplyRef } from '@/types';
+import type { ChatItemRef, ChatProjectRef, ChatReplyRef } from '@/types';
+import { CHAT_ITEM_KINDS } from '@/utils/chat-items';
 
 const CLOSE_BTN = 'inline-flex size-9 flex-none items-center justify-center rounded-full active:bg-slate-200 md:hover:bg-slate-200';
 
@@ -39,6 +40,23 @@ export function ProjectChip({ project, onRemove }: { project: ChatProjectRef; on
         <span className="block truncate text-xs tabular-nums text-slate-500">{project.code}</span>
       </span>
       <button type="button" onClick={onRemove} aria-label={`Bỏ dự án ${project.code}`} className={CLOSE_BTN}>
+        <X size={16} />
+      </button>
+    </div>
+  );
+}
+
+/** Bản ghi đã chọn bằng lệnh /nghiphep, /khieunai, /chamcong, /tailieu, chờ gửi cùng tin */
+export function ItemChip({ item, onRemove }: { item: ChatItemRef; onRemove: () => void }) {
+  const Icon = CHAT_ITEM_KINDS[item.kind].icon;
+  return (
+    <div className="mb-2 flex items-center gap-2 rounded-control border border-slate-200 bg-white py-1 pl-3 pr-1 text-sm" role="status">
+      <Icon size={18} aria-hidden className="flex-none text-primary" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium text-slate-900">{item.title}</span>
+        <span className="block truncate text-xs text-slate-500">{item.detail}</span>
+      </span>
+      <button type="button" onClick={onRemove} aria-label={`Bỏ ${item.title}`} className={CLOSE_BTN}>
         <X size={16} />
       </button>
     </div>
