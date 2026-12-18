@@ -2,6 +2,17 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-18 (Cuộc gọi: chuyển loa ngoài / loa trong trong app)
+
+### Added
+- Nút loa ngoài / loa trong trên màn cuộc gọi của app Android và iOS (trước đây nút bị ẩn vì WebView không có `setSinkId` theo loa). Plugin `NativeCall.setSpeaker({ enabled })` trả `{ applied }`; hàm bọc `NativeCall.setSpeaker` ở `utils/native-call.ts` không ném lỗi, app cũ chưa có hàm thì bỏ qua.
+- Android: `CallAudioRoute.java` đổi tuyến âm thanh (Android 12+: `setCommunicationDevice`, loa trong ưu tiên tai nghe có dây, Bluetooth rồi ốp tai; bản thấp hơn: `setSpeakerphoneOn`), trả mặc định khi `stopCallService` hoặc Activity bị hủy.
+
+### Changed
+- `use-audio-output.ts`: trong app dùng plugin native thay cho `setSinkId`; mặc định cuộc gọi video ra loa ngoài, cuộc gọi thoại ra loa trong. Web trình duyệt giữ nguyên.
+- iOS `NativeCallPlugin.swift`: bỏ `.defaultToSpeaker` khỏi `AVAudioSession` (mặc định loa trong), thêm `setSpeaker` bằng `overrideOutputAudioPort`, đặt lại về loa trong khi `stopCallService`.
+- Cần build lại APK / IPA mới có tác dụng; màn thu nhỏ (`CallMini`) chưa có nút loa.
+
 ## [Unreleased] - 2026-12-17 (Kết chuyển cuối kỳ: checklist đầy đủ, lịch sử & hủy kỳ, Đợt 4)
 
 ### Added

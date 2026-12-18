@@ -53,6 +53,7 @@ public class NativeCallPlugin extends Plugin {
     protected void handleOnDestroy() {
         CallRinger.stop();
         CallForegroundService.stop(getContext());
+        CallAudioRoute.reset(getContext());
         if (liveInstance == this) {
             liveInstance = null;
         }
@@ -82,7 +83,17 @@ public class NativeCallPlugin extends Plugin {
     @PluginMethod
     public void stopCallService(PluginCall call) {
         CallForegroundService.stop(getContext());
+        CallAudioRoute.reset(getContext());
         call.resolve();
+    }
+
+    /** Loa ngoài (enabled = true) hoặc loa trong / tai nghe (false) cho tiếng cuộc gọi. */
+    @PluginMethod
+    public void setSpeaker(PluginCall call) {
+        boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", true));
+        JSObject ret = new JSObject();
+        ret.put("applied", CallAudioRoute.setSpeaker(getContext(), enabled));
+        call.resolve(ret);
     }
 
     @Override

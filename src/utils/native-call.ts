@@ -133,6 +133,16 @@ export const NativeCall = {
     }
   },
 
+  /** Chuyển tiếng cuộc gọi sang loa ngoài (true) hoặc loa trong / tai nghe (false). `false` khi không làm được (web, app cũ chưa có hàm, lỗi) */
+  async setSpeaker(enabled: boolean): Promise<boolean> {
+    if (!isSupported()) return false;
+    try {
+      return (await plugin.setSpeaker({ enabled })).applied;
+    } catch {
+      return false;
+    }
+  },
+
   /** Android: trạng thái quyền nhận cuộc gọi; `null` khi không phải Android, APK cũ chưa có hàm hoặc lỗi */
   async getCallReadiness(): Promise<CallReadiness | null> {
     if (!isAndroid()) return null;
