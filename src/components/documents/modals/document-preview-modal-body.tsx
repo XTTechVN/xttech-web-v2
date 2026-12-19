@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Download, Printer, ExternalLink, X, FileText, AlertCircle, Loader2 } from 'lucide-react';
 import type { DocumentItem } from '@/types';
 import { getFileUrl, formatBytes, getFileVisualInfo, getFileExtension, api } from '@/utils';
+import { fetchPublicFile, isPublicFileUrl } from '@/utils/fetch-public-file';
 import { cn } from '@/utils/cn';
 import { markDocumentAsRead } from '@/actions/document';
 import { WordViewer } from './preview-viewers/word-viewer';
@@ -34,8 +35,13 @@ async function fetchDocumentBuffer(downloadUrl: string, docId?: number): Promise
   }
   let buffer: ArrayBuffer;
   try {
-    const res = await api.get(downloadUrl, { responseType: 'arraybuffer' });
-    buffer = res.data;
+    if (isPublicFileUrl(downloadUrl)) {
+      // Tệp công khai trên MinIO: fetch thuần, không gửi token
+      buffer = await fetchPublicFile(downloadUrl);
+    } else {
+      const res = await api.get(downloadUrl, { responseType: 'arraybuffer' });
+      buffer = res.data;
+    }
   } catch {
     const res = await fetch(downloadUrl);
     if (!res.ok) throw new Error(`Lỗi nạp tệp: ${res.status} ${res.statusText}`);
@@ -75,6 +81,9 @@ export default function DocumentPreviewModalBody({
       EXCEL_EXTS.includes(ext),
   );
 
+  // PDF ở MinIO công khai: pdf.js tự đọc theo Range, không nạp trọn tệp vào bộ nhớ
+  const pdfByUrl = Boolean(isPdf && downloadUrl && isPublicFileUrl(downloadUrl));
+
   const {
     data: fileBuffer = null,
     isLoading: isBufferLoading,
@@ -82,7 +91,7 @@ export default function DocumentPreviewModalBody({
   } = useQuery({
     queryKey: ['document-preview-buffer', doc?.id, downloadUrl],
     queryFn: () => fetchDocumentBuffer(downloadUrl!, doc?.id),
-    enabled: Boolean(isOpen && downloadUrl && !isImage && !isVideo),
+    enabled: Boolean(isOpen && downloadUrl && !isImage && !isVideo && !pdfByUrl),
     staleTime: 5 * 60 * 1000,
     retry: false,
   });
@@ -231,8 +240,8 @@ export default function DocumentPreviewModalBody({
         ) : isVideo ? (
           <VideoViewer src={downloadUrl} mimeType={currentVersion?.mimeType} onDownload={handleDownload} />
         ) : isPdf ? (
-          fileBuffer ? (
-            <PdfViewer key={downloadUrl} file={fileBuffer} downloadUrl={downloadUrl} onDownload={handleDownload} />
+          pdfByUrl || fileBuffer ? (
+            <PdfViewer key={downloadUrl} file={pdfByUrl ? downloadUrl : fileBuffer!} downloadUrl={downloadUrl} onDownload={handleDownload} />
           ) : bufferError ? (
             <div className="p-8 rounded-2xl bg-slate-900 border border-slate-800 text-center max-w-md shadow-2xl flex flex-col items-center gap-3">
               <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-400 flex items-center justify-center border border-rose-500/20">

@@ -24,7 +24,7 @@ const rememberPrompted = () => {
 
 /** Còn mục người dùng nên xem: thiếu quyền bắt buộc, hoặc hãng máy có "Tự khởi chạy" (không đọc được trạng thái) */
 const needsAttention = (readiness: CallReadiness): boolean =>
-  READINESS_ITEMS.some((item) => item.required && !readiness[item.key]) ||
+  READINESS_ITEMS.some((item) => item.required && readiness[item.key] === false) ||
   AUTO_START_BRANDS.some((brand) => readiness.manufacturer.toLowerCase().includes(brand));
 
 /**

@@ -1,5 +1,7 @@
+import { usePathname } from 'next/navigation';
 import { ArrowUpRight } from 'lucide-react';
 import { ASSISTANT_CAPABILITY_MAP, ASSISTANT_GUIDE_SUGGESTION, ASSISTANT_NAME } from '@/config/assistant';
+import { projectIdFromPath } from '@/utils/project-doors';
 import type { AssistantCapability } from '@/types';
 import { ApexMark } from './apex-mark';
 
@@ -13,7 +15,10 @@ const MAX_SUGGESTIONS = 6;
 
 /** Gợi ý theo đúng những việc người dùng được phép làm */
 export function AssistantEmptyState({ capabilities, disabled, onPick }: Props) {
-  const all = capabilities.flatMap((c) => ASSISTANT_CAPABILITY_MAP[c.key]?.suggestions ?? []);
+  const inProject = projectIdFromPath(usePathname()) !== undefined;
+  // Việc ghi thẳng cần dự án đang mở: ở trang khác thì không gợi ý
+  const usable = capabilities.filter((c) => c.kind !== 'action' || inProject);
+  const all = usable.flatMap((c) => ASSISTANT_CAPABILITY_MAP[c.key]?.suggestions ?? []);
   const step = Math.ceil(all.length / MAX_SUGGESTIONS) || 1; // lấy rải đều để module nào cũng có mặt
   const suggestions = [...all.filter((_, index) => index % step === 0), ASSISTANT_GUIDE_SUGGESTION];
 

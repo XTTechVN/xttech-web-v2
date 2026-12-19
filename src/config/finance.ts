@@ -6,12 +6,16 @@ import type {
   AccountNature,
   AccountRegimeScope,
   CashCountStatus,
+  ClosingCheckCode,
+  ClosingCheckLevel,
+  ClosingPeriodStatus,
+  ClosingStepCode,
+  CogsReason,
   CostFlowType,
   CostGroup,
   FilingFrequency,
   FinancePageKey,
   MaturityTerm,
-  OverheadAllocationBasis,
   PartnerType,
   PitContractCategory,
   ProjectPnlDrilldownMetric,
@@ -27,7 +31,7 @@ import type {
   VoucherType,
 } from '@/types';
 
-type BadgeVariant = NonNullable<BadgeProps['variant']>;
+export type BadgeVariant = NonNullable<BadgeProps['variant']>;
 
 export interface FinanceDictItem {
   label: string;
@@ -618,36 +622,6 @@ export function getLegacyFinanceTabPath(tab: string): string {
 // =========================================================================
 // BATCH 1A DICTIONARIES (CONTROLS, CASH COUNT & OVERHEAD ALLOCATION)
 // =========================================================================
-export const OVERHEAD_ALLOCATION_BASIS_MAP: Record<OverheadAllocationBasis, FinanceDictItem> = {
-  direct_cost_621_622: {
-    label: 'Theo tổng chi phí trực tiếp (621 + 622)',
-    shortLabel: 'NVL + Nhân công (621+622)',
-    variant: 'primary',
-    badgeClass: 'bg-primary/10 text-primary border-primary/20',
-  },
-  material_621: {
-    label: 'Theo chi phí nguyên vật liệu trực tiếp (TK 621)',
-    shortLabel: 'NVL trực tiếp (621)',
-    variant: 'info',
-    badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
-  },
-  labor_622: {
-    label: 'Theo chi phí nhân công trực tiếp (TK 622)',
-    shortLabel: 'Nhân công (622)',
-    variant: 'warning',
-    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
-  },
-};
-
-export const OVERHEAD_ALLOCATION_BASIS_OPTIONS: Array<{
-  value: OverheadAllocationBasis;
-  label: string;
-}> = [
-  { value: 'direct_cost_621_622', label: OVERHEAD_ALLOCATION_BASIS_MAP.direct_cost_621_622.label },
-  { value: 'material_621', label: OVERHEAD_ALLOCATION_BASIS_MAP.material_621.label },
-  { value: 'labor_622', label: OVERHEAD_ALLOCATION_BASIS_MAP.labor_622.label },
-];
-
 export const CASH_COUNT_STATUS_MAP: Record<CashCountStatus, FinanceDictItem> = {
   draft: {
     label: 'Bản nháp',
@@ -767,6 +741,30 @@ export const FINANCE_AUDIT_ACTION_MAP: Record<string, FinanceDictItem> = {
     variant: 'warning',
     badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
   },
+  allocation_rule_change: {
+    label: 'Đổi quy tắc phân bổ chi phí chung',
+    shortLabel: 'Đổi quy tắc 627',
+    variant: 'primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary/20',
+  },
+  capacity_change: {
+    label: 'Đổi công suất bình thường',
+    shortLabel: 'Đổi công suất',
+    variant: 'warning',
+    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+  },
+  execute: {
+    label: 'Chạy phân bổ chi phí chung',
+    shortLabel: 'Chạy phân bổ',
+    variant: 'primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary/20',
+  },
+  void: {
+    label: 'Hủy phân bổ chi phí chung',
+    shortLabel: 'Hủy phân bổ',
+    variant: 'warning',
+    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+  },
   bulk_delete: {
     label: 'Xóa hàng loạt',
     shortLabel: 'Xóa hàng loạt',
@@ -789,6 +787,7 @@ export const FINANCE_AUDIT_ENTITY_MAP: Record<string, string> = {
   fiscal_year_config: 'Cấu hình năm tài chính',
   fixed_asset: 'Tài sản cố định',
   fixed_asset_run: 'Kỳ khấu hao TSCĐ',
+  overhead_allocation_run: 'Kỳ phân bổ chi phí chung',
 };
 
 export const FINANCE_AUDIT_ACTION_OPTIONS: Array<{ value: string; label: string }> = [
@@ -805,6 +804,10 @@ export const FINANCE_AUDIT_ACTION_OPTIONS: Array<{ value: string; label: string 
   { value: 'fixed_asset_dispose_reverse', label: 'Hủy thanh lý tài sản cố định' },
   { value: 'depreciation_execute', label: 'Chạy khấu hao TSCĐ kỳ' },
   { value: 'depreciation_void', label: 'Hủy kỳ khấu hao TSCĐ' },
+  { value: 'allocation_rule_change', label: 'Đổi quy tắc phân bổ chi phí chung' },
+  { value: 'capacity_change', label: 'Đổi công suất bình thường' },
+  { value: 'execute', label: 'Chạy phân bổ chi phí chung' },
+  { value: 'void', label: 'Hủy phân bổ chi phí chung' },
   { value: 'bulk_delete', label: 'Xóa hàng loạt' },
   { value: 'excel_import', label: 'Nhập Excel' },
 ];
@@ -817,6 +820,7 @@ export const FINANCE_AUDIT_ENTITY_OPTIONS: Array<{ value: string; label: string 
   { value: 'finance_setting', label: 'Phân quyền & Thiết lập' },
   { value: 'fixed_asset', label: 'Tài sản cố định' },
   { value: 'fixed_asset_run', label: 'Kỳ khấu hao TSCĐ' },
+  { value: 'overhead_allocation_run', label: 'Kỳ phân bổ chi phí chung' },
 ];
 
 export const PROJECT_PNL_METRIC_MAP: Record<ProjectPnlDrilldownMetric, FinanceDictItem> = {
@@ -1071,6 +1075,142 @@ export const RECONCILIATION_STATUS_MAP: Record<ReconciliationStatus, FinanceDict
   pending: {
     label: 'Chưa kiểm tra',
     shortLabel: 'Chờ KT',
+    variant: 'default',
+    badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
+  },
+};
+
+// =========================================================================
+// KẾT CHUYỂN CUỐI KỲ
+// =========================================================================
+export interface ClosingStepMeta {
+  label: string;
+  /** Bút toán tổng quát của bước (TT99; TT133 dùng 821 thay 8211, 642 gồm 6421/6422) */
+  entryHint: string;
+}
+
+export const CLOSING_STEP_MAP: Record<ClosingStepCode, ClosingStepMeta> = {
+  wip_to_154: {
+    label: 'Kết chuyển chi phí sản xuất vào dở dang',
+    entryHint: 'Nợ 154 / Có 621, 622, 623, 627',
+  },
+  cogs_154_to_632: {
+    label: 'Kết chuyển giá thành công trình sang giá vốn',
+    entryHint: 'Nợ 632 / Có 154',
+  },
+  revenue_deduction_to_511: {
+    label: 'Kết chuyển các khoản giảm trừ doanh thu',
+    entryHint: 'Nợ 511 / Có 5211, 5212, 5213',
+  },
+  revenue_to_911: {
+    label: 'Kết chuyển doanh thu và thu nhập khác',
+    entryHint: 'Nợ 511, 515, 711 / Có 911',
+  },
+  expense_to_911: {
+    label: 'Kết chuyển giá vốn và chi phí',
+    entryHint: 'Nợ 911 / Có 632, 635, 641, 642, 811',
+  },
+  cit_accrual: {
+    label: 'Trích thuế thu nhập doanh nghiệp phải nộp',
+    entryHint: 'Nợ 8211 / Có 3334',
+  },
+  cit_to_911: {
+    label: 'Kết chuyển chi phí thuế thu nhập doanh nghiệp',
+    entryHint: 'Nợ 911 / Có 8211, 8212',
+  },
+  result_to_4212: {
+    label: 'Kết chuyển lãi / lỗ',
+    entryHint: 'Lãi: Nợ 911 / Có 4212 — Lỗ: Nợ 4212 / Có 911',
+  },
+  retained_earnings_rollover: {
+    label: 'Chuyển lợi nhuận năm trước sang lũy kế',
+    entryHint: 'Nợ 4212 / Có 4211 (hoặc ngược lại khi lỗ)',
+  },
+};
+
+export const CLOSING_CHECK_LEVEL_MAP: Record<ClosingCheckLevel, FinanceDictItem> = {
+  blocker: {
+    label: 'Phải xử lý trước khi kết chuyển',
+    shortLabel: 'Chặn',
+    variant: 'danger',
+    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+  },
+  warning: {
+    label: 'Nên kiểm tra lại',
+    shortLabel: 'Cảnh báo',
+    variant: 'warning',
+    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+  },
+  info: {
+    label: 'Thông tin',
+    shortLabel: 'Lưu ý',
+    variant: 'info',
+    badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+  },
+};
+
+export const CLOSING_CHECK_MAP: Record<ClosingCheckCode, { label: string }> = {
+  PERIOD_LOCKED: { label: 'Kỳ kế toán đã khóa sổ' },
+  PERIOD_TAX_FILED: { label: 'Kỳ đã nộp tờ khai thuế' },
+  CLOSING_ACCOUNT_MISSING: { label: 'Thiếu tài khoản kết chuyển trong hệ thống tài khoản' },
+  UNALLOCATED_OVERHEAD: { label: 'Chi phí sản xuất chung chưa phân bổ hết' },
+  UNPOSTED_VOUCHERS: { label: 'Còn chứng từ nháp chưa ghi sổ trong kỳ' },
+  DEPRECIATION_NOT_RUN: { label: 'Kỳ chưa chạy khấu hao tài sản cố định' },
+  PRIOR_PERIOD_NOT_CLOSED: { label: 'Kỳ trước chưa kết chuyển' },
+  LATER_PERIOD_CLOSED: { label: 'Kỳ sau đã kết chuyển' },
+  WIP_NEGATIVE: { label: 'Chi phí dở dang (154) của công trình bị âm' },
+  REVENUE_WITHOUT_COGS: { label: 'Có doanh thu công trình nhưng chưa có giá vốn' },
+  COMPLETED_PROJECT_WIP_REMAINS: { label: 'Công trình đã hoàn thành còn chi phí dở dang' },
+  RETAINED_EARNINGS_NOT_ROLLED: { label: 'Lợi nhuận năm trước chưa chuyển sang lũy kế (4212 → 4211)' },
+  FOREIGN_CURRENCY_VOUCHERS: { label: 'Có chứng từ ngoại tệ (chưa đánh giá lại tỷ giá)' },
+  LEGACY_CLOSING_AMBIGUOUS: { label: 'Có phiếu kết chuyển cũ cần kế toán tự xử lý' },
+  NEXT_YEAR_ROLLOVER_EXISTS: { label: 'Năm sau đã chuyển lợi nhuận sang lũy kế' },
+  CIT_OVER_ACCRUED: { label: 'Thuế TNDN đã trích vượt số ước tính' },
+};
+
+export const COGS_REASON_MAP: Record<CogsReason, FinanceDictItem> = {
+  completed: {
+    label: 'Công trình đã hoàn thành',
+    shortLabel: 'Hoàn thành',
+    variant: 'success',
+    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  },
+  handed_over: {
+    label: 'Công trình đã bàn giao',
+    shortLabel: 'Đã bàn giao',
+    variant: 'success',
+    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  },
+  acceptance_signed: {
+    label: 'Đã ký biên bản nghiệm thu',
+    shortLabel: 'Đã nghiệm thu',
+    variant: 'primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary/20',
+  },
+  revenue_in_period: {
+    label: 'Có doanh thu trong kỳ',
+    shortLabel: 'Có doanh thu',
+    variant: 'warning',
+    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+  },
+  manual: {
+    label: 'Kế toán tự chọn',
+    shortLabel: 'Tự chọn',
+    variant: 'default',
+    badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+  },
+};
+
+export const CLOSING_PERIOD_STATUS_MAP: Record<ClosingPeriodStatus, FinanceDictItem> = {
+  posted: {
+    label: 'Đã kết chuyển',
+    shortLabel: 'Đã kết chuyển',
+    variant: 'success',
+    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  },
+  voided: {
+    label: 'Đã hủy kết chuyển',
+    shortLabel: 'Đã hủy',
     variant: 'default',
     badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
   },

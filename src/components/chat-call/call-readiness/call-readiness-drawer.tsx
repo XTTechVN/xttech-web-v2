@@ -60,7 +60,8 @@ export function CallReadinessDrawer({ isOpen, onClose, readiness }: Props) {
       <DrawerHeader compact title="Kiểm tra nhận cuộc gọi" onClose={onClose} />
       <DrawerBody>
         <ul>
-          {READINESS_ITEMS.map((item) => (
+          {/* APK cũ không trả một số mục: ẩn dòng đó */}
+          {READINESS_ITEMS.filter((item) => readiness[item.key] !== undefined).map((item) => (
             <ReadinessRow key={item.key} title={item.title} description={item.description} target={item.target} passed={readiness[item.key]} popup={item.popup} />
           ))}
           {hasAutoStart && (

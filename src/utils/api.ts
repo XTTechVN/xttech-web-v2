@@ -3,6 +3,7 @@ import { useAuthStore } from '@/stores';
 import { BASE_API_URL } from '@/config';
 import { wipeChatKeys } from '@/stores/useChatKeysStore';
 import { clearPushRegistration } from '@/utils/push-notifications';
+import { compressFormDataImages } from '@/utils/image-compress';
 
 const api = axios.create({
   baseURL: BASE_API_URL,
@@ -34,6 +35,17 @@ api.interceptors.request.use(
     return Promise.reject(error);
   },
 );
+
+// Nén ảnh ở máy trước khi tải lên (chỉ lưu bản nén). Bỏ qua: trợ lý AI (cần ảnh bản vẽ nét), thư viện tài liệu (giữ tệp gốc),
+// ảnh hồ sơ doanh nghiệp (BE chỉ nhận png/jpg) và ảnh xem trước vị trí cửa (BE ép PNG, ảnh CAD dựng sẵn).
+const SKIP_IMAGE_COMPRESS =
+  /\/api\/v1\/(assistant|documents?|organization\/profile)(\/|$|\?)|\/positions\/[^/]+\/preview-image/;
+api.interceptors.request.use(async (config) => {
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData && !SKIP_IMAGE_COMPRESS.test(config.url ?? '')) {
+    config.data = await compressFormDataImages(config.data);
+  }
+  return config;
+});
 
 let isRefreshing = false;
 let failedQueue: Array<{

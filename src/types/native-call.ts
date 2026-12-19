@@ -32,10 +32,12 @@ export interface CallReadiness {
   callChannel: boolean;
   fullScreenIntent: boolean;
   batteryUnrestricted: boolean;
+  /** "Hiển thị trên ứng dụng khác"; APK cũ không trả */
+  overlay?: boolean;
   manufacturer: string;
 }
 
-export type CallSettingsTarget = 'notifications' | 'callChannel' | 'fullScreenIntent' | 'battery' | 'autoStart';
+export type CallSettingsTarget = 'notifications' | 'callChannel' | 'fullScreenIntent' | 'overlay' | 'battery' | 'autoStart';
 
 export interface NativeCallPlugin {
   /** Native trả hành động đang chờ rồi xóa; quá 60 giây thì coi như không có */
@@ -50,6 +52,8 @@ export interface NativeCallPlugin {
   /** Android: dịch vụ nền giữ micro; iOS: giữ AVAudioSession cuộc gọi. Suốt cuộc gọi, để tắt màn hình vẫn nói được */
   startCallService(): Promise<{ started: boolean }>;
   stopCallService(): Promise<void>;
+  /** Loa ngoài (true) hoặc loa trong / tai nghe (false) cho tiếng cuộc gọi; `applied` false khi máy không đổi được */
+  setSpeaker(options: { enabled: boolean }): Promise<{ applied: boolean }>;
   /** Android: trạng thái các quyền quyết định cuộc gọi đến có hiện được hay không */
   getCallReadiness(): Promise<CallReadiness>;
   /** Android: mở màn cài đặt của một mục; không có màn riêng thì mở thông tin ứng dụng */

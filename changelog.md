@@ -2,6 +2,173 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-19 (Platform Users: hiển thị số điện thoại & siết validate SĐT đăng ký DN)
+
+### Added
+- Trang quản lý Platform (`/platform/users` và `/platform/organizations/[id]/users`): bổ sung cột `Số điện thoại` (sắp xếp được, `tabular-nums`) trong `UserTable`, hiển thị SĐT trên card mobile và dòng `Số điện thoại` kèm liên kết `tel:` trong `UserDrawer` (cần BE mới). Chưa thử trình duyệt.
+
+### Changed
+- Ô tìm kiếm `/platform/users` cập nhật placeholder hỗ trợ tìm theo số điện thoại.
+- Form đăng ký doanh nghiệp (`/register`): dùng chung `normalizeVnPhone` và sửa `VN_PHONE_REGEX` trong `src/utils/validators.ts` thành `/^(0|\+84)[35789][0-9]{8}$/`; kiểm tra bắt buộc và định dạng SĐT ngay khi `onBlur` và khóa nút gửi khi có lỗi.
+
+## [Unreleased] - 2026-12-19 (Android: kiểm quyền "Hiển thị trên ứng dụng khác")
+
+### Added
+- "Kiểm tra nhận cuộc gọi" thêm dòng quyền "Hiển thị trên ứng dụng khác", bấm để mở Cài đặt; APK cũ thì ẩn dòng. Cần APK mới, chưa thử máy thật.
+
+## [Unreleased] - 2026-12-19 (Android: chuông cuộc gọi đến, Đợt 1 thử nghiệm)
+
+### Fixed
+- App không mở: dịch vụ nền `CallRingService` tự phát chuông + rung, không còn phụ thuộc thông báo (máy gỡ thông báo sau 0,25 giây thì bị im). Ghi log nguồn gọi trong `cancelNotification`. Mới compile, chưa build APK, chưa thử máy thật.
+
+## [Unreleased] - 2026-12-19 (Phân bổ chi phí SXC: cấn trừ tài khoản 627 âm)
+
+### Changed
+- Hiển thị tài khoản âm trong pool, cảnh báo "Đã cấn trừ khoản giảm chi phí", cho chạy phiếu chỉ cấn trừ (có câu xác nhận riêng), báo lỗi khi nhóm ròng âm. Cần BE mới. Chưa thử trình duyệt.
+
+## [Unreleased] - 2026-12-19 (Cuộc gọi: mặc định loa ngoài)
+
+### Changed
+- App Android/iOS: cuộc gọi thoại mặc định phát loa ngoài như cuộc gọi video; bấm nút loa để về loa trong. Chưa thử máy thật.
+
+## [Unreleased] - 2026-12-19 (Phân bổ chi phí SXC, Đợt 5: phân bổ bổ sung)
+
+### Added
+- Nút "Phân bổ bổ sung" khi kỳ đã phân bổ còn chi phí, khóa kèm lý do khi BE không cho chạy, thông báo "Lần N". Cần BE Đợt 5. Chưa có màn lịch sử các lần phân bổ. Chưa thử trình duyệt.
+- Nhật ký tài chính có nhãn cho đổi quy tắc, đổi công suất, chạy và hủy phân bổ.
+
+## [Unreleased] - 2026-12-19 (Phân bổ chi phí SXC, Đợt 4: công suất bình thường, mặc định tắt)
+
+### Added
+- Cài đặt năm tài chính: ô công suất bình thường/tháng, cột loại chi phí (cố định/biến đổi) trong bảng quy tắc (ẩn ở TT133). Xem trước và Excel hiện công suất, tỷ lệ và định phí chưa hấp thụ vào 632. Cần BE Đợt 4. Chưa thử trình duyệt.
+
+## [Unreleased] - 2026-12-19 (Phân bổ chi phí SXC, Đợt 3: tiêu thức theo nhóm tài khoản; kèm sửa lỗi QA)
+
+### Added
+- Cài đặt tài chính: bảng quy tắc tiêu thức theo TK 627x, chọn trạng thái công trình bị loại, nút "Dùng gợi ý", ô lý do thay đổi (TT133 ẩn bảng 627x). Màn phân bổ hiện quy tắc đã áp dụng, khóa nút chạy khi còn `MANUAL_DRIVER_PENDING`.
+### Fixed
+- Trộn nhiều tiêu thức có nhóm nhập tay: cột cơ sở hiển thị đúng là tiền (đ), chỉ khi một tiêu thức nhập tay duy nhất mới hiện số thuần.
+- Ô lý do thay đổi chính sách được xóa sau khi lưu.
+
+## [Unreleased] - 2026-12-19 (Phân bổ chi phí SXC, Đợt 2: điều chỉnh tay theo công trình)
+
+### Added
+- Xem trước phân bổ: bỏ tích công trình, nhập cơ sở tay kèm ghi chú, "Áp dụng" và "Khôi phục theo sổ cái". Cần BE Đợt 2. Chưa thử trình duyệt.
+
+## [Unreleased] - 2026-12-18 (Tăng tốc tải tệp, Đợt 5: tải tệp chat lên thẳng MinIO)
+
+### Added
+- `@uppy/core` + `@uppy/aws-s3` 6.4.0 (pnpm, chỉ headless, không dùng UI).
+- `src/utils/direct-upload.ts` (`uploadDirect`, `DirectUploadTransferError`, `splitParts`): mode `post` dùng Uppy (POST policy); mode `multipart` dùng hàng đợi riêng chia đúng `partSize` máy chủ, tối đa 4 phần song song, thử lại 3 lần mỗi phần, đọc ETag. Không gửi token/cookie tới kho.
+- `src/actions/uploads/index.ts` (`signUploadParts`, `abortUpload`), `src/config/upload.ts` (`UPLOAD_MODE`), `src/types/upload.ts`, cờ `DIRECT_UPLOAD_ENABLED` (`NEXT_PUBLIC_DIRECT_UPLOAD`, MẶC ĐỊNH TẮT, ghi trong `.env.example`).
+### Changed
+- `uploadChatAttachment` (chữ ký không đổi): khi bật cờ thì init -> tải thẳng -> complete; lùi về đường qua API khi init 501 hoặc tải lên kho lỗi mạng/CORS (hủy phiên best-effort); `UPLOAD_INCOMPLETE` thử complete lại 1 lần. Chưa thử trình duyệt.
+
+## [Unreleased] - 2026-12-18 (Tăng tốc tải tệp, Đợt 4: tải tệp chat thẳng từ MinIO)
+
+### Changed
+- `getChatAttachment` (`src/actions/chat/index.ts`) xin link ký tạm qua `getChatAttachmentUrl` rồi tải bằng `fetchPublicFile`; lùi về route cũ có token khi `/url` trả 501 hoặc tải từ kho lỗi (mạng/CORS/HTTP). Chữ ký giữ nguyên; khách chat (`guest.ts`) không đổi. Thêm type `ChatAttachmentUrl`. Chưa thử trình duyệt.
+
+## [Unreleased] - 2026-12-18 (Tăng tốc tải tệp, Đợt 3: tải tệp công khai không token, PDF theo Range, nén ảnh ở máy)
+
+### Added
+- `src/utils/fetch-public-file.ts` (`fetchPublicFile`, `isPublicFileUrl`): fetch thuần, `credentials: 'omit'`, dùng cho tệp MinIO công khai.
+- `src/utils/image-compress.ts` (`compressImage`, `compressFormDataImages`): thu cạnh dài 2560px, JPEG 0.82 (PNG trong suốt -> WebP), bỏ qua GIF/SVG/HEIC/tệp < 500KB, không nhỏ hơn thì giữ bản gốc.
+### Changed
+- 3 trình xem tài liệu (`file-viewer`, `viewer-overlay`, `document-preview-modal-body`) tải tệp MinIO bằng `fetchPublicFile`, không gửi Authorization; PDF ở MinIO để pdf.js đọc theo Range (`PdfViewer` nhận `file` là URL).
+- `api` (axios) tự nén ảnh trong FormData trước khi gửi, chỉ lưu bản nén; bỏ qua `/assistant`, `/documents`, `/organization-profile` (BE chỉ nhận png/jpg) và `positions/{id}/preview-image` (ép PNG); `PdfViewer` đọc URL lỗi thì lùi một lần về nạp trọn tệp. `loadCanvas` nhận thêm `maxSide`. Chưa thử trình duyệt.
+
+## [Unreleased] - 2026-12-18 (Phân bổ chi phí SXC, Đợt 1: pool theo tài khoản, cảnh báo, chứng từ nguồn, xuất Excel)
+
+### Added
+- Màn xem trước phân bổ chi phí chung: bảng pool theo tài khoản (được trừ/không được trừ, tổng gộp, đã phân bổ, còn lại; thẻ dưới 1024px), danh sách cảnh báo dịch theo mã (`OVERHEAD_WARNING_MAP`, 7 mã), ghi chú "Kỳ này đã phân bổ (một phần)", Drawer "Xem chứng từ nguồn" có phân trang (mã phiếu mở chi tiết chứng từ), nút "Xuất Excel bảng phân bổ" (2 sheet: theo tài khoản, theo công trình).
+- Mã mới: `src/types/finance-overhead.ts`, `src/config/finance-overhead.ts`, thư mục `.../finance/closing/_components/closing/overhead/`, action `getOverheadAllocationSources`, `exportOverheadAllocationExcel`.
+### Changed
+- `overhead-allocation-preview-panel.tsx` chỉ giữ khung; không đổi cách chặn nút chạy. Cần BE Đợt 1 (endpoint `sources`, `poolByAccount`, `warnings`); các trường mới FE khai optional nên chạy được cả khi BE cũ. Chưa thử trình duyệt.
+
+## [Unreleased] - 2026-12-18 (Nút Back Android: chi tiết cuộc trò chuyện, lên trang cha)
+
+### Fixed
+- Chat trên màn hẹp: ngăn thông tin cuộc trò chuyện vừa theo `?info=1` vừa tự đẩy thêm một bước lịch sử (do `Drawer`), nên Back lệch bước và văng khỏi đoạn chat. `Drawer` có thêm `historyManaged` (không đẩy bước lịch sử riêng); `messenger.tsx` bật cho ngăn thông tin để Back đóng ngăn thông tin rồi mới đóng đoạn chat.
+- Android `MainActivity`: hết lịch sử WebView (mở từ thông báo, app khởi động lại) mà chưa ở trang gốc thì Back lên trang cha gần nhất (`/app/a/b` -> `/app/a` -> Dashboard; `/chat` -> Dashboard) thay vì đưa app xuống nền. Ở Dashboard hoặc trang công khai / đăng nhập vẫn đưa app xuống nền như cũ.
+
+## [Unreleased] - 2026-12-18 (Cuộc gọi: chuyển loa ngoài / loa trong trong app)
+
+### Added
+- Nút loa ngoài / loa trong trên màn cuộc gọi của app Android và iOS (trước đây nút bị ẩn vì WebView không có `setSinkId` theo loa). Plugin `NativeCall.setSpeaker({ enabled })` trả `{ applied }`; hàm bọc `NativeCall.setSpeaker` ở `utils/native-call.ts` không ném lỗi, app cũ chưa có hàm thì bỏ qua.
+- Android: `CallAudioRoute.java` đổi tuyến âm thanh (Android 12+: `setCommunicationDevice`, loa trong ưu tiên tai nghe có dây, Bluetooth rồi ốp tai; bản thấp hơn: `setSpeakerphoneOn`), trả mặc định khi `stopCallService` hoặc Activity bị hủy.
+
+### Changed
+- `use-audio-output.ts`: trong app dùng plugin native thay cho `setSinkId`; mặc định cuộc gọi video ra loa ngoài, cuộc gọi thoại ra loa trong. Web trình duyệt giữ nguyên.
+- iOS `NativeCallPlugin.swift`: bỏ `.defaultToSpeaker` khỏi `AVAudioSession` (mặc định loa trong), thêm `setSpeaker` bằng `overrideOutputAudioPort`, đặt lại về loa trong khi `stopCallService`.
+- Cần build lại APK / IPA mới có tác dụng; màn thu nhỏ (`CallMini`) chưa có nút loa.
+
+## [Unreleased] - 2026-12-18 (APEX đọc bản vẽ PDF rồi tạo loạt cửa, Đợt 2)
+
+### Added
+- Đang ở trang dự án, đính kèm PDF vào khung trợ lý có công tắc "Đọc như bản vẽ cửa" (tự bật khi tệp quá 10 MB hoặc khổ trang lớn hơn A3). Bật thì tệp không tải lên máy chủ: trình duyệt tách ảnh từng trang (tối đa 80) rồi ảnh cắt nét cao từng cửa, gửi lần lượt qua `POST /api/v1/assistant/drawing-reads`, hiện tiến độ, có nút dừng, đọc xong tự gửi tin chat.
+- `utils/pdf/` (worker, dựng ảnh, đọc hai lượt), `hooks/use-drawing-reader.ts`, `components/assistant/drawing-card.tsx`, action `createDrawingRead`.
+- Thẻ loạt cửa: nhãn "cần kiểm kỹ" và danh sách cửa không tạo kèm lý do; thẻ cửa trong dự án cũng hiện "cần kiểm kỹ" khi cửa chưa kiểm có `systemConfig.drawingSource`.
+
+### Changed
+- Đọc bản vẽ: 429 "đang đọc ở tab khác" chỉ bỏ qua trang (hết hạn mức mới dừng); mất mạng hoặc 3 trang liền lỗi 5xx thì dừng và báo mất kết nối; `AssistantDrawingRead.id` là `string` kèm các trường dòng đủ; nhãn `unsupported_shape` nói rõ lùa ghép ô cố định.
+- Đọc bản vẽ lượt 2 (ảnh cắt từng cửa) gửi tối đa 4 yêu cầu song song (`DRAWING_DETAIL_CONCURRENCY`), tiến độ đếm số cửa đã xong, lỗi dừng hẳn hoặc nút dừng hủy mọi yêu cầu đang bay; lượt 1 giữ tuần tự.
+- Thông báo riêng tư nói rõ ảnh trang bản vẽ, kể cả khung tên, được gửi cho dịch vụ AI; khóa đồng ý lên `v7`.
+- `pdf-viewer.tsx` dùng chung đường dẫn worker pdf.js ở `utils/pdf/worker.ts`.
+
+## [Unreleased] - 2026-12-17 (Kết chuyển cuối kỳ: checklist đầy đủ, lịch sử & hủy kỳ, Đợt 4)
+
+### Added
+- Lịch sử các kỳ kết chuyển theo năm (`closing-periods-table.tsx`, `closing-period-detail-drawer.tsx`, `closing-period-void-dialog.tsx`): xem bảng/thẻ kỳ theo năm, mở drawer chi tiết chứng từ từng bước để xem chứng từ kế toán, và hủy kết chuyển kỳ qua `ConfirmDelete` có ô lý do bắt buộc (>= 5 ký tự), nút hủy chỉ hiện theo `_can.void` từ API.
+- Actions `getClosingPeriods`, `getClosingPeriodDetail`, `voidClosingPeriod` (`src/actions/finance/index.ts`), kiểu `ClosingPeriodVoidRequest` (`src/types/finance.ts`), thông báo lỗi `CLOSING_VOID_REASON_REQUIRED`, `NEXT_YEAR_ROLLOVER_EXISTS`, `CLOSING_PERIOD_NOT_FOUND`.
+
+### Changed
+- `closing-checklist.tsx`: bổ sung tóm tắt số mục kiểm tra theo mức độ (chặn / cảnh báo / lưu ý) và trạng thái đạt tất cả kiểm tra khi không có cảnh báo; gắn lịch sử kỳ vào `closing-wizard-section.tsx`.
+
+## [Unreleased] - 2026-12-17 (Kết chuyển cuối kỳ: trích thuế TNDN 8211/3334, Đợt 3)
+
+### Added
+- Khối "Trích thuế TNDN tạm tính (Nợ 8211 / Có 3334; TT133 Nợ 821)" (`closing-cit-form.tsx`): hiển thị thuế suất năm, quý theo năm tài chính, 6 chỉ số lũy kế từ đầu năm tài chính, ô nhập số trích kỳ này kèm nút "Theo gợi ý" / "Không trích kỳ này", và cảnh báo theo dõi tồn kho/dở dang không hóa đơn.
+- Kiểu `ClosingCitInfo`, `ClosingCheckCode` (`CIT_OVER_ACCRUED`), `citAmount` trên `ClosingPreviewRequest` / `ClosingExecuteRequest`; từ điển `CLOSING_CHECK_MAP` và thông báo lỗi `CIT_AMOUNT_INVALID`.
+
+### Changed
+- `use-closing-preview.ts` và `closing-wizard-section.tsx`: gửi `citAmount` khi xem trước (POST debounce) và thực hiện; làm mờ khối các bước, bảng KQKD và chỉ số thuế kèm trạng thái "Đang tính lại…" khi đang debounce/tải lại hoặc có ô nhập chưa hợp lệ; thay thẻ `CitEstimateCard` ở màn kết chuyển bằng `ClosingCitForm`.
+
+## [Unreleased] - 2026-12-17 (Kết chuyển cuối kỳ: giá vốn 154 → 632, Đợt 2)
+
+### Added
+- Bảng "Kết chuyển giá vốn công trình (154 → 632)" đặt trước các bước: mã + tên công trình, trạng thái, ngày hoàn thành/nghiệm thu, doanh thu kỳ, số dư 154 (trừ thuế / không trừ), lý do gợi ý; ô nhập số giá vốn (0..số dư 154, báo lỗi tại chỗ khi vượt) với nút nhanh "Toàn bộ" / "0", nút "Theo gợi ý" cho cả bảng và dòng tổng. Từ 1024px hiện bảng, nhỏ hơn hiện thẻ. Không có quyền `finance_voucher:post` thì chỉ xem.
+- Kiểu `CogsSelection`; `ClosingPreviewRequest` thêm `postingDate`, `cogsSelections` (chỉ POST); `ClosingExecuteRequest` thêm `cogsSelections` (null = theo gợi ý).
+- Lỗi `COGS_EXCEEDS_WIP_BALANCE`, `COGS_PROJECT_INVALID` được báo bằng thông báo dễ hiểu (khi xem trước và khi thực hiện).
+
+### Changed
+- Sửa số giá vốn hoặc chọn ngày ghi sổ thì xem trước gọi POST `/finance/closing/preview` (trễ 400ms) để bước, kết quả kinh doanh và kiểm tra tính lại; chưa sửa gì vẫn dùng GET. Đổi tháng/năm thì bỏ số đã sửa. Nút thực hiện bị khóa khi còn ô vượt số dư hoặc xem trước lỗi.
+
+## [Unreleased] - 2026-12-17 (Kết chuyển cuối kỳ theo từng bước, Đợt 1)
+
+### Added
+- Tab "Kết chuyển cuối kỳ" hiện bút toán theo từng bước (621/622/623/627 → 154, 521 → 511, 511/515/711 → 911, chi phí → 911, 821 → 911, 911 ↔ 4212): mỗi bước một khối với cột Nợ TK | Có TK | Công trình | Được trừ thuế | Số tiền (điện thoại hiện dạng thẻ); bước chưa áp dụng hiện một dòng xám kèm lý do.
+- Danh sách kiểm tra trước khi kết chuyển (chặn / cảnh báo / lưu ý); mục có tab đích có nút "Đi tới", ví dụ chi phí chung chưa phân bổ đưa sang tab Phân bổ chi phí chung.
+- Bảng kết quả kinh doanh rút gọn kiểu B02 và dòng kiểm tra các TK loại 5-9 về 0 sau kết chuyển.
+- Kỳ đã kết chuyển: cảnh báo kèm nút "Chạy lại" (hỏi xác nhận, hủy bộ cũ rồi lập bộ mới); lỗi `CLOSING_ALREADY_RUN` được báo dễ hiểu và tải lại xem trước.
+- Action `previewClosing` (POST `/finance/closing/preview`), các kiểu `ClosingPreviewResponse`, `ClosingStep`, `ClosingEntry`, `ClosingCheck`, `ClosingPeriodSummary`... và từ điển `CLOSING_STEP_MAP`, `CLOSING_CHECK_MAP`, `CLOSING_CHECK_LEVEL_MAP`, `COGS_REASON_MAP`, `CLOSING_PERIOD_STATUS_MAP`.
+
+### Changed
+- Xem trước kết chuyển tự tải theo tháng/năm và cần quyền `finance_statutory:read`; nút thực hiện chỉ hiện với `finance_voucher:post` và khi không còn mục chặn.
+- Bỏ tùy chọn chứng từ kết chuyển dạng nháp (`autoPost`): chứng từ luôn ghi sổ ngay.
+
+### Removed
+- `closing-preview-panel.tsx`, `TRANSFER_DIRECTION_MAP`, kiểu `ClosingPreview`, `ClosingPreviewLine`, `ClosingExecutePayload` (FE không dùng `items`/`transferDirection` nữa).
+
+## [Unreleased] - 2026-12-17 (APEX tạo cửa trực tiếp trong dự án, Đợt 1)
+
+### Added
+- Đang mở một dự án, nhắn APEX tạo cửa: cửa ghi thẳng vào dự án, danh sách tự làm mới, khung chat hiện thẻ loạt cửa (dự án, mã, kích thước, cửa chưa tính được BOM) kèm nút hoàn tác có hỏi lại và lý do các cửa được giữ lại.
+- Danh sách cửa dự án: nhãn "APEX tạo, chưa kiểm" trên thẻ cửa và dải thông báo theo loạt với nút "Đã kiểm" (quyền `project_door_position:update`) và "Hoàn tác" (quyền `project_door_position:delete`).
+
+### Changed
+- Thông báo riêng tư của trợ lý nói rõ APEX tạo được cửa mà không hỏi xác nhận; khóa đồng ý lên `v6` nên người dùng được hỏi đồng ý lại.
+
 ## [Unreleased] - 2026-12-17 (Sửa chứng từ tải lỗi không còn hiện form trống)
 
 ### Fixed

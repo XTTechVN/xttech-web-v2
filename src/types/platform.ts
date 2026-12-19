@@ -19,6 +19,7 @@ export interface PlatformUser {
   username: string;
   fullName?: string | null;
   email: string;
+  phoneNumber: string | null;
   createdAt?: string | null;
   deletedAt?: string | null;
   roles: string[];

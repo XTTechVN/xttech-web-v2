@@ -65,6 +65,7 @@ export function ClosingView({
         <ClosingWizardSection
           onOpenVoucherDetail={onOpenVoucherDetail}
           onClosingExecuted={onVoucherChanged}
+          onNavigateTab={setSubTab}
         />
       )}
 

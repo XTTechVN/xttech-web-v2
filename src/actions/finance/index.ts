@@ -28,9 +28,13 @@ import type {
   CashCountVoidPayload,
   CashflowQueryParams,
   CashflowReport,
-  ClosingExecutePayload,
+  ClosingExecuteRequest,
   ClosingExecuteResponse,
-  ClosingPreview,
+  ClosingPeriodDetail,
+  ClosingPeriodSummary,
+  ClosingPeriodVoidRequest,
+  ClosingPreviewRequest,
+  ClosingPreviewResponse,
   ComparativeBaselineFormCode,
   ComparativeBaselineItem,
   ComparativeBaselineResponse,
@@ -56,8 +60,11 @@ import type {
   OpeningBalanceEntry,
   OpeningBalanceUpsertPayload,
   OverheadAllocationExecutePayload,
+  OverheadAllocationPreviewPayload,
   OverheadAllocationPreview,
   OverheadAllocationRun,
+  OverheadSourceLine,
+  OverheadSourceQueryParams,
   ParsedEinvoiceXml,
   PeriodLock,
   PeriodLockActionPayload,
@@ -499,33 +506,67 @@ export const importSourceQueueItem = async (
   return response.data;
 };
 
-export async function getClosingPreview(
-  year: number,
-  month: number,
-): Promise<ClosingPreview>;
-export async function getClosingPreview(params: {
-  year: number;
-  month: number;
-}): Promise<ClosingPreview>;
-export async function getClosingPreview(
-  yearOrParams: number | { year: number; month: number },
-  monthArg?: number,
-): Promise<ClosingPreview> {
-  const params =
-    typeof yearOrParams === 'number'
-      ? { year: yearOrParams, month: monthArg ?? 1 }
-      : yearOrParams;
-  const response = await api.get<ClosingPreview>(`${FINANCE_BASE}/closing/preview`, {
+/** Xem trước kết chuyển với số mặc định (giá vốn, thuế TNDN theo gợi ý của hệ thống) */
+export const getClosingPreview = async (
+  params: ClosingPreviewRequest,
+): Promise<ClosingPreviewResponse> => {
+  const response = await api.get<ClosingPreviewResponse>(`${FINANCE_BASE}/closing/preview`, {
     params,
   });
   return response.data;
-}
+};
+
+/** Xem trước kết chuyển với số giá vốn / thuế đã sửa (không ghi sổ) */
+export const previewClosing = async (
+  data: ClosingPreviewRequest,
+): Promise<ClosingPreviewResponse> => {
+  const response = await api.post<ClosingPreviewResponse>(
+    `${FINANCE_BASE}/closing/preview`,
+    data,
+  );
+  return response.data;
+};
 
 export const executeClosing = async (
-  data: ClosingExecutePayload,
+  data: ClosingExecuteRequest,
 ): Promise<ClosingExecuteResponse> => {
   const response = await api.post<ClosingExecuteResponse>(
     `${FINANCE_BASE}/closing/execute`,
+    data,
+  );
+  return response.data;
+};
+
+export const getClosingPeriods = async (params?: {
+  year?: number;
+}): Promise<ClosingPeriodSummary[]> => {
+  const response = await api.get<ClosingPeriodSummary[] | { items?: ClosingPeriodSummary[] }>(
+    `${FINANCE_BASE}/closing/periods`,
+    { params },
+  );
+  if (Array.isArray(response.data)) {
+    return response.data;
+  }
+  return response.data?.items ?? [];
+};
+
+export const getClosingPeriodDetail = async (
+  year: number,
+  month: number,
+): Promise<ClosingPeriodDetail> => {
+  const response = await api.get<ClosingPeriodDetail>(
+    `${FINANCE_BASE}/closing/periods/${year}/${month}`,
+  );
+  return response.data;
+};
+
+export const voidClosingPeriod = async (
+  year: number,
+  month: number,
+  data: ClosingPeriodVoidRequest,
+): Promise<ClosingPeriodDetail> => {
+  const response = await api.post<ClosingPeriodDetail>(
+    `${FINANCE_BASE}/closing/periods/${year}/${month}/void`,
     data,
   );
   return response.data;
@@ -717,10 +758,9 @@ export const upsertFiscalYearConfig = async (
   return response.data;
 };
 
-export const previewOverheadAllocation = async (params: {
-  year: number;
-  month: number;
-}): Promise<OverheadAllocationPreview> => {
+export const previewOverheadAllocation = async (
+  params: OverheadAllocationPreviewPayload,
+): Promise<OverheadAllocationPreview> => {
   const response = await api.post<OverheadAllocationPreview>(
     `${FINANCE_BASE}/closing/overhead-allocation/preview`,
     params,
@@ -736,6 +776,16 @@ export const executeOverheadAllocation = async (
     payload,
   );
   return response.data;
+};
+
+/** Chứng từ nguồn (dòng sổ cái 627x / 154 chung) cấu thành pool phân bổ của kỳ */
+export const getOverheadAllocationSources = async (
+  params: OverheadSourceQueryParams,
+): Promise<BaseResponseWithPagination<OverheadSourceLine>> => {
+  const response = await api.get(`${FINANCE_BASE}/closing/overhead-allocation/sources`, {
+    params,
+  });
+  return normalizePaginatedResponse<OverheadSourceLine>(response.data);
 };
 
 // =========================================================================

@@ -86,8 +86,9 @@ public class IncomingCallActivity extends AppCompatActivity {
     /** Hiển thị cuộc gọi trong Intent; Intent hỏng / hết hạn / cuộc gọi đã kết thúc thì đóng ngay. */
     private void bind(@Nullable Intent intent) {
         CallNotificationHelper.CallInfo next = CallNotificationHelper.fromIntent(intent);
-        // Gắn sau khi đã đăng ký receiver: kiểm tra thông báo còn không để bắt trường hợp lỡ tín hiệu đóng
-        if (next == null || !CallNotificationHelper.isNotificationActive(this, next.callId)) {
+        // Gắn sau khi đã đăng ký receiver: kiểm tra còn reo/còn thông báo không để bắt trường hợp lỡ tín hiệu đóng
+        if (next == null || !(CallRingService.isRinging(next.callId)
+            || CallNotificationHelper.isNotificationActive(this, next.callId))) {
             finish();
             return;
         }

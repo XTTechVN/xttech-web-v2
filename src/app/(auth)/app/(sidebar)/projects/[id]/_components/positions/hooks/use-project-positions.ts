@@ -31,6 +31,7 @@ import type {
 } from '@/types';
 import { usePositionPreviewSync } from '@/hooks';
 import queryClient from '@/utils/query';
+import { invalidateProjectDoorData } from '@/utils/project-doors';
 import { groupPositions, showErrorToast } from '@/utils';
 import {
   generateNextPositionCode,
@@ -108,18 +109,7 @@ export function useProjectPositions(projectId: number) {
     return floors.find((f) => f.id === selectedFloorId)?.name || 'Tầng đã chọn';
   }, [floors, selectedFloorId]);
 
-  const invalidatePositionsAndProject = () => {
-    queryClient.invalidateQueries({ queryKey: ['project_positions', projectId] });
-    queryClient.invalidateQueries({ queryKey: ['project', projectId] });
-    queryClient.invalidateQueries({ queryKey: ['projects'] });
-    queryClient.invalidateQueries({ queryKey: ['project_overview', projectId] });
-    queryClient.invalidateQueries({ queryKey: ['project_quotation_active', projectId] });
-    queryClient.invalidateQueries({ queryKey: ['project_quotation_sheet', projectId] });
-    queryClient.invalidateQueries({ queryKey: ['project_quotations', projectId] });
-    queryClient.invalidateQueries({ queryKey: ['progress_matrix', projectId] });
-    queryClient.invalidateQueries({ queryKey: ['design_options', projectId] });
-    queryClient.invalidateQueries({ queryKey: ['position_bom_status', projectId] });
-  };
+  const invalidatePositionsAndProject = () => invalidateProjectDoorData(projectId);
 
   const createFloorMutation = useMutation({
     mutationFn: (name: string) => createProjectFloor(projectId, { name: name.trim() }),

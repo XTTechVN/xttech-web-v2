@@ -1,4 +1,5 @@
 // APEX: khớp 1:1 với `app/schemas/assistant/*` của backend
+import type { ApexBatchUndoResult } from './project';
 
 export type AssistantCapabilityKey =
   | 'find_employees'
@@ -105,11 +106,14 @@ export type AssistantCapabilityKey =
   | 'draft_review_document'
   | 'draft_upload_document'
   | 'draft_add_document_version'
-  | 'get_subscription';
+  | 'get_subscription'
+  | 'create_project_doors'
+  | 'create_project_doors_from_drawing';
 
 export interface AssistantCapability {
   key: AssistantCapabilityKey;
-  kind: 'read' | 'draft';
+  /** `action`: công cụ ghi thẳng dữ liệu, không qua thẻ xác nhận */
+  kind: 'read' | 'draft' | 'action';
 }
 
 /** Mức suy nghĩ của mô hình; nhà cung cấp đang chạy chỉ nhận các mức nằm trong `thinkingLevels` */
@@ -401,7 +405,8 @@ export interface AssistantMessageCreate {
   content: string;
   clientMessageId: string;
   /** `guide`: kịch bản đang chạy và bước hiện tại (từ 0) */
-  context: { path: string | null; guide?: { id: string; step: number } };
+  /** `projectId`: dự án đang mở trên màn hình; không có thì APEX không tạo được cửa */
+  context: { path: string | null; guide?: { id: string; step: number }; projectId?: number };
   attachmentIds: string[];
   /** Bỏ trống khi người dùng chưa chọn: máy chủ dùng mức mặc định */
   thinkingLevel?: AssistantThinkingLevel;
@@ -440,6 +445,80 @@ export interface AssistantChatFile {
   skipped: AssistantChatFileSkip | null;
 }
 
+export interface AssistantCreatedDoor {
+  id: number;
+  code: string;
+  floorName: string | null;
+  width: number;
+  height: number;
+  bomOk: boolean;
+  /** Đọc từ bản vẽ còn chỗ chưa chắc hoặc lệch bảng thống kê */
+  needsReview: boolean;
+}
+
+export type AssistantDoorSkipReason = 'wood' | 'no_template' | 'unsupported_shape' | 'unreadable';
+
+/** Cửa có trên bản vẽ nhưng không được tạo */
+export interface AssistantSkippedDoor {
+  code: string;
+  reason: AssistantDoorSkipReason;
+}
+
+/** Một loạt cửa APEX đã ghi thẳng vào dự án (sự kiện `doors`) */
+export interface AssistantDoorBatch {
+  batchId: string;
+  projectId: number;
+  projectCode: string;
+  projectName: string;
+  created: AssistantCreatedDoor[];
+  skipped: AssistantSkippedDoor[];
+}
+
+/** Bản trên màn hình: `undo` có sau khi người dùng bấm hoàn tác ở thẻ này */
+export type AssistantDoorBatchEntry = AssistantDoorBatch & { undo?: ApexBatchUndoResult };
+
+// POST /assistant/drawing-reads: đọc một ảnh của bản vẽ (cả trang hoặc ảnh cắt một cửa)
+export type AssistantDrawingKind = 'overview' | 'detail';
+export type AssistantDrawingPageType = 'schedule' | 'detail' | 'other';
+
+export interface AssistantDrawingReadPayload {
+  projectId: number;
+  /** SHA-256 của tệp PDF: máy chủ trả bản đã đọc, không tốn lại */
+  fileHash: string;
+  fileName: string;
+  pageNumber: number;
+  kind: AssistantDrawingKind;
+  /** Mã cửa của ảnh cắt, chỉ với `detail` */
+  code?: string;
+}
+
+/** `box` theo phần nghìn (0..1000) của ảnh đã gửi: [x0, y0, x1, y1] */
+export interface AssistantDrawingBox {
+  code: string;
+  box: [number, number, number, number];
+}
+
+/** Một dòng đã đọc: bảng thống kê có thêm số lượng/vật liệu/ghi chú kính; hình mặt đứng chỉ có mã và kích thước */
+export interface AssistantDrawingRow {
+  code: string;
+  width: number | null;
+  height: number | null;
+  quantity?: number | null;
+  material?: string;
+  glassNote?: string | null;
+}
+
+export interface AssistantDrawingRead {
+  id: string;
+  pageNumber: number;
+  kind: AssistantDrawingKind;
+  cached: boolean;
+  pageType: AssistantDrawingPageType | null;
+  rows: AssistantDrawingRow[];
+  boxes: AssistantDrawingBox[];
+  warnings: string[];
+}
+
 // Sự kiện SSE của POST /assistant/messages và POST /assistant/chat-turns
 export type AssistantStreamEvent =
   /** `masked`: câu hỏi có dữ liệu nhạy cảm đã bị che (lượt trong Tin nhắn hiện thông báo riêng; cửa sổ trợ lý bỏ qua) */
@@ -450,6 +529,7 @@ export type AssistantStreamEvent =
   | { event: 'table'; data: { table: AssistantTable } }
   | { event: 'tour'; data: { tour: AssistantTour } }
   | { event: 'choices'; data: { options: string[] } }
+  | { event: 'doors'; data: AssistantDoorBatch }
   | { event: 'done'; data: { messageId: number; finishReason: AssistantFinishReason } }
   | { event: 'error'; data: { code: string; message: string; retryable: boolean; retryAfterSeconds: number | null } };
 
@@ -463,6 +543,8 @@ export interface AssistantChatEntry {
   tables: AssistantTable[];
   tours: AssistantTour[];
   choices: string[];
+  /** Chỉ có trong luồng đang chạy: lịch sử trò chuyện không trả lại thẻ loạt cửa */
+  doorBatches: AssistantDoorBatchEntry[];
   /** Tệp đính kèm của tin người dùng */
   attachments?: AssistantAttachment[];
   /** Mã tin trả lời trên máy chủ, dùng để chấm đúng/sai */
@@ -471,7 +553,7 @@ export interface AssistantChatEntry {
   /** Tin mở lại từ lịch sử từng có bảng số liệu */
   hasTable?: boolean;
   /** Chỉ có ở tin trả lời được gửi trong phiên này: dùng để thử lại đúng tin đó */
-  retry?: { content: string; clientMessageId: string; attachments: AssistantAttachment[] };
+  retry?: { content: string; clientMessageId: string; attachments: AssistantAttachment[]; projectId?: number };
   finishReason?: AssistantFinishReason;
   errorMessage?: string;
   runningTool?: string | null;

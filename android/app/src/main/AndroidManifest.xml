@@ -77,6 +77,15 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <!-- Đổ chuông cuộc gọi đến khi app không mở (tự phát chuông + rung). shortService chỉ là đường lùi để gỡ
+             an toàn khi hệ thống từ chối kiểu phoneCall. -->
+        <service
+            android:name=".CallRingService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="phoneCall|shortService"
+            android:stopWithTask="false" />
+
         <!-- Dịch vụ định vị chạy ngầm liên tục chuẩn như Zalo/Grab (kể cả khi vuốt tắt app) -->
         <service
             android:name=".TrackingLocationService"
@@ -124,8 +133,12 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- Để CallRingService tự mở màn hình cuộc gọi từ nền trên máy gỡ thông báo (người dùng tự bật trong Cài đặt) -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- Quyền tự động cài đặt bản cập nhật APK nội bộ (In-App APK Installer) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

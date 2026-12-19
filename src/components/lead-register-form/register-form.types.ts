@@ -3,7 +3,6 @@ export interface RegisterFormState {
   phone: string;
   email: string;
   companyName: string;
-  taxCode: string;
   note: string;
 }
 
@@ -31,6 +30,5 @@ export const INITIAL_REGISTER_FORM: RegisterFormState = {
   phone: '',
   email: '',
   companyName: '',
-  taxCode: '',
   note: '',
 };

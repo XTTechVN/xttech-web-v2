@@ -7,6 +7,7 @@ import { markDocumentAsRead } from '@/actions';
 import type { DocumentItem } from '@/types';
 import { toast } from 'react-hot-toast';
 import { api, getFileUrl } from '@/utils';
+import { fetchPublicFile, isPublicFileUrl } from '@/utils/fetch-public-file';
 import { FileViewer, kindOf } from './file-viewer';
 
 const ICON_BTN = 'flex size-11 flex-none items-center justify-center rounded-full text-slate-500 active:bg-slate-200 md:hover:bg-slate-200';
@@ -41,9 +42,11 @@ export function ViewerOverlay({ doc, onClose, onDetail }: { doc: DocumentItem | 
     const kind = kindOf(v?.fileName ?? '', v?.mimeType);
     if (kind !== 'html' && kind !== 'pdf' && kind !== 'image') return void window.open(url, '_blank', 'noopener,noreferrer');
     try {
-      const res = await api.get<ArrayBuffer>(url, { responseType: 'arraybuffer' });
+      const data = isPublicFileUrl(url)
+        ? await fetchPublicFile(url)
+        : (await api.get<ArrayBuffer>(url, { responseType: 'arraybuffer' })).data;
       const type = kind === 'html' ? 'text/html;charset=utf-8' : kind === 'pdf' ? 'application/pdf' : v?.mimeType || 'image/*';
-      const blobUrl = URL.createObjectURL(new Blob([res.data], { type }));
+      const blobUrl = URL.createObjectURL(new Blob([data], { type }));
       const frame = document.createElement('iframe');
       frame.setAttribute('aria-hidden', 'true');
       frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';

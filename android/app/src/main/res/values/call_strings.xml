@@ -2,6 +2,8 @@
 <resources>
     <string name="xt_call_channel_name">Cuộc gọi đến</string>
     <string name="xt_call_channel_description">Chuông và thông báo toàn màn hình khi có cuộc gọi chat đến</string>
+    <string name="xt_call_ringing_channel_name">Cuộc gọi đang đổ chuông</string>
+    <string name="xt_call_ringing_channel_description">Hiện màn hình cuộc gọi đến; chuông do ứng dụng tự phát</string>
     <string name="xt_call_incoming_voice">Cuộc gọi thoại đến</string>
     <string name="xt_call_incoming_video">Cuộc gọi video đến</string>
     <string name="xt_call_unknown_caller">Cuộc gọi đến</string>

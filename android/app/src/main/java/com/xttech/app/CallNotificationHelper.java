@@ -31,6 +31,8 @@ public final class CallNotificationHelper {
     private static final String TAG = "CallNotificationHelper";
 
     public static final String CHANNEL_ID = "call";
+    /** Kênh không tiếng/không rung cho thông báo của CallRingService (dịch vụ tự phát chuông). */
+    static final String RINGING_CHANNEL_ID = "call_ringing";
     /** Tag riêng để id (hash của callId) không bao giờ đụng id thông báo khác trong app. */
     public static final String NOTIFICATION_TAG = "xt_call";
 
@@ -118,11 +120,12 @@ public final class CallNotificationHelper {
     // Kênh + thông báo
     // ------------------------------------------------------------------
 
-    /** Tạo kênh "call" (IMPORTANCE_HIGH, chuông hệ thống). An toàn khi gọi lại nhiều lần. */
+    /** Tạo kênh "call" (IMPORTANCE_HIGH, chuông hệ thống) và "call_ringing". An toàn khi gọi lại nhiều lần. */
     public static void ensureChannel(Context context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
+        ensureRingingChannel(context, nm);
         if (nm.getNotificationChannel(CHANNEL_ID) != null) return;
 
         NotificationChannel channel = new NotificationChannel(
@@ -138,6 +141,22 @@ public final class CallNotificationHelper {
         channel.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE), attrs);
         channel.enableVibration(true);
         channel.setVibrationPattern(VIBRATION_PATTERN);
+        channel.setShowBadge(false);
+        channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        nm.createNotificationChannel(channel);
+    }
+
+    private static void ensureRingingChannel(Context context, NotificationManager nm) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        if (nm.getNotificationChannel(RINGING_CHANNEL_ID) != null) return;
+        NotificationChannel channel = new NotificationChannel(
+            RINGING_CHANNEL_ID,
+            context.getString(R.string.xt_call_ringing_channel_name),
+            NotificationManager.IMPORTANCE_HIGH
+        );
+        channel.setDescription(context.getString(R.string.xt_call_ringing_channel_description));
+        channel.setSound(null, null);
+        channel.enableVibration(false);
         channel.setShowBadge(false);
         channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(channel);
@@ -179,11 +198,62 @@ public final class CallNotificationHelper {
             effectiveExpiresAt = now + remaining;
         }
 
-        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null) return false;
         ensureChannel(context);
 
         String name = TextUtils.isEmpty(fromName) ? context.getString(R.string.xt_call_unknown_caller) : fromName;
+        CallInfo info = new CallInfo(ACTION_OPEN, callId, conversationId, video, name, effectiveExpiresAt);
+        if (!CallRingService.start(context, info, declineToken)) {
+            postInsistentNotification(context, info, declineToken);
+        }
+        return true;
+    }
+
+    /** Thông báo kiểu cũ (chuông gắn với thông báo, FLAG_INSISTENT): đường lùi khi không chạy được dịch vụ đổ chuông. */
+    static void postInsistentNotification(Context context, CallInfo info, @Nullable String declineToken) {
+        NotificationCompat.Builder builder = callBuilder(context, CHANNEL_ID, info, declineToken);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            // Trước Android 8 chưa có kênh: âm thanh/rung đặt trực tiếp trên thông báo
+            builder.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE), AudioManager.STREAM_RING);
+            builder.setVibrate(VIBRATION_PATTERN);
+        }
+        Notification notification = builder.build();
+        // Lặp chuông + rung đến khi thông báo bị gỡ / hết hạn
+        notification.flags |= Notification.FLAG_INSISTENT;
+        post(context, info.callId, notification);
+    }
+
+    /** Thông báo im lặng cho cuộc gọi thứ hai khi đang có cuộc khác đổ chuông. */
+    static void postSilentNotification(Context context, CallInfo info, @Nullable String declineToken) {
+        post(context, info.callId, callBuilder(context, RINGING_CHANNEL_ID, info, declineToken).build());
+    }
+
+    /** Thông báo của CallRingService; vuốt bỏ thì tắt chuông. */
+    static Notification buildRingingNotification(Context context, CallInfo info, @Nullable String declineToken) {
+        ensureChannel(context);
+        PendingIntent silenceIntent = PendingIntent.getService(
+            context, notificationId(info.callId), CallRingService.silenceIntent(context, info.callId), immutableUpdateFlags());
+        return callBuilder(context, RINGING_CHANNEL_ID, info, declineToken)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .setDeleteIntent(silenceIntent)
+            .build();
+    }
+
+    private static void post(Context context, String callId, Notification notification) {
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) {
+            nm.notify(NOTIFICATION_TAG, notificationId(callId), notification);
+        }
+    }
+
+    private static NotificationCompat.Builder callBuilder(
+        Context context, String channelId, CallInfo info, @Nullable String declineToken
+    ) {
+        String callId = info.callId;
+        String conversationId = info.conversationId;
+        boolean video = info.video;
+        String name = info.fromName;
+        long effectiveExpiresAt = info.expiresAt;
+        long remaining = Math.max(1L, effectiveExpiresAt - System.currentTimeMillis());
         String text = context.getString(video ? R.string.xt_call_incoming_video : R.string.xt_call_incoming_voice);
         int id = notificationId(callId);
 
@@ -197,7 +267,7 @@ public final class CallNotificationHelper {
 
         Person caller = new Person.Builder().setName(name).setImportant(true).build();
 
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
+        return new NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_notification)
             .setColor(ContextCompat.getColor(context, R.color.notification_accent))
             .setContentTitle(name)
@@ -212,26 +282,17 @@ public final class CallNotificationHelper {
             .setFullScreenIntent(screenIntent, true)
             .setTimeoutAfter(remaining)
             .setStyle(NotificationCompat.CallStyle.forIncomingCall(caller, declineIntent, answerIntent));
-
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            // Trước Android 8 chưa có kênh: âm thanh/rung đặt trực tiếp trên thông báo
-            builder.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE), AudioManager.STREAM_RING);
-            builder.setVibrate(VIBRATION_PATTERN);
-        }
-
-        Notification notification = builder.build();
-        // Lặp chuông + rung đến khi thông báo bị gỡ / hết hạn
-        notification.flags |= Notification.FLAG_INSISTENT;
-        nm.notify(NOTIFICATION_TAG, id, notification);
-        return true;
     }
 
     /**
-     * Gỡ thông báo của một cuộc gọi (đồng thời dừng chuông vì chuông gắn với thông báo FLAG_INSISTENT)
-     * và báo màn hình cuộc gọi native (nếu đang mở) tự đóng. Mọi đường kết thúc cuộc gọi đều đi qua đây.
+     * Gỡ thông báo của một cuộc gọi, dừng CallRingService nếu đang reo đúng cuộc đó (thông báo kiểu cũ thì chuông
+     * tắt theo thông báo) và báo màn hình cuộc gọi native (nếu đang mở) tự đóng. Mọi đường kết thúc cuộc gọi đều đi qua đây.
      */
     public static void cancelNotification(Context context, String callId) {
         if (TextUtils.isEmpty(callId)) return;
+        // Chẩn đoán: stack trace cho biết đường nào trong app đã gỡ cuộc gọi
+        Log.i(TAG, "cancelNotification callId=" + callId, new Throwable("nguồn gọi cancelNotification"));
+        CallRingService.stop(callId);
         try {
             NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) {
