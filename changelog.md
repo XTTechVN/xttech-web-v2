@@ -2,10 +2,34 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-19 (Platform Users: hiển thị số điện thoại & siết validate SĐT đăng ký DN)
+
+### Added
+- Trang quản lý Platform (`/platform/users` và `/platform/organizations/[id]/users`): bổ sung cột `Số điện thoại` (sắp xếp được, `tabular-nums`) trong `UserTable`, hiển thị SĐT trên card mobile và dòng `Số điện thoại` kèm liên kết `tel:` trong `UserDrawer` (cần BE mới). Chưa thử trình duyệt.
+
+### Changed
+- Ô tìm kiếm `/platform/users` cập nhật placeholder hỗ trợ tìm theo số điện thoại.
+- Form đăng ký doanh nghiệp (`/register`): dùng chung `normalizeVnPhone` và sửa `VN_PHONE_REGEX` trong `src/utils/validators.ts` thành `/^(0|\+84)[35789][0-9]{8}$/`; kiểm tra bắt buộc và định dạng SĐT ngay khi `onBlur` và khóa nút gửi khi có lỗi.
+
+## [Unreleased] - 2026-12-19 (Android: kiểm quyền "Hiển thị trên ứng dụng khác")
+
+### Added
+- "Kiểm tra nhận cuộc gọi" thêm dòng quyền "Hiển thị trên ứng dụng khác", bấm để mở Cài đặt; APK cũ thì ẩn dòng. Cần APK mới, chưa thử máy thật.
+
+## [Unreleased] - 2026-12-19 (Android: chuông cuộc gọi đến, Đợt 1 thử nghiệm)
+
+### Fixed
+- App không mở: dịch vụ nền `CallRingService` tự phát chuông + rung, không còn phụ thuộc thông báo (máy gỡ thông báo sau 0,25 giây thì bị im). Ghi log nguồn gọi trong `cancelNotification`. Mới compile, chưa build APK, chưa thử máy thật.
+
 ## [Unreleased] - 2026-12-19 (Phân bổ chi phí SXC: cấn trừ tài khoản 627 âm)
 
 ### Changed
 - Hiển thị tài khoản âm trong pool, cảnh báo "Đã cấn trừ khoản giảm chi phí", cho chạy phiếu chỉ cấn trừ (có câu xác nhận riêng), báo lỗi khi nhóm ròng âm. Cần BE mới. Chưa thử trình duyệt.
+
+## [Unreleased] - 2026-12-19 (Cuộc gọi: mặc định loa ngoài)
+
+### Changed
+- App Android/iOS: cuộc gọi thoại mặc định phát loa ngoài như cuộc gọi video; bấm nút loa để về loa trong. Chưa thử máy thật.
 
 ## [Unreleased] - 2026-12-19 (Phân bổ chi phí SXC, Đợt 5: phân bổ bổ sung)
 
@@ -30,11 +54,6 @@ All notable changes to the frontend project will be documented in this file.
 
 ### Added
 - Xem trước phân bổ: bỏ tích công trình, nhập cơ sở tay kèm ghi chú, "Áp dụng" và "Khôi phục theo sổ cái". Cần BE Đợt 2. Chưa thử trình duyệt.
-
-## [Unreleased] - 2026-12-19 (Cuộc gọi: mặc định loa ngoài)
-
-### Changed
-- App Android/iOS: cuộc gọi thoại mặc định phát loa ngoài như cuộc gọi video; bấm nút loa để về loa trong. Chưa thử máy thật.
 
 ## [Unreleased] - 2026-12-18 (Tăng tốc tải tệp, Đợt 5: tải tệp chat lên thẳng MinIO)
 

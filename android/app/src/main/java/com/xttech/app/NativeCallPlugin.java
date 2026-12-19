@@ -51,7 +51,7 @@ public class NativeCallPlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
-        CallRinger.stop();
+        CallRinger.stop(CallRinger.Owner.APP);
         CallForegroundService.stop(getContext());
         CallAudioRoute.reset(getContext());
         if (liveInstance == this) {
@@ -68,7 +68,7 @@ public class NativeCallPlugin extends Plugin {
 
     @PluginMethod
     public void stopRinging(PluginCall call) {
-        CallRinger.stop();
+        CallRinger.stop(CallRinger.Owner.APP);
         call.resolve();
     }
 
@@ -177,6 +177,7 @@ public class NativeCallPlugin extends Plugin {
         ret.put("callChannel", isCallChannelReady(context));
         ret.put("fullScreenIntent", canUseFullScreenIntent(context));
         ret.put("batteryUnrestricted", isBatteryUnrestricted(context));
+        ret.put("overlay", Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context));
         ret.put("manufacturer", Build.MANUFACTURER != null ? Build.MANUFACTURER : "");
         call.resolve(ret);
     }
@@ -229,6 +230,10 @@ public class NativeCallPlugin extends Plugin {
             case "fullScreenIntent":
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null;
                 return new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, packageUri);
+            case "overlay":
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return null;
+                // Android 11+ bỏ qua Uri và mở danh sách ứng dụng
+                return new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri);
             case "battery":
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return null;
                 // Đã được miễn thì hộp thoại xin quyền không hiện gì: mở danh sách tối ưu pin

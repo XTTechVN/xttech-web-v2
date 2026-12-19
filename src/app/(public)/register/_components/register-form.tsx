@@ -6,9 +6,8 @@ import { Button, Input } from '@/components';
 import { checkOrganizationCode, registerOrganization } from '@/actions';
 import { getErrorMessage } from '@/utils/error';
 import { saveLastOrg } from '@/utils/last-org';
-import { isValidVnPhone } from '@/utils/validators';
+import { isValidVnPhone, normalizeVnPhone } from '@/utils/validators';
 
-const normalizePhone = (value: string) => value.replace(/[\s\-.]+/g, '');
 const INVALID_PHONE_MESSAGE = 'Số điện thoại Việt Nam không hợp lệ (vd: 0912345678 hoặc +84912345678)';
 
 // "Công ty Xuân Tiệp" -> "cong_ty_xuan_tiep": bỏ dấu, chữ thường, nối bằng _
@@ -64,8 +63,8 @@ const RegisterForm = () => {
       </div>
     );
 
-  const validatePhone = (value: string, required = false) => {
-    const normalized = normalizePhone(value);
+  const validatePhone = (value: string, required = true) => {
+    const normalized = normalizeVnPhone(value);
     if (!normalized) {
       const msg = required ? 'Vui lòng nhập số điện thoại' : '';
       setPhoneError(msg);
@@ -89,7 +88,7 @@ const RegisterForm = () => {
         name,
         code,
         adminFullName,
-        adminPhoneNumber: normalizePhone(adminPhoneNumber),
+        adminPhoneNumber: normalizeVnPhone(adminPhoneNumber),
         adminEmail,
         adminUsername,
         adminPassword,
@@ -147,9 +146,9 @@ const RegisterForm = () => {
         onChange={(e) => {
           const val = e.target.value;
           setAdminPhoneNumber(val);
-          if (phoneError) validatePhone(val);
+          if (phoneError) validatePhone(val, true);
         }}
-        onBlur={() => validatePhone(adminPhoneNumber)}
+        onBlur={() => validatePhone(adminPhoneNumber, true)}
         error={phoneError}
         placeholder="0912 345 678"
         required
@@ -191,7 +190,7 @@ const RegisterForm = () => {
           {error}
         </p>
       )}
-      <Button type="submit" loading={loading} disabled={!!codeError} className="h-11 lg:h-10">
+      <Button type="submit" loading={loading} disabled={!!codeError || !!phoneError} className="h-11 lg:h-10">
         Tạo doanh nghiệp
       </Button>
       <p className="text-center text-sm text-gray-500">

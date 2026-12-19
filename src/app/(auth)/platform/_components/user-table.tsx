@@ -10,17 +10,18 @@ import { UserDrawer } from './user-drawer';
 type Row = PlatformUser | PlatformGlobalUser;
 
 const nameOf = (u: Row) => u.fullName || u.username;
-const sub = (u: Row) => `${u.username}${u.email && u.email !== u.username ? ` · ${u.email}` : ''}`;
+const sub = (u: Row) => [u.username, u.email && u.email !== u.username ? u.email : '', u.phoneNumber].filter(Boolean).join(' · ');
 const statusTag = (u: Row) => <Tag tone={u.deletedAt ? 'red' : 'green'}>{u.deletedAt ? 'Đã xoá' : 'Hoạt động'}</Tag>;
 const dateText = (u: Row) => (u.createdAt ? new Date(u.createdAt).toLocaleDateString('vi-VN') : '–');
 
-type SortKey = 'name' | 'username' | 'email' | 'org' | 'roles' | 'createdAt' | 'status';
+type SortKey = 'name' | 'username' | 'email' | 'phoneNumber' | 'org' | 'roles' | 'createdAt' | 'status';
 
 // Giá trị để so sánh theo từng cột; chuỗi so theo tiếng Việt, ngày so theo ngày thật
 const SORT_VALUE: Record<SortKey, (u: Row) => string | number> = {
   name: nameOf,
   username: (u) => u.username,
   email: (u) => u.email ?? '',
+  phoneNumber: (u) => u.phoneNumber ?? '',
   org: (u) => ('orgName' in u ? u.orgName : ''),
   roles: (u) => u.roles.join(', '),
   createdAt: (u) => (u.createdAt ? new Date(u.createdAt).getTime() : 0),
@@ -70,6 +71,13 @@ export function UserTable({ rows, total, loadingMore, onMore, withOrg }: Props) 
       render: (u) => <span className="block truncate">{u.username}</span>,
     },
     { key: 'email', header: 'Email', sortable: true, className: 'max-w-56', render: (u) => <span className="block truncate">{u.email || '–'}</span> },
+    {
+      key: 'phoneNumber',
+      header: 'Số điện thoại',
+      sortable: true,
+      className: 'max-w-40 whitespace-nowrap tabular-nums',
+      render: (u) => <span className="block truncate">{u.phoneNumber || '–'}</span>,
+    },
     ...(withOrg
       ? [
           {

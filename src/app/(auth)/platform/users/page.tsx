@@ -32,7 +32,7 @@ export default function PlatformUsersPage() {
   return (
     <div className="flex flex-col gap-3 p-4 md:gap-4 md:p-6">
       <PageHeading className="mb-0" title="Người dùng" description="Người dùng của mọi doanh nghiệp. Chỉ đọc; mỗi lần xem đều được ghi lại." />
-      <SearchBox value={search} onChange={setSearch} label="Tìm người dùng" placeholder="Tên đăng nhập, họ tên hoặc email" />
+      <SearchBox value={search} onChange={setSearch} label="Tìm người dùng" placeholder="Tên đăng nhập, họ tên, email hoặc số điện thoại" />
       {body}
     </div>
   );

@@ -32,10 +32,12 @@ export interface CallReadiness {
   callChannel: boolean;
   fullScreenIntent: boolean;
   batteryUnrestricted: boolean;
+  /** "Hiển thị trên ứng dụng khác"; APK cũ không trả */
+  overlay?: boolean;
   manufacturer: string;
 }
 
-export type CallSettingsTarget = 'notifications' | 'callChannel' | 'fullScreenIntent' | 'battery' | 'autoStart';
+export type CallSettingsTarget = 'notifications' | 'callChannel' | 'fullScreenIntent' | 'overlay' | 'battery' | 'autoStart';
 
 export interface NativeCallPlugin {
   /** Native trả hành động đang chờ rồi xóa; quá 60 giây thì coi như không có */

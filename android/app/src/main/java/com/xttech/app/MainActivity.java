@@ -67,6 +67,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NativeFilePlugin.class);
         // Chỉ hiện trên màn hình khóa khi Activity được mở bởi cuộc gọi (không đặt cố định trong manifest)
         applyCallLockScreenMode(getIntent());
+        silenceIfAnswering(getIntent());
         super.onCreate(savedInstanceState);
         // Tạo sẵn kênh "Cuộc gọi" để người dùng chỉnh được trong Cài đặt trước cả cuộc gọi đầu tiên
         CallNotificationHelper.ensureChannel(this);
@@ -167,7 +168,16 @@ public class MainActivity extends BridgeActivity {
         setIntent(intent);
         // Phải tính trước super: plugin NativeCall xóa extras xt_call_action trong super.onNewIntent
         applyCallLockScreenMode(intent);
+        silenceIfAnswering(intent);
         super.onNewIntent(intent);
+    }
+
+    /** Bấm "Nghe": tắt chuông ngay, không đợi WebView và plugin nạp xong (khởi động nguội mất vài giây). */
+    private void silenceIfAnswering(Intent intent) {
+        CallNotificationHelper.CallInfo info = CallNotificationHelper.fromIntent(intent);
+        if (info != null && CallNotificationHelper.ACTION_ANSWER.equals(info.action)) {
+            CallNotificationHelper.cancelNotification(this, info.callId);
+        }
     }
 
     /**
