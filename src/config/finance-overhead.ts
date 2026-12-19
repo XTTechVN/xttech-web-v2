@@ -1,15 +1,25 @@
 import type { FinanceDictItem } from '@/config/finance';
+import type { OverheadBaseKind } from '@/utils/finance/overhead-base';
 import type {
   AccountingRegime,
   OverheadAdjustmentErrorCode,
   OverheadAllocationBasis,
+  OverheadCostBehavior,
   OverheadRuleErrorCode,
+  OverheadRunErrorCode,
   ProjectStatus,
   OverheadWarningCode,
   OverheadWarningLevel,
 } from '@/types';
 
 // Nhãn tiếng Việt của các mã tiếng Anh do backend trả cho phần phân bổ chi phí sản xuất chung
+
+/** Nhãn cột cơ sở và ô tổng theo ý nghĩa của `baseAmount` (xem `getOverheadBaseKind`) */
+export const OVERHEAD_BASE_LABEL_MAP: Record<OverheadBaseKind, { column: string; total: string }> = {
+  direct: { column: 'Cơ sở trực tiếp', total: 'Tổng Cơ sở Phân bổ trực tiếp' },
+  manual: { column: 'Cơ sở nhập tay (đơn vị tự chọn)', total: 'Tổng cơ sở nhập tay (đơn vị tự chọn)' },
+  allocated: { column: 'Tổng đã phân bổ', total: 'Tổng đã phân bổ' },
+};
 
 export interface OverheadWarningMeta {
   /** Tiêu đề ngắn của cảnh báo */
@@ -20,9 +30,9 @@ export interface OverheadWarningMeta {
 
 export const OVERHEAD_WARNING_MAP: Record<OverheadWarningCode, OverheadWarningMeta> = {
   NEGATIVE_OVERHEAD_IGNORED: {
-    label: 'Có số dư chi phí chung âm đã được bỏ qua',
+    label: 'Đã cấn trừ khoản giảm chi phí',
     description:
-      'Chi phí chung có phát sinh âm trong kỳ. Hệ thống không tự giảm trừ vào pool; hãy kiểm tra chứng từ điều chỉnh liên quan.',
+      'Có tài khoản chi phí chung phát sinh âm trong kỳ (hoàn nhập, điều chỉnh giảm). Hệ thống đã cấn trừ vào pool; hãy kiểm tra chứng từ điều chỉnh liên quan.',
   },
   PROJECT_CONCENTRATION: {
     label: 'Một công trình nhận phần lớn chi phí chung',
@@ -50,9 +60,9 @@ export const OVERHEAD_WARNING_MAP: Record<OverheadWarningCode, OverheadWarningMe
       'Đã loại hết công trình khỏi cơ sở phân bổ nên toàn bộ chi phí chung chưa phân bổ kết chuyển thẳng sang Nợ TK 632.',
   },
   CAPACITY_BASIS_ASSUMPTION: {
-    label: 'Công suất bình thường đo bằng giá trị, không phải sản lượng',
+    label: 'Công suất bình thường đang đo bằng GIÁ TRỊ 621+622, không phải sản lượng',
     description:
-      'Công suất bình thường đang đo bằng giá trị 621 + 622, khác với VAS 02 (đo theo sản lượng). Cần kế toán trưởng xác nhận cách đo.',
+      'VAS 02 đo công suất theo sản lượng. Cần kế toán trưởng xác nhận cách đo trước khi áp dụng trên số liệu thật.',
   },
   MANUAL_DRIVER_PENDING: {
     label: 'Nhóm dùng cơ sở nhập tay chưa có giá trị',
@@ -73,6 +83,19 @@ export const OVERHEAD_ADJUSTMENT_ERROR_MAP: Record<OverheadAdjustmentErrorCode, 
   OVERHEAD_ADJUSTMENT_PROJECT_NOT_FOUND: 'Có công trình trong điều chỉnh không tồn tại hoặc không thuộc doanh nghiệp này.',
   OVERHEAD_MANUAL_DRIVER_INCOMPLETE:
     'Đã nhập cơ sở tay cho một công trình thì mọi công trình tham gia phân bổ đều phải có cơ sở tay lớn hơn 0.',
+};
+
+export const OVERHEAD_RUN_ERROR_MAP: Record<OverheadRunErrorCode, string> = {
+  OVERHEAD_ALREADY_ALLOCATED:
+    'Kỳ này đã phân bổ chi phí chung. Nếu còn chi phí chưa phân bổ, hãy dùng Phân bổ bổ sung.',
+  OVERHEAD_NO_PRIOR_RUN: 'Kỳ này chưa có lần phân bổ nào nên chưa phân bổ bổ sung được.',
+  NO_OVERHEAD_REMAINING: 'Kỳ này không còn chi phí sản xuất chung để phân bổ bổ sung.',
+  OVERHEAD_LATER_RUN_EXISTS:
+    'Còn phiếu phân bổ bổ sung lập sau phiếu này. Hãy bỏ ghi sổ hoặc xóa theo thứ tự ngược: phiếu bổ sung mới nhất trước.',
+  OVERHEAD_PERIOD_ALREADY_CLOSED:
+    'Kỳ đã kết chuyển hoặc công trình đã tính giá vốn. Hãy bỏ chứng từ kết chuyển, giá vốn trước khi phân bổ.',
+  OVERHEAD_NEGATIVE_NET:
+    'Sau khi cấn trừ các khoản giảm chi phí, chi phí chung còn lại bị âm nên chưa phân bổ được. Hãy kiểm tra chứng từ điều chỉnh giảm TK chi phí.',
 };
 
 // =========================================================================
@@ -166,10 +189,32 @@ export const OVERHEAD_SUGGESTED_EXCLUDED_STATUSES: ProjectStatus[] = ['completed
 
 export const OVERHEAD_RULE_ERROR_MAP: Record<OverheadRuleErrorCode, string> = {
   OVERHEAD_RULE_ACCOUNT_INVALID: 'Quy tắc có tài khoản không phải TK 627x hoặc bị trùng nhóm tài khoản.',
+  NORMAL_CAPACITY_NOT_SUPPORTED_TT133: 'Chế độ TT133 chưa áp công suất bình thường.',
   OVERHEAD_BASIS_NOT_SUPPORTED_TT133:
     'Chế độ TT133 chỉ hỗ trợ 3 tiêu thức cũ (621+622, 621, 622) và Nhập tay.',
   OVERHEAD_MANUAL_DRIVER_REQUIRED:
     'Có nhóm dùng tiêu thức Nhập tay nhưng chưa nhập cơ sở cho công trình tham gia. Hãy nhập cơ sở nhập tay (lớn hơn 0) cho mọi công trình tham gia rồi bấm Áp dụng.',
   ALLOCATION_BASIS_CHANGE_REASON_REQUIRED:
     'Năm này đã có phân bổ. Đổi tiêu thức, quy tắc hoặc trạng thái loại trừ cần lý do từ 5 ký tự.',
+  NORMAL_CAPACITY_INVALID: 'Công suất bình thường phải lớn hơn 0, hoặc để trống để tắt.',
+  CAPACITY_CHANGE_REASON_REQUIRED: 'Năm này đã có phân bổ. Đổi công suất bình thường cần lý do từ 5 ký tự.',
 };
+
+// =========================================================================
+// CÔNG SUẤT BÌNH THƯỜNG (VAS 02)
+// =========================================================================
+export const OVERHEAD_COST_BEHAVIOR_MAP: Record<OverheadCostBehavior, string> = {
+  fixed: 'Cố định',
+  variable: 'Biến đổi',
+};
+
+export const OVERHEAD_COST_BEHAVIOR_OPTIONS = (Object.keys(OVERHEAD_COST_BEHAVIOR_MAP) as OverheadCostBehavior[]).map(
+  (value) => ({ value, label: OVERHEAD_COST_BEHAVIOR_MAP[value] }),
+);
+
+export const OVERHEAD_CAPACITY_LABEL = {
+  normal: 'Công suất bình thường / tháng',
+  actual: 'Thực tế trong kỳ (621 + 622)',
+  utilization: 'Tỷ lệ công suất',
+  unabsorbed: 'Định phí chưa hấp thụ vào 632',
+} as const;

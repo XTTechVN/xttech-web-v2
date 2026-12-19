@@ -2,6 +2,35 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-19 (Phân bổ chi phí SXC: cấn trừ tài khoản 627 âm)
+
+### Changed
+- Hiển thị tài khoản âm trong pool, cảnh báo "Đã cấn trừ khoản giảm chi phí", cho chạy phiếu chỉ cấn trừ (có câu xác nhận riêng), báo lỗi khi nhóm ròng âm. Cần BE mới. Chưa thử trình duyệt.
+
+## [Unreleased] - 2026-12-19 (Phân bổ chi phí SXC, Đợt 5: phân bổ bổ sung)
+
+### Added
+- Nút "Phân bổ bổ sung" khi kỳ đã phân bổ còn chi phí, khóa kèm lý do khi BE không cho chạy, thông báo "Lần N". Cần BE Đợt 5. Chưa có màn lịch sử các lần phân bổ. Chưa thử trình duyệt.
+- Nhật ký tài chính có nhãn cho đổi quy tắc, đổi công suất, chạy và hủy phân bổ.
+
+## [Unreleased] - 2026-12-19 (Phân bổ chi phí SXC, Đợt 4: công suất bình thường, mặc định tắt)
+
+### Added
+- Cài đặt năm tài chính: ô công suất bình thường/tháng, cột loại chi phí (cố định/biến đổi) trong bảng quy tắc (ẩn ở TT133). Xem trước và Excel hiện công suất, tỷ lệ và định phí chưa hấp thụ vào 632. Cần BE Đợt 4. Chưa thử trình duyệt.
+
+## [Unreleased] - 2026-12-19 (Phân bổ chi phí SXC, Đợt 3: tiêu thức theo nhóm tài khoản; kèm sửa lỗi QA)
+
+### Added
+- Cài đặt tài chính: bảng quy tắc tiêu thức theo TK 627x, chọn trạng thái công trình bị loại, nút "Dùng gợi ý", ô lý do thay đổi (TT133 ẩn bảng 627x). Màn phân bổ hiện quy tắc đã áp dụng, khóa nút chạy khi còn `MANUAL_DRIVER_PENDING`.
+### Fixed
+- Trộn nhiều tiêu thức có nhóm nhập tay: cột cơ sở hiển thị đúng là tiền (đ), chỉ khi một tiêu thức nhập tay duy nhất mới hiện số thuần.
+- Ô lý do thay đổi chính sách được xóa sau khi lưu.
+
+## [Unreleased] - 2026-12-19 (Phân bổ chi phí SXC, Đợt 2: điều chỉnh tay theo công trình)
+
+### Added
+- Xem trước phân bổ: bỏ tích công trình, nhập cơ sở tay kèm ghi chú, "Áp dụng" và "Khôi phục theo sổ cái". Cần BE Đợt 2. Chưa thử trình duyệt.
+
 ## [Unreleased] - 2026-12-19 (Cuộc gọi: mặc định loa ngoài)
 
 ### Changed

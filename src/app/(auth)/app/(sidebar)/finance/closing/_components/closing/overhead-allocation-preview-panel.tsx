@@ -4,15 +4,17 @@ import React, { useMemo } from 'react';
 import { Alert } from '@/components';
 import { LedgerSummary } from '@/components/finance/shared';
 import { ACCOUNTING_REGIME_MAP } from '@/config/finance';
+import { OVERHEAD_BASE_LABEL_MAP } from '@/config/finance-overhead';
 import type { OverheadAllocationPreview } from '@/types';
 import { formatCurrency } from '@/utils';
+import { getOverheadBaseKind, getOverheadRemaining, isOverheadOffsetOnly } from '@/utils/finance';
 import {
   OverheadAdjustmentEditor,
   type OverheadAdjustmentControls,
   OverheadAllocatedNote,
   OverheadAppliedRules,
+  OverheadCapacitySummary,
   formatPlainNumber,
-  hasManualBase,
   OverheadPoolTable,
   OverheadPreviewToolbar,
   OverheadShareTable,
@@ -35,13 +37,9 @@ export function OverheadAllocationPreviewPanel({
   const poolLines = preview.poolByAccount ?? [];
   const warnings = preview.warnings ?? [];
   const appliedRules = preview.appliedRules ?? [];
-  const alreadyAllocated =
-    (preview.alreadyAllocatedDeductible ?? 0) + (preview.alreadyAllocatedNonDeductible ?? 0);
-  const remaining =
-    poolLines.length > 0
-      ? poolLines.reduce((sum, l) => sum + l.remaining, 0)
-      : Math.max(0, preview.totalPoolDeductible + preview.totalPoolNonDeductible - alreadyAllocated);
-  const manualBase = hasManualBase(preview.shares);
+  const remaining = getOverheadRemaining(preview);
+  const isSupplement = preview.mode === 'supplement';
+  const baseKind = getOverheadBaseKind(preview);
   const applied = adjustments?.applied;
   const projectLabels = useMemo(() => {
     const labels = new Map<number, string>();
@@ -61,15 +59,31 @@ export function OverheadAllocationPreviewPanel({
       {preview.alreadyAllocatedRunId && (
         <Alert
           variant="info"
-          title={`Kỳ ${preview.month}/${preview.year} đã thực hiện phân bổ trước đó`}
+          title={
+            isSupplement
+              ? `Đang xem trước phân bổ bổ sung kỳ ${preview.month}/${preview.year}`
+              : `Kỳ ${preview.month}/${preview.year} đã thực hiện phân bổ trước đó`
+          }
         >
           <div className="flex flex-wrap items-center gap-2">
             <span>Chứng từ hiện hành:</span>
             <strong>
               {preview.alreadyAllocatedVoucherNo || `#${preview.alreadyAllocatedRunId}`}
             </strong>
-            <span>— Muốn chạy lại, vui lòng bỏ ghi sổ chứng từ phân bổ cũ trước.</span>
+            <span>— Muốn chạy lại từ đầu, bỏ ghi sổ các phiếu phân bổ theo thứ tự ngược (phiếu bổ sung trước).</span>
           </div>
+        </Alert>
+      )}
+
+      {isSupplement && (
+        <p className="text-xs text-amber-700">
+          Điều chỉnh tay của lần phân bổ trước không tự mang sang: hãy kiểm tra lại các công trình cần loại.
+        </p>
+      )}
+
+      {preview.canExecute && isOverheadOffsetOnly(preview) && (
+        <Alert variant="info" title="Chỉ lập bút toán cấn trừ">
+          Tổng chi phí chung ròng bằng 0: phiếu chỉ cấn trừ giữa các tài khoản, không phân bổ vào công trình.
         </Alert>
       )}
 
@@ -108,16 +122,18 @@ export function OverheadAllocationPreviewPanel({
             valueClassName: 'text-amber-700',
           },
           {
-            label: manualBase ? 'Tổng cơ sở nhập tay (đơn vị tự chọn)' : 'Tổng Cơ sở Phân bổ trực tiếp',
-            value: manualBase ? formatPlainNumber(preview.totalBaseAmount) : formatCurrency(preview.totalBaseAmount),
+            label: OVERHEAD_BASE_LABEL_MAP[baseKind].total,
+            value: baseKind === 'manual' ? formatPlainNumber(preview.totalBaseAmount) : formatCurrency(preview.totalBaseAmount),
             valueClassName: 'text-primary',
           },
         ]}
       />
 
+      <OverheadCapacitySummary figures={preview} />
+
       {poolLines.length > 0 && <OverheadPoolTable lines={poolLines} />}
 
-      <OverheadShareTable shares={preview.shares} month={preview.month} year={preview.year} />
+      <OverheadShareTable shares={preview.shares} month={preview.month} year={preview.year} baseKind={baseKind} />
 
       {adjustments?.canEdit && (
         <OverheadAdjustmentEditor

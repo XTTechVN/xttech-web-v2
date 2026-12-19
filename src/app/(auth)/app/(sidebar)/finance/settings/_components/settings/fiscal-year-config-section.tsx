@@ -70,7 +70,8 @@ function FiscalYearEditorForm({
       showSuccessToast(`Đã lưu cấu hình năm tài chính ${year}`);
     } catch (err) {
       const known = getOverheadErrorMessage(err);
-      if (getErrorCode(err) === 'ALLOCATION_BASIS_CHANGE_REASON_REQUIRED') {
+      const code = getErrorCode(err);
+      if (code === 'ALLOCATION_BASIS_CHANGE_REASON_REQUIRED' || code === 'CAPACITY_CHANGE_REASON_REQUIRED') {
         // Năm đã có phân bổ: bắt buộc lý do, đưa người dùng về ô lý do để nhập rồi lưu lại
         setReasonError(known ?? 'Cần nhập lý do tối thiểu 5 ký tự.');
         reasonRef.current?.focus();
@@ -167,6 +168,7 @@ function FiscalYearEditorForm({
           ref={reasonRef}
           label="Lý do thay đổi chính sách phân bổ (Tùy chọn; bắt buộc ≥ 5 ký tự nếu năm đã có phân bổ)"
           error={reasonError || undefined}
+          value={reason}
           placeholder="VD: Thống nhất phân bổ theo chi phí NVL + Nhân công trực tiếp từ kỳ kế toán..."
           onChange={(e) => setReason(e.target.value)}
           disabled={saving}

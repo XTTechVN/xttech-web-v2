@@ -10,7 +10,14 @@ import { OVERHEAD_ALLOCATION_BASIS_MAP } from '@/config/finance-overhead';
 import { useCan } from '@/hooks';
 import { useDepreciationPreviewQuery } from '@/hooks/finance';
 import { formatCurrency } from '@/utils';
-import { formatPeriodKey, toPeriodKey } from '@/utils/finance';
+import {
+  formatPeriodKey,
+  getOverheadBlockedText,
+  getOverheadRemaining,
+  hasOpenPoolLines,
+  isOverheadOffsetOnly,
+  toPeriodKey,
+} from '@/utils/finance';
 import { MONTH_LABELS } from './closing.constants';
 import { deviatingRows, describeAdjustments, useOverheadAllocation } from './overhead';
 import { OverheadAllocationPreviewPanel } from './overhead-allocation-preview-panel';
@@ -62,12 +69,26 @@ export function OverheadAllocationPanel({
     (preview?.totalPoolDeductible ?? 0) + (preview?.totalPoolNonDeductible ?? 0);
   // Nhóm dùng cơ sở nhập tay chưa có giá trị: execute sẽ bị từ chối nên khóa nút chạy
   const manualDriverPending = (preview?.warnings ?? []).some((w) => w.code === 'MANUAL_DRIVER_PENDING');
+  const isSupplement = preview?.mode === 'supplement';
+  // Kỳ đã phân bổ mà còn chi phí: thay nút chạy bằng nút vào chế độ phân bổ bổ sung
+  const offerSupplement =
+    preview !== null &&
+    !isSupplement &&
+    Boolean(preview.alreadyAllocatedRunId) &&
+    (getOverheadRemaining(preview) > 0 || hasOpenPoolLines(preview));
+  // Đã phân bổ ở chế độ lần đầu là trạng thái bình thường, bảng xem trước đã giải thích
+  const blockedText =
+    preview && preview.blockedReason !== 'OVERHEAD_ALREADY_ALLOCATED'
+      ? getOverheadBlockedText(preview)
+      : null;
+  const offsetOnly = preview !== null && isOverheadOffsetOnly(preview);
   const canExecute =
-    Boolean(preview) &&
-    totalPool > 0 &&
-    !preview?.alreadyAllocatedRunId &&
+    preview?.canExecute === true &&
+    (totalPool > 0 || offsetOnly) &&
+    (isSupplement || !preview.alreadyAllocatedRunId) &&
     !loadingPreview &&
     !manualDriverPending;
+  const unabsorbed = preview?.fixedUnabsorbedToCogs ?? 0;
   const basisMeta = preview ? OVERHEAD_ALLOCATION_BASIS_MAP[preview.allocationBasis] : undefined;
 
   // Cảnh báo (không chặn): kỳ còn tài sản cố định chưa khấu hao thì nên chạy khấu hao trước khi phân bổ
@@ -127,20 +148,36 @@ export function OverheadAllocationPanel({
           <Button
             variant="outline"
             loading={loadingPreview}
-            onClick={() => handlePreview()}
+            onClick={() => handlePreview(applied, 'initial')}
             icon={<Calculator size={16} />}
           >
             Xem trước Phân bổ
           </Button>
-          <Button
-            disabled={!canExecute || !canPost || draftDirty}
-            onClick={() => setConfirmOpen(true)}
-            icon={<Play size={16} />}
-          >
-            Thực thi Phân bổ 627 / 154
-          </Button>
+          {offerSupplement ? (
+            <Button
+              disabled={!canPost || loadingPreview}
+              onClick={() => void handlePreview([], 'supplement')}
+              icon={<Split size={16} />}
+            >
+              Phân bổ bổ sung
+            </Button>
+          ) : (
+            <Button
+              disabled={!canExecute || !canPost || draftDirty}
+              onClick={() => setConfirmOpen(true)}
+              icon={<Play size={16} />}
+            >
+              {isSupplement ? 'Thực thi Phân bổ bổ sung' : 'Thực thi Phân bổ 627 / 154'}
+            </Button>
+          )}
         </div>
       </div>
+
+      {blockedText && (
+        <Alert variant="warning" title="Chưa thể thực thi phân bổ">
+          {blockedText}
+        </Alert>
+      )}
 
       {hasPendingDepreciation && (
         <Alert variant="warning" title={`Kỳ ${month}/${year} còn tài sản cố định chưa khấu hao`}>
@@ -150,7 +187,7 @@ export function OverheadAllocationPanel({
       )}
 
       {lastRun?.voucherId && (
-        <Alert variant="success" title="Đã tạo chứng từ Phân bổ Chi phí chung">
+        <Alert variant="success" title={`Đã tạo chứng từ Phân bổ Chi phí chung (Lần ${lastRun.runNo})`}>
           <div className="flex flex-wrap items-center gap-2">
             <span>Chứng từ PKT phân bổ:</span>
             <button
@@ -188,12 +225,14 @@ export function OverheadAllocationPanel({
         onClose={() => setConfirmOpen(false)}
         tone="primary"
         warning=""
-        confirmLabel="Thực thi Phân bổ"
-        title={`Xác nhận Phân bổ Chi phí chung Tháng ${month}/${year}`}
+        confirmLabel={isSupplement ? 'Thực thi bổ sung' : 'Thực thi Phân bổ'}
+        title={`Xác nhận Phân bổ ${isSupplement ? 'bổ sung ' : ''}Chi phí chung Tháng ${month}/${year}`}
         pending={executing}
         onConfirm={confirmExecute}
       >
-        {`${describeAdjustments(applied)}Hệ thống sẽ sinh 1 chứng từ Tổng hợp (PB) phân bổ ${formatCurrency(totalPool)} chi phí sản xuất chung theo tiêu thức năm tài chính, giữ nguyên phân tách chi phí Được trừ và B4.`}
+        {offsetOnly
+          ? 'Hệ thống sẽ sinh 1 chứng từ Tổng hợp (PB) chỉ lập bút toán cấn trừ, không phân bổ vào công trình.'
+          : `${describeAdjustments(applied)}Hệ thống sẽ sinh 1 chứng từ Tổng hợp (PB) phân bổ ${formatCurrency(totalPool)} chi phí sản xuất chung${isSupplement ? ' còn lại' : ''} theo tiêu thức năm tài chính, giữ nguyên phân tách chi phí Được trừ và B4.${unabsorbed > 0 ? ` Trong đó ${formatCurrency(unabsorbed)} định phí chưa hấp thụ ghi Nợ 632.` : ''}`}
       </ConfirmDelete>
     </div>
   );

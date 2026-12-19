@@ -1,15 +1,17 @@
 'use client';
 
 import React from 'react';
+import { OVERHEAD_BASE_LABEL_MAP } from '@/config/finance-overhead';
 import type { OverheadAllocationProjectShare } from '@/types';
 import { formatCurrency } from '@/utils';
+import type { OverheadBaseKind } from '@/utils/finance';
 import { formatPlainNumber } from './overhead-adjustments';
 import { OverheadShareNote } from './overhead-share-note';
 
 export interface OverheadShareCardsProps {
   shares: OverheadAllocationProjectShare[];
-  /** Cơ sở là số đo tự chọn, không phải tiền */
-  manualBase?: boolean;
+  /** Ý nghĩa của `baseAmount`: tiền cơ sở, số đo tự chọn hay tổng đã phân bổ */
+  baseKind: OverheadBaseKind;
 }
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
@@ -24,7 +26,8 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
 }
 
 /** Phân bổ theo công trình dạng thẻ cho màn nhỏ hơn 1024px (thay cho bảng rộng) */
-export function OverheadShareCards({ shares, manualBase = false }: OverheadShareCardsProps) {
+export function OverheadShareCards({ shares, baseKind }: OverheadShareCardsProps) {
+  const manualBase = baseKind === 'manual';
   return (
     <ul className="space-y-2 lg:hidden">
       {shares.map((s) => (
@@ -35,7 +38,7 @@ export function OverheadShareCards({ shares, manualBase = false }: OverheadShare
           </p>
           <dl className="mt-2 space-y-1">
             <Row
-              label={manualBase ? 'Cơ sở nhập tay (đơn vị tự chọn)' : 'Cơ sở trực tiếp'}
+              label={OVERHEAD_BASE_LABEL_MAP[baseKind].column}
               value={manualBase ? formatPlainNumber(s.baseAmount) : formatCurrency(s.baseAmount)}
             />
             <Row label="Tỷ trọng" value={`${s.ratioPercent}%`} />

@@ -2,10 +2,12 @@
 
 import React from 'react';
 import { LEDGER_CLASS, LedgerTable } from '@/components/finance/shared';
+import { OVERHEAD_BASE_LABEL_MAP } from '@/config/finance-overhead';
 import type { OverheadAllocationProjectShare } from '@/types';
 import { formatCurrency } from '@/utils';
 import { cn } from '@/utils/cn';
-import { formatPlainNumber, hasManualBase } from './overhead-adjustments';
+import type { OverheadBaseKind } from '@/utils/finance';
+import { formatPlainNumber } from './overhead-adjustments';
 import { OverheadShareCards } from './overhead-share-cards';
 import { OverheadShareNote } from './overhead-share-note';
 
@@ -13,6 +15,7 @@ export interface OverheadShareTableProps {
   shares: OverheadAllocationProjectShare[];
   month: number;
   year: number;
+  baseKind: OverheadBaseKind;
 }
 
 const NUM_TH = cn(LEDGER_CLASS.th, LEDGER_CLASS.num);
@@ -21,12 +24,12 @@ const NUM_TD = cn(LEDGER_CLASS.td, LEDGER_CLASS.num);
 const COLS = ['w-[10%]', '', 'w-[12%]', 'w-[8%]', 'w-[12%]', 'w-[12%]', 'w-[12%]', 'w-[16%]'];
 
 /** Phân bổ theo công trình: bảng từ 1024px, thẻ ở màn nhỏ */
-export function OverheadShareTable({ shares, month, year }: OverheadShareTableProps) {
+export function OverheadShareTable({ shares, month, year, baseKind }: OverheadShareTableProps) {
   const hasShares = shares.length > 0;
-  const manual = hasManualBase(shares);
+  const manual = baseKind === 'manual';
   return (
     <>
-      {hasShares && <OverheadShareCards shares={shares} manualBase={manual} />}
+      {hasShares && <OverheadShareCards shares={shares} baseKind={baseKind} />}
       <LedgerTable
         caption="Phân bổ chi phí chung theo công trình"
         cols={COLS}
@@ -37,7 +40,7 @@ export function OverheadShareTable({ shares, month, year }: OverheadShareTablePr
           <tr>
             <th className={LEDGER_CLASS.th}>Mã công trình</th>
             <th className={LEDGER_CLASS.th}>Tên công trình</th>
-            <th className={NUM_TH}>{manual ? 'Cơ sở nhập tay (đơn vị tự chọn)' : 'Cơ sở trực tiếp'}</th>
+            <th className={NUM_TH}>{OVERHEAD_BASE_LABEL_MAP[baseKind].column}</th>
             <th className={NUM_TH}>Tỷ trọng</th>
             <th className={NUM_TH}>Phân bổ Được trừ</th>
             <th className={NUM_TH}>Phân bổ Loại trừ (B4)</th>

@@ -2,6 +2,7 @@ export * from './overhead-applied-rules';
 export * from './overhead-adjustment-editor';
 export * from './overhead-adjustments';
 export * from './overhead-allocated-note';
+export * from './overhead-capacity-summary';
 export * from './overhead-pool-table';
 export * from './overhead-preview-toolbar';
 export * from './overhead-share-table';

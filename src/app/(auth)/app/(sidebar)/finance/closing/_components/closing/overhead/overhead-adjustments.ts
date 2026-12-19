@@ -111,9 +111,5 @@ export function describeAdjustments(applied: OverheadAdjustmentDraft[]): string 
   return parts.length > 0 ? `Có điều chỉnh tay: ${parts.join(', ')}. ` : '';
 }
 
-/** Có công trình dùng cơ sở nhập tay: cột "cơ sở" mang đơn vị tự chọn, không phải tiền */
-export const hasManualBase = (shares: OverheadAllocationProjectShare[]): boolean =>
-  shares.some((s) => s.isManual === true);
-
 /** Số thuần theo định dạng Việt Nam, dùng cho cơ sở nhập tay */
 export const formatPlainNumber = (value: number): string => value.toLocaleString('vi-VN');

@@ -1,8 +1,10 @@
 import type {
   OverheadAllocationBasis,
+  OverheadAllocationMode,
   OverheadPoolAccountLine,
   OverheadProjectAdjustment,
   OverheadRule,
+  OverheadCapacityFigures,
   OverheadWarning,
 } from './finance-overhead';
 
@@ -1601,6 +1603,8 @@ export interface FiscalYearConfig {
   openingVatCredit22?: number;
   overheadRules: OverheadRule[];
   excludedProjectStatuses: string[];
+  /** Giá trị 621 + 622 của một tháng hoạt động bình thường; `null` = tắt */
+  normalCapacityBaseMonthly: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1614,6 +1618,8 @@ export interface FiscalYearConfigUpdate {
   /** Có gửi = thay toàn bộ quy tắc của năm; `[]` = xóa hết; không gửi = giữ nguyên */
   overheadRules?: OverheadRule[];
   excludedProjectStatuses?: string[];
+  /** Không gửi = giữ nguyên; `null` = tắt; > 0 = đặt */
+  normalCapacityBaseMonthly?: number | null;
   reason?: string | null;
 }
 
@@ -1630,7 +1636,7 @@ export interface OverheadAllocationProjectShare {
   adjustmentNote?: string | null;
 }
 
-export interface OverheadAllocationPreview {
+export interface OverheadAllocationPreview extends OverheadCapacityFigures {
   year: number;
   month: number;
   accountingRegime: AccountingRegime;
@@ -1653,10 +1659,17 @@ export interface OverheadAllocationPreview {
   /** Quy tắc theo nhóm TK đã dùng; null = tiêu thức mặc định cả năm */
   appliedRules?: OverheadRule[] | null;
   shares: OverheadAllocationProjectShare[];
+  mode: OverheadAllocationMode;
+  canExecute: boolean;
+  /** Mã lỗi khiến không chạy được; `blockedMessage` là câu dự phòng của máy chủ */
+  blockedReason: string | null;
+  blockedMessage: string | null;
 }
 
-export interface OverheadAllocationRun {
+export interface OverheadAllocationRun extends OverheadCapacityFigures {
   id: number;
+  /** Lần phân bổ trong kỳ: 1 là lần đầu, lớn hơn 1 là bổ sung */
+  runNo: number;
   fiscalYear: number;
   periodMonth: number;
   accountingRegime: AccountingRegime;
@@ -1672,7 +1685,6 @@ export interface OverheadAllocationRun {
   warnings?: OverheadWarning[] | null;
   adjustments?: OverheadProjectAdjustment[] | null;
   appliedRules?: OverheadRule[] | null;
-  rulesSnapshot?: OverheadRule[] | null;
   createdById?: string | null;
   createdByName?: string | null;
   createdAt: string;
@@ -1685,6 +1697,7 @@ export interface OverheadAllocationExecutePayload {
   postingDate?: string | null;
   description?: string | null;
   projectAdjustments?: OverheadProjectAdjustment[] | null;
+  mode?: OverheadAllocationMode;
 }
 
 // =========================================================================

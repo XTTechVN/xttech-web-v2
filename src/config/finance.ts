@@ -741,6 +741,30 @@ export const FINANCE_AUDIT_ACTION_MAP: Record<string, FinanceDictItem> = {
     variant: 'warning',
     badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
   },
+  allocation_rule_change: {
+    label: 'Đổi quy tắc phân bổ chi phí chung',
+    shortLabel: 'Đổi quy tắc 627',
+    variant: 'primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary/20',
+  },
+  capacity_change: {
+    label: 'Đổi công suất bình thường',
+    shortLabel: 'Đổi công suất',
+    variant: 'warning',
+    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+  },
+  execute: {
+    label: 'Chạy phân bổ chi phí chung',
+    shortLabel: 'Chạy phân bổ',
+    variant: 'primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary/20',
+  },
+  void: {
+    label: 'Hủy phân bổ chi phí chung',
+    shortLabel: 'Hủy phân bổ',
+    variant: 'warning',
+    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+  },
   bulk_delete: {
     label: 'Xóa hàng loạt',
     shortLabel: 'Xóa hàng loạt',
@@ -763,6 +787,7 @@ export const FINANCE_AUDIT_ENTITY_MAP: Record<string, string> = {
   fiscal_year_config: 'Cấu hình năm tài chính',
   fixed_asset: 'Tài sản cố định',
   fixed_asset_run: 'Kỳ khấu hao TSCĐ',
+  overhead_allocation_run: 'Kỳ phân bổ chi phí chung',
 };
 
 export const FINANCE_AUDIT_ACTION_OPTIONS: Array<{ value: string; label: string }> = [
@@ -779,6 +804,10 @@ export const FINANCE_AUDIT_ACTION_OPTIONS: Array<{ value: string; label: string 
   { value: 'fixed_asset_dispose_reverse', label: 'Hủy thanh lý tài sản cố định' },
   { value: 'depreciation_execute', label: 'Chạy khấu hao TSCĐ kỳ' },
   { value: 'depreciation_void', label: 'Hủy kỳ khấu hao TSCĐ' },
+  { value: 'allocation_rule_change', label: 'Đổi quy tắc phân bổ chi phí chung' },
+  { value: 'capacity_change', label: 'Đổi công suất bình thường' },
+  { value: 'execute', label: 'Chạy phân bổ chi phí chung' },
+  { value: 'void', label: 'Hủy phân bổ chi phí chung' },
   { value: 'bulk_delete', label: 'Xóa hàng loạt' },
   { value: 'excel_import', label: 'Nhập Excel' },
 ];
@@ -791,6 +820,7 @@ export const FINANCE_AUDIT_ENTITY_OPTIONS: Array<{ value: string; label: string 
   { value: 'finance_setting', label: 'Phân quyền & Thiết lập' },
   { value: 'fixed_asset', label: 'Tài sản cố định' },
   { value: 'fixed_asset_run', label: 'Kỳ khấu hao TSCĐ' },
+  { value: 'overhead_allocation_run', label: 'Kỳ phân bổ chi phí chung' },
 ];
 
 export const PROJECT_PNL_METRIC_MAP: Record<ProjectPnlDrilldownMetric, FinanceDictItem> = {

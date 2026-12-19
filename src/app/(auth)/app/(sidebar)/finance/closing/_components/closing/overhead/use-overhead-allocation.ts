@@ -4,7 +4,11 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { executeOverheadAllocation, previewOverheadAllocation } from '@/actions';
-import type { OverheadAllocationPreview, OverheadAllocationRun } from '@/types';
+import type {
+  OverheadAllocationMode,
+  OverheadAllocationPreview,
+  OverheadAllocationRun,
+} from '@/types';
 import { showSuccessToast } from '@/utils';
 import { showOverheadAllocationError } from '@/utils/finance';
 import {
@@ -38,13 +42,20 @@ export function useOverheadAllocation(onAllocated?: () => void) {
     setDraftDirty(false);
   };
 
-  const handlePreview = async (nextApplied: OverheadAdjustmentDraft[] = applied) => {
+  // Chế độ của bản xem trước đang hiển thị: áp lại điều chỉnh và chạy phân bổ phải giữ đúng chế độ này
+  const mode: OverheadAllocationMode = preview?.mode ?? 'initial';
+
+  const handlePreview = async (
+    nextApplied: OverheadAdjustmentDraft[] = applied,
+    nextMode: OverheadAllocationMode = mode,
+  ) => {
     setLoadingPreview(true);
     setLastRun(null);
     try {
       const res = await previewOverheadAllocation({
         year,
         month,
+        mode: nextMode,
         projectAdjustments: toPayload(nextApplied),
       });
       setPreview(res);
@@ -65,16 +76,18 @@ export function useOverheadAllocation(onAllocated?: () => void) {
       const run = await executeOverheadAllocation({
         year,
         month,
+        mode,
         postingDate: postingDate || undefined,
         description: description.trim() || undefined,
         projectAdjustments: toPayload(applied),
       });
-      setLastRun(run);
       await queryClient.invalidateQueries({ queryKey: ['finance'] });
       showSuccessToast(
-        `Đã phân bổ chi phí chung kỳ ${month}/${year} (${run.voucherNo || `#${run.id}`})`,
+        `Đã phân bổ chi phí chung kỳ ${month}/${year}, lần ${run.runNo} (${run.voucherNo || `#${run.id}`})`,
       );
-      await handlePreview([]);
+      await handlePreview([], 'initial');
+      // Đặt sau khi xem trước lại vì `handlePreview` xóa `lastRun`
+      setLastRun(run);
       onAllocated?.();
       return true;
     } catch (err) {

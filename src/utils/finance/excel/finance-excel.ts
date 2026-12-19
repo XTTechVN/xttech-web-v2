@@ -6,6 +6,7 @@ import {
   VAT_RATE_MAP,
   VOUCHER_TYPE_MAP,
 } from '@/config/finance';
+import { OVERHEAD_BASE_LABEL_MAP, OVERHEAD_CAPACITY_LABEL } from '@/config/finance-overhead';
 import type {
   CashbookReport,
   GeneralLedgerReport,
@@ -17,6 +18,7 @@ import type {
   VatLedgerReport,
 } from '@/types';
 import { downloadOrShareBlob } from '@/utils/file';
+import { formatCapacityPercent, getOverheadBaseKind } from '@/utils/finance/overhead-base';
 
 const XLSX_MIME =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -596,7 +598,8 @@ export async function exportOverheadAllocationExcel(
   const deductibleLabel = TAX_DEDUCTIBLE_BADGE_MAP.true.label;
   const nonDeductibleLabel = TAX_DEDUCTIBLE_BADGE_MAP.false.label;
   const poolLines = preview.poolByAccount ?? [];
-  const manualBase = preview.shares.some((sh) => sh.isManual === true);
+  const baseKind = getOverheadBaseKind(preview);
+  const baseColumn = OVERHEAD_BASE_LABEL_MAP[baseKind].column;
 
   const poolRows: SheetCell[][] = [
     [`POOL CHI PHÍ SẢN XUẤT CHUNG THEO TÀI KHOẢN - ${periodLabel}`],
@@ -636,7 +639,7 @@ export async function exportOverheadAllocationExcel(
     [
       'Mã công trình',
       'Tên công trình',
-      manualBase ? 'Cơ sở nhập tay (đơn vị tự chọn)' : 'Cơ sở trực tiếp (VNĐ)',
+      baseKind === 'manual' ? baseColumn : `${baseColumn} (VNĐ)`,
       'Tỷ trọng (%)',
       `Phân bổ ${deductibleLabel} (VNĐ)`,
       `Phân bổ ${nonDeductibleLabel} (VNĐ)`,
@@ -665,6 +668,16 @@ export async function exportOverheadAllocationExcel(
     totalNonDeductible,
     totalDeductible + totalNonDeductible,
   ]);
+  if (preview.normalCapacityBase != null) {
+    // Số tiền đặt ở cột 3 (cột số của sheet); tỷ lệ là chuỗi để không bị làm tròn theo định dạng tiền
+    shareRows.push(
+      [],
+      [`${OVERHEAD_CAPACITY_LABEL.normal} (VNĐ)`, '', preview.normalCapacityBase],
+      [`${OVERHEAD_CAPACITY_LABEL.actual} (VNĐ)`, '', preview.capacityActualBase],
+      [OVERHEAD_CAPACITY_LABEL.utilization, '', formatCapacityPercent(preview.capacityUtilizationPercent)],
+      [`${OVERHEAD_CAPACITY_LABEL.unabsorbed} (VNĐ)`, '', preview.fixedUnabsorbedToCogs],
+    );
+  }
 
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(

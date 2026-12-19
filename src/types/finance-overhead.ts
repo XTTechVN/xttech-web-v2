@@ -4,7 +4,7 @@
 // (implementation_plan_overhead_allocation.md). Nhãn tiếng Việt nằm ở `@/config/finance-overhead`
 // =========================================================================
 
-/** Mã cảnh báo do backend trả (tiếng Anh). `ALL_PROJECTS_EXCLUDED` và `CAPACITY_BASIS_ASSUMPTION` dùng ở đợt sau */
+/** Mã cảnh báo do backend trả (tiếng Anh). `CAPACITY_BASIS_ASSUMPTION` chỉ có khi bật công suất bình thường */
 export type OverheadWarningCode =
   | 'NEGATIVE_OVERHEAD_IGNORED'
   | 'PROJECT_CONCENTRATION'
@@ -68,7 +68,20 @@ export interface OverheadAllocationPreviewPayload {
   year: number;
   month: number;
   projectAdjustments?: OverheadProjectAdjustment[] | null;
+  /** Mặc định `initial`; `supplement` là phân bổ phần chi phí chung còn lại sau lần đầu */
+  mode?: OverheadAllocationMode;
 }
+
+export type OverheadAllocationMode = 'initial' | 'supplement';
+
+/** Mã lỗi của phân bổ bổ sung và thứ tự chứng từ (409 `OVERHEAD_ALREADY_ALLOCATED`, còn lại 400) */
+export type OverheadRunErrorCode =
+  | 'OVERHEAD_ALREADY_ALLOCATED'
+  | 'OVERHEAD_NO_PRIOR_RUN'
+  | 'NO_OVERHEAD_REMAINING'
+  | 'OVERHEAD_LATER_RUN_EXISTS'
+  | 'OVERHEAD_PERIOD_ALREADY_CLOSED'
+  | 'OVERHEAD_NEGATIVE_NET';
 
 /** Mã lỗi 400 mới của điều chỉnh tay */
 export type OverheadAdjustmentErrorCode =
@@ -91,11 +104,30 @@ export type OverheadAllocationBasis =
 export interface OverheadRule {
   accountCode: string;
   basis: OverheadAllocationBasis;
+  /** Máy chủ luôn trả; khi lưu phải gửi lại vì `overheadRules` thay toàn bộ */
+  costBehavior: OverheadCostBehavior;
+}
+
+/** Loại chi phí của nhóm TK: chỉ phần cố định bị giới hạn theo công suất bình thường */
+export type OverheadCostBehavior = 'fixed' | 'variable';
+
+/** Số liệu công suất của bản xem trước / lần chạy; `null` khi chưa bật công suất bình thường */
+export interface OverheadCapacityFigures {
+  normalCapacityBase: number | null;
+  /** Giá trị 621 + 622 thực tế trong kỳ */
+  capacityActualBase: number | null;
+  /** Có thể lớn hơn 100 */
+  capacityUtilizationPercent: number | null;
+  /** Phần chi phí cố định chưa hấp thụ, ghi Nợ 632 */
+  fixedUnabsorbedToCogs: number;
 }
 
 /** Mã lỗi 400 của quy tắc tiêu thức (cấu hình năm và chạy phân bổ) */
 export type OverheadRuleErrorCode =
   | 'OVERHEAD_RULE_ACCOUNT_INVALID'
+  | 'NORMAL_CAPACITY_NOT_SUPPORTED_TT133'
   | 'OVERHEAD_BASIS_NOT_SUPPORTED_TT133'
   | 'OVERHEAD_MANUAL_DRIVER_REQUIRED'
-  | 'ALLOCATION_BASIS_CHANGE_REASON_REQUIRED';
+  | 'ALLOCATION_BASIS_CHANGE_REASON_REQUIRED'
+  | 'NORMAL_CAPACITY_INVALID'
+  | 'CAPACITY_CHANGE_REASON_REQUIRED';

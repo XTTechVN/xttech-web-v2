@@ -3,7 +3,11 @@
 import React from 'react';
 import { Tag } from '@/components-remake';
 import { FINANCE_BADGE_TONE_MAP } from '@/config/finance';
-import { OVERHEAD_ALLOCATION_BASIS_MAP, OVERHEAD_RULE_ACCOUNTS } from '@/config/finance-overhead';
+import {
+  OVERHEAD_ALLOCATION_BASIS_MAP,
+  OVERHEAD_COST_BEHAVIOR_MAP,
+  OVERHEAD_RULE_ACCOUNTS,
+} from '@/config/finance-overhead';
 import type { OverheadRule } from '@/types';
 
 export interface OverheadAppliedRulesProps {
@@ -26,7 +30,10 @@ export function OverheadAppliedRules({ rules }: OverheadAppliedRulesProps) {
                 <span className="font-mono font-bold text-slate-900">{r.accountCode}</span>
                 <span className="ml-2 text-xs text-slate-500">{accountLabel(r.accountCode)}</span>
               </span>
-              <Tag tone={FINANCE_BADGE_TONE_MAP[meta.variant]}>{meta.shortLabel || meta.label}</Tag>
+              <span className="flex flex-wrap items-center justify-end gap-1">
+                {r.costBehavior === 'fixed' && <Tag tone="amber">{OVERHEAD_COST_BEHAVIOR_MAP.fixed}</Tag>}
+                <Tag tone={FINANCE_BADGE_TONE_MAP[meta.variant]}>{meta.shortLabel || meta.label}</Tag>
+              </span>
             </li>
           );
         })}
