@@ -23,14 +23,14 @@ const supportsSink = () => typeof HTMLMediaElement !== 'undefined' && 'setSinkId
  * - Không gọi được tên nhưng có từ 2 thiết bị phát (máy tính: loa laptop, tai nghe, màn hình…): nút bấm lần lượt chuyển thiết bị, tên thiết bị hiện ở `label`.
  * - Còn lại: `available = false`, giao diện ẩn nút.
  * App Android/iOS (WebView không có setSinkId theo loa): đổi loa bằng plugin native; nút bật/tắt loa ngoài luôn hiện.
- *   Mặc định: cuộc gọi video ra loa ngoài, cuộc gọi thoại ra loa trong (như app gọi điện).
+ *   Mặc định: cả cuộc gọi thoại và video đều ra loa ngoài.
  * Cần quyền micro đã cấp (đang gọi) thì trình duyệt mới trả tên thiết bị.
  */
-export function useAudioOutput(enabled: boolean, video = false) {
+export function useAudioOutput(enabled: boolean) {
   const native = NativeCall.isSupported();
   const [outputs, setOutputs] = useState<Outputs | null>(null);
   const [devices, setDevices] = useState<Device[]>([]);
-  const [speakerOn, setSpeakerOn] = useState(native ? video : true);
+  const [speakerOn, setSpeakerOn] = useState(true);
   const [picked, setPicked] = useState(0);
 
   useEffect(() => {

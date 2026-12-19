@@ -2,6 +2,11 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-19 (Cuộc gọi: mặc định loa ngoài)
+
+### Changed
+- App Android/iOS: cuộc gọi thoại mặc định phát loa ngoài như cuộc gọi video; bấm nút loa để về loa trong. Chưa thử máy thật.
+
 ## [Unreleased] - 2026-12-18 (Tăng tốc tải tệp, Đợt 5: tải tệp chat lên thẳng MinIO)
 
 ### Added

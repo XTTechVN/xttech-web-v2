@@ -123,7 +123,7 @@ export function CallOverlay({
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const dragged = useDragPosition(box, mini);
   const canMinimize = phase === 'outgoing' || phase === 'connecting' || phase === 'active';
-  const audioOut = useAudioOutput(phase === 'active' || phase === 'connecting', video);
+  const audioOut = useAudioOutput(phase === 'active' || phase === 'connecting');
   const showVideo = video && phase === 'active' && !mini;
   const miniVideo = video && phase === 'active' && mini;
   // Chỉ lúc đang xem hình người kia mới nền tối; còn lại (đổ chuông, gọi thoại, kết nối) nền trắng
