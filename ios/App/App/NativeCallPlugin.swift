@@ -24,7 +24,8 @@ public class NativeCallPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "setVoipEnabled", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getCallLog", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startCallService", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "stopCallService", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "stopCallService", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setSpeaker", returnType: CAPPluginReturnPromise)
     ]
 
     /// Plugin đang sống (chỉ đọc/ghi trên main thread)
@@ -114,8 +115,9 @@ public class NativeCallPlugin: CAPPlugin, CAPBridgedPlugin {
             let session = AVAudioSession.sharedInstance()
             var started = false
             do {
-                try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetooth, .allowBluetoothA2DP, .defaultToSpeaker])
+                try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetooth, .allowBluetoothA2DP])
                 try session.setActive(true)
+                try session.overrideOutputAudioPort(NativeCallPlugin.speakerOn ? .speaker : .none)
                 started = true
             } catch {
                 NativeCallLog.shared.add("call_audio_start_failed", detail: error.localizedDescription)
@@ -124,9 +126,28 @@ public class NativeCallPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// Loa ngoài hay loa trong cho cuộc gọi (chỉ main thread). Nhớ lựa chọn để áp lại khi session bật sau.
+    private static var speakerOn = false
+
+    @objc func setSpeaker(_ call: CAPPluginCall) {
+        let enabled = call.getBool("enabled", true)
+        DispatchQueue.main.async {
+            NativeCallPlugin.speakerOn = enabled
+            var applied = false
+            do {
+                try AVAudioSession.sharedInstance().overrideOutputAudioPort(enabled ? .speaker : .none)
+                applied = true
+            } catch {
+                NativeCallLog.shared.add("call_speaker_failed", detail: error.localizedDescription)
+            }
+            call.resolve(["applied": applied])
+        }
+    }
+
     /// Cuộc gọi kết thúc: nhả AVAudioSession để nhạc / app khác của máy phát lại bình thường
     @objc func stopCallService(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
+            NativeCallPlugin.speakerOn = false
             do {
                 try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             } catch {

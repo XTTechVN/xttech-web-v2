@@ -4,9 +4,10 @@ import { RotateCcw } from 'lucide-react';
 import { Button, Chip } from '@/components-remake';
 import { ASSISTANT_FINISH_NOTE, ASSISTANT_MESSAGE_STATUS_NOTE, ASSISTANT_TABLE_GONE } from '@/config/assistant';
 import type { AssistantDraftAction, AssistantDraftActionState } from '@/hooks/use-assistant-drafts';
-import type { AssistantChatEntry, AssistantFeedback } from '@/types';
+import type { ApexBatchUndoResult, AssistantChatEntry, AssistantFeedback } from '@/types';
 import { AssistantMarkdown } from './assistant-markdown';
 import { MessageAttachments } from './attachment-view';
+import { DoorBatchCard } from './door-batch-card';
 import { DraftCard } from './draft-card';
 import { TourCard } from './guide';
 import { MessageFeedback } from './message-feedback';
@@ -21,12 +22,13 @@ interface Props {
   onDraftAction: (draftId: string, action: AssistantDraftAction) => void;
   onRetry: (entry: AssistantChatEntry) => void;
   onRated: (key: string, feedback: AssistantFeedback) => void;
+  onBatchUndone: (batchId: string, result: ApexBatchUndoResult) => void;
   onNavigate: () => void;
   /** Chỉ truyền cho tin cuối khi người dùng gửi được: không có thì không hiện chip chọn nhanh */
   onChoose?: (text: string) => void;
 }
 
-export function AssistantMessageItem({ entry, isStreaming, draftActions, onDraftAction, onRetry, onRated, onNavigate, onChoose }: Props) {
+export function AssistantMessageItem({ entry, isStreaming, draftActions, onDraftAction, onRetry, onRated, onBatchUndone, onNavigate, onChoose }: Props) {
   if (entry.role === 'user') {
     return (
       <div className="flex justify-end">
@@ -72,6 +74,11 @@ export function AssistantMessageItem({ entry, isStreaming, draftActions, onDraft
         </div>
       ))}
       {entry.hasTable && <p className="text-xs text-slate-500">{ASSISTANT_TABLE_GONE}</p>}
+      {entry.doorBatches.map((batch) => (
+        <div key={batch.batchId} className="w-full">
+          <DoorBatchCard batch={batch} onUndone={onBatchUndone} onNavigate={onNavigate} />
+        </div>
+      ))}
       {entry.drafts.map((draft) => (
         <div key={draft.id} className="w-full">
           <DraftCard draft={draft} action={draftActions[draft.id]} onAction={onDraftAction} onNavigate={onNavigate} />

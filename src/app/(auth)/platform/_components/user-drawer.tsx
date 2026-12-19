@@ -3,8 +3,23 @@
 import Link from 'next/link';
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, InfoRow, Tag } from '@/components-remake';
 import type { PlatformGlobalUser, PlatformUser } from '@/types';
+import { normalizeVnPhone } from '@/utils/validators';
 
 type Props = { user: PlatformUser | PlatformGlobalUser | null; onClose: () => void };
+
+function renderPhone(phoneNumber: string | null) {
+  const rawPhone = (phoneNumber ?? '').trim();
+  if (!rawPhone) return '–';
+  const tel = normalizeVnPhone(rawPhone);
+  if (/^\+?\d+$/.test(tel)) {
+    return (
+      <a href={`tel:${tel}`} className="tabular-nums text-primary underline-offset-2 md:hover:underline">
+        {rawPhone}
+      </a>
+    );
+  }
+  return <span className="tabular-nums">{rawPhone}</span>;
+}
 
 // Chi tiết người dùng: chỉ đọc
 export function UserDrawer({ user, onClose }: Props) {
@@ -26,6 +41,7 @@ export function UserDrawer({ user, onClose }: Props) {
                 )}
                 <InfoRow label="Tên đăng nhập">{user.username}</InfoRow>
                 <InfoRow label="Email">{user.email || '–'}</InfoRow>
+                <InfoRow label="Số điện thoại">{renderPhone(user.phoneNumber)}</InfoRow>
                 <InfoRow label="Trạng thái">
                   <Tag tone={user.deletedAt ? 'red' : 'green'}>{user.deletedAt ? 'Đã xoá' : 'Đang hoạt động'}</Tag>
                 </InfoRow>

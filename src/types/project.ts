@@ -314,6 +314,8 @@ export interface ProjectDoorPosition {
   revision: number;
   /** UUID nhóm: các cửa cùng thiết kế gộp 1 card (null = cửa đơn, kể cả dữ liệu cũ) */
   doorGroupId: string | null;
+  /** Khác null: cửa do APEX tạo trong loạt này và chưa có người kiểm */
+  apexBatchId: string | null;
   isMeasured?: boolean;
   measuredAt?: string | null;
   measureNote?: string | null;
@@ -345,6 +347,18 @@ export interface ProjectDoorPosition {
   color?: Pick<BrandColor, 'id' | 'name' | 'colorHex'> | null;
   supplier?: SupplierBrief | null;
   supplierDoor?: SupplierDoorBrief | null;
+}
+
+/** Lý do một cửa được giữ lại khi hoàn tác loạt APEX tạo */
+export type ApexBatchSkipReason = 'edited' | 'status_changed' | 'in_contract' | 'in_production' | 'in_glass_order';
+
+export interface ApexBatchUndoResult {
+  deletedCodes: string[];
+  skipped: Array<{ code: string; reason: ApexBatchSkipReason }>;
+}
+
+export interface ApexBatchReviewResult {
+  updatedCount: number;
 }
 
 /** Lý do không được tính lại BOM của vị trí cửa */

@@ -4,7 +4,15 @@ import { ASSISTANT_ENUM_MAPS, ASSISTANT_ERROR_MAP, ASSISTANT_FALLBACK_ERROR, ASS
 import { invalidateAdjustmentData } from '@/utils/attendance';
 import { formatCurrency } from '@/utils/currency';
 import queryClient from '@/utils/query';
-import type { AssistantChatEntry, AssistantDraft, AssistantDraftField, AssistantMessage, AssistantStreamEvent } from '@/types';
+import type {
+  AssistantChatEntry,
+  AssistantDoorBatch,
+  AssistantDoorBatchEntry,
+  AssistantDraft,
+  AssistantDraftField,
+  AssistantMessage,
+  AssistantStreamEvent,
+} from '@/types';
 
 export const toChatEntry = (message: AssistantMessage): AssistantChatEntry => ({
   key: `m-${message.id}`,
@@ -15,6 +23,7 @@ export const toChatEntry = (message: AssistantMessage): AssistantChatEntry => ({
   tables: [],
   tours: message.tours,
   choices: message.choices ?? [], // máy chủ cũ chưa có trường này
+  doorBatches: [],
   hasTable: message.hasTable,
   attachments: message.attachments,
   messageId: message.id,
@@ -45,6 +54,20 @@ export function applyStreamEvent(entry: AssistantChatEntry, { event, data }: Ass
     default:
       return entry;
   }
+}
+
+/**
+ * Sự kiện `doors`: đặt loạt cửa vào tin trả lời `replyKey`. Gửi lại tin thì máy chủ phát lại cùng loạt,
+ * nên gỡ thẻ cũ ở mọi tin khác và giữ kết quả hoàn tác đã có.
+ */
+export function placeDoorBatch(entries: AssistantChatEntry[], replyKey: string, batch: AssistantDoorBatch): AssistantChatEntry[] {
+  const isSame = (item: AssistantDoorBatchEntry) => item.batchId === batch.batchId;
+  const undo = entries.flatMap((entry) => entry.doorBatches).find((item) => isSame(item) && item.undo)?.undo;
+  return entries.map((entry) => {
+    const others = entry.doorBatches.filter((item) => !isSame(item));
+    if (entry.key === replyKey) return { ...entry, doorBatches: [...others, { ...batch, undo }] };
+    return others.length === entry.doorBatches.length ? entry : { ...entry, doorBatches: others };
+  });
 }
 
 const WORK_QUERY_KEYS = [

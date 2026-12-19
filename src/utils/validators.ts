@@ -1,9 +1,14 @@
-const VN_PHONE_REGEX = /^(0|\+84)[3|5|7|8|9][0-9]{8}$/;
+const VN_PHONE_REGEX = /^(0|\+84)[35789][0-9]{8}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Kiểm tra số điện thoại di động Việt Nam (bỏ qua khoảng trắng). */
+/** Chuẩn hóa số điện thoại Việt Nam (bỏ khoảng trắng, dấu gạch ngang và dấu chấm). */
+export function normalizeVnPhone(value: string): string {
+  return value.trim().replace(/[\s\-.]+/g, '');
+}
+
+/** Kiểm tra số điện thoại di động Việt Nam (bỏ qua khoảng trắng, gạch ngang, dấu chấm). */
 export function isValidVnPhone(value: string): boolean {
-  return VN_PHONE_REGEX.test(value.replace(/\s+/g, ''));
+  return VN_PHONE_REGEX.test(normalizeVnPhone(value));
 }
 
 /** Kiểm tra định dạng email cơ bản (bỏ khoảng trắng hai đầu). */

@@ -448,7 +448,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
         </aside>
       )}
       {selected && narrow && (
-        <Drawer isOpen={showInfo} onClose={() => setInfoOpen(false)} label={infoLabel}>
+        <Drawer isOpen={showInfo} onClose={() => setInfoOpen(false)} label={infoLabel} historyManaged>
           <DrawerHeader compact title={infoLabel} onClose={() => setInfoOpen(false)} />
           <DrawerBody>{infoBody}</DrawerBody>
         </Drawer>

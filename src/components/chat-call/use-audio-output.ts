@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { NativeCall } from '@/utils/native-call';
 
 interface Outputs {
   speaker: string;
@@ -21,16 +22,23 @@ const supportsSink = () => typeof HTMLMediaElement !== 'undefined' && 'setSinkId
  * - Gọi được tên cả hai loại (loa, ốp tai/tai nghe): nút bật/tắt loa ngoài.
  * - Không gọi được tên nhưng có từ 2 thiết bị phát (máy tính: loa laptop, tai nghe, màn hình…): nút bấm lần lượt chuyển thiết bị, tên thiết bị hiện ở `label`.
  * - Còn lại: `available = false`, giao diện ẩn nút.
+ * App Android/iOS (WebView không có setSinkId theo loa): đổi loa bằng plugin native; nút bật/tắt loa ngoài luôn hiện.
+ *   Mặc định: cả cuộc gọi thoại và video đều ra loa ngoài.
  * Cần quyền micro đã cấp (đang gọi) thì trình duyệt mới trả tên thiết bị.
  */
 export function useAudioOutput(enabled: boolean) {
+  const native = NativeCall.isSupported();
   const [outputs, setOutputs] = useState<Outputs | null>(null);
   const [devices, setDevices] = useState<Device[]>([]);
   const [speakerOn, setSpeakerOn] = useState(true);
   const [picked, setPicked] = useState(0);
 
   useEffect(() => {
-    if (!enabled || !supportsSink() || !navigator.mediaDevices?.enumerateDevices) return;
+    if (native && enabled) void NativeCall.setSpeaker(speakerOn);
+  }, [native, enabled, speakerOn]);
+
+  useEffect(() => {
+    if (native || !enabled || !supportsSink() || !navigator.mediaDevices?.enumerateDevices) return;
     let alive = true;
     const scan = async () => {
       const list = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audiooutput');
@@ -46,11 +54,11 @@ export function useAudioOutput(enabled: boolean) {
       alive = false;
       navigator.mediaDevices.removeEventListener('devicechange', scan);
     };
-  }, [enabled]);
+  }, [native, enabled]);
 
   const cycle = !outputs && devices.length >= 2;
   const toggle = useCallback(() => (cycle ? setPicked((i) => (i + 1) % devices.length) : setSpeakerOn((on) => !on)), [cycle, devices.length]);
   const current = cycle ? devices[picked % devices.length] : undefined;
-  const sinkId = outputs ? (speakerOn ? outputs.speaker : outputs.inner) : current?.id;
-  return { available: !!outputs || cycle, cycle, speakerOn, toggle, sinkId, label: current?.label };
+  const sinkId = native ? undefined : outputs ? (speakerOn ? outputs.speaker : outputs.inner) : current?.id;
+  return { available: native || !!outputs || cycle, cycle, speakerOn, toggle, sinkId, label: current?.label };
 }

@@ -116,6 +116,7 @@ export * from './lead';
 // Finance & Accounting
 export * from './finance';
 export * from './finance-fixed-asset';
+export * from './finance-overhead';
 
 
 
@@ -137,3 +138,4 @@ export * from './notification';
 
 // Chia sẻ hồ sơ kỹ thuật
 export * from './technical-sheet-share';
+export * from './upload';

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Download } from 'lucide-react';
 import { api, getFileExtension } from '@/utils';
+import { fetchPublicFile, isPublicFileUrl } from '@/utils/fetch-public-file';
 import { cn } from '@/utils/cn';
 import { BTN_PRIMARY } from './form';
 import { WordViewer } from './word-viewer';
@@ -38,22 +39,24 @@ export function kindOf(name: string, mime = ''): Kind {
 export function FileViewer({ url, fileName, mimeType, fill }: Props) {
   const tall = fill ? 'h-full' : 'h-[70dvh]';
   const kind = kindOf(fileName, mimeType);
+  // PDF ở MinIO công khai: pdf.js đọc theo Range từ URL, không nạp trọn tệp
+  const pdfByUrl = kind === 'pdf' && isPublicFileUrl(url);
   const [buffer, setBuffer] = useState<ArrayBuffer | null>(null);
   const [error, setError] = useState('');
   const [blobUrl, setBlobUrl] = useState('');
 
   useEffect(() => {
-    if (kind === 'other' || kind === 'video') return;
+    if (kind === 'other' || kind === 'video' || pdfByUrl) return;
     let live = true;
     let made = '';
-    api
-      .get(url, { responseType: 'arraybuffer' })
-      .then((r) => {
+    // Tệp công khai (MinIO) tải bằng fetch thuần không token; URL của API vẫn qua axios có token
+    (isPublicFileUrl(url) ? fetchPublicFile(url) : api.get<ArrayBuffer>(url, { responseType: 'arraybuffer' }).then((r) => r.data))
+      .then((data) => {
         if (!live) return;
-        if (!r.data?.byteLength) return setError('Tệp rỗng.');
-        setBuffer(r.data);
+        if (!data?.byteLength) return setError('Tệp rỗng.');
+        setBuffer(data);
         if (kind === 'image') {
-          made = URL.createObjectURL(new Blob([r.data], { type: mimeType || 'image/*' }));
+          made = URL.createObjectURL(new Blob([data], { type: mimeType || 'image/*' }));
           setBlobUrl(made);
         }
       })
@@ -62,7 +65,7 @@ export function FileViewer({ url, fileName, mimeType, fill }: Props) {
       live = false;
       if (made) URL.revokeObjectURL(made);
     };
-  }, [url, kind, mimeType]);
+  }, [url, kind, mimeType, pdfByUrl]);
 
   const html = useMemo(() => (kind === 'html' && buffer ? new TextDecoder().decode(buffer) : ''), [kind, buffer]);
 
@@ -89,6 +92,13 @@ export function FileViewer({ url, fileName, mimeType, fill }: Props) {
         {error}
       </p>
     );
+  const openOriginal = () => window.open(url, '_blank', 'noopener,noreferrer');
+  if (pdfByUrl)
+    return (
+      <div className={cn(tall, 'bg-slate-900')}>
+        <PdfViewer file={url} downloadUrl={url} onDownload={openOriginal} />
+      </div>
+    );
   if (!buffer) return <div aria-busy="true" aria-label="Đang tải tệp" className="h-64 animate-pulse bg-slate-200" />;
   if (kind === 'image')
     return (
@@ -96,7 +106,6 @@ export function FileViewer({ url, fileName, mimeType, fill }: Props) {
         <img src={blobUrl} alt={fileName} className={cn('max-w-full object-contain', fill ? 'max-h-full' : 'max-h-[70dvh]')} />
       </div>
     );
-  const openOriginal = () => window.open(url, '_blank', 'noopener,noreferrer');
   if (kind === 'pdf')
     return (
       <div className={cn(tall, 'bg-slate-900')}>

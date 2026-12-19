@@ -1,5 +1,12 @@
 // Tin nhắn nội bộ mã hóa đầu-cuối: máy chủ chỉ trả bản mã; `text`/`preview` do trình duyệt giải mã
 
+/** Link ký tạm để tải bản mã tệp chat thẳng từ MinIO */
+export interface ChatAttachmentUrl {
+  url: string;
+  expiresAt: string;
+  size: number;
+}
+
 export interface ChatKeys {
   publicKey: string;
   wrappedPrivateKey: string;

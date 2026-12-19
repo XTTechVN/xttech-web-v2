@@ -67,6 +67,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NativeFilePlugin.class);
         // Chỉ hiện trên màn hình khóa khi Activity được mở bởi cuộc gọi (không đặt cố định trong manifest)
         applyCallLockScreenMode(getIntent());
+        silenceIfAnswering(getIntent());
         super.onCreate(savedInstanceState);
         // Tạo sẵn kênh "Cuộc gọi" để người dùng chỉnh được trong Cài đặt trước cả cuộc gọi đầu tiên
         CallNotificationHelper.ensureChannel(this);
@@ -106,9 +107,17 @@ public class MainActivity extends BridgeActivity {
             @Override
             public void handleOnBackPressed() {
                 WebView webView = getBridge() != null ? getBridge().getWebView() : null;
-                if (webView != null && !isRootPage(webView.getUrl()) && webView.canGoBack()) {
-                    webView.goBack();
-                    return;
+                if (webView != null && !isRootPage(webView.getUrl())) {
+                    if (webView.canGoBack()) {
+                        webView.goBack();
+                        return;
+                    }
+                    // Hết lịch sử (mở từ thông báo, khởi động lại giữa chừng): lên trang cha gần nhất thay vì thoát app
+                    String parent = parentPath(webView.getUrl());
+                    if (parent != null) {
+                        openInApp(webView, parent);
+                        return;
+                    }
                 }
                 moveTaskToBack(true);
             }
@@ -117,6 +126,32 @@ public class MainActivity extends BridgeActivity {
 
     /** Trang gốc của app (trùng server.url của Capacitor): Back ở đây không quay lại trang trước. */
     private static final String ROOT_PATH = "/app/dashboard";
+
+    /**
+     * Trang cha gần nhất: bỏ đoạn cuối của đường dẫn (/app/warehouse/orders -> /app/warehouse); hết đoạn hoặc chạm
+     * "/app" thì về trang gốc. null khi đang ở ngoài app (trang công khai, đăng nhập) để Back đưa app xuống nền như cũ.
+     */
+    private static String parentPath(String url) {
+        if (url == null) return null;
+        String path = Uri.parse(url).getPath();
+        if (path == null) return null;
+        while (path.length() > 1 && path.endsWith("/")) {
+            path = path.substring(0, path.length() - 1);
+        }
+        if (!(path.equals("/chat") || path.startsWith("/chat/") || path.startsWith("/app/"))) return null;
+        int cut = path.lastIndexOf('/');
+        String parent = cut > 0 ? path.substring(0, cut) : "";
+        if (parent.isEmpty() || parent.equals("/app")) return ROOT_PATH;
+        return parent;
+    }
+
+    /** Chuyển trang bằng router của Next (không tải lại cả app); không có router thì đổi location. */
+    private static void openInApp(WebView webView, String path) {
+        String quoted = org.json.JSONObject.quote(path);
+        webView.evaluateJavascript(
+            "(function(p){var r=window.next&&window.next.router;if(r&&r.push){r.push(p);}else{window.location.assign(p);}})(" + quoted + ");",
+            null);
+    }
 
     private static boolean isRootPage(String url) {
         if (url == null) return false;
@@ -133,7 +168,16 @@ public class MainActivity extends BridgeActivity {
         setIntent(intent);
         // Phải tính trước super: plugin NativeCall xóa extras xt_call_action trong super.onNewIntent
         applyCallLockScreenMode(intent);
+        silenceIfAnswering(intent);
         super.onNewIntent(intent);
+    }
+
+    /** Bấm "Nghe": tắt chuông ngay, không đợi WebView và plugin nạp xong (khởi động nguội mất vài giây). */
+    private void silenceIfAnswering(Intent intent) {
+        CallNotificationHelper.CallInfo info = CallNotificationHelper.fromIntent(intent);
+        if (info != null && CallNotificationHelper.ACTION_ANSWER.equals(info.action)) {
+            CallNotificationHelper.cancelNotification(this, info.callId);
+        }
     }
 
     /**

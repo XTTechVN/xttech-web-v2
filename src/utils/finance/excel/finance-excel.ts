@@ -6,16 +6,19 @@ import {
   VAT_RATE_MAP,
   VOUCHER_TYPE_MAP,
 } from '@/config/finance';
+import { OVERHEAD_BASE_LABEL_MAP, OVERHEAD_CAPACITY_LABEL } from '@/config/finance-overhead';
 import type {
   CashbookReport,
   GeneralLedgerReport,
   NonDeductibleReport,
+  OverheadAllocationPreview,
   ProjectPnlReport,
   TaxInvoice,
   TrialBalanceReport,
   VatLedgerReport,
 } from '@/types';
 import { downloadOrShareBlob } from '@/utils/file';
+import { formatCapacityPercent, getOverheadBaseKind } from '@/utils/finance/overhead-base';
 
 const XLSX_MIME =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -582,4 +585,113 @@ export async function exportNonDeductibleExcel(
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Chi_Phi_Loai_Tru_B4');
   await saveWorkbook(wb, `Chi_Phi_Loai_Tru_B4_${report.fromDate}_${report.toDate}.xlsx`);
+}
+
+/**
+ * Xuất bảng phân bổ chi phí sản xuất chung (627x -> 154) ra Excel: 2 sheet
+ * (pool theo tài khoản, phân bổ theo công trình) đúng dữ liệu xem trước đang hiển thị.
+ */
+export async function exportOverheadAllocationExcel(
+  preview: OverheadAllocationPreview,
+): Promise<void> {
+  const periodLabel = `Tháng ${preview.month}/${preview.year}`;
+  const deductibleLabel = TAX_DEDUCTIBLE_BADGE_MAP.true.label;
+  const nonDeductibleLabel = TAX_DEDUCTIBLE_BADGE_MAP.false.label;
+  const poolLines = preview.poolByAccount ?? [];
+  const baseKind = getOverheadBaseKind(preview);
+  const baseColumn = OVERHEAD_BASE_LABEL_MAP[baseKind].column;
+
+  const poolRows: SheetCell[][] = [
+    [`POOL CHI PHÍ SẢN XUẤT CHUNG THEO TÀI KHOẢN - ${periodLabel}`],
+    [],
+    [
+      'Tài khoản',
+      'Tên tài khoản',
+      'Nhóm thuế',
+      'Tổng gộp (VNĐ)',
+      'Đã phân bổ (VNĐ)',
+      'Còn lại (VNĐ)',
+    ],
+  ];
+  poolLines.forEach((line) => {
+    poolRows.push([
+      line.accountCode,
+      line.accountName,
+      line.isTaxDeductible ? deductibleLabel : nonDeductibleLabel,
+      line.grossAmount,
+      line.alreadyAllocated,
+      line.remaining,
+    ]);
+  });
+  poolRows.push([
+    'TỔNG',
+    '',
+    '',
+    poolLines.reduce((sum, l) => sum + l.grossAmount, 0),
+    poolLines.reduce((sum, l) => sum + l.alreadyAllocated, 0),
+    poolLines.reduce((sum, l) => sum + l.remaining, 0),
+  ]);
+
+  const shareRows: SheetCell[][] = [
+    [`PHÂN BỔ CHI PHÍ CHUNG THEO CÔNG TRÌNH - ${periodLabel}`],
+    [`Tổng pool ${deductibleLabel}: ${preview.totalPoolDeductible}`, `Tổng pool ${nonDeductibleLabel}: ${preview.totalPoolNonDeductible}`],
+    [],
+    [
+      'Mã công trình',
+      'Tên công trình',
+      baseKind === 'manual' ? baseColumn : `${baseColumn} (VNĐ)`,
+      'Tỷ trọng (%)',
+      `Phân bổ ${deductibleLabel} (VNĐ)`,
+      `Phân bổ ${nonDeductibleLabel} (VNĐ)`,
+      'Tổng phân bổ (VNĐ)',
+    ],
+  ];
+  preview.shares.forEach((s) => {
+    shareRows.push([
+      s.projectCode,
+      s.projectName,
+      s.baseAmount,
+      s.ratioPercent,
+      s.allocatedDeductible,
+      s.allocatedNonDeductible,
+      s.allocatedDeductible + s.allocatedNonDeductible,
+    ]);
+  });
+  const totalDeductible = preview.shares.reduce((sum, s) => sum + s.allocatedDeductible, 0);
+  const totalNonDeductible = preview.shares.reduce((sum, s) => sum + s.allocatedNonDeductible, 0);
+  shareRows.push([
+    'TỔNG',
+    '',
+    preview.shares.reduce((sum, s) => sum + s.baseAmount, 0),
+    '',
+    totalDeductible,
+    totalNonDeductible,
+    totalDeductible + totalNonDeductible,
+  ]);
+  if (preview.normalCapacityBase != null) {
+    // Số tiền đặt ở cột 3 (cột số của sheet); tỷ lệ là chuỗi để không bị làm tròn theo định dạng tiền
+    shareRows.push(
+      [],
+      [`${OVERHEAD_CAPACITY_LABEL.normal} (VNĐ)`, '', preview.normalCapacityBase],
+      [`${OVERHEAD_CAPACITY_LABEL.actual} (VNĐ)`, '', preview.capacityActualBase],
+      [OVERHEAD_CAPACITY_LABEL.utilization, '', formatCapacityPercent(preview.capacityUtilizationPercent)],
+      [`${OVERHEAD_CAPACITY_LABEL.unabsorbed} (VNĐ)`, '', preview.fixedUnabsorbedToCogs],
+    );
+  }
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(
+    wb,
+    buildSheetFromAoa(poolRows, [14, 34, 22, 20, 20, 20], [3, 4, 5], 3),
+    'Pool_Theo_TK',
+  );
+  XLSX.utils.book_append_sheet(
+    wb,
+    buildSheetFromAoa(shareRows, [16, 34, 20, 12, 24, 24, 20], [2, 4, 5, 6], 4),
+    'Phan_Bo_Cong_Trinh',
+  );
+  await saveWorkbook(
+    wb,
+    `Phan_Bo_Chi_Phi_SXC_${preview.year}_${String(preview.month).padStart(2, '0')}.xlsx`,
+  );
 }

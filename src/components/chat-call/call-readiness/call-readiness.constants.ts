@@ -40,6 +40,13 @@ export const READINESS_ITEMS: readonly ReadinessItem[] = [
     required: true,
   },
   {
+    key: 'overlay',
+    target: 'overlay',
+    title: 'Hiển thị trên ứng dụng khác',
+    description: 'Cần để hiện màn hình cuộc gọi đến khi máy không hiện thông báo. Nếu thấy danh sách ứng dụng, chọn XTTech rồi bật.',
+    required: true,
+  },
+  {
     key: 'batteryUnrestricted',
     target: 'battery',
     popup: true,

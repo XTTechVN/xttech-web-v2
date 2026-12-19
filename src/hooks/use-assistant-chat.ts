@@ -5,12 +5,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { getAssistantConversation } from '@/actions/assistant';
 import { AssistantRequestError, streamAssistantMessage } from '@/actions/assistant/stream';
-import { ASSISTANT_ERROR_MAP } from '@/config/assistant';
+import { APEX_DOOR_TOOL_NAMES, ASSISTANT_ERROR_MAP } from '@/config/assistant';
 import { useGuideStore } from '@/stores/useGuideStore';
-import { applyStreamEvent, assistantErrorMessage, toChatEntry } from '@/utils/assistant';
-import type { AssistantAttachment, AssistantChatEntry, AssistantFeedback, AssistantThinkingLevel } from '@/types';
+import { applyStreamEvent, assistantErrorMessage, placeDoorBatch, toChatEntry } from '@/utils/assistant';
+import { invalidateProjectDoorData, projectIdFromPath } from '@/utils/project-doors';
+import type { ApexBatchUndoResult, AssistantAttachment, AssistantChatEntry, AssistantFeedback, AssistantThinkingLevel } from '@/types';
 import { useAssistantDrafts } from './use-assistant-drafts';
 import { ASSISTANT_STATUS_KEY } from './use-assistant-status';
+import { useCan } from './use-can';
+import { PREVIEW_SYNC_PERMISSION, startPositionPreviewSync } from './use-position-preview-sync';
 
 export const ASSISTANT_CONVERSATIONS_KEY = 'assistant-conversations';
 
@@ -19,6 +22,8 @@ interface Turn {
   clientMessageId: string;
   replyKey: string;
   attachments: AssistantAttachment[];
+  /** Dự án đang mở lúc gửi: gửi lại vẫn vào đúng dự án đó */
+  projectId?: number;
 }
 
 interface TurnOutcome {
@@ -27,7 +32,7 @@ interface TurnOutcome {
   error: string;
 }
 
-const replyPlaceholder = ({ content, clientMessageId, replyKey, attachments }: Turn): AssistantChatEntry => ({
+const replyPlaceholder = ({ content, clientMessageId, replyKey, attachments, projectId }: Turn): AssistantChatEntry => ({
   key: replyKey,
   role: 'assistant',
   content: '',
@@ -36,13 +41,16 @@ const replyPlaceholder = ({ content, clientMessageId, replyKey, attachments }: T
   tables: [],
   tours: [],
   choices: [],
-  retry: { content, clientMessageId, attachments },
+  doorBatches: [],
+  retry: { content, clientMessageId, attachments, projectId },
 });
 
 /** `thinkingLevel`: mức người dùng đã chọn, áp dụng cho cả tin gửi mới lẫn gửi lại */
 export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
   const queryClient = useQueryClient();
   const pathname = usePathname();
+  const { can } = useCan();
+  const canSyncPreview = can(PREVIEW_SYNC_PERMISSION);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [entries, setEntries] = useState<AssistantChatEntry[]>([]);
   const [isStreaming, setStreaming] = useState(false);
@@ -52,7 +60,7 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
   const controllerRef = useRef<AbortController | null>(null);
   const loadRef = useRef(0);
   // Tin gửi hỏng trước khi server nhận: gửi lại đúng nội dung thì giữ clientMessageId để không nhân đôi
-  const unsentRef = useRef<{ content: string; conversationId: string | null; clientMessageId: string; files: string } | null>(null);
+  const unsentRef = useRef<{ content: string; conversationId: string | null; clientMessageId: string; files: string; projectId?: number } | null>(null);
 
   const { draftActions, runDraftAction, refreshDrafts } = useAssistantDrafts(conversationRef, setEntries);
 
@@ -80,6 +88,7 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
       let accepted = false;
       let finished = false;
       let hasDraft = false;
+      let createdDoorsProject: number | undefined;
       let error = '';
       const isCurrent = () => controllerRef.current === controller;
       const patchReply = (patch: (entry: AssistantChatEntry) => AssistantChatEntry) =>
@@ -95,7 +104,7 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
             conversationId: conversationRef.current,
             content: turn.content,
             clientMessageId: turn.clientMessageId,
-            context: { path: pathname.slice(0, 200), guide },
+            context: { path: pathname.slice(0, 200), guide, projectId: turn.projectId },
             attachmentIds: turn.attachments.map((a) => a.id),
             thinkingLevel,
           },
@@ -112,6 +121,14 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
               }
               if (event.event === 'done' || event.event === 'error') finished = true;
               if (event.event === 'draft') hasDraft = true;
+              // Công cụ đã chạy thì dữ liệu dự án có thể đã đổi, kể cả khi mất sự kiện `doors` sau đó
+              if (event.event === 'tool' && APEX_DOOR_TOOL_NAMES.includes(event.data.name)) createdDoorsProject = turn.projectId;
+              if (event.event === 'doors') {
+                invalidateProjectDoorData(event.data.projectId);
+                if (canSyncPreview) void startPositionPreviewSync(event.data.projectId);
+                setEntries((list) => placeDoorBatch(list, turn.replyKey, event.data));
+                return;
+              }
               patchReply((entry) => applyStreamEvent(entry, event));
             },
           },
@@ -125,6 +142,7 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
       }
 
       const aborted = controller.signal.aborted;
+      if (createdDoorsProject) invalidateProjectDoorData(createdDoorsProject);
       if (isCurrent()) {
         controllerRef.current = null;
         setStreaming(false);
@@ -139,7 +157,7 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
       void queryClient.invalidateQueries({ queryKey: [ASSISTANT_CONVERSATIONS_KEY] });
       return { accepted, aborted, error };
     },
-    [pathname, queryClient, refreshDrafts, switchConversation, thinkingLevel],
+    [canSyncPreview, pathname, queryClient, refreshDrafts, switchConversation, thinkingLevel],
   );
 
   /** Xong khi server đã nhận tin; ném lỗi khi chưa nhận để ô nhập giữ nguyên nội dung */
@@ -153,23 +171,24 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
         }
         const previous = unsentRef.current;
         const files = attachments.map((a) => a.id).join(',');
-        const reuse = previous && previous.content === content && previous.files === files && previous.conversationId === conversationRef.current;
+        const projectId = projectIdFromPath(pathname);
+        const reuse = previous && previous.content === content && previous.files === files && previous.projectId === projectId && previous.conversationId === conversationRef.current;
         const clientMessageId = reuse ? previous.clientMessageId : crypto.randomUUID();
         unsentRef.current = null;
-        const turn: Turn = { content, clientMessageId, replyKey: `a-${clientMessageId}`, attachments };
+        const turn: Turn = { content, clientMessageId, replyKey: `a-${clientMessageId}`, attachments, projectId };
         const userKey = `u-${clientMessageId}`;
         const startedIn = conversationRef.current;
-        setEntries((list) => [...list, { key: userKey, role: 'user', content, status: 'ok', drafts: [], tables: [], tours: [], choices: [], attachments }, replyPlaceholder(turn)]);
+        setEntries((list) => [...list, { key: userKey, role: 'user', content, status: 'ok', drafts: [], tables: [], tours: [], choices: [], doorBatches: [], attachments }, replyPlaceholder(turn)]);
 
         void runTurn(turn, resolve).then((outcome) => {
           if (outcome.accepted) return;
           setEntries((list) => list.filter((e) => e.key !== userKey && e.key !== turn.replyKey));
-          unsentRef.current = { content, conversationId: startedIn, clientMessageId, files };
+          unsentRef.current = { content, conversationId: startedIn, clientMessageId, files, projectId };
           if (!outcome.aborted) setSendError(outcome.error);
           reject(new Error(outcome.error || 'aborted'));
         });
       }),
-    [runTurn],
+    [pathname, runTurn],
   );
 
   const retry = useCallback(
@@ -180,8 +199,8 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
       setEntries((list) =>
         list.flatMap((e) => {
           if (e.key !== failed.key) return [e];
-          // Tin hỏng đã có thẻ nháp, bảng hoặc thẻ chỉ dẫn thì giữ lại, câu trả lời mới nằm ngay sau
-          return e.drafts.length || e.tables.length || e.tours.length ? [{ ...e, retry: undefined }, next] : [next];
+          // Tin hỏng đã có thẻ nháp, bảng, thẻ chỉ dẫn hoặc loạt cửa thì giữ lại, câu trả lời mới nằm ngay sau
+          return e.drafts.length || e.tables.length || e.tours.length || e.doorBatches.length ? [{ ...e, retry: undefined }, next] : [next];
         }),
       );
       void runTurn(turn, () => undefined);
@@ -226,6 +245,18 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
     [],
   );
 
+  const setBatchUndone = useCallback(
+    (batchId: string, undo: ApexBatchUndoResult) =>
+      setEntries((list) =>
+        list.map((e) =>
+          e.doorBatches.some((batch) => batch.batchId === batchId)
+            ? { ...e, doorBatches: e.doorBatches.map((batch) => (batch.batchId === batchId ? { ...batch, undo } : batch)) }
+            : e,
+        ),
+      ),
+    [],
+  );
+
   return {
     conversationId,
     entries,
@@ -241,5 +272,6 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
     draftActions,
     runDraftAction,
     setFeedback,
+    setBatchUndone,
   };
 }

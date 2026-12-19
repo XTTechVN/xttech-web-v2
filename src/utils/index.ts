@@ -34,3 +34,4 @@ export * from './highlight-row';
 export * from './attendance';
 export * from './assistant';
 export * from './concurrency';
+export * from './project-doors';

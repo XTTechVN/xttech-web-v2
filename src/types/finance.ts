@@ -1,3 +1,13 @@
+import type {
+  OverheadAllocationBasis,
+  OverheadAllocationMode,
+  OverheadPoolAccountLine,
+  OverheadProjectAdjustment,
+  OverheadRule,
+  OverheadCapacityFigures,
+  OverheadWarning,
+} from './finance-overhead';
+
 export type AccountingRegime = 'tt99' | 'tt133';
 
 export type AccountRegimeScope = 'tt99' | 'tt133' | 'both';
@@ -70,11 +80,6 @@ export type FinancePageKey =
 // =========================================================================
 // 1. FINANCE SETTINGS & SEEDING
 // =========================================================================
-export type OverheadAllocationBasis =
-  | 'direct_cost_621_622'
-  | 'material_621'
-  | 'labor_622';
-
 export type CashCountStatus = 'draft' | 'confirmed' | 'voided';
 
 export interface FinanceSetting {
@@ -899,59 +904,238 @@ export interface SourceQueueImportPayload {
   autoPost?: boolean;
 }
 
-export interface ClosingPreviewLine {
+/** Các bước kết chuyển cuối kỳ, theo thứ tự hạch toán */
+export type ClosingStepCode =
+  | 'wip_to_154'
+  | 'cogs_154_to_632'
+  | 'revenue_deduction_to_511'
+  | 'revenue_to_911'
+  | 'expense_to_911'
+  | 'cit_accrual'
+  | 'cit_to_911'
+  | 'result_to_4212'
+  | 'retained_earnings_rollover';
+
+export type ClosingCheckLevel = 'blocker' | 'warning' | 'info';
+
+export type ClosingCheckCode =
+  | 'PERIOD_LOCKED'
+  | 'PERIOD_TAX_FILED'
+  | 'CLOSING_ACCOUNT_MISSING'
+  | 'UNALLOCATED_OVERHEAD'
+  | 'UNPOSTED_VOUCHERS'
+  | 'DEPRECIATION_NOT_RUN'
+  | 'PRIOR_PERIOD_NOT_CLOSED'
+  | 'LATER_PERIOD_CLOSED'
+  | 'WIP_NEGATIVE'
+  | 'REVENUE_WITHOUT_COGS'
+  | 'COMPLETED_PROJECT_WIP_REMAINS'
+  | 'RETAINED_EARNINGS_NOT_ROLLED'
+  | 'FOREIGN_CURRENCY_VOUCHERS'
+  | 'LEGACY_CLOSING_AMBIGUOUS'
+  | 'NEXT_YEAR_ROLLOVER_EXISTS'
+  | 'CIT_OVER_ACCRUED';
+
+/** Tab đích khi bấm "Đi tới" ở một mục kiểm tra (khớp tab con của Tổng hợp & khóa sổ) */
+export type ClosingCheckTarget =
+  | 'overhead_allocation'
+  | 'fixed_asset_depreciation'
+  | 'journal'
+  | 'period_locks';
+
+export type CogsReason =
+  | 'completed'
+  | 'handed_over'
+  | 'acceptance_signed'
+  | 'revenue_in_period'
+  | 'manual';
+
+export type ClosingPeriodStatus = 'posted' | 'voided';
+
+/** Số giá vốn 154 -> 632 kế toán chọn cho một công trình (`projectId` null = phần không gắn công trình) */
+export interface CogsSelection {
+  projectId: number | null;
+  amount: number;
+}
+
+export interface ClosingPreviewRequest {
+  year: number;
+  month: number;
+  /** Chỉ gửi ở POST preview */
+  postingDate?: string | null;
+  /** Chỉ gửi ở POST preview. null = dùng gợi ý; mảng = đúng danh sách đã chọn, công trình vắng mặt = 0 */
+  cogsSelections?: CogsSelection[] | null;
+  /** Chỉ gửi ở POST preview. null = số gợi ý; 0 = không trích kỳ này */
+  citAmount?: number | null;
+}
+
+export interface ClosingExecuteRequest {
+  year: number;
+  month: number;
+  postingDate: string | null;
+  description: string | null;
+  /** Kỳ đã kết chuyển thì phải gửi true để hủy bộ cũ và lập lại */
+  replaceExisting: boolean;
+  /** null = dùng gợi ý của hệ thống */
+  cogsSelections: CogsSelection[] | null;
+  /** Số thuế TNDN trích kỳ này: null = số gợi ý; 0 = không trích */
+  citAmount: number | null;
+}
+
+/** Thuế TNDN tạm tính lũy kế từ đầu năm tài chính tới hết kỳ kết chuyển */
+export interface ClosingCitInfo {
+  ratePercent: number;
+  isQuarterEnd: boolean;
+  /** Quý theo năm tài chính (1-4) */
+  quarter: number;
+  ytdFromDate: string;
+  ytdProfitBeforeTax: number;
+  ytdNonDeductible: number;
+  ytdTaxableIncome: number;
+  ytdEstimatedCit: number;
+  /** Thuế TNDN đã trích (8211) từ đầu năm, không gồm bộ kết chuyển của kỳ đang xem */
+  ytdAccrued: number;
+  suggestedAmount: number;
+  /** Số sẽ trích kỳ này (bằng `suggestedAmount` khi không gửi `citAmount`) */
+  selectedAmount: number;
+}
+
+export interface ClosingCheck {
+  code: ClosingCheckCode;
+  level: ClosingCheckLevel;
+  message: string;
+  count: number | null;
+  targetTab: ClosingCheckTarget | null;
+}
+
+export interface CogsCandidate {
+  projectId: number | null;
+  projectCode: string | null;
+  projectName: string | null;
+  projectStatus: string | null;
+  completedDate: string | null;
+  acceptanceSignedAt: string | null;
+  wipBalance: number;
+  wipDeductible: number;
+  wipNonDeductible: number;
+  revenueInPeriod: number;
+  reason: CogsReason | null;
+  suggestedAmount: number;
+  selectedAmount: number;
+}
+
+export interface ClosingEntry {
+  debitAccountId: number;
+  debitAccountCode: string;
+  debitAccountName: string;
+  creditAccountId: number;
+  creditAccountCode: string;
+  creditAccountName: string;
+  amount: number;
+  projectId: number | null;
+  projectCode: string | null;
+  projectName: string | null;
+  isTaxDeductible: boolean;
+  description: string;
+}
+
+export interface ClosingStep {
+  stepCode: ClosingStepCode;
+  order: number;
+  voucherType: Extract<VoucherType, 'closing_entry' | 'general_journal'>;
+  postingDate: string;
+  isApplicable: boolean;
+  skipReason: string | null;
+  totalAmount: number;
+  entries: ClosingEntry[];
+}
+
+/** Kết quả kinh doanh rút gọn (kiểu B02) sau khi giả lập các bước kết chuyển */
+export interface ClosingResultSummary {
+  grossRevenue: number;
+  revenueDeductions: number;
+  netRevenue: number;
+  cogs: number;
+  grossProfit: number;
+  financialIncome: number;
+  financialExpense: number;
+  sellingExpense: number;
+  adminExpense: number;
+  otherIncome: number;
+  otherExpense: number;
+  profitBeforeTax: number;
+  citExpense: number;
+  netProfitAfterTax: number;
+}
+
+/** TK loại 5-9 còn số dư sau khi giả lập kết chuyển (mong đợi rỗng) */
+export interface ClosingResidualAccount {
   accountId: number;
   accountCode: string;
   accountName: string;
-  category: AccountCategory;
-  debitBalance: number;
-  creditBalance: number;
-  closingAmount: number;
-  isTaxDeductible: boolean;
-  transferDirection: 'to_911_debit' | 'to_911_credit' | 'profit_to_4212' | 'loss_to_4212';
+  balance: number;
 }
 
-export interface ClosingPreview {
+export interface ClosingPeriodSummary {
   year: number;
   month: number;
+  status: ClosingPeriodStatus;
+  postedAt: string | null;
+  postedByName: string | null;
+  profitBeforeTax: number;
+  citExpense: number;
+  netProfitAfterTax: number;
+  voucherCount: number;
+  _can?: { void?: boolean };
+}
+
+export interface ClosingPeriodVoucher {
+  /** null với phiếu kết chuyển kiểu cũ `KC-YYYY-MM` */
+  stepCode: ClosingStepCode | null;
+  voucherId: number;
+  voucherNo: string;
+  voucherType: Extract<VoucherType, 'closing_entry' | 'general_journal'>;
+  postingDate: string;
+  totalAmount: number;
+  status: ClosingPeriodStatus;
+}
+
+export interface ClosingPeriodDetail extends ClosingPeriodSummary {
+  vouchers: ClosingPeriodVoucher[];
+}
+
+export interface ClosingPeriodVoidRequest {
+  reason: string;
+}
+
+export interface ClosingPreviewResponse {
+  year: number;
+  month: number;
+  regime: AccountingRegime;
+  periodStartDate: string;
   periodEndDate: string;
   isPeriodLocked: boolean;
-  revenueTotal: number;
-  expenseTotal: number;
-  netProfitBeforeTax: number;
-  b4NonDeductibleTotal: number;
+  isTaxFiled: boolean;
+  isFiscalYearStart: boolean;
+  existingPeriod: ClosingPeriodSummary | null;
+  checks: ClosingCheck[];
+  cogsCandidates: CogsCandidate[];
+  steps: ClosingStep[];
+  summary: ClosingResultSummary;
+  residualAccounts: ClosingResidualAccount[];
+  citRatePercent: number;
+  cit: ClosingCitInfo;
   accountingProfit: number;
   nonDeductibleExpenseTotal: number;
   nonDeductibleInventoryWipTotal: number;
   taxableIncome: number;
   estimatedCitAmount: number;
   taxSavingsLostEstimate: number;
-  items: ClosingPreviewLine[];
-  alreadyClosedVoucherId?: number | null;
-  alreadyClosedVoucherNo?: string | null;
-  hasUnallocatedOverhead?: boolean;
-}
-
-export interface ClosingExecutePayload {
-  year: number;
-  month: number;
-  postingDate?: string;
-  description?: string;
-  autoPost?: boolean;
 }
 
 export interface ClosingExecuteResponse {
-  vouchers: VoucherDetail[];
-  closedCount: number;
-  netProfitBeforeTax: number;
-  b4NonDeductibleTotal: number;
-  accountingProfit: number;
-  nonDeductibleExpenseTotal: number;
-  nonDeductibleInventoryWipTotal: number;
-  taxableIncome: number;
-  estimatedCitAmount: number;
-  taxSavingsLostEstimate: number;
-  message?: string | null;
+  period: ClosingPeriodDetail;
+  message: string;
 }
 
 // =========================================================================
@@ -1417,6 +1601,10 @@ export interface FiscalYearConfig {
   citRatePercent: number;
   lossCarryforwardAmount: number;
   openingVatCredit22?: number;
+  overheadRules: OverheadRule[];
+  excludedProjectStatuses: string[];
+  /** Giá trị 621 + 622 của một tháng hoạt động bình thường; `null` = tắt */
+  normalCapacityBaseMonthly: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1427,6 +1615,11 @@ export interface FiscalYearConfigUpdate {
   citRatePercent?: number;
   lossCarryforwardAmount?: number;
   openingVatCredit22?: number;
+  /** Có gửi = thay toàn bộ quy tắc của năm; `[]` = xóa hết; không gửi = giữ nguyên */
+  overheadRules?: OverheadRule[];
+  excludedProjectStatuses?: string[];
+  /** Không gửi = giữ nguyên; `null` = tắt; > 0 = đặt */
+  normalCapacityBaseMonthly?: number | null;
   reason?: string | null;
 }
 
@@ -1438,9 +1631,12 @@ export interface OverheadAllocationProjectShare {
   ratioPercent: number;
   allocatedDeductible: number;
   allocatedNonDeductible: number;
+  projectStatus?: string | null;
+  isManual?: boolean;
+  adjustmentNote?: string | null;
 }
 
-export interface OverheadAllocationPreview {
+export interface OverheadAllocationPreview extends OverheadCapacityFigures {
   year: number;
   month: number;
   accountingRegime: AccountingRegime;
@@ -1455,11 +1651,25 @@ export interface OverheadAllocationPreview {
   isIdleCapacityToCogs: boolean;
   alreadyAllocatedRunId?: number | null;
   alreadyAllocatedVoucherNo?: string | null;
+  /** Đã phân bổ ở các lần chạy còn hiệu lực trong kỳ (nhóm được trừ / loại trừ B4) */
+  alreadyAllocatedDeductible?: number | null;
+  alreadyAllocatedNonDeductible?: number | null;
+  poolByAccount?: OverheadPoolAccountLine[] | null;
+  warnings?: OverheadWarning[] | null;
+  /** Quy tắc theo nhóm TK đã dùng; null = tiêu thức mặc định cả năm */
+  appliedRules?: OverheadRule[] | null;
   shares: OverheadAllocationProjectShare[];
+  mode: OverheadAllocationMode;
+  canExecute: boolean;
+  /** Mã lỗi khiến không chạy được; `blockedMessage` là câu dự phòng của máy chủ */
+  blockedReason: string | null;
+  blockedMessage: string | null;
 }
 
-export interface OverheadAllocationRun {
+export interface OverheadAllocationRun extends OverheadCapacityFigures {
   id: number;
+  /** Lần phân bổ trong kỳ: 1 là lần đầu, lớn hơn 1 là bổ sung */
+  runNo: number;
   fiscalYear: number;
   periodMonth: number;
   accountingRegime: AccountingRegime;
@@ -1471,6 +1681,10 @@ export interface OverheadAllocationRun {
   unallocatedToCogsAmount: number;
   status: string;
   allocationDetails: OverheadAllocationProjectShare[];
+  poolByAccount?: OverheadPoolAccountLine[] | null;
+  warnings?: OverheadWarning[] | null;
+  adjustments?: OverheadProjectAdjustment[] | null;
+  appliedRules?: OverheadRule[] | null;
   createdById?: string | null;
   createdByName?: string | null;
   createdAt: string;
@@ -1482,6 +1696,8 @@ export interface OverheadAllocationExecutePayload {
   month: number;
   postingDate?: string | null;
   description?: string | null;
+  projectAdjustments?: OverheadProjectAdjustment[] | null;
+  mode?: OverheadAllocationMode;
 }
 
 // =========================================================================

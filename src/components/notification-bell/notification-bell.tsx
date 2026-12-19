@@ -64,8 +64,14 @@ export function NotificationBell() {
   const openNotification = (n: AppNotification) => {
     if (!n.readAt) readNotification(n.id);
     const path = toAppPath(n.url);
-    if (path) closeLayerThenGo(() => setOpen(false), () => router.push(path));
-    else setOpen(false);
+    if (!path) return setOpen(false);
+    // Chỉ drawer trên điện thoại mới giữ một mục lịch sử (`xtLayer`); hộp thả xuống trên desktop không dùng `pushLayer`,
+    // nên nếu `history.state` còn dấu `xtLayer` cũ mà chờ `popstate` sẽ kẹt và không chuyển trang.
+    if (isMobile) closeLayerThenGo(() => setOpen(false), () => router.push(path));
+    else {
+      setOpen(false);
+      router.push(path);
+    }
   };
 
   const toggle = () => {

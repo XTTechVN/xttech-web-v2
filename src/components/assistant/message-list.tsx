@@ -84,6 +84,7 @@ export function MessageList({ chat, capabilities, canSend, onPick, onNavigate }:
                 onDraftAction={chat.runDraftAction}
                 onRetry={chat.retry}
                 onRated={chat.setFeedback}
+                onBatchUndone={chat.setBatchUndone}
                 onNavigate={onNavigate}
                 onChoose={canSend && index === count - 1 ? onPick : undefined}
               />

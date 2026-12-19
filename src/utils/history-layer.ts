@@ -26,7 +26,13 @@ const urlWith = (changes: Record<string, string | null>): string => {
 
 const stripKeys = (keys: string[]) => {
   const remaining = currentLayers().filter((key) => !keys.includes(key));
-  window.history.replaceState({ [LAYERS_KEY]: remaining }, '', urlWith(Object.fromEntries(keys.map((key) => [key, null]))));
+  // Giữ dấu lớp khác (vd `xtLayer` của Drawer) trong history.state; bỏ cờ nội bộ của Next để Next cập nhật useSearchParams
+  const state: Record<string, unknown> = { ...(window.history.state as Record<string, unknown> | null) };
+  delete state.__NA;
+  delete state._N;
+  delete state.__PRIVATE_NEXTJS_INTERNALS_TREE;
+  state[LAYERS_KEY] = remaining;
+  window.history.replaceState(state, '', urlWith(Object.fromEntries(keys.map((key) => [key, null]))));
 };
 
 /**

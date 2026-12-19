@@ -20,6 +20,7 @@ import { attendanceCapabilities, attendanceDrafts, attendanceEnums, attendanceFi
 import { catalogCapabilities, catalogEnums, catalogFields, catalogTables } from './catalog';
 import { contractCapabilities, contractDrafts, contractEnums, contractFields, contractTables } from './contracts';
 import { customerCapabilities, customerDrafts, customerEnums, customerFields, customerTables } from './customers';
+import { doorDesignCapabilities } from './door-design';
 import { documentCapabilities, documentDrafts, documentEnums, documentFields, documentTables } from './documents';
 import { financeCapabilities, financeDrafts, financeEnums, financeFields, financeFieldsByKind, financeFieldsByTable, financeTables, financeWarnings } from './finance';
 import { leaveCapabilities, leaveDrafts, leaveEnums, leaveFields } from './leave';
@@ -35,6 +36,7 @@ import { warehouseCapabilities, warehouseDrafts, warehouseEnums, warehouseFields
 import { warrantyCapabilities, warrantyDrafts, warrantyEnums, warrantyFields } from './warranty';
 
 export { ASSISTANT_FIELD_LABEL_BY_REQUEST_TYPE } from './attendance';
+export * from './door-design';
 export { CHANGE_ARROW_LABEL, CHANGE_EMPTY_LABEL, CHANGE_REMOVED_LABEL, DANGER_WARNING_CODES, LINE_CHANGE_LABEL, NEEDS_CHECK_LABEL, VOUCHER_LINE_FIELD_LABEL, VOUCHER_LINE_TITLE, VOUCHER_REASON_KINDS } from './finance';
 
 export { ASSISTANT_THINKING_DEFAULT_NOTE, ASSISTANT_THINKING_LEVEL_MAP, ASSISTANT_THINKING_STORAGE_KEY } from './thinking';
@@ -59,6 +61,7 @@ export const ASSISTANT_CAPABILITY_MAP: Record<AssistantCapabilityKey, NonNullabl
   ...financeCapabilities,
   ...documentCapabilities,
   ...subscriptionCapabilities,
+  ...doorDesignCapabilities,
 };
 
 /** Gợi ý hỏi cách dùng, luôn hiện bất kể quyền */
@@ -237,6 +240,10 @@ export const ASSISTANT_ERROR_MAP: Record<string, string> = {
   MODEL_NO_VISION: 'Mô hình AI đang dùng chưa đọc được ảnh. Hãy gửi tài liệu chữ hoặc mô tả ảnh bằng lời.',
   ASSISTANT_SELF_REVIEW_BLOCKED: 'Trợ lý không duyệt đơn của chính bạn. Nếu được phép, hãy thao tác ở màn hình danh sách.',
   NO_PERMISSION: 'Bạn không còn quyền thực hiện thao tác này.',
+  DRAWING_READ_FAILED: 'APEX không đọc được trang bản vẽ này.',
+  INVALID_FILE: 'Ảnh trang bản vẽ không hợp lệ.',
+  FILE_TOO_LARGE: 'Ảnh trang bản vẽ quá lớn.',
+  APEX_BATCH_NOT_FOUND: 'Loạt cửa này không còn cửa nào chờ kiểm (đã hoàn tác hoặc đã kiểm).',
   NOT_OWNER: 'Bạn chỉ thao tác được trên dữ liệu của mình.',
   NOT_IN_DEPT: 'Bạn chỉ thao tác được trong phòng ban của mình.',
   WRONG_STATE: 'Trạng thái hiện tại không cho phép thao tác này.',
@@ -293,6 +300,8 @@ const ASSISTANT_PRIVACY_POINTS_REST: string[] = [
   'Số điện thoại bạn nhập được thay bằng mã trước khi gửi đi.',
   'Số tiền báo giá, hợp đồng, công nợ, giá vật tư, số liệu tài chính và tên tài liệu do trợ lý tra cứu chỉ hiện cho bạn, không gửi tới AI. Nội dung bạn tự gõ thì vẫn được gửi.',
   'Trợ lý chỉ xem được dữ liệu theo đúng quyền của bạn. Mọi phiếu chỉ được gửi sau khi bạn bấm xác nhận.',
+  `Riêng cửa trong dự án: khi bạn đang mở một dự án và nhờ tạo cửa, ${ASSISTANT_NAME} ghi cửa thẳng vào dự án đó mà không hỏi xác nhận. Cửa mang nhãn chưa kiểm và có nút hoàn tác. Lúc này, tệp đính kèm gần nhất của cuộc trò chuyện được gửi lại tới dịch vụ AI ở các câu tiếp theo.`,
+  'Khi bạn đang mở một dự án và bật "Đọc như bản vẽ cửa", tệp PDF không được tải lên máy chủ: trình duyệt tách ảnh từng trang (tối đa 80 trang) và ảnh cắt từng cửa. Các ảnh này, kể cả khung tên (tên khách, địa chỉ công trình), được gửi tới dịch vụ AI để đọc. Tên tệp và kết quả đọc được lưu trên máy chủ để gửi lại cùng tệp thì không phải đọc lại.',
   'Trợ lý có thể trả lời sai, hãy kiểm tra lại thông tin quan trọng.',
   'Khi bạn gõ @APEX trong Tin nhắn, tối đa 30 tin chữ gần nhất của cuộc trò chuyện (gồm tin của người khác) được giải mã trên máy bạn và gửi tới dịch vụ AI cùng câu hỏi. Nếu tin gọi trả lời một tin có tệp, nội dung tệp đó (tối đa 10 MB, kể cả tệp người khác gửi) cũng được giải mã trên máy bạn và gửi đi. Tệp đó được lưu tạm tối đa 15 phút trên máy chủ để APEX dùng ở các câu hỏi liền sau của bạn, rồi tự xóa. Tin nhắn có tệp trong 30 tin gần nhất chỉ gửi kèm tên tệp, không gửi nội dung tệp. Câu trả lời hiện cho mọi thành viên dưới tên "APEX (do bạn gọi)". Ngoài tệp tạm này, máy chủ không lưu nội dung tin nhắn.',
   'Nội dung trò chuyện trong cửa sổ trợ lý tự xóa sau 30 ngày, bạn cũng có thể tự xóa bất cứ lúc nào.',
@@ -300,8 +309,9 @@ const ASSISTANT_PRIVACY_POINTS_REST: string[] = [
 ];
 
 // Đổi hậu tố khi thay đổi điều khoản: người dùng cũ sẽ được hỏi đồng ý lại (v2: thêm gửi ảnh, tài liệu; v3: gọi @APEX trong Tin nhắn;
-// v4: gửi kèm tệp của tin được trả lời khi gọi @APEX; v5: máy chủ lưu tạm tệp đó 15 phút để dùng ở câu hỏi liền sau)
-export const ASSISTANT_PRIVACY_STORAGE_KEY = 'xt-assistant-consent-v5';
+// v4: gửi kèm tệp của tin được trả lời khi gọi @APEX; v5: máy chủ lưu tạm tệp đó 15 phút để dùng ở câu hỏi liền sau; v6: APEX tạo được cửa thẳng vào dự án đang mở;
+// v7: gửi ảnh trang bản vẽ PDF, kể cả khung tên, cho dịch vụ AI)
+export const ASSISTANT_PRIVACY_STORAGE_KEY = 'xt-assistant-consent-v7';
 
 // --- Gọi @APEX trong Tin nhắn ---
 
