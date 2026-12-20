@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { BarChart3, ClipboardList, FileText, Wallet } from 'lucide-react';
 import { AccessDenied } from '@/components/access-denied';
+import { MissingColorPriceBanner } from '@/components/quotation';
 import { Skeleton, Tabs } from '@/components';
 import { useCan } from '@/hooks';
 import type { QuotationDoorItemSnapshot } from '@/types';
@@ -102,6 +103,8 @@ export function ProjectQuotationsPricing({ projectId }: ProjectQuotationsPricing
             isSyncing={api.isSyncing}
             onSync={canUpdate ? () => api.syncQuotation() : undefined}
           />
+          {/* Tab cấu thành giá và phân tích vật tư có banner theo số liệu tính mới của riêng tab */}
+          {activeTab !== 'config' && !(activeTab === 'analysis' && canViewFullCost) && <MissingColorPriceBanner {...quotation} />}
           <QuotationSummaryCards quotation={quotation} />
         </>
       )}

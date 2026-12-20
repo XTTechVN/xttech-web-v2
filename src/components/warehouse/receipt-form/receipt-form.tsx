@@ -15,7 +15,7 @@ import type { ReceiptDocument } from '../utils/receipt-export';
 import { toBackendUnit } from '../utils/unit-mapping';
 import { ReceiptLines } from './receipt-lines';
 import { ReceiptRecipientField } from './receipt-recipient-field';
-import { needsLibraryColor, rowTotal, toExportRows, toInitialRows, toReturnRows, withCostPrice, type FormRow } from './receipt-rows';
+import { kgInputFields, needsLibraryColor, rowTotal, toExportRows, toInitialRows, toReturnRows, withCostPrice, type FormRow } from './receipt-rows';
 import { ReceiptSupplierField } from './receipt-supplier-field';
 import { PROJECT_REASONS, RECEIPT_FORM_ID, RECEIPT_REASONS, RECEIPT_TYPE_OPTIONS, SUPPLIER_REASONS } from './receipt.constants';
 import { useReceiptProject } from './use-receipt-project';
@@ -112,6 +112,7 @@ export function ReceiptForm({ ref, type, onTypeChange, items, suppliers, initial
           unitPrice: Number(r.unitPrice) || 0,
           totalPrice: rowTotal(r),
           note: r.note?.trim(),
+          ...kgInputFields(r),
         })),
       };
     },
@@ -140,10 +141,13 @@ export function ReceiptForm({ ref, type, onTypeChange, items, suppliers, initial
           // Trả hàng NCC: máy chủ tự ghi giá vốn
           unitPrice: returnMode ? undefined : Number(r.unitPrice) || 0,
           note: r.note?.trim() || undefined,
+          ...(type === 'import' ? kgInputFields(r) : {}),
         })),
       }),
-    onSuccess: (_, approve) => {
+    onSuccess: (receipt, approve) => {
       refreshWarehouse();
+      // "Tạo & duyệt ngay" đóng form luôn nên báo vật tư chưa có giá vốn bằng toast
+      if (receipt.zeroCostWarnings?.length) toast(receipt.zeroCostWarnings.join('\n'), { duration: 8000 });
       const what = type === 'import' ? 'nhập' : 'xuất';
       toast.success(approve ? `Đã lập và duyệt phiếu ${what} kho, tồn kho đã cập nhật` : `Đã lập phiếu ${what} kho, đang chờ duyệt`);
       onSaved?.();

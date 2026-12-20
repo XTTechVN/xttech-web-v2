@@ -9,6 +9,7 @@ import { RECEIPT_REASON_MAP } from '@/config';
 import type { WarehouseReceipt } from '@/types';
 import { showErrorToast } from '@/utils';
 import { exportReceiptToExcel, printReceiptDocument } from '@/components/warehouse/utils/receipt-export';
+import { ZeroCostNotice } from '@/components/warehouse/zero-cost-notice';
 import { RECEIPT_STATUS, fmtDateTime, getReturnStatusTag, money, refreshWarehouse } from '../format';
 import { ReceiptFooter } from './receipt-footer';
 import { ReceiptItems } from './receipt-items';
@@ -38,10 +39,11 @@ export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel,
 
   const approve = useMutation({
     mutationFn: (id: number) => approveWarehouseReceipt(id),
-    onSuccess: () => {
+    onSuccess: (approved) => {
       refreshWarehouse();
       toast.success('Đã duyệt phiếu, tồn kho đã cập nhật');
-      onClose();
+      // Còn vật tư chưa có giá vốn thì giữ drawer mở để đọc cảnh báo
+      if (!approved.zeroCostWarnings?.length) onClose();
     },
     onError: (e) => showErrorToast(e, 'Không thể duyệt phiếu kho'),
   });
@@ -90,6 +92,7 @@ export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel,
                 <Tag tone={RECEIPT_STATUS[r.status]?.tone}>{RECEIPT_STATUS[r.status]?.label ?? r.status}</Tag>
                 {returnStatus && <Tag tone={returnStatus.tone}>{returnStatus.label}</Tag>}
               </p>
+              <ZeroCostNotice warnings={r.zeroCostWarnings} className="mb-4" />
               <DrawerSection title="Thông tin">
                 <div className="grid gap-x-8 gap-y-3 md:grid-cols-2">
                   <InfoRow label="Lý do">{RECEIPT_REASON_MAP[r.receiptReason] ?? r.receiptReason}</InfoRow>

@@ -66,6 +66,10 @@ export interface ProfileBarCompanion {
   companionSectionHeightMm?: number | null;
 }
 
+export type ProfilePricingMode = 'by_weight' | 'fixed_per_bar' | 'fixed_per_m';
+
+export type ResolvedProfilePriceSource = 'override_bar' | 'override_meter' | 'brand_color' | 'unpriced';
+
 export interface ProfileBar extends SharedCatalogFields {
   id: number;
   brandId: number;
@@ -77,6 +81,15 @@ export interface ProfileBar extends SharedCatalogFields {
   weightPerM: number;
   sectionHeightMm: number;
   barLengthMm: number;
+  pricingMode: ProfilePricingMode;
+  overrideUnitPrice: number | null;
+  /** Giá hiệu lực theo màu đang xem (query `colorId`) */
+  effectiveColorId: number | null;
+  effectiveColorName: string | null;
+  effectivePricePerKg: number | null;
+  /** đ/cây */
+  effectiveBarPrice: number | null;
+  resolvedPriceSource: ResolvedProfilePriceSource | null;
   deductMullionMm?: number;
   deductSashMm?: number;
   deductBeadMm?: number;
@@ -104,6 +117,8 @@ export interface ProfileBarCreate {
   weightPerM: number;
   sectionHeightMm: number;
   barLengthMm?: number;
+  pricingMode?: ProfilePricingMode;
+  overrideUnitPrice?: number | null;
   deductMullionMm?: number;
   deductSashMm?: number;
   deductBeadMm?: number;
@@ -125,6 +140,8 @@ export interface ProfileBarQueryParams {
   seriesId?: number;
   barType?: string;
   isActive?: boolean;
+  /** Màu dùng để tính giá hiệu lực */
+  colorId?: number;
   allowDeleted?: boolean;
   offset?: number;
   limit?: number;

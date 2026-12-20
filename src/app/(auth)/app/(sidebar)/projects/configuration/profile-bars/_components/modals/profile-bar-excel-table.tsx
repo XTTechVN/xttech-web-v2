@@ -16,7 +16,7 @@ interface ProfileBarExcelTableProps {
 export function ProfileBarExcelTable({ rows, brands, seriesList, sectionsList, onUpdateCell, onRemoveRow }: ProfileBarExcelTableProps) {
   return (
     <div className="overflow-x-auto flex-1">
-      <table className="w-full text-xs border-collapse min-w-[1380px]">
+      <table className="w-full text-xs border-collapse min-w-[1700px]">
         <thead className="bg-slate-100 text-slate-700 font-bold sticky top-0 z-10 border-b border-slate-200">
           <tr>
             <th className="p-2.5 text-center w-12">#</th>
@@ -27,6 +27,8 @@ export function ProfileBarExcelTable({ rows, brands, seriesList, sectionsList, o
             <th className="p-2.5 text-left w-44">Hệ nhôm (*)</th>
             <th className="p-2.5 text-left w-40">Vai trò (*)</th>
             <th className="p-2.5 text-right w-28">Tỷ trọng (*)</th>
+            <th className="p-2.5 text-left w-48">Cách tính giá</th>
+            <th className="p-2.5 text-right w-32">Đơn giá cố định</th>
             <th className="p-2.5 text-right w-24">Dài (mm)</th>
             <th className="p-2.5 text-right w-24">Cao (mm)</th>
             <th className="p-2.5 text-right w-20">Trừ cánh</th>

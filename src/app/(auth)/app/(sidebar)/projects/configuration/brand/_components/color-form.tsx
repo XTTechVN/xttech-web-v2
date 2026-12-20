@@ -52,7 +52,6 @@ export function ColorForm({ brand, initial, onDone, onBrandUpdated, onPendingCha
   const [name, setName] = useState(initial?.name ?? '');
   const [surface, setSurface] = useState(initial?.surfaceType || 'powder_coat');
   const [price, setPrice] = useState(String(initial?.pricePerKg ?? 0));
-  const [multiplier, setMultiplier] = useState(String(initial?.priceMultiplier ?? 1));
   const [isDefault, setIsDefault] = useState(initial?.isDefault ?? false);
   const [active, setActive] = useState(initial ? initial.isActive !== false : true);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -72,7 +71,6 @@ export function ColorForm({ brand, initial, onDone, onBrandUpdated, onPendingCha
         colorHex: hex,
         surfaceType: surface,
         pricePerKg: Number(price) || 0,
-        priceMultiplier: Number(multiplier) || 1,
         isDefault,
         isActive: active,
       };
@@ -90,6 +88,8 @@ export function ColorForm({ brand, initial, onDone, onBrandUpdated, onPendingCha
     },
     onSuccess: async (targetBrand) => {
       await queryClient.invalidateQueries({ queryKey: ['brand-colors'] });
+      // Đơn giá/cây ở tab Thanh profile tính theo giá màu
+      queryClient.invalidateQueries({ queryKey: ['profile-bars'] });
       if (targetBrand.id !== brand.id) {
         await refreshBrands();
         onBrandUpdated?.(targetBrand);
@@ -188,29 +188,18 @@ export function ColorForm({ brand, initial, onDone, onBrandUpdated, onPendingCha
         />
       </div>
       <Select side label="Bề mặt xử lý" value={surface} options={SURFACE_TYPES} onChange={setSurface} />
-      <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
-        <Input
-          label="Đơn giá (đ/kg)"
-          type="number"
-          inputMode="numeric"
-          fullWidth
-          value={price}
-          error={errors.price}
-          onChange={(e) => {
-            setPrice(e.target.value);
-            touch('price');
-          }}
-        />
-        <Input
-          label="Hệ số giá"
-          type="number"
-          inputMode="decimal"
-          step="0.05"
-          fullWidth
-          value={multiplier}
-          onChange={(e) => setMultiplier(e.target.value)}
-        />
-      </div>
+      <Input
+        label="Đơn giá (đ/kg)"
+        type="number"
+        inputMode="numeric"
+        fullWidth
+        value={price}
+        error={errors.price}
+        onChange={(e) => {
+          setPrice(e.target.value);
+          touch('price');
+        }}
+      />
       <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2">
         <Chip selected={isDefault} onClick={() => setIsDefault((v) => !v)}>
           Màu mặc định

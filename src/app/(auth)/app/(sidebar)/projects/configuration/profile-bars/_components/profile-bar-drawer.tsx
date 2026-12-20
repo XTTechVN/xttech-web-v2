@@ -3,8 +3,10 @@
 import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { CatalogOriginTags, RestoreToDefault, isItemCustomized } from '@/components/catalog';
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
+import { PROFILE_PRICING_MODE_MAP } from '@/config';
 import type { ProfileBar, ProfileBarVariant } from '@/types';
 import { BAR_TYPE_MAP } from './profile-bar-config';
+import { ProfileBarPrice, profileUnitPriceLabel } from './profile-bar-price';
 import { groupCompanionsByWay } from './profile-companion-utils';
 import { SectionThumb, barTypeLabel, mm, weight } from './profile-bar-list';
 
@@ -108,6 +110,14 @@ export function ProfileBarDrawer({ bar: b, canCreate, canEdit, canDelete, onClos
                   <InfoRow label="Chiều dài thanh">{`${b.barLengthMm || 6000} mm`}</InfoRow>
                   <InfoRow label="Chiều cao mặt cắt">{b.sectionHeightMm ? `${b.sectionHeightMm} mm` : '–'}</InfoRow>
                   <InfoRow label="Tỷ trọng">{weight(b)}</InfoRow>
+                </DrawerSection>
+
+                <DrawerSection title="Giá">
+                  <InfoRow label="Cách tính giá">{PROFILE_PRICING_MODE_MAP[b.pricingMode ?? 'by_weight']}</InfoRow>
+                  <InfoRow label="Đơn giá áp dụng">{profileUnitPriceLabel(b) ?? '–'}</InfoRow>
+                  <InfoRow label="Đơn giá / cây">
+                    <ProfileBarPrice bar={b} />
+                  </InfoRow>
                 </DrawerSection>
 
                 <DrawerSection title="Trừ kích thước (mm)">

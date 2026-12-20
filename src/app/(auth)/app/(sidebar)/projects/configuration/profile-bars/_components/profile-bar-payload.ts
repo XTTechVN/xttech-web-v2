@@ -1,4 +1,5 @@
 import type { ProfileBarCreate, ProfileBarVariant, ProfileBarCompanion, ProfileSection } from '@/types';
+import { resolveBarLengthMm } from '@/utils/profile-pricing';
 import { toNullableNumber } from './profile-bar-config';
 
 const emptyToNull = (value?: string | null) => (value && value.trim() !== '' ? value.trim() : null);
@@ -40,7 +41,9 @@ export function buildProfileBarPayload(
     barType: String(data.barType || 'FRAME').toUpperCase(),
     weightPerM: Number(data.weightPerM) || 0,
     sectionHeightMm: Number(data.sectionHeightMm) || 0,
-    barLengthMm: Number(data.barLengthMm) || 6000,
+    barLengthMm: resolveBarLengthMm(Number(data.barLengthMm)),
+    pricingMode: data.pricingMode ?? 'by_weight',
+    overrideUnitPrice: data.pricingMode && data.pricingMode !== 'by_weight' ? toNullableNumber(data.overrideUnitPrice) : null,
     deductMullionMm: Number(data.deductMullionMm) || 0,
     deductSashMm: Number(data.deductSashMm) || 0,
     deductBeadMm: Number(data.deductBeadMm) || 0,

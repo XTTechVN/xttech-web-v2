@@ -5,7 +5,58 @@ import type {
   ProfileBarExcelItemData,
   ProfileBarExcelPreviewRow,
   ExcelRowAction,
+  ProfileBarBulkUpsertItem,
 } from '@/types';
+import { PROFILE_PRICING_MODE_MAP } from '@/config';
+
+// Lặp lại quy tắc `normalize_pricing_config` của backend: sửa ô khác không được làm mất lỗi giá còn đúng
+function pricingErrors({ pricingMode, overrideUnitPrice }: ProfileBarExcelItemData): string[] {
+  const mode = pricingMode ?? 'by_weight';
+  if (!(mode in PROFILE_PRICING_MODE_MAP)) return [`Cách tính giá không hợp lệ: '${mode}'`];
+  if (overrideUnitPrice != null && overrideUnitPrice < 0) return ['Đơn giá cố định không được âm'];
+  if (mode !== 'by_weight' && !(Math.round(overrideUnitPrice ?? 0) > 0)) return ['Cách tính giá cố định bắt buộc nhập đơn giá lớn hơn 0'];
+  return [];
+}
+
+/** Dòng trống khi thêm trực tiếp trên bảng */
+export const buildBlankBarData = (brandId: number | null, seriesId: number | null): ProfileBarExcelItemData => ({
+  code: '',
+  name: '',
+  brandId,
+  seriesId,
+  barType: 'FRAME',
+  weightPerM: 1.2,
+  barLengthMm: 6000,
+  pricingMode: 'by_weight',
+  overrideUnitPrice: null,
+  sectionHeightMm: 55,
+  deductSashMm: 0,
+  deductBeadMm: 0,
+  deductGlassMm: 0,
+  deductMullionMm: 0,
+  sectionLibraryId: null,
+  isActive: true,
+});
+
+export const toBulkUpsertItem = ({ existingId, data }: ProfileBarExcelPreviewRow): ProfileBarBulkUpsertItem => ({
+  existingId,
+  brandId: Number(data.brandId),
+  seriesId: Number(data.seriesId),
+  code: data.code.trim(),
+  name: data.name.trim(),
+  barType: data.barType,
+  weightPerM: Number(data.weightPerM) || 0,
+  barLengthMm: Number(data.barLengthMm) || 6000,
+  pricingMode: data.pricingMode,
+  overrideUnitPrice: data.overrideUnitPrice,
+  sectionHeightMm: Number(data.sectionHeightMm) || 0,
+  deductSashMm: Number(data.deductSashMm) || 0,
+  deductBeadMm: Number(data.deductBeadMm) || 0,
+  deductGlassMm: Number(data.deductGlassMm) || 0,
+  deductMullionMm: Number(data.deductMullionMm) || 0,
+  sectionLibraryId: data.sectionLibraryId ? Number(data.sectionLibraryId) : null,
+  isActive: data.isActive,
+});
 
 export function validateAndClassifyBarRow(
   data: ProfileBarExcelItemData,
@@ -28,7 +79,9 @@ export function validateAndClassifyBarRow(
   if (!series || (brand && series.brandId !== brand.id)) {
     errors.push('Hệ nhôm không thuộc hãng đã chọn');
   }
-  if (!data.weightPerM || Number(data.weightPerM) <= 0) errors.push('Tỷ trọng phải > 0');
+  // Thanh giá cố định không cần tỷ trọng để tính tiền
+  if ((data.pricingMode ?? 'by_weight') === 'by_weight' && (!data.weightPerM || Number(data.weightPerM) <= 0)) errors.push('Tỷ trọng phải > 0');
+  errors.push(...pricingErrors(data));
 
   const matched = code && series ? existingBars.find((eb) => eb.seriesId === series.id && eb.code.trim().toUpperCase() === code.toUpperCase()) : null;
 
@@ -41,6 +94,8 @@ export function validateAndClassifyBarRow(
         barType: matched.barType,
         weightPerM: matched.weightPerM,
         barLengthMm: matched.barLengthMm ?? 6000,
+        pricingMode: matched.pricingMode,
+        overrideUnitPrice: matched.overrideUnitPrice,
         sectionHeightMm: matched.sectionHeightMm ?? 0,
         deductSashMm: matched.deductSashMm ?? 0,
         deductBeadMm: matched.deductBeadMm ?? 0,

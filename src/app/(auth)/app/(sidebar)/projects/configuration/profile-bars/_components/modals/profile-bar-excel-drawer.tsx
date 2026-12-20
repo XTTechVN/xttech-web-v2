@@ -20,7 +20,7 @@ import type { Brand, DoorSeries, ProfileBar, ProfileSection, ProfileBarExcelItem
 import { useExcelRowPages } from '@/hooks';
 import { ExcelPagination } from '@/components/excel-grid';
 import { ProfileBarExcelTable } from './profile-bar-excel-table';
-import { validateAndClassifyBarRow } from './profile-bar-excel-utils';
+import { buildBlankBarData, toBulkUpsertItem, validateAndClassifyBarRow } from './profile-bar-excel-utils';
 
 const NO_SERIES: DoorSeries[] = [];
 const NO_SECTIONS: ProfileSection[] = [];
@@ -133,22 +133,7 @@ export function ProfileBarExcelDrawer({ isOpen, onClose, brands, defaultBrandId 
     const defaultBrand = (defaultBrandId ? brands.find((b) => b.id === defaultBrandId) : null) || brands[0] || null;
     const defaultSeries = defaultBrand ? seriesList.find((s) => s.brandId === defaultBrand.id) || null : null;
     const nextIdx = rows.length > 0 ? Math.max(...rows.map((r) => r.rowIndex)) + 1 : 2;
-    const blankData: ProfileBarExcelItemData = {
-      code: '',
-      name: '',
-      brandId: defaultBrand?.id ?? null,
-      seriesId: defaultSeries?.id ?? null,
-      barType: 'FRAME',
-      weightPerM: 1.2,
-      barLengthMm: 6000,
-      sectionHeightMm: 55,
-      deductSashMm: 0,
-      deductBeadMm: 0,
-      deductGlassMm: 0,
-      deductMullionMm: 0,
-      sectionLibraryId: null,
-      isActive: true,
-    };
+    const blankData = buildBlankBarData(defaultBrand?.id ?? null, defaultSeries?.id ?? null);
     setRows((prev) => [...prev, validateAndClassifyBarRow(blankData, nextIdx, brands, seriesList, existingBars)]);
     pages.showAppended();
   };
@@ -159,25 +144,7 @@ export function ProfileBarExcelDrawer({ isOpen, onClose, brands, defaultBrandId 
       toast.error('Không có dòng dữ liệu hợp lệ nào để lưu');
       return;
     }
-    upsertMutate({
-      items: validRows.map((r) => ({
-        existingId: r.existingId,
-        brandId: Number(r.data.brandId),
-        seriesId: Number(r.data.seriesId),
-        code: r.data.code.trim(),
-        name: r.data.name.trim(),
-        barType: r.data.barType,
-        weightPerM: Number(r.data.weightPerM) || 0,
-        barLengthMm: Number(r.data.barLengthMm) || 6000,
-        sectionHeightMm: Number(r.data.sectionHeightMm) || 0,
-        deductSashMm: Number(r.data.deductSashMm) || 0,
-        deductBeadMm: Number(r.data.deductBeadMm) || 0,
-        deductGlassMm: Number(r.data.deductGlassMm) || 0,
-        deductMullionMm: Number(r.data.deductMullionMm) || 0,
-        sectionLibraryId: r.data.sectionLibraryId ? Number(r.data.sectionLibraryId) : null,
-        isActive: r.data.isActive,
-      })),
-    });
+    upsertMutate({ items: validRows.map(toBulkUpsertItem) });
   };
 
   return (

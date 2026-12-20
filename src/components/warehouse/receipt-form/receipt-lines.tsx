@@ -11,7 +11,7 @@ import type { ReceiptParty } from '../utils/receipt-excel-builder';
 import { money } from '../utils/format';
 import { toDisplayUnit } from '../utils/unit-mapping';
 import { ReceiptRow } from './receipt-row';
-import { newRow, rowTotal, toReturnRows, withCostPrice, type FormRow } from './receipt-rows';
+import { newRow, rowTotal, toReturnRows, withCostPrice, withKgPrice, type FormRow } from './receipt-rows';
 import { RECEIPT_COLOR_SUGGESTIONS, RECEIPT_COLUMNS } from './receipt.constants';
 import { useReceiptCatalog } from './use-receipt-catalog';
 
@@ -158,7 +158,16 @@ export function ReceiptLines({ rows, items, receiptType, returnMode, party, onCh
                 colorListId={COLOR_LIST_ID}
                 removable={rows.length > 1}
                 returnMode={returnMode}
-                onPatch={(p) => onChange(rows.map((x) => (x.id === r.id ? { ...x, ...p } : x)))}
+                // Đổi màu, đổi giá kg... đều tính lại giá quy đổi tại một chỗ
+                onPatch={(p) =>
+                  onChange(
+                    rows.map((x) => {
+                      if (x.id !== r.id) return x;
+                      const next = { ...x, ...p };
+                      return withKgPrice(next, catalog.library?.kgSpec(next) ?? null);
+                    }),
+                  )
+                }
                 onRemove={() => onChange(rows.filter((x) => x.id !== r.id))}
               />
             ))}

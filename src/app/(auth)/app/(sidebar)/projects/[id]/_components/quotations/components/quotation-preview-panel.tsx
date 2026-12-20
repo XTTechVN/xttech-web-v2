@@ -3,6 +3,7 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import { Button, Skeleton } from '@/components';
+import { MissingColorPriceBanner } from '@/components/quotation';
 import type { ProjectQuotationPreviewResponse } from '@/types';
 import { formatCurrency } from '@/utils';
 import { CompositionPanel, ResultRow } from './quotation-primitives';
@@ -76,6 +77,7 @@ function PreviewResult({
 
   return (
     <div className={`space-y-4 transition-opacity ${isCalculating ? 'opacity-50' : ''}`}>
+      <MissingColorPriceBanner {...result} />
       {result.isLoss && (
         <div className="p-2.5 bg-red-50 border border-red-200 rounded-control text-xs text-red-700 flex items-center gap-2">
           <AlertTriangle size={15} className="shrink-0" />

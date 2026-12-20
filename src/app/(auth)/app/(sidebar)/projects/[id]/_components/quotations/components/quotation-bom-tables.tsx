@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Grid2X2, Ruler, Wrench } from 'lucide-react';
-import { QUOTATION_BOM_UNIT_MAP } from '@/config';
+import { PROFILE_PRICING_UNIT_SUFFIX_MAP, QUOTATION_BOM_UNIT_MAP } from '@/config';
 import type { QuotationAuxiliaryStatItem, QuotationMaterialBreakdown } from '@/types';
 
 interface QuotationBomTablesProps {
@@ -58,7 +58,7 @@ export function QuotationBomTables({ breakdown }: QuotationBomTablesProps) {
               ) : (
                 breakdown.profiles.map((item, idx) => (
                   <tr
-                    key={`${item.profileCode}-${item.colorId ?? 'none'}-${item.lengthM}-${idx}`}
+                    key={`${item.profileCode}-${item.colorId ?? 'none'}-${item.pricingMode}-${item.lengthM}-${idx}`}
                     className="border-b border-slate-100 hover:bg-slate-50/50"
                   >
                     <td className={`${TD_CLASS} tabular-nums font-semibold text-slate-800`}>
@@ -78,7 +78,10 @@ export function QuotationBomTables({ breakdown }: QuotationBomTablesProps) {
                     <td className={TD_NUM_CLASS}>{item.weightPerM.toFixed(2)}</td>
                     <td className={`${TD_NUM_CLASS} font-semibold text-slate-800`}>{item.quantity}</td>
                     <td className={TD_NUM_CLASS}>{item.weightKg.toFixed(2)}</td>
-                    <td className={TD_NUM_CLASS}>{item.unitPrice.toLocaleString('vi-VN')}</td>
+                    <td className={TD_NUM_CLASS}>
+                      {item.unitPrice.toLocaleString('vi-VN')}{' '}
+                      <span className="text-slate-500">{PROFILE_PRICING_UNIT_SUFFIX_MAP[item.pricingMode]}</span>
+                    </td>
                     <td className={TD_PRICE_CLASS}>{item.totalPrice.toLocaleString('vi-VN')}</td>
                   </tr>
                 ))

@@ -1,3 +1,5 @@
+import type { ProfilePricingMode } from './profile';
+
 import { ArchConfig, FrameShape, GlassGrilleConfig } from '@/components/door-studio/studio-types';
 import type { GlassPaneArchFields } from './door';
 
@@ -187,6 +189,9 @@ export interface WarehouseOffcutCreatePayload {
 }
 
 // Warehouse Receipt
+/** Cách nhập đơn giá dòng phiếu: theo đơn vị (cây, cái...) hoặc theo kg nhôm */
+export type ReceiptPriceInputMode = 'per_unit' | 'per_kg';
+
 export interface WarehouseReceiptItem {
   id: number;
   receiptId: number;
@@ -200,6 +205,9 @@ export interface WarehouseReceiptItem {
   unitPrice: number;
   totalPrice: number;
   note?: string | null;
+  inputPriceMode: ReceiptPriceInputMode;
+  /** Đơn giá đã gõ khi nhập (đ/kg nếu inputPriceMode là per_kg) */
+  inputUnitPrice: number | null;
   /** Dòng của phiếu gốc (chỉ có trên phiếu trả và phiếu nhập lại) */
   sourceLineId: number | null;
   /** Đã trả, tính từ phiếu trả đã duyệt */
@@ -229,6 +237,9 @@ export interface WarehouseReceiptItemCreatePayload {
   quantity: number;
   unitPrice?: number;
   note?: string;
+  /** per_kg chỉ dùng cho phiếu nhập, dòng thanh có kg/m và chiều dài cây; máy chủ tự tính lại đơn giá */
+  inputPriceMode?: ReceiptPriceInputMode;
+  inputUnitPrice?: number | null;
 }
 
 /** Thư viện cho phiếu nhập; brandKey / colorKey do máy chủ tính, giao diện chỉ so hai khóa này */
@@ -240,6 +251,9 @@ export interface ReceiptCatalogProfile {
   brandName: string;
   barLengthMm: number;
   weightPerM: number;
+  /** null khi người dùng không được xem giá vốn */
+  pricingMode: ProfilePricingMode | null;
+  overrideUnitPrice: number | null;
 }
 
 export interface ReceiptCatalogColor {
@@ -313,6 +327,9 @@ export interface WarehouseReceipt {
   projectName?: string | null;
   customerName?: string | null;
   productionOrderCode?: string | null;
+  /** Vật tư xuất chưa có giá vốn; chỉ có ở API chi tiết, duyệt và lập phiếu */
+  zeroCostItemCodes?: string[];
+  zeroCostWarnings?: string[];
 }
 
 export interface WarehouseReceiptCreatePayload {
