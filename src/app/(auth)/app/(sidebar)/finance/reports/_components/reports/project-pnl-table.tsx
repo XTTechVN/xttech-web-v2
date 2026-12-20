@@ -6,8 +6,8 @@ import { LEDGER_CLASS, LedgerTable } from '@/components/finance/shared';
 import type { ProjectPnlDrilldownMetric, ProjectPnlRow } from '@/types';
 import { cn, formatCurrency } from '@/utils';
 
-// Công trình (phần còn lại), 9 cột tiền, Biên LN, Đã thu
-const COLS = ['', ...Array<string>(8).fill('w-[8.5%]'), 'w-[6.5%]', 'w-[8.5%]'];
+// Công trình (phần còn lại), 8 cột tiền, Biên LN, Đã thu, 3 cột đối chiếu dự toán (lũy kế)
+const COLS = ['', ...Array<string>(8).fill('w-[6.8%]'), 'w-[5%]', ...Array<string>(4).fill('w-[6.8%]')];
 
 interface ProjectPnlTableProps {
   rows: ProjectPnlRow[];
@@ -27,6 +27,7 @@ export function ProjectPnlTable({
   onDrill,
 }: ProjectPnlTableProps) {
   const { th, td, num } = LEDGER_CLASS;
+  const totalUnpostedAccrualCost = rows.reduce((sum, r) => sum + r.unpostedAccrualCost, 0);
 
   // Ô số bấm được để xem chứng từ tạo nên con số; số 0 thì không có gì để xem
   const renderDrillCell = (
@@ -52,7 +53,7 @@ export function ProjectPnlTable({
   );
 
   return (
-    <LedgerTable caption="Lãi lỗ theo công trình" cols={COLS} tableClassName="min-w-[92rem]">
+    <LedgerTable caption="Lãi lỗ theo công trình" cols={COLS} tableClassName="min-w-[116rem]">
       <thead className={LEDGER_CLASS.head}>
         <tr>
           <th scope="col" className={th}>Công trình &amp; Khách hàng</th>
@@ -66,12 +67,15 @@ export function ProjectPnlTable({
           <th scope="col" className={cn(th, 'text-right')}>Lãi/Lỗ gộp</th>
           <th scope="col" className={cn(th, 'text-right')}>Biên LN</th>
           <th scope="col" className={cn(th, 'text-right')}>Đã thu</th>
+          <th scope="col" className={cn(th, 'text-right')}>Dự toán (lũy kế)</th>
+          <th scope="col" className={cn(th, 'text-right')}>Chưa hạch toán (lũy kế)</th>
+          <th scope="col" className={cn(th, 'text-right')}>Còn lại dự toán (lũy kế)</th>
         </tr>
       </thead>
       <tbody className={LEDGER_CLASS.body}>
         {rows.length === 0 ? (
           <tr>
-            <td colSpan={11} className="p-8 text-center text-slate-500">
+            <td colSpan={14} className="p-8 text-center text-slate-500">
               Chưa có số liệu hạch toán theo công trình trong kỳ này.
             </td>
           </tr>
@@ -95,6 +99,24 @@ export function ProjectPnlTable({
                 <Tag tone={row.grossMarginPct >= 0 ? 'green' : 'red'}>{`${row.grossMarginPct.toFixed(1)}%`}</Tag>
               </td>
               {renderDrillCell(row, 'collected', row.collectedAmount)}
+              <td className={cn(td, num)}>
+                {row.estimatedBudgetCost !== null ? (
+                  formatCurrency(row.estimatedBudgetCost)
+                ) : (
+                  <span className="text-slate-400">{row.hasQuotation ? '—' : 'Chưa có báo giá'}</span>
+                )}
+              </td>
+              <td className={cn(td, num)}>{formatCurrency(row.unpostedAccrualCost)}</td>
+              <td
+                className={cn(
+                  td,
+                  num,
+                  'font-semibold',
+                  row.budgetVariance !== null && row.budgetVariance < 0 ? 'text-red-700' : 'text-slate-900',
+                )}
+              >
+                {row.budgetVariance === null ? '—' : formatCurrency(row.budgetVariance)}
+              </td>
             </tr>
           ))
         )}
@@ -107,7 +129,9 @@ export function ProjectPnlTable({
           <td className={cn(th, num, 'font-bold')}>{formatCurrency(totalCost)}</td>
           <td className={cn(th, num, 'font-bold text-amber-800')}>{formatCurrency(totalNonDeductibleCost)}</td>
           <td className={cn(th, num, 'font-bold')}>{formatCurrency(totalGrossProfit)}</td>
-          <td colSpan={2} />
+          <td colSpan={3} />
+          <td className={cn(th, num, 'font-bold')}>{formatCurrency(totalUnpostedAccrualCost)}</td>
+          <td />
         </tr>
       </tfoot>
     </LedgerTable>

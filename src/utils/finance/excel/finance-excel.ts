@@ -332,7 +332,7 @@ export async function exportProjectPnlExcel(report: ProjectPnlReport): Promise<v
       `Đến ngày: ${report.toDate || 'Tất cả'}`,
       `Chế độ lọc: ${modeLabel}`,
     ],
-    [],
+    ['Các cột (lũy kế) không theo bộ lọc ngày.'],
     [
       'STT',
       'Mã công trình',
@@ -350,6 +350,9 @@ export async function exportProjectPnlExcel(report: ProjectPnlReport): Promise<v
       'Biên LN (%)',
       'Đã thu',
       'Còn phải thu',
+      'Dự toán (lũy kế)',
+      'Chưa hạch toán (lũy kế)',
+      'Còn lại dự toán (lũy kế)',
     ],
   ];
 
@@ -371,6 +374,9 @@ export async function exportProjectPnlExcel(report: ProjectPnlReport): Promise<v
       Number(row.grossMarginPct.toFixed(2)),
       row.collectedAmount,
       row.receivableAmount,
+      row.estimatedBudgetCost ?? (row.hasQuotation ? '' : 'Chưa có báo giá'),
+      row.unpostedAccrualCost,
+      row.budgetVariance ?? '',
     ]);
   });
 
@@ -391,12 +397,15 @@ export async function exportProjectPnlExcel(report: ProjectPnlReport): Promise<v
     '',
     '',
     '',
+    '',
+    report.rows.reduce((sum, row) => sum + row.unpostedAccrualCost, 0),
+    '',
   ]);
 
   const ws = buildSheetFromAoa(
     rows,
-    [6, 16, 32, 24, 18, 16, 16, 16, 16, 16, 18, 18, 18, 12, 18, 18],
-    [4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15],
+    [6, 16, 32, 24, 18, 16, 16, 16, 16, 16, 18, 18, 18, 12, 18, 18, 20, 22, 24],
+    [4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18],
     4,
   );
   const wb = XLSX.utils.book_new();

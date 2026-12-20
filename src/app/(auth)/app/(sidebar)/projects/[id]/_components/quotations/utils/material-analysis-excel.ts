@@ -3,6 +3,7 @@ import type { QuotationMaterialBreakdown, QuotationProfileStatItem } from '@/typ
 import { downloadOrShareBlob } from '@/utils/file';
 import { buildTableSheet, type SheetColumn } from '@/utils/glass-excel/table-sheet-builder';
 import { packWorksheetsToXlsx } from '@/utils/glass-excel/xlsx-openxml-packager';
+import { warehouseAvgCost } from './warehouse-cost';
 
 interface MaterialAnalysisExcelInput {
   quotationCode: string;
@@ -29,6 +30,11 @@ function mergeProfilesByCode(profiles: QuotationProfileStatItem[]): QuotationPro
       item.unitPrice,
       item.pricingMode,
       item.barLengthM,
+      item.catalogUnitPrice,
+      item.warehouseItemId,
+      item.warehouseAvgCostPerBar,
+      item.warehouseAvgCostPerKg,
+      item.hasCostWarning,
     ]);
     const current = merged.get(key);
     if (current) {
@@ -73,6 +79,8 @@ export async function exportMaterialAnalysisExcel({
         { header: 'Đơn vị giá', width: 12, kind: 'center' },
         unitPrice,
         amount,
+        { header: 'Giá vốn kho BQ (VNĐ)', width: 20, kind: 'money' },
+        { header: 'Lệch giá vốn (%)', width: 16, kind: 'decimal' },
       ],
       body: profiles.map((item, idx) => [
         idx + 1,
@@ -84,6 +92,8 @@ export async function exportMaterialAnalysisExcel({
         PROFILE_PRICING_UNIT_SUFFIX_MAP[item.pricingMode],
         item.unitPrice,
         item.totalPrice,
+        warehouseAvgCost(item),
+        item.costVariancePct,
       ]),
       totalLabel: 'TỔNG CỘNG PROFILE:',
       totals: {

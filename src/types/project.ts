@@ -857,3 +857,85 @@ export interface ProjectTechnicalSheetsParams {
 
 
 
+
+// Đối chiếu chi phí Dự toán / Đã ghi sổ / Chưa hạch toán của dự án
+export type BudgetReconciliationStatus = 'no_quotation' | 'within_budget' | 'warning_near_limit' | 'over_budget';
+export type CostAccrualSourceType = 'warehouse_receipt' | 'glass_order';
+export type CostAccrualStatus = 'approved' | 'delivered' | 'assembled';
+
+export interface CostReconciliationQuotation {
+  quotationId: number;
+  quotationCode: string;
+  quotationName: string;
+  version: number;
+  status: string;
+  isLocked: boolean;
+  totalAmountBeforeVat: number;
+  totalAmount: number;
+}
+
+export interface CostReconciliationEstimated {
+  materialCost: number;
+  aluminumWasteCost: number;
+  laborCost: number;
+  otherCost: number;
+  managementCost: number;
+  totalCost: number;
+  expectedRevenue: number;
+  expectedProfit: number;
+}
+
+export interface CostReconciliationPosted {
+  directMaterialCost: number;
+  directLaborCost: number;
+  factoryOverheadCost: number;
+  subcontractCost: number;
+  otherExpenseCost: number;
+  totalCost: number;
+  revenue: number;
+}
+
+export interface CostAccrualItem {
+  sourceType: CostAccrualSourceType;
+  sourceId: number;
+  code: string;
+  receiptReason: string | null;
+  status: CostAccrualStatus;
+  occurredAt: string | null;
+  /** Âm với phiếu nhập lại */
+  amount: number;
+  hasDraftVoucher: boolean;
+}
+
+export interface CostReconciliationAccruals {
+  warehouseExportCost: number;
+  /** Số dương, hiển thị là khoản trừ */
+  warehouseReturnAmount: number;
+  glassOrderCost: number;
+  totalCost: number;
+  items: CostAccrualItem[];
+}
+
+export interface CostReconciliationComparison {
+  estimatedCost: number | null;
+  actualPostedCost: number;
+  unpostedAccrualCost: number;
+  actualTotalCost: number;
+  /** Dương = còn trong dự toán */
+  budgetVariance: number | null;
+  usagePct: number | null;
+  /** null: không được xem giá vốn */
+  budgetStatus: BudgetReconciliationStatus | null;
+}
+
+export interface ProjectCostReconciliation {
+  projectId: number;
+  projectCode: string;
+  projectName: string;
+  quotation: CostReconciliationQuotation | null;
+  /** null: chưa có báo giá hoặc không được xem giá vốn */
+  estimated: CostReconciliationEstimated | null;
+  actualPostedGl: CostReconciliationPosted;
+  unpostedAccruals: CostReconciliationAccruals;
+  comparison: CostReconciliationComparison;
+}

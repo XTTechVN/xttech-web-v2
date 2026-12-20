@@ -2,6 +2,13 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-20 (Cảnh báo lệch giá kho và đối chiếu chi phí dự án, Đợt 3)
+
+### Added
+- Tổng quan dự án: thẻ "Đối chiếu chi phí" (Dự toán, Đã ghi sổ, Chưa hạch toán kèm danh sách chứng từ), chỉ hiện khi có quyền `project:view_stats`.
+- Phân tích vật tư báo giá: cột "Giá vốn kho BQ" và banner cảnh báo khi giá vốn kho cao hơn giá danh mục; Excel thêm cột giá vốn kho và % lệch.
+- Lãi/Lỗ công trình (bảng và Excel): Dự toán, Chưa hạch toán, Còn lại dự toán (lũy kế, không theo bộ lọc ngày).
+
 ## [Unreleased] - 2026-12-20 (Cuộn trang khi chuyển route)
 
 ### Fixed

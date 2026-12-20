@@ -459,6 +459,15 @@ export interface QuotationProfileStatItem {
   /** Theo đơn vị của `pricingMode`: đ/kg | đ/cây | đ/m */
   unitPrice: number;
   totalPrice: number;
+  /** Giá chuẩn danh mục, cùng đơn vị với `unitPrice` */
+  catalogUnitPrice: number;
+  warehouseItemId: number | null;
+  /** Giá vốn kho bình quân; null: kho chưa có giá vốn */
+  warehouseAvgCostPerBar: number | null;
+  warehouseAvgCostPerKg: number | null;
+  /** % giá vốn kho so với giá danh mục; dương = kho cao hơn */
+  costVariancePct: number | null;
+  hasCostWarning: boolean;
 }
 
 export interface QuotationGlassStatItem {
@@ -512,6 +521,8 @@ export interface QuotationMaterialAnalysisResponse extends QuotationMissingColor
   accessoryMode: 'combined' | 'separated';
   laborCalcUnit: 'vnd_per_m2' | 'vnd_per_kg';
   totalPositions: number;
+  /** Số mã profile/màu có giá vốn kho lệch cao hơn giá danh mục */
+  costVarianceAlertsCount: number;
   overall: QuotationMaterialBreakdown;
   byPositions: QuotationPositionMaterialAnalysis[];
 }

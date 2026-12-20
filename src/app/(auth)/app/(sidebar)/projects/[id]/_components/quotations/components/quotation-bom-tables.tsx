@@ -4,6 +4,7 @@ import React from 'react';
 import { Grid2X2, Ruler, Wrench } from 'lucide-react';
 import { PROFILE_PRICING_UNIT_SUFFIX_MAP, QUOTATION_BOM_UNIT_MAP } from '@/config';
 import type { QuotationAuxiliaryStatItem, QuotationMaterialBreakdown } from '@/types';
+import { WarehouseCostCell } from './warehouse-cost-cell';
 
 interface QuotationBomTablesProps {
   breakdown: QuotationMaterialBreakdown;
@@ -45,13 +46,14 @@ export function QuotationBomTables({ breakdown }: QuotationBomTablesProps) {
                 <th className={`${TH_CLASS} text-right`}>SỐ LƯỢNG</th>
                 <th className={`${TH_CLASS} text-right`}>CÂN NẶNG (KG)</th>
                 <th className={`${TH_CLASS} text-right`}>ĐƠN GIÁ (VNĐ)</th>
+                <th className={`${TH_CLASS} text-right`}>GIÁ VỐN KHO BQ</th>
                 <th className={`${TH_CLASS} text-right`}>THÀNH TIỀN (VNĐ)</th>
               </tr>
             </thead>
             <tbody>
               {breakdown.profiles.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-6 text-center text-slate-400">
+                  <td colSpan={10} className="py-6 text-center text-slate-400">
                     Chưa có dữ liệu thống kê thanh nhôm profile.
                   </td>
                 </tr>
@@ -82,6 +84,9 @@ export function QuotationBomTables({ breakdown }: QuotationBomTablesProps) {
                       {item.unitPrice.toLocaleString('vi-VN')}{' '}
                       <span className="text-slate-500">{PROFILE_PRICING_UNIT_SUFFIX_MAP[item.pricingMode]}</span>
                     </td>
+                    <td className={TD_NUM_CLASS}>
+                      <WarehouseCostCell item={item} />
+                    </td>
                     <td className={TD_PRICE_CLASS}>{item.totalPrice.toLocaleString('vi-VN')}</td>
                   </tr>
                 ))
@@ -95,7 +100,7 @@ export function QuotationBomTables({ breakdown }: QuotationBomTablesProps) {
                 <td className="py-2.5 px-3 text-right tabular-nums">
                   {breakdown.totalProfileWeightKg.toFixed(2)}
                 </td>
-                <td className="py-2.5 px-3" />
+                <td colSpan={2} />
                 <td className="py-2.5 px-3 text-right tabular-nums">
                   {breakdown.totalProfileCost.toLocaleString('vi-VN')}
                 </td>
