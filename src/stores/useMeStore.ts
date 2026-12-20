@@ -16,6 +16,9 @@ interface MeState {
   realMe: Me | null;
   override: MeOverride | null;
   status: MeStatus;
+  /** userId đã đóng lớp chào mừng trong phiên này: tải lại /me không làm nó hiện lại */
+  trialWelcomeDismissedFor: string | null;
+  dismissTrialWelcome: (userId: string) => void;
   load: () => Promise<void>;
   setOverride: (override: MeOverride | null) => void;
   clear: () => void;
@@ -30,6 +33,8 @@ export const useMeStore = create<MeState>((set, get) => ({
   realMe: null,
   override: null,
   status: 'idle',
+  trialWelcomeDismissedFor: null,
+  dismissTrialWelcome: (userId) => set({ trialWelcomeDismissedFor: userId }),
   load: async () => {
     // giữ dữ liệu cũ trong lúc tải lại để menu không nháy
     set({ status: get().me ? 'ready' : 'loading' });
@@ -41,5 +46,5 @@ export const useMeStore = create<MeState>((set, get) => ({
     }
   },
   setOverride: (override) => set((s) => ({ override, me: s.realMe ? applyOverride(s.realMe, override) : s.me })),
-  clear: () => set({ me: null, realMe: null, override: null, status: 'idle' }),
+  clear: () => set({ me: null, realMe: null, override: null, status: 'idle', trialWelcomeDismissedFor: null }),
 }));

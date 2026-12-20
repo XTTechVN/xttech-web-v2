@@ -2,6 +2,13 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-20 (Lớp phủ chào mừng gói dùng thử)
+
+### Added
+- Admin đăng ký doanh nghiệp mới đăng nhập lần đầu thấy lớp phủ toàn màn hình (nền mờ) báo nhận gói dùng thử và gói đào tạo 5.000.000đ, có nút mở nhóm Zalo hỗ trợ. Component `src/components/trial-welcome/`, câu chữ `src/config/trial-welcome.ts`; đóng thì gọi `POST /api/v1/me/trial-welcome/seen`.
+
+Cần backend có `trialWelcome` trong `/api/v1/me` (deploy BE trước).
+
 ## [Unreleased] - 2026-12-19 (Platform Users: hiển thị số điện thoại & siết validate SĐT đăng ký DN)
 
 ### Added
