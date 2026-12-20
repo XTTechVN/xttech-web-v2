@@ -2,6 +2,11 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-20 (Cuộn trang khi chuyển route)
+
+### Fixed
+- Thêm `data-scroll-behavior="smooth"` vào thẻ `<html>` để hết cảnh báo của Next.js 16 và không cuộn mượt lúc chuyển trang.
+
 ## [Unreleased] - 2026-12-20 (Tour giới thiệu module)
 
 ### Added
