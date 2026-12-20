@@ -148,6 +148,9 @@ export function ProjectPnlSection({
                 },
               ]}
             />
+            <p className="text-xs text-slate-500">
+              Dự toán, chi phí chưa hạch toán và phần còn lại dự toán là số lũy kế, không theo bộ lọc ngày.
+            </p>
             <ProjectPnlTable
               rows={rows}
               totalRevenue={report.totalRevenue}

@@ -35,3 +35,4 @@ export * from './attendance';
 export * from './assistant';
 export * from './concurrency';
 export * from './project-doors';
+export * from './profile-pricing';

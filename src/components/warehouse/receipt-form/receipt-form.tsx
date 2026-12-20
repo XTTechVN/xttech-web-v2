@@ -15,7 +15,7 @@ import type { ReceiptDocument } from '../utils/receipt-export';
 import { toBackendUnit } from '../utils/unit-mapping';
 import { ReceiptLines } from './receipt-lines';
 import { ReceiptRecipientField } from './receipt-recipient-field';
-import { needsLibraryColor, rowTotal, toExportRows, toInitialRows, toReturnRows, withCostPrice, type FormRow } from './receipt-rows';
+import { kgInputFields, missingKgPrice, needsLibraryColor, rowTotal, toExportRows, toInitialRows, toReturnRows, withCostPrice, type FormRow } from './receipt-rows';
 import { ReceiptSupplierField } from './receipt-supplier-field';
 import { PROJECT_REASONS, RECEIPT_FORM_ID, RECEIPT_REASONS, RECEIPT_TYPE_OPTIONS, SUPPLIER_REASONS } from './receipt.constants';
 import { useReceiptProject } from './use-receipt-project';
@@ -112,6 +112,7 @@ export function ReceiptForm({ ref, type, onTypeChange, items, suppliers, initial
           unitPrice: Number(r.unitPrice) || 0,
           totalPrice: rowTotal(r),
           note: r.note?.trim(),
+          ...kgInputFields(r),
         })),
       };
     },
@@ -140,10 +141,13 @@ export function ReceiptForm({ ref, type, onTypeChange, items, suppliers, initial
           // Trả hàng NCC: máy chủ tự ghi giá vốn
           unitPrice: returnMode ? undefined : Number(r.unitPrice) || 0,
           note: r.note?.trim() || undefined,
+          ...(type === 'import' ? kgInputFields(r) : {}),
         })),
       }),
-    onSuccess: (_, approve) => {
+    onSuccess: (receipt, approve) => {
       refreshWarehouse();
+      // "Tạo & duyệt ngay" đóng form luôn nên báo vật tư chưa có giá vốn bằng toast
+      if (receipt.zeroCostWarnings?.length) toast(receipt.zeroCostWarnings.join('\n'), { duration: 8000 });
       const what = type === 'import' ? 'nhập' : 'xuất';
       toast.success(approve ? `Đã lập và duyệt phiếu ${what} kho, tồn kho đã cập nhật` : `Đã lập phiếu ${what} kho, đang chờ duyệt`);
       onSaved?.();
@@ -165,6 +169,8 @@ export function ReceiptForm({ ref, type, onTypeChange, items, suppliers, initial
     else if (valid.some((r) => !(Number(r.quantity) > 0))) next.rows = 'Số lượng mỗi dòng phải lớn hơn 0';
     else if (returnMode && valid.some((r) => !items.some((i) => i.id === r.itemId && i.costPrice > 0)))
       next.rows = 'Có vật tư chưa có giá vốn nên chưa trả được';
+    else if (type === 'import' && !returnMode && valid.some(missingKgPrice))
+      next.rows = `Chưa nhập đơn giá theo kg ở dòng ${rows.flatMap((r, i) => (missingKgPrice(r) ? [i + 1] : [])).join(', ')}`;
     else if (valid.some(needsLibraryColor))
       next.rows = `Chọn màu cho nhôm lấy từ thư viện ở dòng ${rows.flatMap((r, i) => (needsLibraryColor(r) ? [i + 1] : [])).join(', ')}`;
     setErrors(next);

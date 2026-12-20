@@ -5,7 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { FileSpreadsheet, Layers } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getProjectQuotationMaterialAnalysis } from '@/actions';
-import { Skeleton } from '@/components';
+import { Alert, Skeleton } from '@/components';
+import { MissingColorPriceBanner } from '@/components/quotation';
 import { Button } from '@/components-remake';
 import type { QuotationMaterialAnalysisResponse } from '@/types';
 import { quotationMaterialAnalysisKey } from '../../hooks/use-active-quotation';
@@ -85,6 +86,9 @@ export function QuotationMaterialAnalysisSection({
           : `Tất cả bộ cửa (${data.totalPositions} bộ)`,
         fileScope: selectedPosition ? selectedPosition.positionCode : 'tat-ca',
         breakdown: activeBreakdown,
+        missingColorPriceCount: selectedPosition
+          ? data.missingColorPriceDoors.filter((d) => d.positionId === selectedPosition.positionId).length
+          : data.missingColorPriceDoorsCount,
       });
     } catch {
       toast.error('Không xuất được file Excel');
@@ -95,6 +99,12 @@ export function QuotationMaterialAnalysisSection({
 
   return (
     <div className="space-y-4">
+      <MissingColorPriceBanner {...data} />
+      {data.costVarianceAlertsCount > 0 && (
+        <Alert variant="warning" title={`Có ${data.costVarianceAlertsCount} mã profile có giá vốn kho cao hơn giá danh mục`}>
+          Xem cột &quot;Giá vốn kho BQ&quot; ở bảng thống kê profile và cân nhắc cập nhật giá trước khi chốt báo giá.
+        </Alert>
+      )}
       {/* Thanh lọc phạm vi bóc tách O(1) */}
       <div className="rounded-block border border-slate-200/80 bg-white p-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">

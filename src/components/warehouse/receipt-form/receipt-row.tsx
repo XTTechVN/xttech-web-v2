@@ -9,7 +9,8 @@ import { money } from '../utils/format';
 import { ItemPicker } from './item-picker';
 import { toLibraryValue, type ReceiptLibrary } from './library-rows';
 import { ReceiptColorField } from './receipt-color-field';
-import { itemPatch, rowTotal, UNLINKED, type FormRow } from './receipt-rows';
+import { ReceiptPriceCell } from './receipt-price-cell';
+import { itemPatch, PER_UNIT, rowTotal, UNLINKED, type FormRow } from './receipt-rows';
 import { ReceiptStockCell } from './receipt-stock-cell';
 import { RECEIPT_UNIT_OPTIONS } from './receipt.constants';
 
@@ -37,6 +38,7 @@ const numberInput = { type: 'number', inputMode: 'decimal', min: 0, step: 'any',
 export function ReceiptRow({ row, index, items, library, colorListId, removable, returnMode, onPatch, onRemove }: Props) {
   const pickItem = (i: WarehouseItem) =>
     onPatch({
+      ...PER_UNIT,
       ...itemPatch(i),
       colorName: i.colorName || row.colorName || '',
       unitPrice: i.costPrice > 0 ? i.costPrice : row.unitPrice,
@@ -49,7 +51,6 @@ export function ReceiptRow({ row, index, items, library, colorListId, removable,
 
   // Vật tư lấy từ kho thì khóa mã và tên; gõ vào dòng chưa chọn nghĩa là nhập tay vật tư mới
   const locked = returnMode || (!row.manual && !!row.itemId);
-  const missingCost = returnMode && !!row.itemId && !(Number(row.unitPrice) > 0);
 
   const textCell = (key: 'itemCode' | 'itemName', label: string, placeholder: string) => (
     <td className={cn(CELL, 'col-span-2')}>
@@ -84,7 +85,7 @@ export function ReceiptRow({ row, index, items, library, colorListId, removable,
           onPick={pickItem}
           onPickLibrary={(value) => {
             const patch = library?.pick(value);
-            if (patch) onPatch(patch);
+            if (patch) onPatch({ ...PER_UNIT, ...patch });
           }}
           onManual={() => onPatch(UNLINKED)}
         />
@@ -118,23 +119,7 @@ export function ReceiptRow({ row, index, items, library, colorListId, removable,
         </label>
       </td>
       <td className={cn(CELL, 'col-span-2')}>
-        <label className="block">
-          <span className={LABEL}>
-            Đơn giá (đ)<span className="sr-only"> dòng {index}</span>
-          </span>
-          <Input
-            {...numberInput}
-            className={cn(NUMBER, returnMode && 'bg-slate-50 text-slate-600')}
-            readOnly={returnMode}
-            value={row.unitPrice}
-            onChange={(e) => onPatch({ unitPrice: e.target.value })}
-          />
-        </label>
-        {missingCost && (
-          <p role="alert" className="mt-1 text-xs text-red-600">
-            Chưa có giá vốn
-          </p>
-        )}
+        <ReceiptPriceCell row={row} index={index} kgSpec={library?.kgSpec(row) ?? null} returnMode={returnMode} onPatch={onPatch} />
       </td>
       <td className={cn(CELL, 'self-center lg:text-right')}>
         <span className={LABEL}>Thành tiền</span>

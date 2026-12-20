@@ -19,6 +19,7 @@ export * from './task';
 export * from './seo';
 export * from './supplier-price';
 export * from './supplier-door';
+export * from './trial-welcome';
 export * from './hardware-pricing-group';
 
 
@@ -32,3 +33,5 @@ export * from './leave-request';
 export * from './assistant';
 export * from './technical-sheet-share';
 export * from './upload';
+export * from './profile-pricing';
+export * from './module-tour';

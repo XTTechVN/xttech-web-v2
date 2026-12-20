@@ -15,6 +15,7 @@ import type { ProfileBar, ProfileBarCreate, ProfileBarVariant, ProfileBarCompani
 import { ProfileSectionLibraryDrawer } from './profile-section-library-drawer';
 import { ProfileSectionPicker } from './profile-section-picker';
 import { ProfileVariantsSection } from './profile-variants-section';
+import { ProfilePricingFields } from './profile-pricing-fields';
 import { ProfileCompanionsSection } from './profile-companions-section';
 import { BAR_TYPE_OPTIONS, DEFAULT_VALUES, DEDUCTION_FIELDS } from './profile-bar-config';
 import { buildProfileBarPayload, cloneVariants, cloneCompanions } from './profile-bar-payload';
@@ -45,6 +46,8 @@ function buildInitialValues(profileBar: ProfileBar | null, isCopy: boolean, bran
     weightPerM: profileBar.weightPerM ?? 0,
     sectionHeightMm: profileBar.sectionHeightMm ?? 0,
     barLengthMm: profileBar.barLengthMm ?? 6000,
+    pricingMode: profileBar.pricingMode ?? 'by_weight',
+    overrideUnitPrice: profileBar.overrideUnitPrice ?? null,
     deductMullionMm: profileBar.deductMullionMm ?? 0,
     deductSashMm: profileBar.deductSashMm ?? 0,
     deductBeadMm: profileBar.deductBeadMm ?? 0,
@@ -139,6 +142,10 @@ export function ProfileBarForm({ isOpen, onPendingChange, onClose, profileBar, i
       toast.error('Vui lòng chọn thanh kèm theo cho mọi dòng thanh đính kèm');
       return;
     }
+    if (payload.pricingMode !== 'by_weight' && !(payload.overrideUnitPrice && payload.overrideUnitPrice > 0)) {
+      toast.error('Vui lòng nhập đơn giá cố định lớn hơn 0');
+      return;
+    }
     saveMutate(payload);
   };
 
@@ -178,7 +185,7 @@ export function ProfileBarForm({ isOpen, onPendingChange, onClose, profileBar, i
           />
           <div>
             <label className={LABEL_CLASS}>Chiều dài (mm)</label>
-            <Input type="number" placeholder="5800" className="h-9 text-xs" {...register('barLengthMm')} />
+            <Input type="number" placeholder="6000" className="h-9 text-xs" {...register('barLengthMm')} />
           </div>
         </div>
 
@@ -230,6 +237,12 @@ export function ProfileBarForm({ isOpen, onPendingChange, onClose, profileBar, i
             ))}
           </div>
         </div>
+
+        <ProfilePricingFields
+          mode={watch('pricingMode') ?? 'by_weight'}
+          onModeChange={(mode) => setValue('pricingMode', mode)}
+          priceInput={register('overrideUnitPrice')}
+        />
 
         <div>
           <label className={LABEL_CLASS}>Ghi chú</label>

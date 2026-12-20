@@ -1,5 +1,6 @@
 // Quy tắc mã / tên / giá gợi ý khi đưa vật tư thư viện vào kho (dùng chung cho form kho và phiếu nhập)
 import type { Accessory, Brand, BrandColor, ProfileBar } from '@/types';
+import { resolveBarLengthMm, resolveProfileBarEffectivePrice, type ProfileBarPricingInput } from '@/utils/profile-pricing';
 import { toDisplayUnit } from './unit-mapping';
 
 export interface LibraryCandidate {
@@ -21,15 +22,14 @@ export const normalizeWarehouseCode = (raw: string) => raw.trim().toUpperCase().
 export const normalizeWarehouseName = (raw: string) => raw.trim().slice(0, MAX_NAME_LEN);
 
 export function profileToCandidate(
-  profile: Pick<ProfileBar, 'id' | 'code' | 'name' | 'barLengthMm' | 'weightPerM'>,
+  profile: Pick<ProfileBar, 'id' | 'code' | 'name' | 'barLengthMm' | 'weightPerM'> & ProfileBarPricingInput,
   brand?: Pick<Brand, 'name'> | null,
   color?: Pick<BrandColor, 'id' | 'code' | 'name' | 'pricePerKg'> | null,
 ): LibraryCandidate {
-  const pricePerKg = color?.pricePerKg && color.pricePerKg > 0 ? color.pricePerKg : 150000;
   const code = normalizeWarehouseCode(`${profile.code}${color ? `_${color.code || color.name.trim()}` : ''}`);
   const name = normalizeWarehouseName(`${profile.name}${brand ? ` [${brand.name}]` : ''}${color ? ` (${color.name})` : ''}`);
-  const lengthMm = profile.barLengthMm || 6000;
-  const costPrice = Math.round((profile.weightPerM || 1.25) * 6 * pricePerKg);
+  const lengthMm = resolveBarLengthMm(profile.barLengthMm);
+  const costPrice = resolveProfileBarEffectivePrice(profile, color?.pricePerKg).barPrice;
 
   return {
     id: profile.id,

@@ -15,6 +15,7 @@ import { BrandTiles } from '../../_components';
 import { ProfileBarDrawer } from './_components/profile-bar-drawer';
 import { ProfileBarList } from './_components/profile-bar-list';
 import { ProfileBarFormDrawer } from './_components/profile-bar-form-drawer';
+import { PriceColorSelect } from './_components/price-color-select';
 import { ProfileBarExcelDrawer } from './_components/modals';
 
 // Thanh profile theo hãng và hệ nhôm; hãng và hệ nhôm chọn trong bộ lọc
@@ -28,6 +29,8 @@ export default function ProfileBarsTab() {
   const [excelOpen, setExcelOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState<ProfileBar | null>(null);
+  // Gắn màu với hãng: đổi hãng thì tự về màu mặc định
+  const [priceColor, setPriceColor] = useState<{ brandId: number; colorId: number } | null>(null);
   const kw = useDebounce(search.trim(), 300);
 
   const brandsQuery = useQuery({
@@ -38,6 +41,7 @@ export default function ProfileBarsTab() {
   const sortedBrands = useMemo(() => [...brands].sort((a, b) => a.name.localeCompare(b.name, 'vi', { sensitivity: 'base' })), [brands]);
   const brandId = filter.brand ? Number(filter.brand) : getDefaultBrandId(sortedBrands, isPlatformAdmin);
   const seriesId = filter.series ? Number(filter.series) : null;
+  const colorId = priceColor && priceColor.brandId === brandId ? priceColor.colorId : null;
 
   const seriesQuery = useQuery({
     queryKey: ['door-series', brandId],
@@ -45,9 +49,9 @@ export default function ProfileBarsTab() {
     enabled: brandId !== null,
   });
   const barsQuery = useQuery({
-    queryKey: ['profile-bars', brandId, seriesId, kw],
+    queryKey: ['profile-bars', brandId, seriesId, kw, colorId],
     queryFn: async () =>
-      (await getProfileBars({ brandId: brandId!, seriesId: seriesId || undefined, limit: 1000, offset: 0, allowDeleted: false, search: kw || undefined })).items,
+      (await getProfileBars({ brandId: brandId!, seriesId: seriesId || undefined, limit: 1000, offset: 0, allowDeleted: false, search: kw || undefined, colorId: colorId ?? undefined })).items,
     enabled: brandId !== null,
   });
 
@@ -136,6 +140,12 @@ export default function ProfileBarsTab() {
           )}
         </div>
       </div>
+
+      <PriceColorSelect
+        brandId={brandId}
+        value={colorId}
+        onChange={(id) => setPriceColor(id && brandId ? { brandId, colorId: id } : null)}
+      />
 
       <div className="flex flex-col gap-4 md:flex-row">
         <div className="w-full min-w-0 flex-1">

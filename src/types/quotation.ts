@@ -1,3 +1,4 @@
+import type { ProfilePricingMode } from './profile';
 // Module 003: Step 2 Live Pricing Engine & Quotation
 import type { CompanyInfo } from './organization-profile';
 import type { DoorFulfillmentType, PositionCostStatus } from './supplier-door';
@@ -76,6 +77,20 @@ export interface QuotationAccessoryDetailSnapshot {
   note: string | null;
 }
 
+export interface QuotationMissingColorPriceDoor {
+  positionId: number;
+  doorCode: string;
+  doorName: string;
+  brandName: string | null;
+  colorName: string | null;
+}
+
+/** Bộ cửa tự sản xuất dùng màu chưa cấu hình giá/kg (giá nhôm đang tính 0đ) */
+export interface QuotationMissingColorPriceSummary {
+  missingColorPriceDoorsCount: number;
+  missingColorPriceDoors: QuotationMissingColorPriceDoor[];
+}
+
 export interface QuotationDoorItemSnapshot {
   positionId: number;
   positionCode: string;
@@ -92,7 +107,9 @@ export interface QuotationDoorItemSnapshot {
   height: number;
   areaM2: number;
   aluminumKg: number;
+  hasMissingColorPrice: boolean;
   /** Nhóm giá vốn: BE lược bỏ khi người dùng thiếu quyền xem đủ (create/update) */
+  aluminumCost?: number;
   materialCost?: number;
   laborCost?: number;
   aluminumWasteCost?: number;
@@ -122,7 +139,7 @@ export interface QuotationDoorItemSnapshot {
   isInstallationIncluded: boolean;
 }
 
-export interface ProjectQuotationPreviewResponse {
+export interface ProjectQuotationPreviewResponse extends QuotationMissingColorPriceSummary {
   items: QuotationDoorItemSnapshot[];
   totalPositions: number;
   totalAreaM2: number;
@@ -244,7 +261,7 @@ export interface ProjectQuotationItem {
   note?: string | null;
 }
 
-export interface ProjectQuotationDetail extends ProjectQuotationItem {
+export interface ProjectQuotationDetail extends ProjectQuotationItem, QuotationMissingColorPriceSummary {
   quotationFloors: unknown[];
 }
 
@@ -436,8 +453,21 @@ export interface QuotationProfileStatItem {
   weightPerM: number;
   quantity: number;
   weightKg: number;
+  pricingMode: ProfilePricingMode;
+  /** Chiều dài một cây (m) */
+  barLengthM: number;
+  /** Theo đơn vị của `pricingMode`: đ/kg | đ/cây | đ/m */
   unitPrice: number;
   totalPrice: number;
+  /** Giá chuẩn danh mục, cùng đơn vị với `unitPrice` */
+  catalogUnitPrice: number;
+  warehouseItemId: number | null;
+  /** Giá vốn kho bình quân; null: kho chưa có giá vốn */
+  warehouseAvgCostPerBar: number | null;
+  warehouseAvgCostPerKg: number | null;
+  /** % giá vốn kho so với giá danh mục; dương = kho cao hơn */
+  costVariancePct: number | null;
+  hasCostWarning: boolean;
 }
 
 export interface QuotationGlassStatItem {
@@ -485,12 +515,14 @@ export interface QuotationPositionMaterialAnalysis {
   breakdown: QuotationMaterialBreakdown;
 }
 
-export interface QuotationMaterialAnalysisResponse {
+export interface QuotationMaterialAnalysisResponse extends QuotationMissingColorPriceSummary {
   quotationId: number;
   quotationCode: string;
   accessoryMode: 'combined' | 'separated';
   laborCalcUnit: 'vnd_per_m2' | 'vnd_per_kg';
   totalPositions: number;
+  /** Số mã profile/màu có giá vốn kho lệch cao hơn giá danh mục */
+  costVarianceAlertsCount: number;
   overall: QuotationMaterialBreakdown;
   byPositions: QuotationPositionMaterialAnalysis[];
 }

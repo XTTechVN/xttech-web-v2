@@ -32,6 +32,8 @@ export const DEFAULT_VALUES: ProfileBarCreate = {
   weightPerM: 0,
   sectionHeightMm: 0,
   barLengthMm: 6000,
+  pricingMode: 'by_weight',
+  overrideUnitPrice: null,
   deductMullionMm: 0,
   deductSashMm: 0,
   deductBeadMm: 0,

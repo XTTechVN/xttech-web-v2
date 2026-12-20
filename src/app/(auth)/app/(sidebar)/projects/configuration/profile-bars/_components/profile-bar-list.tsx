@@ -3,7 +3,9 @@
 import { CatalogOriginTags } from '@/components/catalog';
 import { DataTable, Tag, type Column, type RowSelection } from '@/components-remake';
 import type { ProfileBar } from '@/types';
+import { PROFILE_PRICING_MODE_MAP } from '@/config';
 import { BAR_TYPE_MAP } from './profile-bar-config';
+import { ProfileBarPrice, profileUnitPriceLabel } from './profile-bar-price';
 
 export const barTypeLabel = (b: ProfileBar) => BAR_TYPE_MAP[b.barType?.toUpperCase()] || b.barType || '–';
 export const mm = (v?: number | null) => (v && v > 0 ? String(v) : '–');
@@ -58,6 +60,18 @@ const COLUMNS: Column<ProfileBar>[] = [
   { key: 'type', header: 'Phân loại', className: 'w-44', render: (b) => <Tag tone="violet">{barTypeLabel(b)}</Tag> },
   { key: 'height', header: 'Cao (mm)', className: num, render: (b) => mm(b.sectionHeightMm) },
   { key: 'weight', header: 'Tỷ trọng', className: 'w-32 whitespace-nowrap text-right tabular-nums', render: weight },
+  { key: 'pricing', header: 'Cách tính giá', className: 'w-44', wide: true, render: (b) => PROFILE_PRICING_MODE_MAP[b.pricingMode ?? 'by_weight'] },
+  {
+    key: 'barPrice',
+    header: 'Đơn giá / cây',
+    className: 'w-44 text-right',
+    render: (b) => (
+      <>
+        <ProfileBarPrice bar={b} />
+        <span className="block text-xs tabular-nums text-slate-500">{profileUnitPriceLabel(b)}</span>
+      </>
+    ),
+  },
   { key: 'sash', header: 'Trừ cánh', className: num, wide: true, render: (b) => mm(b.deductSashMm) },
   { key: 'mullion', header: 'Trừ đố', className: num, wide: true, render: (b) => mm(b.deductMullionMm) },
   { key: 'bead', header: 'Trừ nẹp', className: num, wide: true, render: (b) => mm(b.deductBeadMm) },
@@ -93,6 +107,10 @@ export function ProfileBarList({ rows, onOpen, selection }: Props) {
             <p className="text-xs text-slate-500">
               {b.sectionHeightMm ? `Cao ${b.sectionHeightMm} mm · ` : ''}
               {weight(b)}
+            </p>
+            <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+              <ProfileBarPrice bar={b} />
+              <span className="tabular-nums">/ cây{profileUnitPriceLabel(b) ? ` · ${profileUnitPriceLabel(b)}` : ''}</span>
             </p>
           </div>
         </div>

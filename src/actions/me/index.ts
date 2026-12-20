@@ -6,6 +6,11 @@ export const getMe = async (): Promise<Me> => {
   return response.data;
 };
 
+// Đánh dấu đã xem lớp chào mừng gói dùng thử
+export const markTrialWelcomeSeen = async (): Promise<void> => {
+  await api.post('/api/v1/me/trial-welcome/seen');
+};
+
 export interface MyProfileUpdate {
   fullName?: string;
   email?: string;

@@ -76,6 +76,8 @@ export interface CuttingIssuePreview {
   note: string | null;
   totalAmount: number;
   items: CuttingIssuePreviewItem[];
+  zeroCostItemCodes: string[];
+  zeroCostWarnings: string[];
 }
 
 export interface ReturnOffcutsResult {

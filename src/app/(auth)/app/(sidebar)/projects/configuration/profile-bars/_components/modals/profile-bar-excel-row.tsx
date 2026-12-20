@@ -3,6 +3,7 @@
 import React, { memo } from 'react';
 import { AlertTriangle, CheckCircle2, RefreshCw, Trash2 } from 'lucide-react';
 import { DeferredInput } from '@/components/excel-grid';
+import { ProfileBarExcelPriceCells } from './profile-bar-excel-price-cells';
 import type { Brand, DoorSeries, ProfileSection, ProfileBarExcelItemData, ProfileBarExcelPreviewRow } from '@/types';
 
 const BAR_TYPE_OPTIONS = [
@@ -138,6 +139,7 @@ function ProfileBarExcelRowComponent({
           <div className="text-[10px] text-amber-600 text-right mt-0.5">Cũ: {row.oldData.weightPerM}</div>
         )}
       </td>
+      <ProfileBarExcelPriceCells row={row} onUpdateCell={onUpdateCell} />
       <td className="p-1.5">
         <DeferredInput
           type="number"

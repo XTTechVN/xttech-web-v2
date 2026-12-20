@@ -1,4 +1,10 @@
-import type { PositionBomBlockedReason } from '@/types';
+import type { TagTone } from '@/components-remake/tag';
+import type {
+  BudgetReconciliationStatus,
+  CostAccrualSourceType,
+  CostAccrualStatus,
+  PositionBomBlockedReason,
+} from '@/types';
 import {
   DOOR_TYPE_LABELS,
   type DoorFulfillmentType,
@@ -331,4 +337,22 @@ export const POSITION_BOM_BLOCKED_REASON_MAP: Record<PositionBomBlockedReason, s
   locked: 'Cửa đã vào giai đoạn sản xuất hoặc sau đó nên không thể tính lại BOM.',
   glass_ordered: 'Cửa đã có đơn đặt kính còn hiệu lực nên không thể tính lại BOM.',
   outsourced: 'Cửa đặt nhà cung cấp không tính BOM.',
+};
+
+export const BUDGET_RECONCILIATION_STATUS_MAP: Record<BudgetReconciliationStatus, { label: string; tone: TagTone }> = {
+  no_quotation: { label: 'Chưa có dự toán', tone: 'slate' },
+  within_budget: { label: 'Trong dự toán', tone: 'green' },
+  warning_near_limit: { label: 'Sắp vượt dự toán', tone: 'amber' },
+  over_budget: { label: 'Vượt dự toán', tone: 'red' },
+};
+
+export const COST_RECONCILIATION_SOURCE_MAP: Record<CostAccrualSourceType, string> = {
+  warehouse_receipt: 'Phiếu kho',
+  glass_order: 'Đơn kính',
+};
+
+export const COST_ACCRUAL_STATUS_MAP: Record<CostAccrualStatus, string> = {
+  approved: 'Đã duyệt',
+  delivered: 'Đã giao',
+  assembled: 'Đã lắp',
 };

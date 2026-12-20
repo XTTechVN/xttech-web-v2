@@ -7,6 +7,7 @@ import type { QuotationOverviewItem } from '@/types';
 import { formatCurrency } from '@/utils';
 import { DrawerActions } from './drawer-actions';
 import { fmtDateTime, fmtMargin, marginClass, statusOf } from './format';
+import { MissingColorPriceNotice } from './missing-color-price-notice';
 
 interface Props {
   quotation: QuotationOverviewItem | null;
@@ -33,6 +34,7 @@ export function QuotationDrawer({ quotation: q, canApprove, onClose }: Props) {
                 <Tag tone={status.tone}>{status.label}</Tag>
                 {q.designOptionName && <Tag tone="violet">{q.designOptionName}</Tag>}
               </div>
+              <MissingColorPriceNotice key={q.id} projectId={q.projectId} quotationId={q.id} />
               <DrawerSection title="Dự án">
                 <InfoRow label="Báo giá">{q.name}</InfoRow>
                 <InfoRow label="Dự án">
