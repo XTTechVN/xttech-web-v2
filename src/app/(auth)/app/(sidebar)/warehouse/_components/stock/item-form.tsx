@@ -1,30 +1,25 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
   batchCreateWarehouseItems,
   createWarehouseItem,
-  getAccessories,
-  getBrandColors,
-  getBrands,
-  getProfileBars,
-  getWarehouseItems,
   updateWarehouseItem,
 } from '@/actions';
 import { Input } from '@/components';
 import { Chip, Select } from '@/components-remake';
-import { accessoryToCandidate, normalizeWarehouseCode, profileToCandidate } from '@/components/warehouse/utils/library-candidates';
 import { STANDARD_UNIT_OPTIONS, toBackendUnit, toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 import type { WarehouseItem, WarehouseItemType } from '@/types';
 import { showErrorToast } from '@/utils';
 import { refreshWarehouse } from '../format';
-import { WAREHOUSE_FORM_TYPES, buildBatchPayloads, pickLibItem } from './library-batch-utils';
+import { ItemCostFields } from './item-cost-fields';
+import { WAREHOUSE_FORM_TYPES, buildBatchPayloads, costFields } from './library-batch-utils';
 import { LibraryItemPicker } from './library-item-picker';
+import { useItemLibrary } from './use-item-library';
 
 export const ITEM_FORM_ID = 'item-form';
-const STALE = 5 * 60 * 1000;
 
 interface Props {
   /** Có = sửa thông tin cơ bản; không có = thêm mặt hàng mới */
@@ -54,44 +49,7 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
   const touch = (k: string) => setErrors((e) => (e[k] ? { ...e, [k]: '' } : e));
   const lib = !edit && fromLibrary && type !== 'consumable';
 
-  const existingItems = useQuery({
-    queryKey: ['warehouse', 'items', 'codes-check'],
-    queryFn: () => getWarehouseItems({ limit: 500 }),
-    enabled: lib,
-    staleTime: STALE,
-  });
-  const brands = useQuery({ queryKey: ['warehouse', 'lib', 'brands'], queryFn: () => getBrands({ limit: 100 }), enabled: lib && type === 'profile', staleTime: STALE });
-  const accessories = useQuery({
-    queryKey: ['warehouse', 'lib', 'accessories'],
-    queryFn: () => getAccessories({ limit: 300 }),
-    enabled: lib && type === 'accessory',
-    staleTime: STALE,
-  });
-  const brand = pickLibItem(brands.data?.items, sel.brand);
-  const profiles = useQuery({
-    queryKey: ['warehouse', 'lib', 'profiles', brand?.id],
-    queryFn: () => getProfileBars({ brandId: brand?.id, limit: 300 }),
-    enabled: lib && type === 'profile' && !!brand,
-    staleTime: STALE,
-  });
-  const colors = useQuery({
-    queryKey: ['warehouse', 'lib', 'colors', brand?.id],
-    queryFn: () => getBrandColors({ brandId: brand?.id, limit: 50 }),
-    enabled: lib && type === 'profile' && !!brand,
-    staleTime: STALE,
-  });
-  const color = pickLibItem(colors.data?.items, sel.color, (c) => c.isDefault);
-
-  const existingCodes = useMemo(
-    () => new Set((existingItems.data?.items ?? []).map((it) => normalizeWarehouseCode(it.itemCode))),
-    [existingItems.data],
-  );
-
-  const candidates = useMemo(() => {
-    if (!lib) return [];
-    if (type === 'profile') return (profiles.data?.items ?? []).map((p) => profileToCandidate(p, brand, color));
-    return (accessories.data?.items ?? []).map(accessoryToCandidate);
-  }, [lib, type, profiles.data, accessories.data, brand, color]);
+  const { brands, brand, colors, color, profiles, accessories, existingCodes, candidates } = useItemLibrary(lib, type, sel);
 
   const selectedItems = useMemo(() => {
     const idSet = new Set(selectedIds);
@@ -122,7 +80,8 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
         itemName: v.name.trim(),
         unit: toBackendUnit(v.unit),
         standardLengthMm: type === 'profile' ? Number(v.length) || 6000 : undefined,
-        costPrice: Number(v.cost) || 0,
+        // Đã khóa thì không gửi giá, máy chủ sẽ từ chối nếu giá trị lệch
+        ...(initial?.costPriceLocked ? {} : costFields(v.cost)),
         minStockLevel: Number(minStock) || 0,
         location: location.trim() || undefined,
       };
@@ -134,7 +93,11 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
       toast.success(edit ? 'Đã cập nhật mặt hàng' : 'Đã thêm mặt hàng vào kho');
       onDone();
     },
-    onError: (e) => showErrorToast(e, 'Không thể lưu mặt hàng'),
+    onError: (e) => {
+      // Mặt hàng có thể vừa bị khóa giá do phiếu mới được duyệt
+      refreshWarehouse();
+      showErrorToast(e, 'Không thể lưu mặt hàng');
+    },
   });
 
   const saveBatch = useMutation({
@@ -286,9 +249,17 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
           <Input label="Tên mặt hàng *" placeholder="Ví dụ: Khung bao cửa đi Xingfa 55 (Trắng sứ)" fullWidth value={v.name} disabled={lib} error={errors.name} onChange={(e) => { setName(e.target.value); touch('name'); }} />
           <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
             <Select side label="Đơn vị tính" value={v.unit} options={STANDARD_UNIT_OPTIONS} onChange={setUnit} disabled={lib} />
-            {type === 'profile' ? numField('Chiều dài (mm)', v.length, setLength, undefined, lib) : numField('Giá vốn (đ)', v.cost, lib ? setCostOverride : setCost, 'cost')}
+            {type === 'profile' && numField('Chiều dài (mm)', v.length, setLength, undefined, lib)}
           </div>
-          {type === 'profile' && numField('Giá vốn (đ)', v.cost, lib ? setCostOverride : setCost, 'cost')}
+          <ItemCostFields
+            item={initial}
+            value={v.cost}
+            error={errors.cost}
+            onChange={(value) => {
+              (lib ? setCostOverride : setCost)(value);
+              touch('cost');
+            }}
+          />
         </>
       )}
 

@@ -50,6 +50,8 @@ export interface SidebarProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: 'light' | 'dark';
   /** Thu gọn thành thanh icon (chỉ logo và biểu tượng mục) */
   rail?: boolean;
+  /** Mở tạm một nhóm đang gập (tour giới thiệu), không ghi vào lựa chọn đã nhớ */
+  forceOpenGroup?: string;
   onUserClick?: () => void;
 }
 
@@ -71,7 +73,7 @@ function readCollapsed(): string[] {
 
 // Giao diện sidebar theo /remake: nền trắng, viền mảnh, mục đang chọn nền primary-soft. Menu phẳng, không lồng nhau.
 const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
-  ({ sections = [], activeId, onItemSelect, brand, user, footer, className, onUserClick, rail = false, ...props }, ref) => {
+  ({ sections = [], activeId, onItemSelect, brand, user, footer, className, onUserClick, rail = false, forceOpenGroup, ...props }, ref) => {
     const baseId = React.useId();
     const [collapsed, setCollapsed] = React.useState<string[]>([]);
     const [loaded, setLoaded] = React.useState(false);
@@ -141,10 +143,10 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
         <nav aria-label="Điều hướng chính" className={cn('no-scrollbar min-h-0 flex-1 overflow-y-auto pb-4 transition-[padding] duration-(--rm-dur) ease-rm', rail ? 'px-2' : 'px-3')}>
           {sections.map((section, sIdx) => {
             const title = section.title;
-            const isOpen = rail || !title || !collapsed.includes(title);
+            const isOpen = rail || !title || title === forceOpenGroup || !collapsed.includes(title);
             const listId = `${baseId}-${sIdx}`;
             return (
-              <div key={title ?? sIdx} className={cn(sIdx > 0 && 'mt-3')}>
+              <div key={title ?? sIdx} data-tour-group={title ?? 'main'} className={cn(sIdx > 0 && 'mt-3')}>
                 {title && rail && sIdx > 0 && <div className="mx-2 mb-2 border-t border-rm-line" />}
                 {title && !rail && (
                   <div className="mb-1 flex items-center justify-between">

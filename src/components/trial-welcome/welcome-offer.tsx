@@ -6,14 +6,14 @@ import { TRIAL_WELCOME_TEXT as TEXT } from '@/config/trial-welcome';
 interface WelcomeOfferProps {
   list: Variants;
   item: Variants;
-  onDismiss: () => void;
+  onStart: () => void;
 }
 
 // Kéo lên quá ngưỡng này (px) thì coi là "trượt để bắt đầu"
 const SWIPE_DISTANCE = -40;
 
 // Nội dung dải dưới: thẻ quà tặng đào tạo, hai nút hành động và gợi ý trượt lên
-export function WelcomeOffer({ list, item, onDismiss }: WelcomeOfferProps) {
+export function WelcomeOffer({ list, item, onStart }: WelcomeOfferProps) {
   return (
     <motion.div
       variants={list}
@@ -43,7 +43,6 @@ export function WelcomeOffer({ list, item, onDismiss }: WelcomeOfferProps) {
           href={ZALO_SUPPORT_URL}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={onDismiss}
           className="flex h-11 items-center justify-center gap-2 rounded-full border border-white/40 bg-white/10 px-8 text-sm font-semibold transition hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
         >
           <Headphones size={18} aria-hidden />
@@ -51,7 +50,7 @@ export function WelcomeOffer({ list, item, onDismiss }: WelcomeOfferProps) {
         </a>
         <button
           type="button"
-          onClick={onDismiss}
+          onClick={onStart}
           className="group flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-amber-100/60 bg-gradient-to-r from-teal-500 via-teal-600 to-amber-400 px-8 text-sm font-semibold shadow-[0_0_24px_rgba(255,217,122,0.4)] transition hover:-translate-y-0.5 hover:brightness-110 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:outline-none"
         >
           {TEXT.start}
@@ -62,8 +61,8 @@ export function WelcomeOffer({ list, item, onDismiss }: WelcomeOfferProps) {
       <motion.button
         type="button"
         variants={item}
-        onClick={onDismiss}
-        onPanEnd={(_, info) => info.offset.y < SWIPE_DISTANCE && onDismiss()}
+        onClick={onStart}
+        onPanEnd={(_, info) => info.offset.y < SWIPE_DISTANCE && onStart()}
         className="mt-2 flex cursor-pointer touch-none flex-col items-center rounded-control px-6 text-xs font-semibold text-teal-50 select-none focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
       >
         <ChevronsUp size={20} aria-hidden className="motion-safe:animate-bounce" />

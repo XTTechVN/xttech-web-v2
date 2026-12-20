@@ -102,7 +102,8 @@ export function ItemDrawer({ item: i, canEdit, canDelete, onClose, onDelete }: P
                     {i.brandName && <InfoRow label="Hãng">{i.brandName}</InfoRow>}
                     {i.colorName && <InfoRow label="Màu sắc">{i.colorName}</InfoRow>}
                     {i.standardLengthMm > 0 && <InfoRow label="Chiều dài">{num(i.standardLengthMm)} mm</InfoRow>}
-                    <InfoRow label="Giá vốn">{money(i.costPrice)}</InfoRow>
+                    {i.openingUnitCost != null && <InfoRow label="Giá tồn đầu">{money(i.openingUnitCost)}</InfoRow>}
+                    <InfoRow label="Giá vốn bình quân">{money(i.costPrice)}</InfoRow>
                     <InfoRow label="Vị trí kho">
                       {i.location ? (
                         <span className="inline-flex items-start gap-1">

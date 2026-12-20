@@ -34,3 +34,4 @@ export * from './assistant';
 export * from './technical-sheet-share';
 export * from './upload';
 export * from './profile-pricing';
+export * from './module-tour';

@@ -4,10 +4,10 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react';
 import { X } from 'lucide-react';
-import { markTrialWelcomeSeen } from '@/actions/me';
 import { isTopLayer, lockScroll, popLayer, pushLayer, unlockScroll } from '@/components-remake/layers';
 import { TRIAL_WELCOME_TEXT as TEXT } from '@/config/trial-welcome';
 import { useMeStore } from '@/stores/useMeStore';
+import { useModuleTourStore } from '@/stores/useModuleTourStore';
 import { WavePanel } from './wave-panel';
 import { WelcomeHeader } from './welcome-header';
 import { WelcomeOffer } from './welcome-offer';
@@ -26,15 +26,22 @@ export function TrialWelcomeOverlay() {
   );
   const reduced = useReducedMotion();
   const panelRef = useRef<HTMLDivElement>(null);
-  const isOpen = isClient && !!welcome && !!userId && dismissedFor !== userId;
+  // đang ở tour (kể cả sau khi tải lại trang) thì không hiện lại lớp chào mừng
+  const inTour = useModuleTourStore((s) => !!userId && s.userId === userId);
+  const isOpen = isClient && !!welcome && !!userId && dismissedFor !== userId && !inTour;
 
   const dismiss = useCallback(() => {
     const store = useMeStore.getState();
     if (!userId || store.trialWelcomeDismissedFor === userId) return;
-    // đóng trước, gọi API sau: lỗi mạng vẫn đóng, lần tải trang sau sẽ hiện lại
+    // chỉ ẩn trong phiên này: chỉ "Hoàn tất" ở cuối tour mới đánh dấu đã xem
     store.dismissTrialWelcome(userId);
-    markTrialWelcomeSeen().catch(() => {});
   }, [userId]);
+
+  // "Bắt đầu sử dụng" và trượt lên: đóng lớp chào mừng rồi mở tour giới thiệu module
+  const start = useCallback(() => {
+    dismiss();
+    if (userId) useModuleTourStore.getState().start(userId);
+  }, [dismiss, userId]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -133,7 +140,7 @@ export function TrialWelcomeOverlay() {
             </div>
 
             <WavePanel side="bottom" reduced={!!reduced}>
-              <WelcomeOffer list={list} item={item} onDismiss={dismiss} />
+              <WelcomeOffer list={list} item={item} onStart={start} />
             </WavePanel>
           </div>
         </motion.div>

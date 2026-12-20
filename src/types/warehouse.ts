@@ -119,6 +119,10 @@ export interface WarehouseItem {
   availableStock: number;
   minStockLevel: number;
   costPrice: number;
+  /** Giá của số tồn khai ban đầu */
+  openingUnitCost: number | null;
+  /** Đã có phiếu duyệt: không sửa tay giá tồn đầu và giá vốn */
+  costPriceLocked: boolean;
   location?: string | null;
   isLowStock: boolean;
   createdAt: string;
@@ -136,6 +140,7 @@ export interface WarehouseItemCreatePayload {
   currentStock?: number;
   minStockLevel?: number;
   costPrice?: number;
+  openingUnitCost?: number | null;
   location?: string | null;
 }
 
@@ -251,7 +256,6 @@ export interface ReceiptCatalogProfile {
   brandName: string;
   barLengthMm: number;
   weightPerM: number;
-  /** null khi người dùng không được xem giá vốn */
   pricingMode: ProfilePricingMode | null;
   overrideUnitPrice: number | null;
 }

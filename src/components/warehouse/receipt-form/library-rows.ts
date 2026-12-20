@@ -90,8 +90,10 @@ export function buildReceiptLibrary(catalog: ReceiptCatalog, items: WarehouseIte
   ];
 
   // Vật tư kho có thể trỏ tới id thanh khác với id trong danh mục (bản sao / bản gốc): tra thêm theo `stocked`
+  // Máy chủ chỉ quy đổi được khi dòng (hoặc vật tư kho) có liên kết thanh profile
   const profileOfRow = (row: FormRow) => {
-    const direct = row.profileBarId ? profiles.get(row.profileBarId) : undefined;
+    if (!row.profileBarId || (row.itemType && row.itemType !== 'profile')) return undefined;
+    const direct = profiles.get(row.profileBarId);
     if (direct || !row.itemId) return direct;
     const s = catalog.stocked.find((x) => x.itemId === row.itemId);
     return s && catalog.profiles.find((p) => p.brandKey === s.brandKey && p.code.toLowerCase() === s.profileCode.toLowerCase());

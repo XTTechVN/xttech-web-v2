@@ -2,11 +2,22 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-20 (Tour giới thiệu module)
+
+### Added
+- Bấm "Bắt đầu sử dụng" (hoặc trượt lên) ở lớp chào mừng thì mở tour giới thiệu từng nhóm menu: nhóm được mở và làm nổi bật trên sidebar, vùng nội dung mô tả chức năng, bài toán giải quyết, từng mục con và việc nên làm đầu tiên; có Trước / Tiếp, phím ← → Esc. Component `src/components/module-tour/`, nội dung `src/config/module-tour.ts`.
+- `Sidebar`: prop `forceOpenGroup` và thuộc tính `data-tour-group`.
+
+### Changed
+- Chỉ bấm "Hoàn tất" ở cuối tour mới đánh dấu đã xem lớp chào mừng; tải lại trang giữa tour thì mở tiếp đúng bước; nút hỗ trợ không còn đóng lớp chào mừng.
+
 ## [Unreleased] - 2026-12-20 (Giá vốn kho và nhập theo đ/kg, Đợt 2)
 
 ### Added
-- Phiếu nhập: dòng thanh profile có kg/m và chiều dài cây chọn được nhập đơn giá theo đ/kg, xem trước giá quy đổi một cây; chi tiết phiếu có nhãn "Nhập theo kg"; bản in và Excel phiếu ghi đơn giá kg.
+- Phiếu nhập: dòng thanh profile có kg/m và chiều dài cây chọn được nhập đơn giá theo đ/kg, xem trước giá quy đổi một cây (đơn giá kg là số nguyên, để trống thì không lưu được phiếu); chi tiết phiếu có nhãn "Nhập theo kg"; bản in và Excel phiếu ghi đơn giá kg.
 - Cảnh báo vật tư chưa có giá vốn ở chi tiết phiếu kho (giữ mở sau khi duyệt) và sau khi xuất Excel phiếu xuất từ kế hoạch cắt.
+
+- Vật tư kho có "Giá tồn đầu" (giá của số tồn khai ban đầu); khi đã có phiếu duyệt thì giá tồn đầu và giá vốn bình quân chỉ đọc.
 
 ### Fixed
 - Giá gợi ý thanh giá cố định trên phiếu nhập tính đúng theo cách tính giá của thanh (trước đây luôn tính theo kg).

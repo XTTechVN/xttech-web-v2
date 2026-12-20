@@ -58,7 +58,9 @@ export const withKgPrice = (row: FormRow, spec: KgSpec | null): FormRow =>
 
 /** Trường đơn giá kg gửi kèm dòng phiếu; theo đơn vị thì không gửi */
 export const kgInputFields = (r: FormRow) =>
-  r.inputPriceMode === 'per_kg' ? { inputPriceMode: r.inputPriceMode, inputUnitPrice: Number(r.inputUnitPrice) || 0 } : {};
+  r.inputPriceMode === 'per_kg' ? { inputPriceMode: r.inputPriceMode, inputUnitPrice: Number(r.inputUnitPrice) || null } : {};
+
+export const missingKgPrice = (r: FormRow) => r.inputPriceMode === 'per_kg' && !(Number(r.inputUnitPrice) > 0);
 
 /** Phần của một dòng lấy theo vật tư trong kho */
 export const itemPatch = (i: WarehouseItem) => ({

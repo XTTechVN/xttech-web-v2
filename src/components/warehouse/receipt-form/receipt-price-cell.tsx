@@ -32,9 +32,13 @@ export function ReceiptPriceCell({ row, index, kgSpec, returnMode, onPatch }: Pr
         </span>
         <Input
           type="number"
-          inputMode="decimal"
+          // Đơn giá kg máy chủ chỉ nhận số nguyên đồng
+          inputMode={perKg ? 'numeric' : 'decimal'}
           min={0}
-          step="any"
+          step={perKg ? 1 : 'any'}
+          onKeyDown={(e) => {
+            if (perKg && ['.', ',', 'e', 'E', '+', '-'].includes(e.key)) e.preventDefault();
+          }}
           fullWidth
           className={cn(
             'px-2 text-right tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none',
@@ -42,7 +46,11 @@ export function ReceiptPriceCell({ row, index, kgSpec, returnMode, onPatch }: Pr
           )}
           readOnly={returnMode}
           value={perKg ? (row.inputUnitPrice ?? '') : row.unitPrice}
-          onChange={(e) => onPatch(perKg ? { inputUnitPrice: e.target.value } : { unitPrice: e.target.value })}
+          onChange={(e) => {
+            const { value } = e.target;
+            if (!perKg) onPatch({ unitPrice: value });
+            else if (/^\d*$/.test(value)) onPatch({ inputUnitPrice: value });
+          }}
         />
       </label>
       {!returnMode && (kgSpec || perKg) && (
