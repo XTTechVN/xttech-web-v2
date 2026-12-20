@@ -3,6 +3,7 @@
 import React from 'react';
 import { FileOutput, FileSpreadsheet, Printer, Scissors, ShoppingCart } from 'lucide-react';
 import { Button } from '@/components';
+import { ZeroCostNotice } from '@/components/warehouse/zero-cost-notice';
 import { useCan } from '@/hooks/use-can';
 import type { CuttingPlan, ProductionOrder } from '@/types';
 import { useCuttingIssueExport } from '../hooks';
@@ -32,11 +33,12 @@ export function CuttingPlanFooter({
   onIssue,
 }: CuttingPlanFooterProps) {
   const { can } = useCan();
-  const { exportIssue, isExporting } = useCuttingIssueExport(projectId, order.id);
+  const { exportIssue, isExporting, zeroCostWarnings } = useCuttingIssueExport(projectId, order.id);
   const canIssue = !!plan && order.status === 'in_progress' && plan.status !== 'issued';
 
   return (
     <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3">
+      <ZeroCostNotice warnings={zeroCostWarnings} className="w-full" />
       <Button variant="outline" size="sm" onClick={onClose}>
         Đóng
       </Button>

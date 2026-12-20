@@ -1,8 +1,9 @@
-import { QUOTATION_BOM_UNIT_MAP } from '@/config';
+import { missingColorPriceMessage, PROFILE_PRICING_UNIT_SUFFIX_MAP, QUOTATION_BOM_UNIT_MAP } from '@/config';
 import type { QuotationMaterialBreakdown, QuotationProfileStatItem } from '@/types';
 import { downloadOrShareBlob } from '@/utils/file';
 import { buildTableSheet, type SheetColumn } from '@/utils/glass-excel/table-sheet-builder';
 import { packWorksheetsToXlsx } from '@/utils/glass-excel/xlsx-openxml-packager';
+import { warehouseAvgCost } from './warehouse-cost';
 
 interface MaterialAnalysisExcelInput {
   quotationCode: string;
@@ -11,15 +12,30 @@ interface MaterialAnalysisExcelInput {
   /** Phần phạm vi trong tên file */
   fileScope: string;
   breakdown: QuotationMaterialBreakdown;
+  /** Số bộ cửa trong phạm vi đang xuất dùng màu chưa có giá/kg */
+  missingColorPriceCount: number;
 }
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
-/** File không có cột chiều dài và tỷ trọng nên gộp các đoạn cắt cùng mã, màu, đơn giá thành một dòng */
+/** File không có cột chiều dài và tỷ trọng nên gộp các đoạn cắt cùng mã, màu, đơn giá, cách tính giá và dài cây thành một dòng */
 function mergeProfilesByCode(profiles: QuotationProfileStatItem[]): QuotationProfileStatItem[] {
   const merged = new Map<string, QuotationProfileStatItem>();
   for (const item of profiles) {
-    const key = JSON.stringify([item.profileCode, item.colorId, item.colorName, item.profileName, item.unitPrice]);
+    const key = JSON.stringify([
+      item.profileCode,
+      item.colorId,
+      item.colorName,
+      item.profileName,
+      item.unitPrice,
+      item.pricingMode,
+      item.barLengthM,
+      item.catalogUnitPrice,
+      item.warehouseItemId,
+      item.warehouseAvgCostPerBar,
+      item.warehouseAvgCostPerKg,
+      item.hasCostWarning,
+    ]);
     const current = merged.get(key);
     if (current) {
       current.quantity += item.quantity;
@@ -37,17 +53,21 @@ export async function exportMaterialAnalysisExcel({
   scopeLabel,
   fileScope,
   breakdown,
+  missingColorPriceCount,
 }: MaterialAnalysisExcelInput): Promise<void> {
   const metaRows = [[`Báo giá: ${quotationCode}`], [`Phạm vi: ${scopeLabel}`]];
   const stt: SheetColumn = { header: 'STT', width: 7, kind: 'center' };
   const unitPrice: SheetColumn = { header: 'Đơn giá (VNĐ)', width: 18, kind: 'money' };
   const amount: SheetColumn = { header: 'Thành tiền (VNĐ)', width: 20, kind: 'amount' };
   const profiles = mergeProfilesByCode(breakdown.profiles);
+  // Dòng đầu phiếu được tô đậm, nằm trên cả tiêu đề
+  const letterhead = missingColorPriceCount > 0 ? [`CẢNH BÁO: ${missingColorPriceMessage(missingColorPriceCount)} (tiền nhôm đang tính 0đ)`] : [];
 
   const sheets = [
     buildTableSheet({
       name: 'Thống kê Profile',
       title: 'THỐNG KÊ PROFILE',
+      letterhead,
       metaRows,
       columns: [
         stt,
@@ -56,8 +76,11 @@ export async function exportMaterialAnalysisExcel({
         { header: 'Tên profile', width: 32, kind: 'text' },
         { header: 'Số lượng', width: 12, kind: 'quantity' },
         { header: 'Cân nặng (kg)', width: 16, kind: 'decimal' },
+        { header: 'Đơn vị giá', width: 12, kind: 'center' },
         unitPrice,
         amount,
+        { header: 'Giá vốn kho BQ (VNĐ)', width: 20, kind: 'money' },
+        { header: 'Lệch giá vốn (%)', width: 16, kind: 'decimal' },
       ],
       body: profiles.map((item, idx) => [
         idx + 1,
@@ -66,19 +89,23 @@ export async function exportMaterialAnalysisExcel({
         item.profileName,
         item.quantity,
         round2(item.weightKg),
+        PROFILE_PRICING_UNIT_SUFFIX_MAP[item.pricingMode],
         item.unitPrice,
         item.totalPrice,
+        warehouseAvgCost(item),
+        item.costVariancePct,
       ]),
       totalLabel: 'TỔNG CỘNG PROFILE:',
       totals: {
         4: profiles.reduce((sum, item) => sum + item.quantity, 0),
         5: breakdown.totalProfileWeightKg,
-        7: breakdown.totalProfileCost,
+        8: breakdown.totalProfileCost,
       },
     }),
     buildTableSheet({
       name: 'Thống kê Kính',
       title: 'THỐNG KÊ KÍNH',
+      letterhead,
       metaRows,
       columns: [
         stt,
@@ -106,6 +133,7 @@ export async function exportMaterialAnalysisExcel({
     buildTableSheet({
       name: 'Roan, VT phụ, Phụ kiện',
       title: 'ROAN, VẬT TƯ PHỤ & PHỤ KIỆN',
+      letterhead,
       metaRows,
       columns: [
         stt,

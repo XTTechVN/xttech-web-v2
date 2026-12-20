@@ -1289,6 +1289,13 @@ export interface ProjectPnlRow {
   grossMarginPct: number;
   collectedAmount: number;
   receivableAmount: number;
+  hasQuotation: boolean;
+  /** null: chưa có báo giá (`hasQuotation=false`) hoặc không được xem giá vốn */
+  estimatedBudgetCost: number | null;
+  /** Lũy kế, không theo bộ lọc ngày; có thể âm */
+  unpostedAccrualCost: number;
+  /** Lũy kế; dương = còn trong dự toán */
+  budgetVariance: number | null;
 }
 
 export interface ProjectPnlReport {

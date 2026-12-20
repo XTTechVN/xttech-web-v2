@@ -64,7 +64,6 @@ export interface BrandColor extends SharedCatalogFields {
   colorHex: string;
   surfaceType: 'anodize' | 'powder_coat' | 'wood_grain' | string;
   pricePerKg: number;
-  priceMultiplier: number;
   isDefault: boolean;
   isActive: boolean;
   brand?: Brand | null;
@@ -79,7 +78,6 @@ export interface BrandColorCreate {
   colorHex: string;
   surfaceType?: string;
   pricePerKg: number;
-  priceMultiplier?: number;
   isDefault?: boolean;
   isActive?: boolean;
 }
@@ -91,7 +89,6 @@ export interface BrandColorUpdate {
   colorHex?: string;
   surfaceType?: string;
   pricePerKg?: number;
-  priceMultiplier?: number;
   isDefault?: boolean;
   isActive?: boolean;
 }

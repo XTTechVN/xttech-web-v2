@@ -2,6 +2,62 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-20 (Cảnh báo lệch giá kho và đối chiếu chi phí dự án, Đợt 3)
+
+### Added
+- Tổng quan dự án: thẻ "Đối chiếu chi phí" (Dự toán, Đã ghi sổ, Chưa hạch toán kèm danh sách chứng từ), chỉ hiện khi có quyền `project:view_stats`.
+- Phân tích vật tư báo giá: cột "Giá vốn kho BQ" và banner cảnh báo khi giá vốn kho cao hơn giá danh mục; Excel thêm cột giá vốn kho và % lệch.
+- Lãi/Lỗ công trình (bảng và Excel): Dự toán, Chưa hạch toán, Còn lại dự toán (lũy kế, không theo bộ lọc ngày).
+
+## [Unreleased] - 2026-12-20 (Cuộn trang khi chuyển route)
+
+### Fixed
+- Thêm `data-scroll-behavior="smooth"` vào thẻ `<html>` để hết cảnh báo của Next.js 16 và không cuộn mượt lúc chuyển trang.
+
+## [Unreleased] - 2026-12-20 (Tour giới thiệu module)
+
+### Added
+- Bấm "Bắt đầu sử dụng" (hoặc trượt lên) ở lớp chào mừng thì mở tour giới thiệu từng nhóm menu: nhóm được mở và làm nổi bật trên sidebar, vùng nội dung mô tả chức năng, bài toán giải quyết, từng mục con và việc nên làm đầu tiên; có Trước / Tiếp, phím ← → Esc. Component `src/components/module-tour/`, nội dung `src/config/module-tour.ts`.
+- `Sidebar`: prop `forceOpenGroup` và thuộc tính `data-tour-group`.
+
+### Changed
+- Chỉ bấm "Hoàn tất" ở cuối tour mới đánh dấu đã xem lớp chào mừng; tải lại trang giữa tour thì mở tiếp đúng bước; nút hỗ trợ không còn đóng lớp chào mừng.
+
+## [Unreleased] - 2026-12-20 (Giá vốn kho và nhập theo đ/kg, Đợt 2)
+
+### Added
+- Phiếu nhập: dòng thanh profile có kg/m và chiều dài cây chọn được nhập đơn giá theo đ/kg, xem trước giá quy đổi một cây (đơn giá kg là số nguyên, để trống thì không lưu được phiếu); chi tiết phiếu có nhãn "Nhập theo kg"; bản in và Excel phiếu ghi đơn giá kg.
+- Cảnh báo vật tư chưa có giá vốn ở chi tiết phiếu kho (giữ mở sau khi duyệt) và sau khi xuất Excel phiếu xuất từ kế hoạch cắt.
+
+- Vật tư kho có "Giá tồn đầu" (giá của số tồn khai ban đầu); khi đã có phiếu duyệt thì giá tồn đầu và giá vốn bình quân chỉ đọc.
+
+### Fixed
+- Giá gợi ý thanh giá cố định trên phiếu nhập tính đúng theo cách tính giá của thanh (trước đây luôn tính theo kg).
+
+Cần backend Đợt 2. Chưa thử trình duyệt.
+
+## [Unreleased] - 2026-12-20 (Lớp phủ chào mừng gói dùng thử)
+
+### Added
+- Admin đăng ký doanh nghiệp mới đăng nhập lần đầu thấy lớp phủ toàn màn hình (nền mờ) báo nhận gói dùng thử và gói đào tạo 5.000.000đ, có nút mở nhóm Zalo hỗ trợ. Component `src/components/trial-welcome/`, câu chữ `src/config/trial-welcome.ts`; đóng thì gọi `POST /api/v1/me/trial-welcome/seen`.
+
+Cần backend có `trialWelcome` trong `/api/v1/me` (deploy BE trước).
+
+## [Unreleased] - 2026-12-20 (Định giá thanh profile, Đợt 1)
+
+### Added
+- Thanh profile: chọn "Cách tính giá" (theo giá/kg của màu, cố định theo cây, theo mét), ô "Màu xem giá", cột "Cách tính giá" và "Đơn giá / cây" (cả drawer chi tiết). Helper chung `src/utils/profile-pricing.ts`, nhãn `src/config/profile-pricing.ts`.
+- Báo giá (trong dự án và drawer duyệt ở trang Báo giá tổng), phân tích vật tư và file Excel: cảnh báo "Có X bộ cửa dùng màu chưa cấu hình giá/kg"; hiển thị đơn vị giá `đ/kg` | `đ/cây` | `đ/m`.
+- Bảng xem trước Excel thanh profile: cột "Cách tính giá" và "Đơn giá cố định", kiểm tra lại ngay khi sửa ô.
+
+### Changed
+- Màu chưa có giá/kg tính 0đ khi thêm vật tư thư viện vào kho (bỏ `150000`, `1.25` kg/m và nhân cứng 6m; dùng đúng chiều dài cây).
+
+### Removed
+- "Hệ số giá" (`priceMultiplier`) ở form và danh sách màu.
+
+Cần backend Đợt 1. Chưa thử trình duyệt.
+
 ## [Unreleased] - 2026-12-19 (Platform Users: hiển thị số điện thoại & siết validate SĐT đăng ký DN)
 
 ### Added

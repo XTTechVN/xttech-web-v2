@@ -22,6 +22,8 @@ import { useCan } from '@/hooks';
 import { AccessDenied } from '@/components/access-denied';
 import { AssistantLauncher } from '@/components/assistant';
 import { RowHighlighter } from '@/components/row-highlighter';
+import { TrialWelcomeOverlay } from '@/components/trial-welcome';
+import { ModuleTour, useTourSteps } from '@/components/module-tour';
 import dynamic from 'next/dynamic';
 
 // Sidebar thu gọn thành thanh icon (desktop), nhớ theo trình duyệt
@@ -76,6 +78,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   // Menu theo quyền từ /me; chưa tải xong thì chưa hiện mục nào (ẩn trước, hiện sau)
   const filteredSections = React.useMemo(() => (isReady ? getSidebarSections(access) : []), [access, isReady]);
   const denied = isReady && !isRouteAllowed(path, access);
+  // Tour giới thiệu module: nở sidebar đang thu gọn và mở nhóm đang được giới thiệu
+  const tour = useTourSteps(filteredSections);
 
   // Đường dẫn trên thanh đầu: nhóm menu › mục đang mở (trang không thuộc menu thì chỉ hiện tên mục nếu có)
   const crumbSection = filteredSections.find((sec) => sec.items.some((i) => i.id === activeMenu));
@@ -107,7 +111,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* 1. Sidebar hiển thị trên Desktop */}
       <Sidebar
         variant="light"
-        rail={rail}
+        rail={rail && !tour.isOpen}
+        forceOpenGroup={tour.current?.section.title}
         className="hidden md:flex h-full rounded-none border-y-0 border-l-0 border-r border-slate-200 shadow-none bg-white shrink-0"
         activeId={activeMenu}
         brand={sidebarConfig.brand}
@@ -174,6 +179,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       </div>
       <MiniChatDock />
+      <TrialWelcomeOverlay />
+      <ModuleTour sections={filteredSections} />
       {/* useSearchParams cần Suspense */}
       <React.Suspense fallback={null}>
         <RowHighlighter />

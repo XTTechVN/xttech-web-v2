@@ -29,6 +29,7 @@ function AssistantWidget({ status, userKey, onOpen }: Props) {
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         title={ASSISTANT_NAME}
+        data-tour-group="assistant"
         onClick={() => {
           setLoaded(true);
           setIsOpen(true);

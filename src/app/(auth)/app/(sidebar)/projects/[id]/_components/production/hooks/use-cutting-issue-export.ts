@@ -11,6 +11,7 @@ export function useCuttingIssueExport(projectId: number, orderId: number) {
     mutationFn: async () => {
       const preview = await getCuttingIssuePreview(projectId, orderId);
       await exportReceiptToExcel(preview);
+      return preview;
     },
     onError: (err) => showErrorToast(err, 'Lỗi xuất Excel phiếu xuất kho'),
   });
@@ -20,5 +21,7 @@ export function useCuttingIssueExport(projectId: number, orderId: number) {
       if (!mutation.isPending) mutation.mutate();
     },
     isExporting: mutation.isPending,
+    /** Cảnh báo của bản xem trước vừa xuất */
+    zeroCostWarnings: mutation.data?.zeroCostWarnings,
   };
 }

@@ -24,9 +24,21 @@ export type ReceiptDocument = Pick<
     status?: WarehouseReceipt['status'] | null;
     createdAt?: WarehouseReceipt['createdAt'] | null;
     items?: Array<
-      Pick<WarehouseReceiptItem, 'itemCode' | 'itemName' | 'unit' | 'quantity' | 'unitPrice' | 'totalPrice' | 'note' | 'offcutLengthMm'>
+      Pick<WarehouseReceiptItem, 'itemCode' | 'itemName' | 'unit' | 'quantity' | 'unitPrice' | 'totalPrice' | 'note' | 'offcutLengthMm'> &
+        Partial<Pick<WarehouseReceiptItem, 'inputPriceMode' | 'inputUnitPrice'>>
     >;
   };
+
+type ReceiptDocumentItem = NonNullable<ReceiptDocument['items']>[number];
+
+// Ghi chú dòng, kèm đơn giá kg nếu dòng nhập theo kg
+const lineNote = (it: ReceiptDocumentItem): string => {
+  // Ghi chú đề-xê của máy chủ đã có chiều dài, không lặp lại
+  const note = it.note || (it.offcutLengthMm ? `Nhôm thừa: ${it.offcutLengthMm}mm` : '');
+  if (it.inputPriceMode !== 'per_kg' || it.inputUnitPrice == null) return note;
+  const kg = `Nhập theo kg: ${it.inputUnitPrice.toLocaleString('vi-VN')} đ/kg`;
+  return note ? `${note} · ${kg}` : kg;
+};
 
 const UNSAVED_LABEL = 'Chưa lưu';
 const formatCreatedAt = (createdAt?: string | null) => (createdAt ? new Date(createdAt) : new Date()).toLocaleString('vi-VN');
@@ -107,8 +119,7 @@ export async function exportReceiptToExcel(receipt: ReceiptDocument): Promise<vo
         toDisplayUnit(it.unit),
         it.unitPrice || 0,
         it.totalPrice || 0,
-        // Ghi chú đề-xê của máy chủ đã có chiều dài, không lặp lại
-        it.note || (it.offcutLengthMm ? `Nhôm thừa: ${it.offcutLengthMm}mm` : ''),
+        lineNote(it),
       ]),
       totalLabel: 'TỔNG CỘNG TIỀN (VNĐ):',
       totals: { 6: receipt.totalAmount || 0 },
@@ -173,7 +184,14 @@ export async function printReceiptDocument(receipt: ReceiptDocument): Promise<vo
           </td>
           <td style="text-align: right; font-weight: 700;">${it.quantity.toLocaleString('vi-VN')}</td>
           <td style="text-align: center;">${esc(toDisplayUnit(it.unit))}</td>
-          <td style="text-align: right;">${(it.unitPrice || 0).toLocaleString('vi-VN')} đ</td>
+          <td style="text-align: right;">
+            ${(it.unitPrice || 0).toLocaleString('vi-VN')} đ
+            ${
+              it.inputPriceMode === 'per_kg' && it.inputUnitPrice != null
+                ? `<div style="font-size: 10px; color: #475569;">(${it.inputUnitPrice.toLocaleString('vi-VN')} đ/kg)</div>`
+                : ''
+            }
+          </td>
           <td style="text-align: right; font-weight: 700;">${(it.totalPrice || 0).toLocaleString('vi-VN')} đ</td>
         </tr>`,
       )

@@ -6,6 +6,7 @@ import { useOverviewMaterials, useOverviewSummary } from './hooks';
 import {
   MaterialStandardCard,
   ProjectActivitiesCard,
+  ProjectCostReconciliationCard,
   ProjectDualProgressCard,
   ProjectKpiSummaryCard,
   ProjectPipelineCard,
@@ -92,6 +93,8 @@ export function TabOverview({ projectId, project, onSelectTab }: TabOverviewProp
           fallbackTotalPositions={project.totalPositions ?? 0}
           onSelectTab={onSelectTab}
         />
+
+        <ProjectCostReconciliationCard projectId={projectId} />
 
         <ProjectActivitiesCard
           activities={activities}

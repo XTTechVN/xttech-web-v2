@@ -1,4 +1,4 @@
-import { ManualReason, ReceiptType, ReturnBlockedReason, SupplierType } from '@/types';
+import { ManualReason, ReceiptPriceInputMode, ReceiptType, ReturnBlockedReason, SupplierType } from '@/types';
 
 export const SUPPLIER_TYPE_MAP: Record<string, string> = {
   aluminum: 'Nhà cung cấp nhôm thanh',
@@ -26,6 +26,15 @@ export const RECEIPT_TYPE_MAP: Record<ReceiptType, string> = {
   import: 'Nhập kho',
   export: 'Xuất kho',
 };
+
+export const RECEIPT_PRICE_INPUT_MODE_MAP: Record<ReceiptPriceInputMode, string> = {
+  per_unit: 'Theo đơn vị (đ)',
+  per_kg: 'Theo kg (đ/kg)',
+};
+
+export const RECEIPT_PRICE_INPUT_MODE_OPTIONS: { value: ReceiptPriceInputMode; label: string }[] = (
+  Object.keys(RECEIPT_PRICE_INPUT_MODE_MAP) as ReceiptPriceInputMode[]
+).map((value) => ({ value, label: RECEIPT_PRICE_INPUT_MODE_MAP[value] }));
 
 export const RECEIPT_REASON_MAP: Record<string, string> = {
   purchase: 'Mua hàng mới từ NCC',

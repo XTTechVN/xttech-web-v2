@@ -100,10 +100,7 @@ export function BrandColors({ brand, onBrandUpdated }: Props) {
                     {c.isActive === false && <Tag>Tạm ngưng</Tag>}
                   </span>
                 </span>
-                <span className="flex-none text-right text-xs tabular-nums text-slate-600">
-                  {formatCurrency(c.pricePerKg || 0)}
-                  <span className="block text-slate-500">× {c.priceMultiplier ?? 1}</span>
-                </span>
+                <span className="flex-none text-right text-xs tabular-nums text-slate-600">{formatCurrency(c.pricePerKg || 0)}/kg</span>
               </span>
             );
             return (

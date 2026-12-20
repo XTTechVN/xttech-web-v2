@@ -1,4 +1,5 @@
-import type { WarehouseItem, WarehouseItemType, WarehouseReceiptItemCreatePayload } from '@/types';
+import type { ReceiptPriceInputMode, WarehouseItem, WarehouseItemType, WarehouseReceiptItemCreatePayload } from '@/types';
+import { calcBarPriceFromKg } from '@/utils/profile-pricing';
 import { toDisplayUnit } from '../utils/unit-mapping';
 
 /** Dòng chọn từ thư viện; còn liên kết thì vẫn đổi màu được, kể cả khi đã chuyển sang vật tư trong kho */
@@ -19,6 +20,9 @@ export interface FormRow {
   quantity: number | string;
   unitPrice: number | string;
   note?: string;
+  inputPriceMode?: ReceiptPriceInputMode;
+  /** Đơn giá kg đã gõ; khi per_kg thì unitPrice là giá quy đổi một cây */
+  inputUnitPrice?: number | string | null;
   /** Vật tư chưa có trong kho: nhập mã, tên bằng tay */
   manual?: boolean;
   library?: LibraryLink;
@@ -37,6 +41,26 @@ export const newRow = (patch?: Partial<FormRow>): FormRow => ({
 });
 
 export const rowTotal = (r: FormRow) => (Number(r.quantity) || 0) * (Number(r.unitPrice) || 0);
+
+/** Trọng lượng và chiều dài cây, cần để quy đổi đ/kg ra đ/cây */
+export interface KgSpec {
+  weightPerM: number;
+  barLengthMm: number;
+}
+
+/** Đưa dòng về nhập giá theo đơn vị (đổi vật tư, phiếu xuất, trả hàng) */
+export const PER_UNIT: Partial<FormRow> = { inputPriceMode: undefined, inputUnitPrice: undefined };
+
+export const withKgPrice = (row: FormRow, spec: KgSpec | null): FormRow =>
+  row.inputPriceMode === 'per_kg' && spec
+    ? { ...row, unitPrice: calcBarPriceFromKg(Number(row.inputUnitPrice) || 0, spec.weightPerM, spec.barLengthMm) }
+    : row;
+
+/** Trường đơn giá kg gửi kèm dòng phiếu; theo đơn vị thì không gửi */
+export const kgInputFields = (r: FormRow) =>
+  r.inputPriceMode === 'per_kg' ? { inputPriceMode: r.inputPriceMode, inputUnitPrice: Number(r.inputUnitPrice) || null } : {};
+
+export const missingKgPrice = (r: FormRow) => r.inputPriceMode === 'per_kg' && !(Number(r.inputUnitPrice) > 0);
 
 /** Phần của một dòng lấy theo vật tư trong kho */
 export const itemPatch = (i: WarehouseItem) => ({
@@ -59,6 +83,7 @@ export const UNLINKED: Partial<FormRow> = {
   colorId: undefined,
   library: undefined,
   manual: true,
+  ...PER_UNIT,
 };
 
 export const needsLibraryColor = (r: FormRow) => r.library?.kind === 'profile' && r.library.colorRequired && !r.library.colorId;
@@ -80,6 +105,8 @@ export const toInitialRows = (initialItems: WarehouseReceiptItemCreatePayload[] 
       quantity: it.quantity,
       unitPrice: it.unitPrice || m?.costPrice || 0,
       note: it.note,
+      inputPriceMode: it.inputPriceMode,
+      inputUnitPrice: it.inputUnitPrice,
       manual: !(it.itemId || m),
     });
   });
@@ -88,8 +115,8 @@ export const toInitialRows = (initialItems: WarehouseReceiptItemCreatePayload[] 
 // Phiếu xuất chỉ nhận vật tư trong kho: bỏ dòng thư viện chưa có trong kho; luôn còn một dòng
 export const toExportRows = (rows: FormRow[]): FormRow[] => {
   const kept = rows.flatMap((r) => {
-    if (!r.library) return [r];
-    return r.itemId ? [{ ...r, library: undefined }] : [];
+    if (!r.library) return [{ ...r, ...PER_UNIT }];
+    return r.itemId ? [{ ...r, ...PER_UNIT, library: undefined }] : [];
   });
   return kept.length ? kept : [newRow()];
 };
@@ -98,7 +125,7 @@ export const toExportRows = (rows: FormRow[]): FormRow[] => {
 export const toReturnRows = (rows: FormRow[], items: WarehouseItem[]): FormRow[] => {
   const kept = rows.flatMap((r) => {
     const item = items.find((i) => i.id === r.itemId);
-    return item ? [{ ...r, ...itemPatch(item), colorName: item.colorName || r.colorName }] : [];
+    return item ? [{ ...r, ...PER_UNIT, ...itemPatch(item), colorName: item.colorName || r.colorName }] : [];
   });
   return kept.length ? kept : [newRow()];
 };

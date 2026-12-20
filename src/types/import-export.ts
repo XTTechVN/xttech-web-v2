@@ -49,6 +49,8 @@ export interface MaterialBulkUpsertResponse {
 
 // 1. Profile Bars Excel
 export interface ProfileBarExcelItemData {
+  pricingMode?: import('./profile').ProfilePricingMode;
+  overrideUnitPrice?: number | null;
   code: string;
   name: string;
   brandId: number | null;
@@ -90,6 +92,8 @@ export interface ProfileBarExcelPreviewResponse {
 
 export interface ProfileBarBulkUpsertItem {
   existingId?: number | null;
+  pricingMode?: import('./profile').ProfilePricingMode;
+  overrideUnitPrice?: number | null;
   brandId: number;
   seriesId: number;
   code: string;

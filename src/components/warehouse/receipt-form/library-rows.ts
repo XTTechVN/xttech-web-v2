@@ -2,7 +2,7 @@
 import type { SelectOption } from '@/components-remake/select';
 import type { ReceiptCatalog, ReceiptCatalogColor, ReceiptCatalogProfile, WarehouseItem } from '@/types';
 import { accessoryToCandidate, normalizeWarehouseCode, profileToCandidate } from '../utils/library-candidates';
-import { itemPatch, type FormRow, type LibraryLink } from './receipt-rows';
+import { itemPatch, type FormRow, type KgSpec, type LibraryLink } from './receipt-rows';
 
 export interface ReceiptLibrary {
   /** Mục thư viện nối sau danh sách vật tư trong kho ở ô tìm */
@@ -10,6 +10,8 @@ export interface ReceiptLibrary {
   pick: (value: string) => Partial<FormRow> | null;
   colorOptions: (profileBarId: number) => SelectOption[];
   pickColor: (profileBarId: number, colorId: number) => Partial<FormRow> | null;
+  /** null nếu dòng không phải thanh profile đủ kg/m và chiều dài cây */
+  kgSpec: (row: FormRow) => KgSpec | null;
 }
 
 export const toLibraryValue = (link: LibraryLink) =>
@@ -87,8 +89,22 @@ export function buildReceiptLibrary(catalog: ReceiptCatalog, items: WarehouseIte
     })),
   ];
 
+  // Vật tư kho có thể trỏ tới id thanh khác với id trong danh mục (bản sao / bản gốc): tra thêm theo `stocked`
+  // Máy chủ chỉ quy đổi được khi dòng (hoặc vật tư kho) có liên kết thanh profile
+  const profileOfRow = (row: FormRow) => {
+    if (!row.profileBarId || (row.itemType && row.itemType !== 'profile')) return undefined;
+    const direct = profiles.get(row.profileBarId);
+    if (direct || !row.itemId) return direct;
+    const s = catalog.stocked.find((x) => x.itemId === row.itemId);
+    return s && catalog.profiles.find((p) => p.brandKey === s.brandKey && p.code.toLowerCase() === s.profileCode.toLowerCase());
+  };
+
   return {
     options,
+    kgSpec: (row) => {
+      const p = profileOfRow(row);
+      return p && p.weightPerM > 0 && p.barLengthMm > 0 ? { weightPerM: p.weightPerM, barLengthMm: p.barLengthMm } : null;
+    },
     pick: (value) => {
       const [kind, rawId] = value.split(':');
       const id = Number(rawId);
