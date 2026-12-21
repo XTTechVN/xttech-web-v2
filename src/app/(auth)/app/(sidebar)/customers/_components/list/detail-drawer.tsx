@@ -6,7 +6,7 @@ import { MapPin, MessageSquareText, Pencil, Trash2 } from 'lucide-react';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
 import type { Customer } from '@/types';
 import { getFileUrl } from '@/utils';
-import { CUSTOMER_FORM_ID, CustomerForm } from './customer-form';
+import { CUSTOMER_FORM_ID, CustomerForm } from '@/components/customer-form';
 import { fmtDate, mapUrl, staffName, typeOf } from './format';
 
 interface Props {

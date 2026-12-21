@@ -11,7 +11,7 @@ import { useCan } from '@/hooks';
 import type { Project, ProjectStatus } from '@/types';
 import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
-import CustomerFormDrawer from '../../../customers/_components/list/form-drawer';
+import { CustomerFormDrawer } from '@/components/customer-form';
 import { STATUSES } from './format';
 
 export const PROJECT_FORM_ID = 'project-form';

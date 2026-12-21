@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow } from '@/components-remake';
 import type { CustomerProvider } from '@/types';
-import { PROVIDER_FORM_ID, ProviderForm } from './provider-form';
+import { PROVIDER_FORM_ID, ProviderForm } from '@/components/customer-form';
 import { fmtDateTime } from './format';
 
 interface Props {
