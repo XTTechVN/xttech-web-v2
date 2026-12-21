@@ -2,12 +2,12 @@
 
 import { useEffect } from 'react';
 import { useMeStore } from '@/stores';
-import { KEYBOARD_SLIDE_MS, useVisualViewport } from './_hooks/use-visual-viewport';
+import { useVisualViewport } from './_hooks/use-visual-viewport';
 
 // Giao diện chat toàn màn hình, không dùng sidebar của /app. Layout của /app là nơi tải quyền (/me), nên /chat phải tự tải
 // để mở thẳng đường dẫn hoặc tải lại trang vẫn kiểm được quyền.
 export default function ChatLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const { box: viewport, sliding } = useVisualViewport();
+  const viewport = useVisualViewport();
   useEffect(() => {
     void useMeStore.getState().load();
   }, []);
@@ -16,11 +16,11 @@ export default function ChatLayout({ children }: Readonly<{ children: React.Reac
   return (
     <div
       style={{
+        // Không dùng transition: iOS tự cuộn trang theo bàn phím và bắn `visualViewport.scroll` liên tục, transition chạy chồng lên
+        // các giá trị đích đổi từng khung hình sẽ làm màn hình rung/nháy. Đổi tức thì thì bám đúng vị trí thật.
         ...(viewport ? { height: viewport.height, transform: `translateY(${viewport.top}px)` } : {}),
-        // Bàn phím mở/đóng: khung trượt êm thay vì nhảy một phát (tắt khi người dùng bật giảm chuyển động)
-        ...(sliding ? { transition: `height ${KEYBOARD_SLIDE_MS}ms cubic-bezier(0.22, 1, 0.36, 1), transform ${KEYBOARD_SLIDE_MS}ms cubic-bezier(0.22, 1, 0.36, 1)` } : {}),
       }}
-      className="fixed inset-x-0 top-0 h-dvh w-full motion-reduce:!transition-none overflow-hidden overscroll-none bg-slate-50 font-body [&_h1]:font-heading [&_h2]:font-heading [&_h3]:font-heading"
+      className="fixed inset-x-0 top-0 h-dvh w-full overflow-hidden overscroll-none bg-slate-50 font-body [&_h1]:font-heading [&_h2]:font-heading [&_h3]:font-heading"
     >
       {children}
     </div>

@@ -121,7 +121,18 @@ export function Messenger({ myPublicKey, meId }: Props) {
   const refreshAll = () => {
     void markChatDelivered().catch(() => undefined);
     void queryClient.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
-    void queryClient.invalidateQueries({ queryKey: ['chat', 'messages'] });
+    // Chỉ tải lại ngay tin của cuộc đang mở; các cuộc khác chỉ đánh dấu cũ, mở tới đâu tải tới đó (nối lại mạng không còn kéo
+    // và giải mã lại mọi cuộc trò chuyện, làm cả danh sách vẽ lại)
+    const openId = openIdRef.current;
+    void queryClient.invalidateQueries({
+      queryKey: ['chat', 'messages'],
+      predicate: (query) => query.queryKey[2] === openId,
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ['chat', 'messages'],
+      predicate: (query) => query.queryKey[2] !== openId,
+      refetchType: 'none',
+    });
   };
 
   // Cuộc gọi và WebSocket do ChatCallProvider (AuthClientLayout) giữ để chuông reo ở mọi trang; ở đây chỉ đăng ký nhận

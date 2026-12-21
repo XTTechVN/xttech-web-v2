@@ -30,6 +30,8 @@ interface ProfileBarFormProps {
   isCopy: boolean;
   brands: Brand[];
   defaultBrandId: number | null;
+  /** Gọi sau khi tạo mới hoặc sao chép thành công, kèm thanh vừa tạo (không gọi khi sửa) */
+  onCreated?: (profileBar: ProfileBar) => void;
 }
 
 const CHECKBOX_CLASS = 'w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary accent-primary';
@@ -61,7 +63,7 @@ function buildInitialValues(profileBar: ProfileBar | null, isCopy: boolean, bran
   };
 }
 
-export function ProfileBarForm({ isOpen, onPendingChange, onClose, profileBar, isCopy, brands, defaultBrandId }: ProfileBarFormProps) {
+export function ProfileBarForm({ isOpen, onPendingChange, onClose, profileBar, isCopy, brands, defaultBrandId, onCreated }: ProfileBarFormProps) {
   const { isPlatformAdmin } = useCatalogReadOnly();
   const isEdit = Boolean(profileBar) && !isCopy;
   const isSystemEdit = Boolean(profileBar && !isCopy && profileBar.isSystem && !isPlatformAdmin);
@@ -111,8 +113,9 @@ export function ProfileBarForm({ isOpen, onPendingChange, onClose, profileBar, i
 
   const { mutate: saveMutate, isPending } = useMutation({
     mutationFn: (data: ProfileBarCreate) => (isEdit ? updateProfileBar(profileBar!.id, data) : createProfileBar(data)),
-    onSuccess: () => {
+    onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ['profile-bars'] });
+      if (!isEdit) onCreated?.(saved);
       toast.success(
         isSystemEdit
           ? COPY_ON_SAVE_TOAST

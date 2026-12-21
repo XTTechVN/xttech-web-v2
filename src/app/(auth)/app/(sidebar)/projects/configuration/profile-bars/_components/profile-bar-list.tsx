@@ -4,7 +4,7 @@ import { CatalogOriginTags } from '@/components/catalog';
 import { DataTable, Tag, type Column, type RowSelection } from '@/components-remake';
 import type { ProfileBar } from '@/types';
 import { PROFILE_PRICING_MODE_MAP } from '@/config';
-import { BAR_TYPE_MAP } from './profile-bar-config';
+import { BAR_TYPE_MAP } from '@/components/profile-bar-form';
 import { ProfileBarPrice, profileUnitPriceLabel } from './profile-bar-price';
 
 export const barTypeLabel = (b: ProfileBar) => BAR_TYPE_MAP[b.barType?.toUpperCase()] || b.barType || '–';

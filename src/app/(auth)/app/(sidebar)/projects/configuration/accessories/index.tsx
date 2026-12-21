@@ -16,7 +16,7 @@ import { AccessoryBulkConfirm } from './_components/accessory-bulk-confirm';
 import { AccessoryCategoryManagerDrawer } from './_components/accessory-category-manager-drawer';
 import { AccessoryDeleteConfirm } from './_components/accessory-delete-confirm';
 import { AccessoryDrawer } from './_components/accessory-drawer';
-import { AccessoryFormDrawer } from './_components/accessory-form-drawer';
+import { AccessoryFormDrawer } from '@/components/accessory-form';
 import { AccessoryList } from './_components/accessory-list';
 import { CategoryFormDrawer } from './_components/category-form-drawer';
 import { UndeclaredPricingNotice } from './_components/undeclared-pricing-notice';

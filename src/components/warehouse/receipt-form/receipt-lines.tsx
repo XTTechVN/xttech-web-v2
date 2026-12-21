@@ -1,19 +1,22 @@
 'use client';
 
 import { useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Download, Plus, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components-remake';
+import { useCan } from '@/hooks';
 import type { ReceiptType, WarehouseItem } from '@/types';
 import { cn } from '@/utils/cn';
-import { downloadReceiptTemplateExcel, parseReceiptExcelFile } from '../utils/excel-template';
+import { downloadReceiptTemplateExcel } from '../utils/excel-template';
 import type { ReceiptParty } from '../utils/receipt-excel-builder';
 import { money } from '../utils/format';
-import { toDisplayUnit } from '../utils/unit-mapping';
 import { ReceiptRow } from './receipt-row';
-import { newRow, rowTotal, toReturnRows, withCostPrice, withKgPrice, type FormRow } from './receipt-rows';
+import { loadCatalogMeta, toTemplateMeta } from './receipt-new-items';
+import { newRow, rowTotal, withCostPrice, withKgPrice, type FormRow } from './receipt-rows';
 import { RECEIPT_COLOR_SUGGESTIONS, RECEIPT_COLUMNS } from './receipt.constants';
 import { useReceiptCatalog } from './use-receipt-catalog';
+import { useReceiptImport } from './use-receipt-import';
 
 interface Props {
   rows: FormRow[];
@@ -24,69 +27,38 @@ interface Props {
   /** Dự án và khách hàng ghi vào đầu file mẫu phiếu xuất */
   party?: ReceiptParty;
   onChange: (rows: FormRow[]) => void;
+  /** Có thì mỗi dòng có lối "+ Thêm thanh profile / phụ kiện mới"; nơi gọi mở drawer rồi điền kết quả vào dòng */
+  onAddNew?: (rowId: string, kind: 'profile' | 'accessory') => void;
   errors?: string;
 }
 
 const COLOR_LIST_ID = 'receipt-color-suggestions';
 
 // Danh sách vật tư của phiếu dạng bảng, mỗi món một dòng; chọn từ kho, thư viện (phiếu nhập) hoặc nhập tay; có tải mẫu và nhập file Excel
-export function ReceiptLines({ rows, items, receiptType, returnMode, party, onChange, errors }: Props) {
+export function ReceiptLines({ rows, items, receiptType, returnMode, party, onChange, onAddNew, errors }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const catalog = useReceiptCatalog(receiptType === 'import', items);
+  const queryClient = useQueryClient();
+  const { can } = useCan();
 
   const addRow = () => {
     onChange([...rows, newRow()]);
     requestAnimationFrame(() => endRef.current?.scrollIntoView({ block: 'nearest' }));
   };
 
-  const importFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
+  const { importFile, dialog } = useReceiptImport({ receiptType, returnMode, items, library: catalog.library, onChange });
+
+  // Phiếu nhập có quyền tạo danh mục: file mẫu thêm hai tab khai thanh profile / phụ kiện mới (cần danh sách hãng, hệ nhôm, danh mục)
+  const downloadTemplate = async () => {
+    const sheet = catalog.library?.sheet;
+    if (!sheet || !can('catalog:create')) return downloadReceiptTemplateExcel(receiptType, items, party, sheet);
     try {
-      const { items: parsed, unmatchedCodes, overStockItems } = await parseReceiptExcelFile(file, items);
-      if (parsed.length === 0) {
-        toast.error('File không có dữ liệu hợp lệ. Hãy tải file mẫu để kiểm tra.');
-        return;
-      }
-      if (receiptType === 'export') {
-        if (unmatchedCodes.length > 0)
-          toast.error(`Có ${unmatchedCodes.length} mã vật tư chưa có trong kho (${unmatchedCodes.slice(0, 5).join(', ')})`);
-        if (overStockItems.length > 0) {
-          const text = overStockItems
-            .slice(0, 3)
-            .map((it) => `${it.itemCode} (cần ${it.requested}, khả dụng ${it.available} ${it.unit})`)
-            .join('; ');
-          toast.error(`Vượt tồn khả dụng: ${text}`);
-        }
-      }
-      const accepted = returnMode ? parsed.filter((p) => p.itemId) : parsed;
-      if (accepted.length === 0) {
-        toast.error('Không có dòng nào khớp vật tư trong kho.');
-        return;
-      }
-      if (accepted.length < parsed.length) toast.error(`Đã bỏ ${parsed.length - accepted.length} dòng không khớp vật tư trong kho`);
-      const loaded = accepted.map((p) =>
-        newRow({
-          itemId: p.itemId,
-          itemCode: p.itemCode,
-          itemName: p.itemName,
-          itemType: p.itemType,
-          profileBarId: p.profileBarId,
-          colorId: p.colorId,
-          colorName: p.colorName || '',
-          unit: toDisplayUnit(p.unit),
-          quantity: p.quantity,
-          unitPrice: p.unitPrice ?? 0,
-          note: p.note,
-          manual: !p.itemId,
-        }),
-      );
-      onChange(returnMode ? toReturnRows(loaded, items) : loaded);
-      toast.success(`Đã nạp ${accepted.length} mặt hàng từ file`);
+      const meta = toTemplateMeta(await loadCatalogMeta(queryClient));
+      downloadReceiptTemplateExcel(receiptType, items, party, { ...sheet, meta });
     } catch {
-      toast.error('Không đọc được file. Hãy dùng đúng biểu mẫu Excel (.xlsx).');
+      toast.error('Không tải được danh mục hãng và hệ nhôm nên file mẫu chưa có tab khai thanh profile / phụ kiện mới.');
+      downloadReceiptTemplateExcel(receiptType, items, party, sheet);
     }
   };
 
@@ -99,7 +71,7 @@ export function ReceiptLines({ rows, items, receiptType, returnMode, party, onCh
         <h4 className="font-heading text-sm font-semibold text-slate-900">Danh sách vật tư ({rows.length})</h4>
         <div className="flex items-center gap-2">
           <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" onChange={importFile} className="hidden" />
-          <Button variant="outline" icon={<Download size={16} />} iconOnly="mobile" onClick={() => downloadReceiptTemplateExcel(receiptType, items, party)}>
+          <Button variant="outline" icon={<Download size={16} />} iconOnly="mobile" onClick={() => void downloadTemplate()}>
             Tải mẫu Excel
           </Button>
           <Button variant="outline" icon={<Upload size={16} />} iconOnly="mobile" onClick={() => fileRef.current?.click()}>
@@ -158,6 +130,7 @@ export function ReceiptLines({ rows, items, receiptType, returnMode, party, onCh
                 colorListId={COLOR_LIST_ID}
                 removable={rows.length > 1}
                 returnMode={returnMode}
+                onAddNew={onAddNew && ((kind) => onAddNew(r.id, kind))}
                 // Đổi màu, đổi giá kg... đều tính lại giá quy đổi tại một chỗ
                 onPatch={(p) =>
                   onChange(
@@ -185,6 +158,7 @@ export function ReceiptLines({ rows, items, receiptType, returnMode, party, onCh
         Tổng tiền phiếu
         <strong className="font-heading text-lg font-semibold tabular-nums text-slate-900">{money(total)}</strong>
       </p>
+      {dialog}
     </section>
   );
 }

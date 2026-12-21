@@ -1,5 +1,6 @@
 // Lựa chọn thư viện trên phiếu nhập và phần dữ liệu một dòng nhận được khi chọn
 import type { SelectOption } from '@/components-remake/select';
+import type { TemplateLibrary } from '../utils/receipt-excel-builder';
 import type { ReceiptCatalog, ReceiptCatalogColor, ReceiptCatalogProfile, WarehouseItem } from '@/types';
 import { accessoryToCandidate, normalizeWarehouseCode, profileToCandidate } from '../utils/library-candidates';
 import { itemPatch, type FormRow, type KgSpec, type LibraryLink } from './receipt-rows';
@@ -12,7 +13,13 @@ export interface ReceiptLibrary {
   pickColor: (profileBarId: number, colorId: number) => Partial<FormRow> | null;
   /** null nếu dòng không phải thanh profile đủ kg/m và chiều dài cây */
   kgSpec: (row: FormRow) => KgSpec | null;
+  /** Nội dung thư viện để ghi vào file Excel mẫu của phiếu nhập */
+  sheet: TemplateLibrary;
+  /** Khớp một dòng file Excel (mã, màu) với mục thư viện; không khớp thì null */
+  byCode: (code: string, colorText?: string | null) => Partial<FormRow> | null;
 }
+
+const fold = (text: string) => text.trim().toLowerCase();
 
 export const toLibraryValue = (link: LibraryLink) =>
   link.kind === 'profile' ? `profile:${link.profileBarId}` : `accessory:${link.accessoryId}`;
@@ -99,35 +106,90 @@ export function buildReceiptLibrary(catalog: ReceiptCatalog, items: WarehouseIte
     return s && catalog.profiles.find((p) => p.brandKey === s.brandKey && p.code.toLowerCase() === s.profileCode.toLowerCase());
   };
 
+  // Mã thanh profile (không kèm màu) và mã phụ kiện -> mục thư viện; mã trùng giữa các hãng lấy mục đầu tiên
+  const profileByCode = new Map<string, ReceiptCatalogProfile>();
+  catalog.profiles.forEach((p) => {
+    const key = normalizeWarehouseCode(p.code);
+    if (!profileByCode.has(key)) profileByCode.set(key, p);
+  });
+  const accessoryByCode = new Map<string, number>();
+  accessories.forEach((c, id) => {
+    const key = normalizeWarehouseCode(c.code);
+    if (!accessoryByCode.has(key)) accessoryByCode.set(key, id);
+  });
+
+  const pickValue = (value: string): Partial<FormRow> | null => {
+    const [kind, rawId] = value.split(':');
+    const id = Number(rawId);
+    if (kind === 'profile') {
+      const profile = profiles.get(id);
+      return profile ? profilePatch(profile) : null;
+    }
+    const c = accessories.get(id);
+    if (!c) return null;
+    return {
+      itemId: undefined,
+      itemCode: c.code,
+      itemName: c.name,
+      itemType: 'accessory',
+      profileBarId: undefined,
+      unit: c.unit,
+      colorId: undefined,
+      colorName: '',
+      unitPrice: c.costPrice,
+      manual: false,
+      library: { kind: 'accessory', accessoryId: id },
+    };
+  };
+
+  const sheetRows: TemplateLibrary['rows'] = [
+    ...Array.from(profileByCode.values()).flatMap((p) => {
+      const patch = profilePatch(p);
+      // Thanh đã có vật tư trong kho (không màu) thì đã nằm ở phần vật tư kho
+      if (patch.itemId) return [];
+      return [
+        {
+          code: patch.itemCode ?? p.code,
+          name: patch.itemName ?? p.name,
+          unit: patch.unit ?? 'Cây',
+          costPrice: Number(patch.unitPrice) || 0,
+          group: 'profile' as const,
+          sub: p.brandName || 'Khác',
+          weightPerM: p.weightPerM,
+          barLengthMm: p.barLengthMm,
+          pricingMode: p.pricingMode ?? 'by_weight',
+        },
+      ];
+    }),
+    ...Array.from(accessories, ([, c]) => ({ code: c.code, name: c.name, unit: c.unit, costPrice: c.costPrice, group: 'accessory' as const, sub: 'Phụ kiện' })),
+  ];
+  const colorNames = Array.from(new Set(catalog.colors.map((c) => c.name.trim()).filter(Boolean)));
+  const brandNames = new Map(catalog.profiles.map((p) => [p.brandKey, p.brandName || 'Khác']));
+  const brandColors = Array.from(brandNames, ([brandKey, brand]) => ({
+    brand,
+    colors: catalog.colors.filter((c) => c.brandKey === brandKey && c.name.trim()).map((c) => c.name.trim()),
+    prices: catalog.colors.filter((c) => c.brandKey === brandKey && c.name.trim()).map((c) => c.pricePerKg || 0),
+  })).filter((b) => b.colors.length > 0);
+
   return {
     options,
+    sheet: { rows: sheetRows, colorNames, brandColors },
+    byCode: (code, colorText) => {
+      const key = normalizeWarehouseCode(code);
+      const profile = profileByCode.get(key);
+      if (profile) {
+        const wanted = fold(colorText ?? '');
+        const color = wanted ? colorsOf(profile).find((c) => fold(c.name) === wanted || fold(c.code) === wanted) : undefined;
+        return profilePatch(profile, color);
+      }
+      const accessoryId = accessoryByCode.get(key);
+      return accessoryId === undefined ? null : pickValue(`accessory:${accessoryId}`);
+    },
     kgSpec: (row) => {
       const p = profileOfRow(row);
       return p && p.weightPerM > 0 && p.barLengthMm > 0 ? { weightPerM: p.weightPerM, barLengthMm: p.barLengthMm } : null;
     },
-    pick: (value) => {
-      const [kind, rawId] = value.split(':');
-      const id = Number(rawId);
-      if (kind === 'profile') {
-        const profile = profiles.get(id);
-        return profile ? profilePatch(profile) : null;
-      }
-      const c = accessories.get(id);
-      if (!c) return null;
-      return {
-        itemId: undefined,
-        itemCode: c.code,
-        itemName: c.name,
-        itemType: 'accessory',
-        profileBarId: undefined,
-        unit: c.unit,
-        colorId: undefined,
-        colorName: '',
-        unitPrice: c.costPrice,
-        manual: false,
-        library: { kind: 'accessory', accessoryId: id },
-      };
-    },
+    pick: pickValue,
     colorOptions: (profileBarId) => {
       const profile = profiles.get(profileBarId);
       return profile ? colorsOf(profile).map((c) => ({ value: String(c.colorId), label: c.name, hint: c.code })) : [];
