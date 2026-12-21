@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import { ReceiptType, WarehouseItem, WarehouseReceiptItemCreatePayload } from '@/types';
-import { buildReceiptTemplateXlsxBuffer, type ReceiptParty } from './receipt-excel-builder';
+import { buildReceiptTemplateXlsxBuffer, type ReceiptParty, type TemplateLibrary } from './receipt-excel-builder';
 import { toDisplayUnit } from './unit-mapping';
 
 export interface ParsedReceiptImportResult {
@@ -31,8 +31,9 @@ export function downloadReceiptTemplateExcel(
   receiptType: ReceiptType = 'import',
   existingItems: WarehouseItem[] = [],
   party?: ReceiptParty,
+  library?: TemplateLibrary,
 ): void {
-  const bytes = buildReceiptTemplateXlsxBuffer(receiptType, existingItems, party);
+  const bytes = buildReceiptTemplateXlsxBuffer(receiptType, existingItems, party, library);
   const blobBuffer = new Uint8Array(bytes).buffer;
   const blob = new Blob([blobBuffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

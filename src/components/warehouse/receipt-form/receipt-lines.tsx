@@ -69,24 +69,41 @@ export function ReceiptLines({ rows, items, receiptType, returnMode, party, onCh
         return;
       }
       if (accepted.length < parsed.length) toast.error(`Đã bỏ ${parsed.length - accepted.length} dòng không khớp vật tư trong kho`);
-      const loaded = accepted.map((p) =>
-        newRow({
-          itemId: p.itemId,
-          itemCode: p.itemCode,
-          itemName: p.itemName,
-          itemType: p.itemType,
-          profileBarId: p.profileBarId,
-          colorId: p.colorId,
-          colorName: p.colorName || '',
-          unit: toDisplayUnit(p.unit),
-          quantity: p.quantity,
-          unitPrice: p.unitPrice ?? 0,
-          note: p.note,
-          manual: !p.itemId,
-        }),
-      );
+      // Phiếu nhập: dòng chưa có trong kho mà mã khớp thanh profile / phụ kiện thư viện thì gắn vào thư viện như khi chọn trên web
+      const library = receiptType === 'import' ? catalog.library : undefined;
+      let linked = 0;
+      const loaded = accepted.map((p) => {
+        const fromLibrary = !p.itemId && library ? library.byCode(p.itemCode, p.colorName) : null;
+        if (fromLibrary) linked += 1;
+        const fileName = p.itemName && p.itemName !== 'Vật tư mới' ? p.itemName : undefined;
+        return newRow(
+          fromLibrary
+            ? {
+                ...fromLibrary,
+                itemName: fileName ?? fromLibrary.itemName,
+                unit: p.unit ? toDisplayUnit(p.unit) : fromLibrary.unit,
+                quantity: p.quantity,
+                unitPrice: p.unitPrice && p.unitPrice > 0 ? p.unitPrice : (fromLibrary.unitPrice ?? 0),
+                note: p.note,
+              }
+            : {
+                itemId: p.itemId,
+                itemCode: p.itemCode,
+                itemName: p.itemName,
+                itemType: p.itemType,
+                profileBarId: p.profileBarId,
+                colorId: p.colorId,
+                colorName: p.colorName || '',
+                unit: toDisplayUnit(p.unit),
+                quantity: p.quantity,
+                unitPrice: p.unitPrice ?? 0,
+                note: p.note,
+                manual: !p.itemId,
+              },
+        );
+      });
       onChange(returnMode ? toReturnRows(loaded, items) : loaded);
-      toast.success(`Đã nạp ${accepted.length} mặt hàng từ file`);
+      toast.success(`Đã nạp ${accepted.length} mặt hàng từ file${linked > 0 ? ` (${linked} dòng lấy từ thư viện)` : ''}`);
     } catch {
       toast.error('Không đọc được file. Hãy dùng đúng biểu mẫu Excel (.xlsx).');
     }
@@ -101,7 +118,7 @@ export function ReceiptLines({ rows, items, receiptType, returnMode, party, onCh
         <h4 className="font-heading text-sm font-semibold text-slate-900">Danh sách vật tư ({rows.length})</h4>
         <div className="flex items-center gap-2">
           <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" onChange={importFile} className="hidden" />
-          <Button variant="outline" icon={<Download size={16} />} iconOnly="mobile" onClick={() => downloadReceiptTemplateExcel(receiptType, items, party)}>
+          <Button variant="outline" icon={<Download size={16} />} iconOnly="mobile" onClick={() => downloadReceiptTemplateExcel(receiptType, items, party, catalog.library?.sheet)}>
             Tải mẫu Excel
           </Button>
           <Button variant="outline" icon={<Upload size={16} />} iconOnly="mobile" onClick={() => fileRef.current?.click()}>
