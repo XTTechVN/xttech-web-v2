@@ -155,6 +155,9 @@ export function buildReceiptLibrary(catalog: ReceiptCatalog, items: WarehouseIte
           costPrice: Number(patch.unitPrice) || 0,
           group: 'profile' as const,
           sub: p.brandName || 'Khác',
+          weightPerM: p.weightPerM,
+          barLengthMm: p.barLengthMm,
+          pricingMode: p.pricingMode ?? 'by_weight',
         },
       ];
     }),
@@ -164,7 +167,8 @@ export function buildReceiptLibrary(catalog: ReceiptCatalog, items: WarehouseIte
   const brandNames = new Map(catalog.profiles.map((p) => [p.brandKey, p.brandName || 'Khác']));
   const brandColors = Array.from(brandNames, ([brandKey, brand]) => ({
     brand,
-    colors: catalog.colors.filter((c) => c.brandKey === brandKey).map((c) => c.name.trim()).filter(Boolean),
+    colors: catalog.colors.filter((c) => c.brandKey === brandKey && c.name.trim()).map((c) => c.name.trim()),
+    prices: catalog.colors.filter((c) => c.brandKey === brandKey && c.name.trim()).map((c) => c.pricePerKg || 0),
   })).filter((b) => b.colors.length > 0);
 
   return {

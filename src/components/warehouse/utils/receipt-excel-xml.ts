@@ -28,14 +28,20 @@ export interface TemplateLibraryRow {
   group: 'profile' | 'accessory';
   /** Bước 2: tên hãng (thanh profile) hoặc "Phụ kiện" */
   sub: string;
+  /** Chỉ thanh profile: dữ liệu để tính đơn giá theo màu đã chọn (kg/m x chiều dài cây x giá/kg của màu) */
+  weightPerM?: number;
+  barLengthMm?: number;
+  pricingMode?: string;
 }
 
 export interface TemplateLibrary {
   rows: TemplateLibraryRow[];
   /** Tên các màu của hãng trong thư viện, thêm vào danh sách màu gợi ý */
   colorNames: string[];
+  /** Có (người dùng có quyền tạo danh mục) thì file mẫu thêm hai tab khai thanh profile / phụ kiện mới */
+  meta?: TemplateMeta;
   /** Màu theo từng hãng, để ô Màu sắc của thanh profile chỉ hiện đúng màu của hãng đó */
-  brandColors: { brand: string; colors: string[] }[];
+  brandColors: { brand: string; colors: string[]; /** Giá/kg của từng màu, cùng thứ tự với `colors` */ prices: number[] }[];
 }
 
 export const esc = (v: string | number | null | undefined): string =>
@@ -93,4 +99,74 @@ export function buildStylesXml(): string {
   </cellXfs>
   <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
+}
+
+/** Hai tab khai thanh profile / phụ kiện chưa có trong thư viện; phần đọc file cũng tìm sheet theo tên này */
+export const NEW_PROFILE_SHEET = 'Them_Profile';
+export const NEW_ACCESSORY_SHEET = 'Them_PhuKien';
+export const LIST_SHEET = 'Danh_Sach';
+export const NEW_FIRST_ROW = 5;
+export const NEW_COUNT = 30;
+export const NEW_LAST_ROW = NEW_FIRST_ROW + NEW_COUNT - 1;
+
+/** Thứ tự cột của tab Them_Profile (đọc file dựa vào đúng thứ tự này) */
+export const NEW_PROFILE_HEADERS = [
+  'Mã thanh (*)',
+  'Tên thanh (*)',
+  'Hãng nhôm (*)',
+  'Hệ nhôm (*)',
+  'Loại thanh',
+  'Trọng lượng (kg/m) (*)',
+  'Chiều dài cây (mm)',
+  'Chiều cao tiết diện (mm) (*)',
+  'Trừ cánh (mm)',
+  'Trừ nẹp (mm)',
+  'Trừ kính (mm)',
+  'Trừ đố (mm)',
+  'Cách tính giá',
+  'Đơn giá cố định (VNĐ)',
+];
+/** Thứ tự cột của tab Them_PhuKien */
+export const NEW_ACCESSORY_HEADERS = ['Mã phụ kiện (*)', 'Tên phụ kiện (*)', 'Hãng (*)', 'Danh mục', 'Đơn vị tính', 'Màu sắc', 'Quy cách', 'Giá nhập (VNĐ)'];
+
+/** Dữ liệu danh mục cho các ô thả xuống của hai tab khai mới (tên hiển thị, khớp lại bằng tên hoặc mã khi đọc file) */
+export interface TemplateMeta {
+  brands: { code: string; name: string }[];
+  series: { code: string; name: string; brandCode: string }[];
+  accessoryBrands: { code: string; name: string }[];
+  categories: { code: string; name: string }[];
+  barTypes: { value: string; label: string }[];
+  pricingModes: { value: string; label: string }[];
+}
+
+/** Một dòng khai ở tab Them_Profile (chữ thô đúng như người dùng gõ, chưa đối chiếu danh mục) */
+export interface NewProfileDraft {
+  row: number;
+  code: string;
+  name: string;
+  brand: string;
+  series: string;
+  barType: string;
+  weightPerM: string;
+  barLengthMm: string;
+  sectionHeightMm: string;
+  deductSashMm: string;
+  deductBeadMm: string;
+  deductGlassMm: string;
+  deductMullionMm: string;
+  pricingMode: string;
+  overrideUnitPrice: string;
+}
+
+/** Một dòng khai ở tab Them_PhuKien */
+export interface NewAccessoryDraft {
+  row: number;
+  code: string;
+  name: string;
+  brand: string;
+  category: string;
+  unit: string;
+  color: string;
+  specification: string;
+  costPrice: string;
 }
