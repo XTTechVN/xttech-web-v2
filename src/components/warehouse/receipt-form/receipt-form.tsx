@@ -13,9 +13,11 @@ import { SupplierFormDrawer } from '../supplier-form';
 import { refreshWarehouse } from '../utils/format';
 import type { ReceiptDocument } from '../utils/receipt-export';
 import { toBackendUnit } from '../utils/unit-mapping';
+import { useCan } from '@/hooks';
 import { ReceiptLines } from './receipt-lines';
+import { ReceiptQuickAdd, type QuickAddTarget } from './receipt-quick-add';
 import { ReceiptRecipientField } from './receipt-recipient-field';
-import { kgInputFields, missingKgPrice, needsLibraryColor, rowTotal, toExportRows, toInitialRows, toReturnRows, withCostPrice, type FormRow } from './receipt-rows';
+import { kgInputFields, missingKgPrice, needsLibraryColor, rowTotal, toExportRows, toInitialRows, toReturnRows, withCostPrice, withKgPrice, PER_UNIT, type FormRow } from './receipt-rows';
 import { ReceiptSupplierField } from './receipt-supplier-field';
 import { PROJECT_REASONS, RECEIPT_FORM_ID, RECEIPT_REASONS, RECEIPT_TYPE_OPTIONS, SUPPLIER_REASONS } from './receipt.constants';
 import { useReceiptProject } from './use-receipt-project';
@@ -67,6 +69,8 @@ export function ReceiptForm({ ref, type, onTypeChange, items, suppliers, initial
     formRef.current?.focus({ preventScroll: true });
   }, []);
 
+  const { can } = useCan();
+  const [quickAdd, setQuickAdd] = useState<QuickAddTarget | null>(null);
   const touch = (k: string) => setErrors((e) => (e[k] ? { ...e, [k]: '' } : e));
 
   const returnMode = reason === 'supplier_return';
@@ -240,12 +244,30 @@ export function ReceiptForm({ ref, type, onTypeChange, items, suppliers, initial
           returnMode={returnMode}
           party={party}
           errors={errors.rows}
+          onAddNew={type === 'import' && !returnMode && can('catalog:create') ? (rowId, kind) => setQuickAdd({ rowId, kind }) : undefined}
           onChange={(r) => {
             setRows(r);
             touch('rows');
           }}
         />
       </form>
+
+      {/* Thêm nhanh thanh profile / phụ kiện: cũng ngoài <form>; lưu xong điền mục mới vào đúng dòng */}
+      <ReceiptQuickAdd
+        target={quickAdd}
+        items={items}
+        onClose={() => setQuickAdd(null)}
+        onFilled={(rowId, library, patch) => {
+          setRows((list) =>
+            list.map((x) => {
+              if (x.id !== rowId) return x;
+              const next = { ...x, ...PER_UNIT, ...patch };
+              return withKgPrice(next, library.kgSpec(next));
+            }),
+          );
+          touch('rows');
+        }}
+      />
 
       {/* Đặt ngoài <form> để phím và sự kiện gửi của form nhà cung cấp không dính vào phiếu */}
       <SupplierFormDrawer

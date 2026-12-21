@@ -24,13 +24,15 @@ interface Props {
   /** Dự án và khách hàng ghi vào đầu file mẫu phiếu xuất */
   party?: ReceiptParty;
   onChange: (rows: FormRow[]) => void;
+  /** Có thì mỗi dòng có lối "+ Thêm thanh profile / phụ kiện mới"; nơi gọi mở drawer rồi điền kết quả vào dòng */
+  onAddNew?: (rowId: string, kind: 'profile' | 'accessory') => void;
   errors?: string;
 }
 
 const COLOR_LIST_ID = 'receipt-color-suggestions';
 
 // Danh sách vật tư của phiếu dạng bảng, mỗi món một dòng; chọn từ kho, thư viện (phiếu nhập) hoặc nhập tay; có tải mẫu và nhập file Excel
-export function ReceiptLines({ rows, items, receiptType, returnMode, party, onChange, errors }: Props) {
+export function ReceiptLines({ rows, items, receiptType, returnMode, party, onChange, onAddNew, errors }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const catalog = useReceiptCatalog(receiptType === 'import', items);
@@ -158,6 +160,7 @@ export function ReceiptLines({ rows, items, receiptType, returnMode, party, onCh
                 colorListId={COLOR_LIST_ID}
                 removable={rows.length > 1}
                 returnMode={returnMode}
+                onAddNew={onAddNew && ((kind) => onAddNew(r.id, kind))}
                 // Đổi màu, đổi giá kg... đều tính lại giá quy đổi tại một chỗ
                 onPatch={(p) =>
                   onChange(

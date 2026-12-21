@@ -38,6 +38,10 @@ interface SelectProps {
   triggerClassName?: string;
   /** Từ 768px: menu rộng tối thiểu (px) khi ô hẹp, vẫn nằm trong màn hình */
   menuMinWidth?: number;
+  /** Lựa chọn hành động luôn hiện dưới danh sách, không bị ô tìm lọc mất (ví dụ "+ Thêm mới"); chọn thì gọi `onChange` với `value` của nó */
+  pinned?: SelectOption[];
+  /** Từ 768px: chiều cao tối đa của menu thả xuống (px); luôn bị giới hạn trong phần còn trống của màn hình */
+  menuMaxHeight?: number;
 }
 
 const MENU_MAX = 240;
@@ -73,7 +77,7 @@ function OptionList({ options, value, onPick }: { options: SelectOption[]; value
 }
 
 // Danh sách lựa chọn, có ô tìm (bỏ dấu, không phân biệt hoa thường) khi `searchable`; Enter chọn dòng đầu
-function Options({ options, value, onPick, searchable, focusSearch }: { options: SelectOption[]; value: string; onPick: (v: string) => void; searchable: boolean; focusSearch?: boolean }) {
+function Options({ options, value, onPick, searchable, focusSearch, pinned }: { options: SelectOption[]; value: string; onPick: (v: string) => void; searchable: boolean; focusSearch?: boolean; pinned?: SelectOption[] }) {
   const [q, setQ] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const shown = useMemo(() => (q.trim() ? options.filter((o) => includesSearchText(o.label, q) || includesSearchText(o.hint, q)) : options), [options, q]);
@@ -112,14 +116,19 @@ function Options({ options, value, onPick, searchable, focusSearch }: { options:
       ) : (
         <OptionList options={shown} value={value} onPick={onPick} />
       )}
+      {pinned && pinned.length > 0 && (
+        <div className="sticky bottom-0 z-10 border-t border-slate-200 bg-white shadow-[0_-4px_8px_-6px_rgba(15,23,42,0.25)]">
+          <OptionList options={pinned} value="" onPick={onPick} />
+        </div>
+      )}
     </>
   );
 }
 
 // Ô chọn: từ 768px mở menu thả xuống ngay dưới ô; điện thoại mở ngăn kéo từ đáy.
-export function Select({ label, value, options, onChange, placeholder = 'Chọn...', loading, disabled, clearLabel, side, searchable, labelClassName, triggerClassName, menuMinWidth }: SelectProps) {
+export function Select({ label, value, options, onChange, placeholder = 'Chọn...', loading, disabled, clearLabel, side, searchable, labelClassName, triggerClassName, menuMinWidth, pinned, menuMaxHeight }: SelectProps) {
   const [open, setOpen] = useState<'menu' | 'sheet' | 'side' | null>(null);
-  const [pos, setPos] = useState({ top: 0, left: 0, width: 0, up: false });
+  const [pos, setPos] = useState({ top: 0, left: 0, width: 0, up: false, max: 0 });
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -134,10 +143,13 @@ export function Select({ label, value, options, onChange, placeholder = 'Chọn.
     if (!desktop) return setOpen('sheet');
     if (side) return setOpen('side');
     const r = el.getBoundingClientRect();
-    const up = window.innerHeight - r.bottom < MENU_MAX && r.top > MENU_MAX;
+    const wanted = menuMaxHeight ?? MENU_MAX;
+    const below = window.innerHeight - r.bottom - 12;
+    const up = below < Math.min(wanted, MENU_MAX) && r.top > below;
+    const max = Math.max(MENU_MAX, Math.min(wanted, up ? r.top - 12 : below));
     const width = Math.max(r.width, menuMinWidth ?? 0);
     const left = menuMinWidth ? Math.max(8, Math.min(r.left, window.innerWidth - width - 8)) : r.left;
-    setPos({ top: up ? r.top - 4 : r.bottom + 4, left, width, up });
+    setPos({ top: up ? r.top - 4 : r.bottom + 4, left, width, up, max: menuMaxHeight ? max : 0 });
     setOpen('menu');
   };
 
@@ -205,10 +217,10 @@ export function Select({ label, value, options, onChange, placeholder = 'Chọn.
         createPortal(
           <div
             ref={menuRef}
-            style={{ top: pos.top, left: pos.left, width: pos.width, transform: pos.up ? 'translateY(-100%)' : undefined }}
+            style={{ top: pos.top, left: pos.left, width: pos.width, transform: pos.up ? 'translateY(-100%)' : undefined, ...(pos.max ? { maxHeight: pos.max } : {}) }}
             className={cn('fixed z-[60] overflow-y-auto rounded-control border border-slate-200 bg-white shadow-lg', canSearch ? 'max-h-72' : 'max-h-60 py-1')}
           >
-            <Options options={all} value={value} onPick={pick} searchable={canSearch} focusSearch />
+            <Options options={all} value={value} onPick={pick} searchable={canSearch} focusSearch pinned={pinned} />
           </div>,
           document.body,
         )}
@@ -216,14 +228,14 @@ export function Select({ label, value, options, onChange, placeholder = 'Chọn.
       <SideDrawer isOpen={open === 'side'} onClose={() => setOpen(null)} label={label}>
         <DrawerHeader compact title={label} onClose={() => setOpen(null)} />
         <DrawerBody>
-          <Options options={all} value={value} onPick={pick} searchable={canSearch} focusSearch />
+          <Options options={all} value={value} onPick={pick} searchable={canSearch} focusSearch pinned={pinned} />
         </DrawerBody>
       </SideDrawer>
 
       <Drawer sheet isOpen={open === 'sheet'} onClose={() => setOpen(null)} label={label}>
         <DrawerHeader compact title={label} onClose={() => setOpen(null)} />
         <DrawerBody>
-          <Options options={all} value={value} onPick={pick} searchable={canSearch} />
+          <Options options={all} value={value} onPick={pick} searchable={canSearch} pinned={pinned} />
         </DrawerBody>
       </Drawer>
     </div>
