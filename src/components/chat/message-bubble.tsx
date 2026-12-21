@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Download, Reply } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -89,7 +89,7 @@ interface Props {
   animateIn?: boolean;
 }
 
-export function MessageBubble({
+function MessageBubbleView({
   message,
   mine: mineProp,
   meId = '',
@@ -332,3 +332,34 @@ export function MessageBubble({
     </>
   );
 }
+
+type MenuLike = readonly { label: string }[] | undefined;
+const sameActions = (a: MenuLike, b: MenuLike) => a === b || (!!a && !!b && a.length === b.length && a.every((item, i) => item.label === b[i].label));
+
+/**
+ * Cha vẽ lại (gõ phím, cuộn, đồng hồ 30 giây) tạo hàm và mảng mới cho mọi tin dù nội dung không đổi. So theo dữ liệu thật
+ * (tin, người gửi, cờ hiển thị, tên các tùy chọn) và chỉ so có/không với các hàm: hàm đóng gói chỉ chứa setter ổn định
+ * và đúng tin này, nên bỏ qua vẫn gọi đúng. Nhờ vậy đổi một tin chỉ vẽ lại tin đó.
+ */
+const propsEqual = (prev: Props, next: Props) => {
+  for (const key of Object.keys(next) as (keyof Props)[]) {
+    if (key === 'actions') continue;
+    const a = prev[key];
+    const b = next[key];
+    if (key === 'apex') {
+      const x = a as Props['apex'];
+      const y = b as Props['apex'];
+      if (x === y) continue;
+      if (!x || !y || x.meId !== y.meId || !x.onRecall !== !y.onRecall) return false;
+      continue;
+    }
+    if (typeof a === 'function' || typeof b === 'function') {
+      if (!a !== !b) return false;
+      continue;
+    }
+    if (a !== b) return false;
+  }
+  return sameActions(prev.actions, next.actions);
+};
+
+export const MessageBubble = memo(MessageBubbleView, propsEqual);
