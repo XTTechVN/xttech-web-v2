@@ -2,6 +2,11 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-21 (Excel phân tích vật tư: số cây nguyên)
+
+### Changed
+- Xuất Excel tab "Thống kê Profile": cột "Số lượng (cây)" là số cây nguyên sau tối ưu cắt (BE `cuttingSummary`), không còn là số đoạn cắt. Thành tiền, cân nặng và màn hình không đổi; mã chưa cấu hình dùng số đoạn như cũ; có đoạn dài hơn cây thì in chú thích.
+
 ## [Unreleased] - 2026-12-20 (Cảnh báo lệch giá kho và đối chiếu chi phí dự án, Đợt 3)
 
 ### Added

@@ -490,9 +490,22 @@ export interface QuotationAuxiliaryStatItem {
   totalPrice: number;
 }
 
+/** Kết quả tối ưu cắt theo (mã profile, màu, dài cây): số cây nguyên cần mua */
+export interface QuotationProfileCuttingItem {
+  profileCode: string;
+  colorId: number | null;
+  barLengthM: number;
+  wholeBars: number;
+  pieceCount: number;
+  wastePercent: number;
+  /** Có đoạn dài hơn cây nguyên */
+  hasOversized: boolean;
+}
+
 export interface QuotationMaterialBreakdown {
   costBreakdown: QuotationProductionCostBreakdown;
   profiles: QuotationProfileStatItem[];
+  cuttingSummary: QuotationProfileCuttingItem[];
   totalProfileWeightKg: number;
   totalProfileCost: number;
   glasses: QuotationGlassStatItem[];
