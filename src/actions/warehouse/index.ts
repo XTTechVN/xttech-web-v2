@@ -12,6 +12,8 @@ import {
   WarehouseReceiptCreatePayload,
   ReceiptCatalog,
   ReceiptReturnCreatePayload,
+  ApplyProfilePricesPayload,
+  ApplyProfilePricesResult,
   ShortageCheckResponse,
   GlassOrder,
   GlassOrderListItem,
@@ -259,6 +261,17 @@ export async function approveWarehouseReceipt(
   receiptId: number
 ): Promise<WarehouseReceipt> {
   const response = await api.put(`/api/v1/warehouse/receipts/${receiptId}/approve`, {});
+  return response.data;
+}
+
+export async function applyReceiptProfilePrices(
+  receiptId: number,
+  body: ApplyProfilePricesPayload
+): Promise<ApplyProfilePricesResult> {
+  const response = await api.post<ApplyProfilePricesResult>(
+    `/api/v1/warehouse/receipts/${receiptId}/apply-profile-prices`,
+    body
+  );
   return response.data;
 }
 

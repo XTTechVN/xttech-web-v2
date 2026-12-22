@@ -250,7 +250,7 @@ export const ASSISTANT_ERROR_MAP: Record<string, string> = {
   LOCKED: 'Dữ liệu đã bị khóa.',
   SELF_APPROVE: 'Bạn không được tự duyệt đơn của mình.',
   QUOTA_EXCEEDED: 'Đã vượt hạn mức của gói dịch vụ.',
-  ASSISTANT_DESIGN_OPTION_BLOCKED: 'Báo giá thuộc phương án thiết kế, hãy duyệt ở màn Báo giá.',
+  QUOTATION_ASSISTANT_BY_BRAND_UNSUPPORTED: 'Báo giá đang tính theo từng hãng nhôm, trợ lý chưa sửa được. Hãy chỉnh ở tab Cấu thành giá.',
   QUOTATION_OUTDATED: 'Báo giá đã cũ so với cửa hiện tại, hãy đồng bộ rồi trình lại.',
   QUOTATION_INVALID_STATUS: 'Trạng thái báo giá không cho phép thao tác này.',
   DRAFT_EXPIRED: 'Bản nháp đã hết hạn, hãy nhờ trợ lý soạn lại.',

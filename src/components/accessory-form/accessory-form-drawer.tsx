@@ -23,6 +23,8 @@ interface AccessoryFormDrawerProps {
   accessory?: Accessory | null;
   brands: Brand[];
   defaultBrandId: number | null;
+  /** Gọi sau khi thêm mới thành công, kèm phụ kiện vừa tạo */
+  onCreated?: (accessory: Accessory) => void;
 }
 
 const UNIT_OPTIONS = [
@@ -61,7 +63,7 @@ const DEFAULT_VALUES: AccessoryCreate = {
   pricingGroup: null,
 };
 
-export function AccessoryFormDrawer({ isOpen, onClose, accessory, brands, defaultBrandId }: AccessoryFormDrawerProps) {
+export function AccessoryFormDrawer({ isOpen, onClose, accessory, brands, defaultBrandId, onCreated }: AccessoryFormDrawerProps) {
   const { isPlatformAdmin } = useCatalogReadOnly();
   const isEdit = Boolean(accessory);
   const isSystemEdit = Boolean(accessory?.isSystem && !isPlatformAdmin);
@@ -133,6 +135,7 @@ export function AccessoryFormDrawer({ isOpen, onClose, accessory, brands, defaul
   const invalidateAccessoryAndComboQueries = () => {
     queryClient.invalidateQueries({ queryKey: ['accessories'] });
     queryClient.invalidateQueries({ queryKey: ['accessories-list'] });
+    queryClient.invalidateQueries({ queryKey: ['accessory-price-history'] });
     queryClient.invalidateQueries({ queryKey: ['accessory-combos'] });
     queryClient.invalidateQueries({ queryKey: ['accessory-combos-list'] });
     queryClient.invalidateQueries({ queryKey: ['all-accessories-dropdown'] });
@@ -140,8 +143,9 @@ export function AccessoryFormDrawer({ isOpen, onClose, accessory, brands, defaul
 
   const { mutate: createMutate, isPending: isCreating } = useMutation({
     mutationFn: (data: AccessoryCreate) => createAccessory({ data, file: selectedFile || undefined }),
-    onSuccess: () => {
+    onSuccess: (created) => {
       invalidateAccessoryAndComboQueries();
+      onCreated?.(created);
       toast.success('Thêm phụ kiện thành công');
       onClose();
     },

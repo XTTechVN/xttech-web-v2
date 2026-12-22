@@ -24,12 +24,12 @@ export interface SaveQuotationInput {
 }
 
 /**
- * Báo giá hiện hành của dòng báo giá (cửa chính thức hoặc một phương án thiết kế):
+ * Báo giá hiện hành của dự án (mỗi dự án một báo giá):
  * lập lần đầu, sửa tại chỗ khi còn nháp / chờ duyệt / đã duyệt (sửa xong phải trình lại),
  * hoặc lập phiên bản mới khi báo giá đã gửi khách / khách đã quyết định / đã khóa theo hợp đồng.
  */
-export function useProjectQuotation(projectId: number, designOptionId: number | null = null) {
-  const { quotation, isLoading } = useActiveQuotation(projectId, designOptionId);
+export function useProjectQuotation(projectId: number) {
+  const { quotation, isLoading } = useActiveQuotation(projectId);
   const isEditable =
     !!quotation && !quotation.isLocked && EDITABLE_QUOTATION_STATUSES.includes(quotation.status);
 
@@ -45,7 +45,6 @@ export function useProjectQuotation(projectId: number, designOptionId: number | 
         ? updateProjectQuotation(projectId, quotation.id, { ...config, name, note })
         : createProjectQuotationOfficial(projectId, {
             ...config,
-            designOptionId,
             projectId,
             name,
             note: note || undefined,
@@ -58,7 +57,7 @@ export function useProjectQuotation(projectId: number, designOptionId: number | 
   });
 
   const { mutate: syncQuotation, isPending: isSyncing } = useMutation({
-    mutationFn: () => syncProjectQuotation(projectId, { designOptionId }),
+    mutationFn: () => syncProjectQuotation(projectId),
     onSuccess: (res) => {
       invalidateQuotationQueries(projectId);
       toast.success(`Đã đồng bộ báo giá ${res.code} (v${res.version}) theo dữ liệu cửa mới nhất`);

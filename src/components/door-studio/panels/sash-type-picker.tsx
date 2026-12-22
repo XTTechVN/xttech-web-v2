@@ -29,7 +29,7 @@ interface SashTypePickerProps {
 
 /**
  * Vẽ biểu tượng kỹ thuật CAD hình vuông (3D/2D Visual Card)
- * Chuẩn đồ họa Windova: Viền nhôm vàng kim mảnh thanh thoát, nền trong sáng sủa,
+ * Chuẩn đồ họa: Viền nhôm vàng kim mảnh thanh thoát, nền trong sáng sủa,
  * kính xanh ngọc trong trẻo, nét mở phối cảnh và mũi tên xanh lam CAD sắc nét.
  */
 function renderSquareVisualCard(layout: SashLayoutConfig): React.ReactNode {
@@ -42,7 +42,7 @@ function renderSquareVisualCard(layout: SashLayoutConfig): React.ReactNode {
   const framePad = 4;
   const frameInner = vbSize - framePad * 2;
 
-  // Màu sắc chuẩn Windova (thanh thoát, sáng sủa, tinh tế)
+  // Màu sắc chuẩn (thanh thoát, sáng sủa, tinh tế)
   const frameBorder = '#b88a44'; // Viền nhôm vàng kim thanh mảnh
   const canvasBg = '#fcfbfa';    // Nền khung trắng ngà sáng sủa
   const glassColor = '#c8f5f0';  // Kính xanh ngọc/cyan sáng
@@ -91,7 +91,7 @@ function renderSquareVisualCard(layout: SashLayoutConfig): React.ReactNode {
       );
     }
 
-    // 1.3 Lùa ngang các loại (2, 3, 4, 5, 6, 8 cánh xếp lớp Windova)
+    // 1.3 Lùa ngang các loại (2, 3, 4, 5, 6, 8 cánh xếp lớp)
     return (
       <svg viewBox={`0 0 ${vbSize} ${vbSize}`} className="w-full h-full p-0.5">
         {/* Khung bao ngoài thanh mảnh */}
@@ -147,7 +147,7 @@ function renderSquareVisualCard(layout: SashLayoutConfig): React.ReactNode {
     );
   }
 
-  // 2. NHÓM CỬA SỔ & CỬA ĐI MỞ QUAY / HẤT / LẬT (Chuẩn Windova 3D mở hé thanh thoát)
+  // 2. NHÓM CỬA SỔ & CỬA ĐI MỞ QUAY / HẤT / LẬT (3D mở hé thanh thoát)
   if (family === 'cua-so' || family === 'cua-di') {
     // 2.1 Cửa 1 cánh mở quay (Phối cảnh 3D mở hé cánh trên nền trắng ngà)
     if (id === 'so-le-trai' || id === 'so-le-trai-mo-vao' || id === 'cua-di-le-trai-mo-ra' || id === 'cua-di-le-trai-mo-vao') {
@@ -187,7 +187,7 @@ function renderSquareVisualCard(layout: SashLayoutConfig): React.ReactNode {
       );
     }
 
-    // 2.2 Cửa 2 cánh mở quay đối xứng (Windova)
+    // 2.2 Cửa 2 cánh mở quay đối xứng
     if (id.includes('2-canh')) {
       const isMoVao = id.includes('mo-vao');
       return (
@@ -571,7 +571,7 @@ export const SashTypePicker: React.FC<SashTypePickerProps> = ({
         )}
       </div>
 
-      {/* 2. KHỐI KIỂU CÁNH CHUẨN WINDOVA (Ảnh 1 & Ảnh 3) */}
+      {/* 2. KHỐI KIỂU CÁNH CHUẨN (Ảnh 1 & Ảnh 3) */}
       <div className="p-3 bg-white rounded-lg border border-slate-200 shadow-2xs space-y-2.5">
         {/* Tiêu đề mục */}
         <div className="flex items-center justify-between">

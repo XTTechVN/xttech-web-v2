@@ -1,12 +1,25 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { Accessory, SelectedAccessoryItem } from '@/types';
+import { Accessory, Brand, SelectedAccessoryItem } from '@/types';
 import { ACCESSORY_UNIT_CONFIG } from '@/types/accessory';
-import { Search, Plus, Minus, Package } from 'lucide-react';
+import { Plus, Minus, Package } from 'lucide-react';
+
+/** Tên hãng của phụ kiện (ưu tiên quan hệ `brand`, dự phòng tra theo `brandId`). */
+export function getAccessoryBrandName(a: Accessory, brands: Brand[]): string {
+  const direct = a.brand?.name?.trim();
+  if (direct) return direct;
+  if (a.brandId == null) return '';
+  return brands.find((b) => b.id === a.brandId)?.name?.trim() || '';
+}
 
 interface IndividualAccessoriesViewProps {
   accessories: Accessory[];
+  brands?: Brand[];
+  /** Từ khóa tìm kiếm (ô tìm nằm ở thanh đầu tab, dùng chung bố cục với combo) */
+  search: string;
+  /** Hãng đang lọc, 'all' = tất cả */
+  brandFilter: string;
   selectedAccessories: SelectedAccessoryItem[];
   onUpdateAccessoryQty: (accessoryId: number, delta: number) => void;
   onSetAccessoryQty: (accessoryId: number, qty: number) => void;
@@ -14,11 +27,13 @@ interface IndividualAccessoriesViewProps {
 
 export const IndividualAccessoriesView: React.FC<IndividualAccessoriesViewProps> = ({
   accessories,
+  brands = [],
+  search,
+  brandFilter,
   selectedAccessories,
   onUpdateAccessoryQty,
   onSetAccessoryQty,
 }) => {
-  const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
 
   const selectedMap = useMemo(() => {
@@ -39,6 +54,9 @@ export const IndividualAccessoriesView: React.FC<IndividualAccessoriesViewProps>
 
   const filtered = useMemo(() => {
     return accessories.filter((a) => {
+      if (brandFilter !== 'all' && getAccessoryBrandName(a, brands) !== brandFilter) {
+        return false;
+      }
       if (selectedCategory !== 'all' && a.category?.name !== selectedCategory) {
         return false;
       }
@@ -51,23 +69,19 @@ export const IndividualAccessoriesView: React.FC<IndividualAccessoriesViewProps>
       }
       return true;
     });
-  }, [accessories, selectedCategory, search]);
+  }, [accessories, selectedCategory, brandFilter, brands, search]);
 
   return (
-    <div className="space-y-3">
-      {/* Search & Categories */}
-      <div className="flex flex-col gap-2">
-        <div className="relative flex-1">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm phụ kiện theo tên, mã (bản lề, khóa, ke góc, chốt...)"
-            className="w-full pl-9 pr-3 h-8.5 bg-white border border-slate-200/80 rounded-xl text-xs placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 shadow-2xs transition-all"
-          />
-        </div>
+    <div className="flex flex-col gap-3">
+      {/* Dòng đếm — cùng vị trí với dòng "bộ combo khả dụng" */}
+      <div className="flex items-center justify-between text-[11px] text-slate-400 font-medium">
+        <span>
+          {filtered.length} phụ kiện khả dụng
+          {brandFilter !== 'all' && <span className="text-primary ml-1">· {brandFilter}</span>}
+        </span>
+      </div>
 
+      <div className="flex flex-col gap-2">
         {categories.length > 0 && (
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             <button

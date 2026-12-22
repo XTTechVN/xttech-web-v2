@@ -5,9 +5,8 @@ import { CatalogOriginTags, RestoreToDefault, isItemCustomized } from '@/compone
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
 import { PROFILE_PRICING_MODE_MAP } from '@/config';
 import type { ProfileBar, ProfileBarVariant } from '@/types';
-import { BAR_TYPE_MAP } from './profile-bar-config';
+import { BAR_TYPE_MAP, groupCompanionsByWay } from '@/components/profile-bar-form';
 import { ProfileBarPrice, profileUnitPriceLabel } from './profile-bar-price';
-import { groupCompanionsByWay } from './profile-companion-utils';
 import { SectionThumb, barTypeLabel, mm, weight } from './profile-bar-list';
 
 interface Props {

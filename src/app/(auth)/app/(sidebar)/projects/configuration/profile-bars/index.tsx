@@ -14,7 +14,7 @@ import queryClient from '@/utils/query';
 import { BrandTiles } from '../../_components';
 import { ProfileBarDrawer } from './_components/profile-bar-drawer';
 import { ProfileBarList } from './_components/profile-bar-list';
-import { ProfileBarFormDrawer } from './_components/profile-bar-form-drawer';
+import { ProfileBarFormDrawer } from '@/components/profile-bar-form';
 import { PriceColorSelect } from './_components/price-color-select';
 import { ProfileBarExcelDrawer } from './_components/modals';
 

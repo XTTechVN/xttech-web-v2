@@ -12,8 +12,8 @@ import { useAuthStore } from '@/stores';
 import type { Customer } from '@/types';
 import { getFileUrl, showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
-import ProviderFormDrawer from '../../providers/_components/list/form-drawer';
-import { TYPES } from './format';
+import ProviderFormDrawer from './provider-form-drawer';
+import { CUSTOMER_TYPE_OPTIONS } from '@/config';
 
 export const CUSTOMER_FORM_ID = 'customer-form';
 
@@ -239,7 +239,7 @@ export function CustomerForm({ initial, onDone, onPendingChange }: Props) {
             onChange={setStaffId}
           />
         )}
-        {initial && <Select label="Phân loại" value={type} options={TYPES} onChange={setType} />}
+        {initial && <Select label="Phân loại" value={type} options={CUSTOMER_TYPE_OPTIONS} onChange={setType} />}
         {can('customer_provider:read') && (
           <div className="flex items-end gap-2">
             <div className="min-w-0 flex-1">

@@ -116,6 +116,23 @@ export const ACCESSORY_COLOR_MAP: Record<string, string> = {
   brown: 'Nâu cafe',
 };
 
+export type AccessoryPriceSource = 'receipt' | 'manual' | 'excel_import';
+
+export interface AccessoryPriceHistoryItem {
+  id: number;
+  accessoryId: number;
+  oldPrice: number;
+  newPrice: number;
+  source: AccessoryPriceSource;
+  receiptId: number | null;
+  receiptCode: string | null;
+  warehouseItemId: number | null;
+  changedById: string | null;
+  changedByName: string | null;
+  changedAt: string;
+  note: string | null;
+}
+
 export interface Accessory extends SharedCatalogFields {
   id: number;
   code: string | null;
@@ -129,6 +146,11 @@ export interface Accessory extends SharedCatalogFields {
   unitLabel?: string | null;
   color?: string | null;
   costPrice: number;
+  /** Nguồn của lần đổi giá nhập gần nhất; null = chưa có lịch sử */
+  costPriceSource: AccessoryPriceSource | null;
+  costPriceReceiptId: number | null;
+  costPriceReceiptCode: string | null;
+  costPriceUpdatedAt: string | null;
   imagePath: string | null;
   isActive?: boolean;
   /** Khai riêng trên phụ kiện; null = theo nhóm */

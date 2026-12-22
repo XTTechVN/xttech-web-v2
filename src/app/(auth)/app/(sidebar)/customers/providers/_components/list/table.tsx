@@ -12,7 +12,7 @@ import type { CustomerProvider } from '@/types';
 import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
 import { ProviderDrawer } from './detail-drawer';
-import ProviderFormDrawer from './form-drawer';
+import { ProviderFormDrawer } from '@/components/customer-form';
 import { ProviderList } from './list';
 
 const PAGE = 20;

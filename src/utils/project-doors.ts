@@ -11,7 +11,7 @@ export function projectIdFromPath(pathname: string): number | undefined {
 
 const PER_PROJECT_KEYS = [
   'project_positions', 'project_floors', 'project', 'project_overview', 'project_quotation_active',
-  'project_quotation_sheet', 'project_quotations', 'progress_matrix', 'design_options', 'position_bom_status',
+  'project_quotation_sheet', 'project_quotations', 'progress_matrix', 'position_bom_status',
 ];
 
 export function invalidateProjectDoorData(projectId: number) {

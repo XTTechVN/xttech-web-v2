@@ -321,8 +321,6 @@ export interface ProjectDoorPosition {
   measureNote?: string | null;
   /** Đã nằm trong hợp đồng đang cho phép sản xuất (null: dự án chưa có hợp đồng đã ký) */
   isContracted?: boolean | null;
-  /** Cửa thuộc phương án thiết kế đang chào khách (null = cửa chính thức) */
-  designOptionId?: number | null;
   systemConfig?: Record<string, unknown> | null;
   fulfillmentType: DoorFulfillmentType;
   supplierId: number | null;
@@ -849,7 +847,6 @@ export interface ProductionSheet {
 }
 
 export interface ProjectTechnicalSheetsParams {
-  designOptionId?: number | null;
   floorId?: number;
   fulfillmentType?: DoorFulfillmentType;
 }

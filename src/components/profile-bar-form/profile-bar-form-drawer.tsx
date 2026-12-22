@@ -12,10 +12,11 @@ interface Props {
   isCopy: boolean;
   brands: Brand[];
   defaultBrandId: number | null;
+  onCreated?: (profileBar: ProfileBar) => void;
 }
 
 // Thêm / sửa / sao chép thanh profile trong một drawer rộng
-export function ProfileBarFormDrawer({ isOpen, onClose, profileBar, isCopy, brands, defaultBrandId }: Props) {
+export function ProfileBarFormDrawer({ isOpen, onClose, profileBar, isCopy, brands, defaultBrandId, onCreated }: Props) {
   const [pending, setPending] = useState(false);
   const isEdit = !!profileBar && !isCopy;
   const title = isEdit ? 'Sửa thanh profile' : isCopy ? 'Sao chép thanh profile' : 'Thêm thanh profile';
@@ -34,6 +35,7 @@ export function ProfileBarFormDrawer({ isOpen, onClose, profileBar, isCopy, bran
             isCopy={isCopy}
             brands={brands}
             defaultBrandId={defaultBrandId}
+            onCreated={onCreated}
           />
         </div>
       </DrawerBody>

@@ -14,7 +14,7 @@ import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
 import { CustomerDrawer } from './detail-drawer';
 import ExportDrawer from './export-drawer';
-import CustomerFormDrawer from './form-drawer';
+import { CustomerFormDrawer } from '@/components/customer-form';
 import { TYPES } from './format';
 import { CustomerList } from './list';
 

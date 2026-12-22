@@ -1,25 +1,21 @@
 import * as XLSX from 'xlsx';
 import { ReceiptType, WarehouseItem } from '@/types';
 import { WAREHOUSE_ITEM_TYPE_MAP } from '@/config/warehouse';
+import { buildCascadeParts } from './receipt-excel-cascade';
 import { toDisplayUnit } from './unit-mapping';
+import {
+  buildStylesXml,
+  fNumCell,
+  fStrCell,
+  numCell,
+  STANDARD_UNITS,
+  strCell,
+  SUGGESTED_COLORS,
+  type TemplateLibrary,
+} from './receipt-excel-xml';
 
-const STANDARD_UNITS = ['Cây', 'Cái', 'Bộ', 'Mét', 'Chiếc', 'Đôi', 'Cuộn', 'Hộp', 'Túi', 'Chai', 'Tấm', 'Kg'];
-const SUGGESTED_COLORS = [
-  'Trắng sữa',
-  'Trắng sứ',
-  'Xám',
-  'Xám ghi',
-  'Xám đá ánh kim',
-  'Nâu',
-  'Nâu cafe',
-  'Nâu mocha',
-  'Đen',
-  'Champagne',
-  'Vân gỗ',
-  'Anodized Vàng',
-  'Bạc / Inox',
-  'Vàng',
-];
+export type { TemplateLibrary, TemplateLibraryRow } from './receipt-excel-xml';
+
 
 export interface ReceiptParty {
   projectName: string;
@@ -36,21 +32,6 @@ interface SampleRowData {
   note: string;
 }
 
-const esc = (v: string | number | null | undefined): string =>
-  String(v ?? '')
-    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-
-const strCell = (ref: string, text: string, s: number): string => `<c r="${ref}" s="${s}" t="inlineStr"><is><t>${esc(text)}</t></is></c>`;
-const numCell = (ref: string, val: number, s: number): string => `<c r="${ref}" s="${s}"><v>${Number.isFinite(val) ? val : 0}</v></c>`;
-const fNumCell = (ref: string, f: string, val: number, s: number): string =>
-  `<c r="${ref}" s="${s}"><f>${esc(f)}</f><v>${Number.isFinite(val) ? val : 0}</v></c>`;
-const fStrCell = (ref: string, f: string, text: string, s: number): string =>
-  `<c r="${ref}" s="${s}" t="str"><f>${esc(f)}</f><v>${esc(text)}</v></c>`;
 
 function buildSampleRows(receiptType: ReceiptType, existingItems: WarehouseItem[]): SampleRowData[] {
   if (receiptType === 'export' && existingItems.length > 0) {
@@ -109,46 +90,6 @@ function buildSampleRows(receiptType: ReceiptType, existingItems: WarehouseItem[
   ];
 }
 
-function buildStylesXml(): string {
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-  <numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>
-  <fonts count="6">
-    <font><sz val="10"/><color rgb="FF0F172A"/><name val="Arial"/></font>
-    <font><b/><sz val="13"/><color rgb="FFFFFFFF"/><name val="Arial"/></font>
-    <font><i/><sz val="10"/><color rgb="FF045863"/><name val="Arial"/></font>
-    <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font>
-    <font><b/><sz val="10"/><color rgb="FF045863"/><name val="Arial"/></font>
-    <font><b/><sz val="11"/><color rgb="FF045863"/><name val="Arial"/></font>
-  </fonts>
-  <fills count="5">
-    <fill><patternFill patternType="none"/></fill>
-    <fill><patternFill patternType="gray125"/></fill>
-    <fill><patternFill patternType="solid"><fgColor rgb="FF045863"/><bgColor indexed="64"/></patternFill></fill>
-    <fill><patternFill patternType="solid"><fgColor rgb="FFE6F2F3"/><bgColor indexed="64"/></patternFill></fill>
-    <fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/><bgColor indexed="64"/></patternFill></fill>
-  </fills>
-  <borders count="2">
-    <border><left/><right/><top/><bottom/><diagonal/></border>
-    <border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom><diagonal/></border>
-  </borders>
-  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-  <cellXfs count="11">
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-    <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
-    <xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-    <xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
-    <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
-    <xf numFmtId="164" fontId="4" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
-    <xf numFmtId="0" fontId="5" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
-    <xf numFmtId="164" fontId="5" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
-  </cellXfs>
-  <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
-</styleSheet>`;
-}
 
 function buildSheet1DataRowsXml(receiptType: ReceiptType, existingItems: WarehouseItem[]): string {
   const samples = buildSampleRows(receiptType, existingItems);
@@ -292,23 +233,27 @@ export function buildReceiptTemplateXlsxBuffer(
   receiptType: ReceiptType = 'import',
   existingItems: WarehouseItem[] = [],
   party?: ReceiptParty,
+  library?: TemplateLibrary,
 ): Uint8Array {
   const sheet1Name = receiptType === 'import' ? 'Phieu_Nhap_Kho' : 'Phieu_Xuat_Kho';
   const enc = new TextEncoder();
+  // Phiếu nhập có thư viện: bảng chọn từng bước trên một sheet; còn lại giữ mẫu cũ
+  const cascade = receiptType === 'import' && library ? buildCascadeParts(existingItems, library) : null;
   const cfb = XLSX.CFB.utils.cfb_new();
 
-  const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
+  const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>${(cascade?.extraSheets ?? []).map((_, k) => `<Override PartName="/xl/worksheets/sheet${k + 3}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
   const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
-  const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${sheet1Name}" sheetId="1" r:id="rId1"/><sheet name="Danh_Muc_Kho" sheetId="2" r:id="rId2"/></sheets></workbook>`;
-  const workbookRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${sheet1Name}" sheetId="1" r:id="rId1"/><sheet name="Danh_Muc_Kho" sheetId="2" r:id="rId2"/>${(cascade?.extraSheets ?? []).map((sh, k) => `<sheet name="${sh.name}" sheetId="${k + 3}" r:id="rId${k + 10}"/>`).join('')}</sheets>${cascade?.definedNames ?? ''}</workbook>`;
+  const workbookRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>${(cascade?.extraSheets ?? []).map((_, k) => `<Relationship Id="rId${k + 10}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${k + 3}.xml"/>`).join('')}<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
 
   XLSX.CFB.utils.cfb_add(cfb, '[Content_Types].xml', enc.encode(contentTypes));
   XLSX.CFB.utils.cfb_add(cfb, '_rels/.rels', enc.encode(rootRels));
   XLSX.CFB.utils.cfb_add(cfb, 'xl/workbook.xml', enc.encode(workbookXml));
   XLSX.CFB.utils.cfb_add(cfb, 'xl/_rels/workbook.xml.rels', enc.encode(workbookRels));
   XLSX.CFB.utils.cfb_add(cfb, 'xl/styles.xml', enc.encode(buildStylesXml()));
-  XLSX.CFB.utils.cfb_add(cfb, 'xl/worksheets/sheet1.xml', enc.encode(buildSheet1Xml(receiptType, existingItems, party)));
-  XLSX.CFB.utils.cfb_add(cfb, 'xl/worksheets/sheet2.xml', enc.encode(buildSheet2Xml(existingItems)));
+  XLSX.CFB.utils.cfb_add(cfb, 'xl/worksheets/sheet1.xml', enc.encode(cascade?.sheet1 ?? buildSheet1Xml(receiptType, existingItems, party)));
+  XLSX.CFB.utils.cfb_add(cfb, 'xl/worksheets/sheet2.xml', enc.encode(cascade?.sheet2 ?? buildSheet2Xml(existingItems)));
+  (cascade?.extraSheets ?? []).forEach((sh, k) => XLSX.CFB.utils.cfb_add(cfb, `xl/worksheets/sheet${k + 3}.xml`, enc.encode(sh.xml)));
 
   const zipBytes = XLSX.CFB.write(cfb, { fileType: 'zip', type: 'array', compression: true });
   return zipBytes instanceof Uint8Array ? zipBytes : new Uint8Array(zipBytes);

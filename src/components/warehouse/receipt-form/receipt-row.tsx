@@ -27,6 +27,8 @@ interface Props {
   returnMode?: boolean;
   onPatch: (patch: Partial<FormRow>) => void;
   onRemove: () => void;
+  /** Có thì ô chọn vật tư có thêm "+ Thêm thanh profile / phụ kiện mới" */
+  onAddNew?: (kind: 'profile' | 'accessory') => void;
 }
 
 const CELL = 'min-w-0 lg:border-t lg:border-slate-100 lg:px-2 lg:py-2 lg:align-middle';
@@ -35,7 +37,7 @@ const NUMBER = 'px-2 text-right tabular-nums [appearance:textfield] [&::-webkit-
 const numberInput = { type: 'number', inputMode: 'decimal', min: 0, step: 'any', fullWidth: true } as const;
 
 // Một dòng vật tư: từ 1024px là hàng của bảng, nhỏ hơn xếp thành thẻ 2 cột
-export function ReceiptRow({ row, index, items, library, colorListId, removable, returnMode, onPatch, onRemove }: Props) {
+export function ReceiptRow({ row, index, items, library, colorListId, removable, returnMode, onPatch, onRemove, onAddNew }: Props) {
   const pickItem = (i: WarehouseItem) =>
     onPatch({
       ...PER_UNIT,
@@ -88,6 +90,7 @@ export function ReceiptRow({ row, index, items, library, colorListId, removable,
             if (patch) onPatch({ ...PER_UNIT, ...patch });
           }}
           onManual={() => onPatch(UNLINKED)}
+          onAddNew={onAddNew}
         />
       </td>
       {textCell('itemCode', 'Mã vật tư', 'Mã VT')}

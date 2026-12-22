@@ -1,10 +1,14 @@
 import * as XLSX from 'xlsx';
 import { ReceiptType, WarehouseItem, WarehouseReceiptItemCreatePayload } from '@/types';
-import { buildReceiptTemplateXlsxBuffer, type ReceiptParty } from './receipt-excel-builder';
+import { buildReceiptTemplateXlsxBuffer, type ReceiptParty, type TemplateLibrary } from './receipt-excel-builder';
+import { NEW_ACCESSORY_SHEET, NEW_FIRST_ROW, NEW_PROFILE_SHEET, type NewAccessoryDraft, type NewProfileDraft } from './receipt-excel-xml';
 import { toDisplayUnit } from './unit-mapping';
 
 export interface ParsedReceiptImportResult {
   items: WarehouseReceiptItemCreatePayload[];
+  /** Thanh profile / phụ kiện khai ở hai tab khai mới (chỉ file mẫu phiếu nhập có) */
+  newProfiles: NewProfileDraft[];
+  newAccessories: NewAccessoryDraft[];
   unmatchedCodes: string[];
   overStockItems: Array<{
     itemCode: string;
@@ -31,8 +35,9 @@ export function downloadReceiptTemplateExcel(
   receiptType: ReceiptType = 'import',
   existingItems: WarehouseItem[] = [],
   party?: ReceiptParty,
+  library?: TemplateLibrary,
 ): void {
-  const bytes = buildReceiptTemplateXlsxBuffer(receiptType, existingItems, party);
+  const bytes = buildReceiptTemplateXlsxBuffer(receiptType, existingItems, party, library);
   const blobBuffer = new Uint8Array(bytes).buffer;
   const blob = new Blob([blobBuffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -135,7 +140,7 @@ function parseRowsMatrix(rows: Array<Array<string | number>>, existingItems: War
   const items: WarehouseReceiptItemCreatePayload[] = [];
   const unmatchedSet = new Set<string>();
   const overStockItems: ParsedReceiptImportResult['overStockItems'] = [];
-  if (rows.length === 0) return { items, unmatchedCodes: [], overStockItems };
+  if (rows.length === 0) return { items, newProfiles: [], newAccessories: [], unmatchedCodes: [], overStockItems };
 
   const itemsMapByCode = new Map<string, WarehouseItem>();
   existingItems.forEach((it) => itemsMapByCode.set(it.itemCode.trim().toUpperCase(), it));
@@ -184,7 +189,7 @@ function parseRowsMatrix(rows: Array<Array<string | number>>, existingItems: War
     });
   }
 
-  return { items, unmatchedCodes: Array.from(unmatchedSet), overStockItems };
+  return { items, newProfiles: [], newAccessories: [], unmatchedCodes: Array.from(unmatchedSet), overStockItems };
 }
 
 /**
@@ -208,12 +213,53 @@ export async function parseReceiptExcelFile(fileOrText: File | string, existingI
   const buffer = await fileOrText.arrayBuffer();
   const wb = XLSX.read(buffer, { type: 'array' });
   const firstSheetName = wb.SheetNames[0];
-  if (!firstSheetName) return { items: [], unmatchedCodes: [], overStockItems: [] };
+  if (!firstSheetName) return { items: [], newProfiles: [], newAccessories: [], unmatchedCodes: [], overStockItems: [] };
   const matrix = XLSX.utils.sheet_to_json<Array<string | number>>(wb.Sheets[firstSheetName], {
     header: 1,
     defval: '',
   });
-  return parseRowsMatrix(matrix, existingItems);
+  return { ...parseRowsMatrix(matrix, existingItems), ...readNewItemTabs(wb) };
+}
+
+const cell = (row: Array<string | number>, i: number) => String(row[i] ?? '').trim();
+
+// Hai tab khai mới: đọc nguyên chữ người dùng gõ (theo đúng thứ tự cột của file mẫu); đối chiếu danh mục làm ở nơi dùng
+function readNewItemTabs(wb: XLSX.WorkBook): Pick<ParsedReceiptImportResult, 'newProfiles' | 'newAccessories'> {
+  const read = (name: string) => {
+    const sheet = wb.Sheets[name];
+    if (!sheet) return [];
+    const matrix = XLSX.utils.sheet_to_json<Array<string | number>>(sheet, { header: 1, defval: '' });
+    return matrix.flatMap((row, i) => (i >= NEW_FIRST_ROW - 1 && cell(row, 0) ? [{ row: i + 1, cells: row }] : []));
+  };
+  const newProfiles = read(NEW_PROFILE_SHEET).map(({ row, cells: r }): NewProfileDraft => ({
+    row,
+    code: cell(r, 0),
+    name: cell(r, 1),
+    brand: cell(r, 2),
+    series: cell(r, 3),
+    barType: cell(r, 4),
+    weightPerM: cell(r, 5),
+    barLengthMm: cell(r, 6),
+    sectionHeightMm: cell(r, 7),
+    deductSashMm: cell(r, 8),
+    deductBeadMm: cell(r, 9),
+    deductGlassMm: cell(r, 10),
+    deductMullionMm: cell(r, 11),
+    pricingMode: cell(r, 12),
+    overrideUnitPrice: cell(r, 13),
+  }));
+  const newAccessories = read(NEW_ACCESSORY_SHEET).map(({ row, cells: r }): NewAccessoryDraft => ({
+    row,
+    code: cell(r, 0),
+    name: cell(r, 1),
+    brand: cell(r, 2),
+    category: cell(r, 3),
+    unit: cell(r, 4),
+    color: cell(r, 5),
+    specification: cell(r, 6),
+    costPrice: cell(r, 7),
+  }));
+  return { newProfiles, newAccessories };
 }
 
 export async function parseReceiptCsv(fileOrText: File | string, existingItems: WarehouseItem[] = []): Promise<ParsedReceiptImportResult> {

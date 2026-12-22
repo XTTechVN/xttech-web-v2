@@ -12,15 +12,14 @@ import type { ProjectQuotationDetail } from '@/types';
 
 export { activeQuotationKey, invalidateQuotationQueries, quotationMaterialAnalysisKey, quotationSheetKey };
 
-export const technicalSheetsKey = (projectId: number, designOptionId?: number | null) =>
-  ['project_positions', projectId, 'technical_sheets', designOptionId ?? 'official'] as const;
+export const technicalSheetsKey = (projectId: number) =>
+  ['project_positions', projectId, 'technical_sheets'] as const;
 
-// Báo giá hiện hành của dự án (cửa chính thức), hoặc của một phương án thiết kế đang chào khách.
-// Dùng chung cho tab Báo giá và tab Hợp đồng.
-export function useActiveQuotation(projectId: number, designOptionId?: number | null) {
+// Báo giá hiện hành của dự án (mỗi dự án một báo giá). Dùng chung cho tab Báo giá và tab Hợp đồng.
+export function useActiveQuotation(projectId: number) {
   const { data, isLoading } = useQuery<ProjectQuotationDetail | null>({
-    queryKey: [...activeQuotationKey(projectId), designOptionId ?? 'official'],
-    queryFn: () => getActiveProjectQuotation(projectId, designOptionId),
+    queryKey: activeQuotationKey(projectId),
+    queryFn: () => getActiveProjectQuotation(projectId),
     enabled: !!projectId,
   });
 
