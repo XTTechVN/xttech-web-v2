@@ -1,5 +1,5 @@
 import { QUOTATION_SHEET_ROW_TYPE_MAP } from '@/config';
-import type { QuotationSheet, QuotationSheetRow } from '@/types';
+import type { QuotationSheet, QuotationSheetBrandGroup, QuotationSheetRow } from '@/types';
 import { getFileUrl } from '@/utils';
 import { DoorThumbnail } from '@/components';
 import {
@@ -67,6 +67,55 @@ function ItemRow({ row, identitySpan = 1, isIdentityMerged = false }: ItemRowPro
   );
 }
 
+function BrandGroupRows({ group }: { group: QuotationSheetBrandGroup }) {
+  const hasDiscount = group.discountAmount > 0;
+  return (
+    <>
+      <tr className="qt-brand">
+        <td className="qt-left" colSpan={COLUMN_WIDTHS.length}>
+          HÃNG: {group.brandName}
+        </td>
+      </tr>
+      {group.floors.map((floor, index) => (
+        <FloorRows
+          key={floor.floorId}
+          letter={floorLetter(index)}
+          name={floor.floorName}
+          rows={floor.rows}
+          totalQuantity={floor.totalQuantity}
+          totalAreaM2={floor.totalAreaM2}
+          totalAmount={floor.totalAmount}
+        />
+      ))}
+      {group.extraRows.map((row, index) => (
+        <ItemRow key={`extra-${group.brandKey}-${index}`} row={row} />
+      ))}
+      <SummaryRow
+        label={`TỔNG HÃNG ${group.brandName.toUpperCase()}`}
+        className="qt-brand-sum"
+        quantity={group.totalQuantity}
+        area={formatSheetNumber(group.totalAreaM2, 2)}
+        amount={formatSheetNumber(group.subtotalAmount)}
+      />
+      {hasDiscount && (
+        <SummaryRow
+          label="CHIẾT KHẤU"
+          className="qt-brand-sum"
+          middle={`${group.discountPercent}%`}
+          amount={`-${formatSheetNumber(group.discountAmount)}`}
+        />
+      )}
+      {(hasDiscount || group.payableAmount !== group.subtotalAmount) && (
+        <SummaryRow
+          label={`THÀNH TIỀN ${group.brandName.toUpperCase()} (GỒM VAT)`}
+          className="qt-brand-sum"
+          amount={formatSheetNumber(group.payableAmount)}
+        />
+      )}
+    </>
+  );
+}
+
 function SummaryRow({
   label,
   className,
@@ -97,6 +146,7 @@ function SummaryRow({
 
 export function QuotationSheetTable({ sheet }: { sheet: QuotationSheet }) {
   const hasDiscount = sheet.discountAmount > 0;
+  const isByBrand = sheet.priceScope === 'by_brand';
   return (
     <table className="qt-table">
       <colgroup>
@@ -123,41 +173,42 @@ export function QuotationSheetTable({ sheet }: { sheet: QuotationSheet }) {
         </tr>
       </thead>
       <tbody>
-        {sheet.floors.map((floor, index) => (
-          <FloorRows
-            key={floor.floorId}
-            letter={floorLetter(index)}
-            name={floor.floorName}
-            rows={floor.rows}
-            totalQuantity={floor.totalQuantity}
-            totalAreaM2={floor.totalAreaM2}
-            totalAmount={floor.totalAmount}
-          />
-        ))}
-        {sheet.extraRows.map((row, index) => (
-          <ItemRow key={`extra-${index}`} row={row} />
-        ))}
+        {isByBrand
+          ? sheet.brandGroups.map((group) => <BrandGroupRows key={group.brandKey} group={group} />)
+          : sheet.floors.map((floor, index) => (
+              <FloorRows
+                key={floor.floorId}
+                letter={floorLetter(index)}
+                name={floor.floorName}
+                rows={floor.rows}
+                totalQuantity={floor.totalQuantity}
+                totalAreaM2={floor.totalAreaM2}
+                totalAmount={floor.totalAmount}
+              />
+            ))}
+        {!isByBrand &&
+          sheet.extraRows.map((row, index) => <ItemRow key={`extra-${index}`} row={row} />)}
         <SummaryRow
-          label="TỔNG"
+          label={isByBrand ? 'TỔNG CỘNG CÁC HÃNG' : 'TỔNG'}
           className="qt-sum"
           quantity={sheet.totalQuantity}
           area={formatSheetNumber(sheet.totalAreaM2, 2)}
           amount={formatSheetNumber(sheet.subtotalAmount)}
         />
         {hasDiscount && (
-          <>
-            <SummaryRow
-              label="CHIẾT KHẤU"
-              className="qt-sum"
-              middle={`${sheet.discountPercent}%`}
-              amount={`-${formatSheetNumber(sheet.discountAmount)}`}
-            />
-            <SummaryRow
-              label="TỔNG SAU CHIẾT KHẤU"
-              className="qt-payable"
-              amount={formatSheetNumber(sheet.payableAmount)}
-            />
-          </>
+          <SummaryRow
+            label="CHIẾT KHẤU"
+            className="qt-sum"
+            middle={isByBrand ? '' : `${sheet.discountPercent}%`}
+            amount={`-${formatSheetNumber(sheet.discountAmount)}`}
+          />
+        )}
+        {(hasDiscount || (isByBrand && sheet.payableAmount !== sheet.subtotalAmount)) && (
+          <SummaryRow
+            label="TỔNG SAU CHIẾT KHẤU"
+            className="qt-payable"
+            amount={formatSheetNumber(sheet.payableAmount)}
+          />
         )}
       </tbody>
     </table>

@@ -56,6 +56,11 @@ export const SCOPE_TYPE_OPTIONS = [
   { value: 'by_floor', label: 'Chỉ một số tầng' },
 ];
 
+export const PRICE_SCOPE_OPTIONS = [
+  { value: 'whole_project', label: 'Cả công trình' },
+  { value: 'by_brand', label: 'Theo từng hãng nhôm' },
+];
+
 export const ACCESSORY_MODE_OPTIONS = [
   { value: 'combined', label: 'Tính gộp vào giá mỗi bộ cửa' },
   { value: 'separated', label: 'Liệt kê riêng phụ kiện' },

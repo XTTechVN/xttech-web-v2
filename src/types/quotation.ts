@@ -6,7 +6,7 @@ import type { DoorFulfillmentType, PositionCostStatus } from './supplier-door';
 /**
  * Vòng duyệt báo giá: draft -> pending_approval (chờ admin) -> approved.
  * sent / accepted / rejected chỉ còn ở dữ liệu cũ (không còn bước gửi/ký khách).
- * superseded: đã có phiên bản mới; not_chosen: phương án không được chọn.
+ * superseded: đã có phiên bản mới; not_chosen: dữ liệu cũ.
  */
 export type QuotationStatus =
   | 'draft'
@@ -18,9 +18,62 @@ export type QuotationStatus =
   | 'superseded'
   | 'not_chosen';
 
+/** Phạm vi cấu thành giá: cả công trình một cấu hình, hoặc mỗi hãng nhôm một cấu hình */
+export type QuotationPriceScope = 'whole_project' | 'by_brand';
+
+/** Khóa hãng trong brandConfigs/brandSummaries: '<brandId>' hoặc 'none' (cửa chưa gán hãng / nhà cung cấp) */
+export type BrandKey = string;
+
+/** Phần cấu hình giá được nhập riêng cho từng hãng nhôm */
+export interface BrandPricingConfig {
+  laborCalcUnit?: 'vnd_per_m2' | 'vnd_per_kg';
+  laborProductionRate?: number;
+  laborInstallRate?: number;
+  laborCleanRate?: number;
+  otherCost?: number;
+  otherSellingPrice?: number;
+  managementRatePercent?: number;
+  pricingMode?: 'markup' | 'margin';
+  markupPercent?: number;
+  marginPercent?: number;
+  discountPercent?: number;
+  vatPercent?: number;
+  usePriceRules?: boolean;
+  accessoryPriceThreshold?: number;
+  accessoryMultiplierBelow?: number;
+  accessoryMultiplierAbove?: number;
+  supplierMultiplier?: number;
+}
+
+/** Kết quả tính của một hãng; các trường giá vốn bị BE lược khi thiếu quyền xem đủ */
+export interface BrandPricingSummary {
+  brandKey: BrandKey;
+  brandId: number | null;
+  brandName: string;
+  positionCount: number;
+  totalAreaM2: number;
+  totalAluminumKg: number;
+  materialCost?: number;
+  laborCost?: number;
+  aluminumWasteCost?: number;
+  otherCost?: number;
+  workshopPrice?: number;
+  totalProfit?: number;
+  effectiveMarginPercent?: number;
+  otherSellingPrice: number;
+  subtotalSellingPrice: number;
+  discountAmount: number;
+  totalAmountBeforeVat: number;
+  vatAmount: number;
+  totalAmount: number;
+  warningFlags: string[];
+  isLoss: boolean;
+}
+
 export interface ProjectQuotationPreviewRequest {
-  /** Báo giá cho phương án thiết kế đang chào (bỏ trống = cửa chính thức) */
-  designOptionId?: number | null;
+  priceScope?: QuotationPriceScope;
+  /** Cấu hình từng hãng (chỉ khi priceScope = by_brand); thiếu khóa hãng thì BE dùng trường cấp trên */
+  brandConfigs?: Record<BrandKey, BrandPricingConfig> | null;
   scopeType?: 'all' | 'by_floor';
   floorIds?: number[];
   laborCalcUnit?: 'vnd_per_m2' | 'vnd_per_kg';
@@ -159,6 +212,11 @@ export interface ProjectQuotationPreviewResponse extends QuotationMissingColorPr
   totalAmount: number;
   warningFlags: string[];
   isLoss: boolean;
+  priceScope?: QuotationPriceScope;
+  /** Cấu hình từng hãng BE đã dùng để tính (đủ mọi hãng có cửa); null/vắng khi whole_project hoặc thiếu quyền */
+  brandConfigs?: Record<BrandKey, BrandPricingConfig> | null;
+  /** Luôn là mảng; rỗng khi whole_project */
+  brandSummaries: BrandPricingSummary[];
 }
 
 export interface ProjectQuotationCreatePayload extends ProjectQuotationPreviewRequest {
@@ -174,7 +232,6 @@ export type ProjectQuotationUpdatePayload = Partial<ProjectQuotationPreviewReque
 };
 
 export interface ProjectQuotationSyncPayload {
-  designOptionId?: number | null;
   note?: string;
   customSellingPrices?: Record<number, number>;
   customAccessoryPrices?: Record<number, number>;
@@ -194,7 +251,6 @@ export interface ProjectQuotationQueryParams {
   projectId?: number;
   status?: QuotationStatus;
   kind?: 'main' | 'change_order';
-  designOptionId?: number;
   isSelected?: boolean;
   code?: string;
   offset?: number;
@@ -211,7 +267,6 @@ export interface ProjectQuotationItem {
   kind: 'main' | 'change_order';
   isSelected: boolean;
   isLocked: boolean;
-  designOptionId?: number | null;
   submittedAt?: string | null;
   approvedAt?: string | null;
   /** Ghi chú duyệt / lý do admin trả lại */
@@ -221,6 +276,11 @@ export interface ProjectQuotationItem {
   customerDecidedAt?: string | null;
   /** Ghi chú khách (dữ liệu cũ) */
   customerNote?: string | null;
+  priceScope: QuotationPriceScope;
+  /** null khi whole_project; BE bỏ hẳn khóa khi thiếu quyền xem giá vốn */
+  brandConfigs?: Record<BrandKey, BrandPricingConfig> | null;
+  /** Luôn là mảng; rỗng khi whole_project */
+  brandSummaries: BrandPricingSummary[];
   scopeType: 'all' | 'by_floor';
   laborCalcUnit: 'vnd_per_m2' | 'vnd_per_kg';
   laborProductionRate: number;
@@ -295,11 +355,27 @@ export interface QuotationSheetFloor {
   totalAmount: number;
 }
 
+/** Một khối hãng trong bản báo giá khi priceScope = by_brand */
+export interface QuotationSheetBrandGroup {
+  brandKey: BrandKey;
+  brandId: number | null;
+  brandName: string;
+  floors: QuotationSheetFloor[];
+  extraRows: QuotationSheetRow[];
+  totalQuantity: number;
+  totalAreaM2: number;
+  subtotalAmount: number;
+  discountPercent: number;
+  discountAmount: number;
+  payableAmount: number;
+}
+
 export interface QuotationSheet {
   quotationId: number;
   quotationCode: string;
   quotationNote?: string | null;
   accessoryMode: QuotationAccessoryMode;
+  priceScope: QuotationPriceScope;
   isOutdated: boolean;
   sheetDate: string;
   customerName: string;
@@ -307,8 +383,11 @@ export interface QuotationSheet {
   siteAddress: string;
   contractCode?: string | null;
   advanceDate?: string | null;
+  /** Rỗng khi by_brand: dùng brandGroups */
   floors: QuotationSheetFloor[];
   extraRows: QuotationSheetRow[];
+  /** Luôn là mảng; rỗng khi whole_project */
+  brandGroups: QuotationSheetBrandGroup[];
   totalQuantity: number;
   totalAreaM2: number;
   subtotalAmount: number;
@@ -336,8 +415,6 @@ export interface QuotationOverviewItem {
   projectCode: string;
   projectName: string;
   customerName?: string | null;
-  designOptionId?: number | null;
-  designOptionName?: string | null;
   submittedAt?: string | null;
   submittedByName?: string | null;
   approvedAt?: string | null;
@@ -365,31 +442,6 @@ export interface QuotationOverview {
   /** Số báo giá đang xử lý theo trạng thái */
   statusCounts: Partial<Record<QuotationStatus, number>>;
 }
-
-// ---------- Phương án thiết kế chào song song ----------
-export type DesignOptionStatus = 'open' | 'chosen' | 'not_chosen';
-
-export interface DesignOption {
-  id: number;
-  projectId: number;
-  code: string;
-  name: string;
-  status: DesignOptionStatus;
-  note?: string | null;
-  decidedAt?: string | null;
-  positionCount: number;
-  createdAt: string;
-}
-
-export interface DesignOptionCreatePayload {
-  name: string;
-  note?: string;
-  /** Chuyển các cửa chính thức chưa ký hợp đồng vào phương án */
-  movePositionIds?: number[];
-  /** Nhân bản toàn bộ cửa của phương án khác */
-  copyFromOptionId?: number;
-}
-
 
 // ---------- Phân tích cấu thành giá sản xuất & Thống kê vật tư (BOM) ----------
 export type QuotationBomUnit =
@@ -528,6 +580,12 @@ export interface QuotationPositionMaterialAnalysis {
   breakdown: QuotationMaterialBreakdown;
 }
 
+export interface QuotationMaterialByBrand {
+  brandKey: BrandKey;
+  brandName: string;
+  overall: QuotationMaterialBreakdown;
+}
+
 export interface QuotationMaterialAnalysisResponse extends QuotationMissingColorPriceSummary {
   quotationId: number;
   quotationCode: string;
@@ -537,5 +595,7 @@ export interface QuotationMaterialAnalysisResponse extends QuotationMissingColor
   /** Số mã profile/màu có giá vốn kho lệch cao hơn giá danh mục */
   costVarianceAlertsCount: number;
   overall: QuotationMaterialBreakdown;
+  /** Thống kê theo hãng; rỗng khi whole_project */
+  byBrands: QuotationMaterialByBrand[];
   byPositions: QuotationPositionMaterialAnalysis[];
 }

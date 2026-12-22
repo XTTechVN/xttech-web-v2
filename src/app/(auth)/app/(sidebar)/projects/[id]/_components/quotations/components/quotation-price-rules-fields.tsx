@@ -2,13 +2,13 @@
 
 import React from 'react';
 import { CurrencyInput, Input, Switch } from '@/components';
-import type { ProjectQuotationPreviewRequest } from '@/types';
+import type { BrandPricingConfig } from '@/types';
 import { PriceRulesHelpTooltip } from './quotation-price-rules-help';
 import { Hint } from './quotation-primitives';
 
 interface PriceRulesFieldsProps {
-  config: ProjectQuotationPreviewRequest;
-  patchConfig: (patch: Partial<ProjectQuotationPreviewRequest>) => void;
+  config: BrandPricingConfig;
+  patchConfig: (patch: Partial<BrandPricingConfig>) => void;
   isReadOnly: boolean;
 }
 

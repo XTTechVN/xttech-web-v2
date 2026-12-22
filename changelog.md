@@ -2,6 +2,15 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-22 (Cấu thành giá theo hãng nhôm, bỏ phương án)
+
+### Added
+- Cấu thành giá: chọn "Cả công trình" / "Theo từng hãng nhôm". Theo hãng: mỗi hãng một tab (tiền công, chi phí khác, lãi, giảm giá, VAT riêng) kèm kết quả tính thử riêng và tab "Tổng hợp". Giữ kết quả tính thử cũ khi tính lại, không remount form khi đổi tab.
+- Xem trước / in báo giá theo hãng: một bản, mỗi hãng một khối có tổng riêng, rồi tổng cuối.
+
+### Removed
+- Bỏ "Thêm phương án" và thanh phương án; mỗi dự án một báo giá. Gỡ `designOptionId`, `design-options-bar`, action phương án.
+
 ## [Unreleased] - 2026-12-22 (Gợi ý cập nhật giá/kg hệ màu khi duyệt phiếu nhập profile)
 
 ### Added

@@ -112,12 +112,9 @@ export const createProjectQuotationOfficial = async (
 
 export const getActiveProjectQuotation = async (
   projectId: number,
-  designOptionId?: number | null,
 ): Promise<import('@/types').ProjectQuotationDetail | null> => {
   try {
-    const response = await api.get(`/api/v1/projects/${projectId}/quotations/active`, {
-      params: designOptionId ? { designOptionId } : undefined,
-    });
+    const response = await api.get(`/api/v1/projects/${projectId}/quotations/active`);
     return normalizeProjectQuotation(response.data);
   } catch (error: unknown) {
     if ((error as { response?: { status?: number } })?.response?.status === 404) return null;
@@ -554,7 +551,6 @@ export const exportOutsourcedRfqExcel = async (
     const query: Record<string, unknown> = {};
     if (params?.supplierId) query.supplierId = params.supplierId;
     if (params?.positionIds && params.positionIds.length > 0) query.positionIds = params.positionIds;
-    if (params?.designOptionId) query.designOptionId = params.designOptionId;
 
     const response = await api.get(`/api/v1/projects/${projectId}/positions/outsourced-rfq/excel`, {
       params: query,
@@ -579,9 +575,6 @@ export const getProjectTechnicalSheets = async (
 ): Promise<ProductionSheet[]> => {
   try {
     const query: Record<string, unknown> = {};
-    if (params?.designOptionId !== undefined && params?.designOptionId !== null) {
-      query.designOptionId = params.designOptionId;
-    }
     if (params?.floorId !== undefined && params?.floorId !== null) {
       query.floorId = params.floorId;
     }
@@ -600,11 +593,9 @@ export const getProjectTechnicalSheets = async (
 
 export const getTechnicalSheetShareLink = async (
   projectId: number,
-  designOptionId?: number | null,
 ): Promise<TechnicalSheetShareLink> => {
   const response = await api.get<TechnicalSheetShareLink>(
     `/api/v1/projects/${projectId}/positions/technical-sheets/share-link`,
-    { params: designOptionId != null ? { designOptionId } : undefined },
   );
   return response.data;
 };

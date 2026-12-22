@@ -9,6 +9,8 @@ import { formatCurrency } from '@/utils';
 import { CompositionPanel, ResultRow } from './quotation-primitives';
 
 interface QuotationPreviewPanelProps {
+  /** Tiêu đề khung kết quả (mặc định: tính thử toàn báo giá) */
+  title?: string;
   result?: ProjectQuotationPreviewResponse;
   isCalculating: boolean;
   isMissingFloors: boolean;
@@ -20,6 +22,7 @@ interface QuotationPreviewPanelProps {
 }
 
 export function QuotationPreviewPanel({
+  title = 'Kết quả tính thử (theo dữ liệu cửa hiện tại)',
   result,
   isCalculating,
   isMissingFloors,
@@ -32,9 +35,7 @@ export function QuotationPreviewPanel({
   return (
     <div className="bg-white rounded-control border border-slate-200/60 p-5 space-y-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-slate-700">
-          Kết quả tính thử (theo dữ liệu cửa hiện tại)
-        </span>
+        <span className="text-xs font-semibold text-slate-700">{title}</span>
         {isCalculating && <Loader2 size={14} className="animate-spin text-slate-400" />}
       </div>
 

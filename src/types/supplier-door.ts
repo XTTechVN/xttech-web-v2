@@ -90,5 +90,4 @@ export interface SupplierQuoteUpdatePayload {
 export interface OutsourcedRfqExportParams {
   supplierId?: number;
   positionIds?: number[];
-  designOptionId?: number;
 }

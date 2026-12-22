@@ -7,12 +7,10 @@ import { MissingColorPriceBanner } from '@/components/quotation';
 import { Skeleton, Tabs } from '@/components';
 import { useCan } from '@/hooks';
 import type { QuotationDoorItemSnapshot } from '@/types';
-import { DesignOptionsBar } from './components/design-options-bar';
 import { QuotationApprovalBar } from './components/quotation-approval-bar';
-import { QuotationConfigForm } from './components/quotation-config-form';
+import { QuotationConfigTab } from './components/quotation-config-tab';
 import { QuotationDoorsTable } from './components/quotation-doors-table';
 import { QuotationMaterialAnalysisSection } from './components/quotation-material-analysis-section';
-import { QuotationPreviewPanel } from './components/quotation-preview-panel';
 import { QuotationPreviewTab } from './components/quotation-preview-tab';
 import { QuotationStatusBanner } from './components/quotation-status-banner';
 import { QuotationSummaryCards } from './components/quotation-summary-cards';
@@ -39,8 +37,7 @@ const EMPTY_ITEMS: QuotationDoorItemSnapshot[] = [];
 
 export function ProjectQuotationsPricing({ projectId }: ProjectQuotationsPricingProps) {
   const [selectedTab, setSelectedTab] = useState<string>('config');
-  const [optionId, setOptionId] = useState<number | null>(null);
-  const api = useProjectQuotation(projectId, optionId);
+  const api = useProjectQuotation(projectId);
   const { quotation, isEditable } = api;
   const { can } = useCan();
   const canUpdate = can('quotation:update');
@@ -71,7 +68,7 @@ export function ProjectQuotationsPricing({ projectId }: ProjectQuotationsPricing
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [quotation, items, isSeparated, drafts.changedCount, drafts.totalDrafts, drafts.doorTotalDrafts, drafts.accDrafts],
   );
-  const form = useQuotationForm(projectId, quotation, optionId, manualPricePayload, canViewFullCost);
+  const form = useQuotationForm(projectId, quotation, manualPricePayload, canViewFullCost);
   const isLocked = quotation?.isLocked ?? false;
   // Giá bán sửa được khi có update hoặc edit_price; chỉ người xem đủ giá vốn (khớp BE) mới thấy cột vốn và cấu thành sản xuất
   const isPriceReadOnly = !isEditable || !(canUpdate || canEditPrice);
@@ -81,7 +78,7 @@ export function ProjectQuotationsPricing({ projectId }: ProjectQuotationsPricing
     const manualPrices = quotation ? drafts.buildPayload() : {};
     api.saveQuotation(
       {
-        config: { ...form.config, ...manualPrices },
+        config: { ...form.request, ...manualPrices },
         name: form.name.trim(),
         note: form.note.trim(),
       },
@@ -94,7 +91,6 @@ export function ProjectQuotationsPricing({ projectId }: ProjectQuotationsPricing
 
   return (
     <div className="space-y-4">
-      <DesignOptionsBar projectId={projectId} selectedId={optionId} onSelect={setOptionId} />
       {quotation && (
         <>
           <QuotationApprovalBar projectId={projectId} quotation={quotation} />
@@ -112,30 +108,18 @@ export function ProjectQuotationsPricing({ projectId }: ProjectQuotationsPricing
       <Tabs tabs={visibleTabs} activeTab={activeTab ?? ''} onChange={setSelectedTab} size="sm" />
 
       {activeTab === 'config' && (
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4 items-start">
-          <QuotationConfigForm
-            config={form.config}
-            patchConfig={form.patchConfig}
-            toggleFloor={form.toggleFloor}
-            name={form.name}
-            onNameChange={form.setName}
-            note={form.note}
-            onNoteChange={form.setNote}
-            floors={api.floors}
-            isMissingFloors={form.isMissingFloors}
-            isReadOnly={isLocked || !canSave}
-          />
-          <QuotationPreviewPanel
-            result={form.previewResult}
-            isCalculating={form.isCalculating}
-            isMissingFloors={form.isMissingFloors}
-            saveLabel={!quotation ? 'Lập báo giá' : isEditable ? 'Cập nhật báo giá' : 'Lập phiên bản mới'}
-            isSaving={api.isSaving}
-            canSave={canSave}
-            isSaveDisabled={isLocked || !form.name.trim() || form.isMissingFloors}
-            onSave={onSaveConfig}
-          />
-        </div>
+        <QuotationConfigTab
+          form={form}
+          floors={api.floors}
+          isReadOnly={isLocked || !canSave}
+          isScopeLocked={!!quotation && !isEditable}
+          canViewFullCost={canViewFullCost}
+          saveLabel={!quotation ? 'Lập báo giá' : isEditable ? 'Cập nhật báo giá' : 'Lập phiên bản mới'}
+          isSaving={api.isSaving}
+          canSave={canSave}
+          isSaveDisabled={isLocked || !form.name.trim() || form.isMissingFloors}
+          onSave={onSaveConfig}
+        />
       )}
 
       {activeTab === 'analysis' &&
@@ -164,12 +148,7 @@ export function ProjectQuotationsPricing({ projectId }: ProjectQuotationsPricing
         ))}
 
       {activeTab === 'technical_sheets' && (
-        <QuotationTechnicalSheetsTab
-          key={optionId ?? 'official'}
-          projectId={projectId}
-          designOptionId={optionId}
-          floors={api.floors}
-        />
+        <QuotationTechnicalSheetsTab projectId={projectId} floors={api.floors} />
       )}
 
       {activeTab === 'sheet' &&

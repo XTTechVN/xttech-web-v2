@@ -74,7 +74,7 @@ const WORK_QUERY_KEYS = [
   'leave-requests', 'leave-requests-stats', 'staff-tasks', 'staff-tasks-summary', 'staff-tasks-report',
   'customers', 'suggestions', 'suggestions-stats', 'warehouse', 'finance', 'documents',
   'projects', 'project', 'project_overview', 'project_contracts', 'project_ledger_summary', 'project_transactions',
-  'project_quotation_active', 'project_quotation_sheet', 'project_quotation_material_analysis', 'design_options',
+  'project_quotation_active', 'project_quotation_sheet', 'project_quotation_material_analysis',
   'project_warranty', 'project_positions', 'progress_matrix', 'production_orders',
   'glass-orders', 'project_quotations', 'quotation_overview', 'global_warranty_queue', 'global_warranty_badge',
 ];
