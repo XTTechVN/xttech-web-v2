@@ -140,6 +140,9 @@ public class NativeCallPlugin: CAPPlugin, CAPBridgedPlugin {
     /// Đang nghe thay đổi route của AVAudioSession (chỉ trong cuộc gọi)
     private static var routeObserver: NSObjectProtocol?
 
+    /// Số lần tự áp lại lựa chọn sau mỗi lần người dùng chọn: WebView đặt lại liên tục thì thôi, không giành qua lại mãi
+    private static var reapplyBudget = 3
+
     private static func outputKind(_ type: AVAudioSession.Port) -> String? {
         switch type {
         case .bluetoothHFP, .bluetoothA2DP, .bluetoothLE: return "bluetooth"
@@ -216,6 +219,9 @@ public class NativeCallPlugin: CAPPlugin, CAPBridgedPlugin {
             case "speaker":
                 try session.overrideOutputAudioPort(.speaker)
             case "receiver":
+                // Mode `videoChat` / `default` do WebView đặt thì route mặc định là loa ngoài, `override(.none)` không đưa về loa trong
+                // được; `voiceChat` mới mặc định ra loa trong (ốp tai).
+                if session.mode != .voiceChat { try session.setMode(.voiceChat) }
                 try session.overrideOutputAudioPort(.none)
                 try session.setPreferredInput(session.availableInputs?.first { $0.portType == .builtInMic })
             case "wired":
@@ -251,7 +257,8 @@ public class NativeCallPlugin: CAPPlugin, CAPBridgedPlugin {
             if let desired = NativeCallPlugin.desiredOutput {
                 let current = NativeCallPlugin.audioOutputs()
                 let item = current.first { $0["id"] as? String == desired }
-                if reason == .categoryChange, let item = item, item["selected"] as? Bool == false {
+                if reason == .categoryChange, let item = item, item["selected"] as? Bool == false, NativeCallPlugin.reapplyBudget > 0 {
+                    NativeCallPlugin.reapplyBudget -= 1
                     _ = NativeCallPlugin.selectOutput(desired)
                 } else if reason == .oldDeviceUnavailable, item == nil {
                     NativeCallPlugin.desiredOutput = nil // thiết bị đã rút: để hệ thống chọn (thường là loa trong)
@@ -279,6 +286,7 @@ public class NativeCallPlugin: CAPPlugin, CAPBridgedPlugin {
         let id = call.getString("id", "")
         DispatchQueue.main.async {
             NativeCallPlugin.startRouteObserver()
+            NativeCallPlugin.reapplyBudget = 3
             let applied = !id.isEmpty && NativeCallPlugin.selectOutput(id)
             // WebView có thể đặt lại route ngay sau khi tiếng bắt đầu phát: áp lại một lần nếu lựa chọn chưa vào
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {

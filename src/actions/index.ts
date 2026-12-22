@@ -86,6 +86,7 @@ export * from './door-series';
 export * from './profile';
 export * from './glass';
 export * from './accessory-combo';
+export * from './accessory-replacement';
 export * from './brass-pattern';
 export * from './brass-ornament';
 export * from './document';

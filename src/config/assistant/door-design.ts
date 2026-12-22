@@ -53,15 +53,35 @@ export const DRAWING_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 /** Lề quanh ảnh cắt một cửa, theo phần nghìn của trang (1,5%) */
 export const DRAWING_CROP_MARGIN = 15;
 
+/** Giai đoạn chữ: giới hạn khớp máy chủ (/assistant/drawing-texts) */
+export const DRAWING_TEXT_MAX_PAGES_PER_REQUEST = 25;
+export const DRAWING_TEXT_MAX_ITEMS_PER_PAGE = 1500;
+export const DRAWING_TEXT_MAX_ITEMS_PER_REQUEST = 12_000;
+export const DRAWING_TEXT_ITEM_MAX_CHARS = 200;
+/** Hạn chót lấy chữ một trang (ms): trang vector nặng bị bỏ qua, vẫn đọc ảnh */
+export const DRAWING_TEXT_PAGE_TIMEOUT_MS = 20_000;
+/** Số trang lấy chữ song song */
+export const DRAWING_TEXT_EXTRACT_CONCURRENCY = 4;
+/** Hạn chót một yêu cầu phân loại chữ (ms) và số lần chờ khi bị giới hạn tốc độ */
+export const DRAWING_TEXT_CALL_TIMEOUT_MS = 30_000;
+export const DRAWING_TEXT_RATE_LIMIT_WAIT_MS = 10_000;
+export const DRAWING_TEXT_RATE_LIMIT_RETRIES = 2;
+
 export const DRAWING_TOGGLE_LABEL = 'Đọc như bản vẽ cửa';
-export const DRAWING_PRIVACY_HINT = 'Ảnh các trang, kể cả khung tên, được gửi tới dịch vụ AI.';
+export const DRAWING_PRIVACY_HINT =
+  'Chữ trong các trang được gửi lên máy chủ để phân loại trang (không lưu chữ thô). Khi đọc, ảnh các trang, kể cả khung tên, vẫn được gửi tới dịch vụ AI.';
 export const DRAWING_PHASE_MAP: Record<DrawingProgress['phase'], string> = {
   preparing: 'Đang mở bản vẽ',
+  text: 'Đang lọc trang theo chữ',
   overview: 'Đang đọc trang',
   detail: 'Đang đọc cửa',
 };
 
 export const drawingDefaultMessage = (fileName: string) => `Tạo cửa từ bản vẽ ${fileName}`;
+
+export const drawingSkippedNotice = (count: number) => `Đã bỏ qua ${count} trang có chữ cho thấy không phải bản vẽ cửa.`;
+export const drawingReadSkippedLabel = (count: number) => `Đọc thêm ${count} trang đã bỏ qua`;
+export const drawingReadSkippedQueued = (count: number) => `Lần gửi tới sẽ đọc cả ${count} trang đã bỏ qua.`;
 
 export const drawingNoDoorNotice = (pagesRead: number) => `Đã đọc ${pagesRead} trang, không thấy bảng thống kê hay chi tiết cửa nào.`;
 export const drawingReadRangeNotice = (pagesRead: number, from: number, to: number, totalPages: number) =>

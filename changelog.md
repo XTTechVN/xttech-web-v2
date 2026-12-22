@@ -2,6 +2,22 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-22 (Thay thế phụ kiện hàng loạt trong combo)
+Kế hoạch: `implementation_plan_accessory_replacement.md`. **Chưa thử trên trình duyệt.** Deploy BE trước, FE sau.
+### Added
+- Nút "Thay thế bằng phụ kiện khác" trong `accessory-drawer.tsx` (hiện khi `can('catalog:update')` và `me.org.kind !== 'system'`) mở drawer thay thế: chọn phụ kiện mới, xem trước bảng combo (tick/bỏ từng combo, số lượng cũ → mới, chênh lệch giá vốn, cảnh báo), xác nhận lệch đơn vị / nhóm tính tiền, áp dụng, kết quả. Nút "Lịch sử thay thế" trên thanh công cụ (cần `catalog:read`) mở drawer lịch sử có phân trang, xem chi tiết trước/sau và hoàn tác (`ConfirmDelete`).
+- `src/actions/accessory-replacement/`, `src/types/accessory-replacement.ts`, `src/config/accessory-replacement.ts`, thư mục `accessories/_components/replace/`.
+### Tồn đọng (minor, QA)
+- `accessories/index.tsx` tăng lên 328 dòng (chuẩn < 300): nên gom state và hai drawer vào wrapper.
+- `ReplaceContent` chưa có `key={accessory.id}`.
+
+## [Unreleased] - 2026-12-22 (iPhone: không chọn được loa trong; gọi đi từ iPhone không nghe tiếng)
+### Fixed
+- iOS `NativeCallPlugin.swift`: chọn "Loa trong" đặt `mode = voiceChat` trước khi bỏ ghi đè loa ngoài (mode `videoChat`/`default` của WebView mặc định ra loa ngoài nên `override(.none)` không đưa về ốp tai); giới hạn 3 lần tự áp lại lựa chọn để không giành qua lại với WebView.
+- `use-call.ts`: iPhone gọi đi mở lại micro/camera ngay khi bên kia nghe máy, trước khi tạo kết nối (luồng mở từ lúc bắt đầu gọi có thể bị iOS tắt tiếng trong lúc phát nhạc chờ; bên nhận không gặp vì mở micro đúng lúc nghe). Nghi nguyên nhân từ code, chưa xác nhận bằng log.
+- `use-call.ts`: báo chẩn đoán `local_audio` (state/muted/enabled của micro khi tạo kết nối) và `refresh_media` lên log `call_diag`.
+- `chat-call-stats.ts`: báo thêm `kbpsOut` (tốc độ gửi đi) trong log `stats`: bằng 0 khi đang gọi nghĩa là micro của mình không ra tiếng. Log PROD 22/12 cho thấy cuộc gọi `host` RTT ~10ms mà bên nhận 0 kbps suốt 20 giây tới khi mở video thì mới có tiếng, tức là micro bên gọi không gửi cho đến lúc xin camera.
+
 ## [Unreleased] - 2026-12-22 (Cuộc gọi: chọn thiết bị phát tiếng như Zalo/Messenger)
 ### Added
 - Plugin `NativeCall` thêm `getAudioOutputs`, `setAudioOutput`, `requestBluetoothAccess` và sự kiện `audioOutputsChanged` (iOS `NativeCallPlugin.swift`, Android `NativeCallPlugin.java` + `CallAudioRoute.java`). iOS liệt kê qua `AVAudioSession` (`availableInputs`, `currentRoute`), chọn bằng `setPreferredInput` / `overrideOutputAudioPort`, nghe `routeChangeNotification`. Android 12+ dùng `getAvailableCommunicationDevices` / `setCommunicationDevice` + `AudioDeviceCallback`; máy cũ hơn chỉ có loa ngoài / loa trong / tai nghe có dây.
@@ -27,6 +43,15 @@ All notable changes to the frontend project will be documented in this file.
 ## [Unreleased] - 2026-12-22 (Excel xuất ra: sheet đóng băng thiếu vùng chọn)
 ### Fixed
 - `xlsx-openxml-packager.ts`: sheet có đóng băng dòng đầu (phiếu kho, hai sheet đặt kính) nay ghi thêm `<selection pane="bottomLeft">` như Excel tự ghi. Trước đó thiếu, một số bản Excel coi như đang chọn nhiều vùng (ô tên trống) và báo "This action won't work on multiple selections", không thêm sheet / copy được dù người dùng không chọn gì. Chưa thử trên Excel 2016 thật.
+
+## [Unreleased] - 2026-12-22 (APEX đọc bản vẽ: lọc trang bằng chữ, Đợt B2b)
+
+### Added
+- Đọc bản vẽ có giai đoạn `text` trước lượt tổng quan: lấy lớp chữ từng trang bằng pdf.js (`page-text.ts`, hạn chót 20 giây/trang), gửi theo lô tối đa 25 trang và 12.000 đoạn chữ tới `POST /assistant/drawing-texts` (`drawing-text.ts`, thử lại 1 lần khi lỗi mạng/5xx, chờ khi 429). Chỉ trang loại `other` bị bỏ khỏi lượt đọc ảnh; `plan`/`unknown` vẫn đọc ảnh. Lỗi bất kỳ ở giai đoạn chữ (403/404/429 kéo dài, trang quá hạn, PDF scan không có chữ) thì trang đó không có loại và vẫn đọc ảnh như cũ.
+- Thẻ bản vẽ: thông báo số trang đã bỏ qua và nút "Đọc thêm N trang đã bỏ qua" (lần gửi tới đọc cả các trang đó, trang đã đọc không tốn lại).
+
+### Changed
+- `AssistantDrawingPageType` thêm `plan`, `unknown`; nhãn loại trang ở `config/assistant/door-design.ts`. Lời nhắc riêng tư nêu chữ trang được gửi lên máy chủ để phân loại (không lưu chữ thô), ảnh vẫn gửi như cũ khi đọc.
 
 ## [Unreleased] - 2026-12-22 (APEX đọc bản vẽ bền hơn, Đợt A + B1)
 
