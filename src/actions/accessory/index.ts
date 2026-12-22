@@ -11,6 +11,7 @@ import type {
   AccessoryUnassignDoors,
   AccessoryUnassignMaterials,
   AccessoryUpdate,
+  AccessoryPriceHistoryItem,
   AccessoryExcelPreviewResponse,
   AccessoryBulkUpsertRequest,
   AccessoryImageUploadResponse,
@@ -308,4 +309,21 @@ export const revokeAccessoryMaterials = async (
     console.warn('API error revokeAccessoryMaterials', error);
     throw error;
   }
+};
+
+export const getAccessoryPriceHistory = async (
+  accessoryId: number,
+  params?: { offset?: number; limit?: number },
+): Promise<BaseResponseWithPagination<AccessoryPriceHistoryItem>> => {
+  const response = await api.get(`/api/v1/accessories/${accessoryId}/price-history`, { params });
+  const { items, meta } = response.data;
+  return {
+    items: items || [],
+    meta: {
+      total: meta?.total ?? 0,
+      offset: meta?.offset ?? 0,
+      limit: meta?.limit ?? 20,
+      next: meta?.next ?? false,
+    },
+  };
 };

@@ -2,6 +2,19 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-22 (Gợi ý cập nhật giá/kg hệ màu khi duyệt phiếu nhập profile)
+
+### Added
+- Duyệt phiếu nhập có màu giá nhập/kg cao hơn danh mục: hiện drawer "Giá nhập cao hơn giá danh mục" (mỗi màu một thẻ, ô giá mới điền sẵn gợi ý làm tròn 1.000 đ, % chênh, danh sách thanh, mức ảnh hưởng, tick chọn từng màu). Nút "Cập nhật giá danh mục" / "Bỏ qua"; người không có `catalog:update` chỉ xem thông tin.
+- Types `ProfilePriceSuggestion`, `ApplyProfilePricesPayload/Result`, action `applyReceiptProfilePrices`.
+
+## [Unreleased] - 2026-12-21 (Giá phụ kiện đồng bộ từ phiếu nhập, Đợt 1 FE)
+
+### Added
+- Chi tiết phụ kiện: ghi chú "Giá chưa VAT", nhãn "Cập nhật từ phiếu nhập ..." khi lần đổi giá cuối là phiếu nhập, mục "Lịch sử đổi giá" (cần `catalog:read`).
+- Duyệt phiếu nhập: toast "Đã cập nhật giá danh mục cho N phụ kiện" và làm mới danh mục phụ kiện.
+- Types `AccessoryPriceHistoryItem`, `CatalogPriceUpdate`, `ACCESSORY_PRICE_SOURCE_MAP`, action `getAccessoryPriceHistory`.
+
 ## [Unreleased] - 2026-12-21 (Excel phân tích vật tư: số cây nguyên)
 
 ### Changed
