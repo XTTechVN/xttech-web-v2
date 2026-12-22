@@ -2,6 +2,16 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-22 (Cuộc gọi: chọn thiết bị phát tiếng như Zalo/Messenger)
+### Added
+- Plugin `NativeCall` thêm `getAudioOutputs`, `setAudioOutput`, `requestBluetoothAccess` và sự kiện `audioOutputsChanged` (iOS `NativeCallPlugin.swift`, Android `NativeCallPlugin.java` + `CallAudioRoute.java`). iOS liệt kê qua `AVAudioSession` (`availableInputs`, `currentRoute`), chọn bằng `setPreferredInput` / `overrideOutputAudioPort`, nghe `routeChangeNotification`. Android 12+ dùng `getAvailableCommunicationDevices` / `setCommunicationDevice` + `AudioDeviceCallback`; máy cũ hơn chỉ có loa ngoài / loa trong / tai nghe có dây.
+- Android: thêm quyền `BLUETOOTH_CONNECT` (xin lúc vào cuộc gọi, tối đa một lần mỗi lần mở app) để thấy tai nghe Bluetooth.
+- Màn cuộc gọi: có thêm tai nghe (Bluetooth / có dây…) thì bấm nút loa hiện danh sách chọn (`audio-output-menu.tsx`), biểu tượng đổi theo thiết bị đang dùng; chỉ có loa ngoài + loa trong thì giữ nút bật/tắt. Mặc định: tai nghe đang cắm, không thì loa ngoài.
+
+### Fixed
+- iPhone: nút loa ngoài / loa trong không đổi được sau khi bỏ `setCategory` tự đặt. Nay native thêm `allowBluetooth` vào category của WebView (giữ mode), áp lại lựa chọn khi WebView đặt lại route (`categoryChange`, sau 0,8 giây), ghi nhật ký `call_output` (category, mode, route thực tế).
+- App cũ chưa có danh sách thiết bị: giao diện tự quay về nút loa ngoài / loa trong (`setSpeaker` giữ lại). Chưa thử trên máy thật, cần build lại cả iOS và Android; FE deploy trước.
+
 ## [Unreleased] - 2026-12-22 (Gỡ tham chiếu hệ thống cũ khỏi mã nguồn)
 ### Changed
 - Gỡ chữ tham chiếu khỏi comment ở `sash-type-picker.tsx`, `studio-types.ts`, `door-tree-utils.ts` (Door Studio). Không đổi logic.
