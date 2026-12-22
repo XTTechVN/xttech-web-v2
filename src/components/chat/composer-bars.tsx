@@ -6,20 +6,21 @@ import { CHAT_ITEM_KINDS } from '@/utils/chat-items';
 const CLOSE_BTN = 'inline-flex size-9 flex-none items-center justify-center rounded-full active:bg-slate-200 md:hover:bg-slate-200';
 
 /** Dải phía trên ô nhập: đang sửa / đang trả lời một tin */
-export function ContextBar({ label, detail, onClose, closeLabel }: { label: string; detail?: string; onClose: () => void; closeLabel: string }) {
+export function ContextBar({ label, detail, onClose, closeLabel }: { label?: string; detail?: string; onClose: () => void; closeLabel: string }) {
   return (
     <motion.div
-      // Nảy lên từ ô nhập; đóng thì mờ dần nhanh (cần `AnimatePresence` ở nơi dùng)
-      initial={{ opacity: 0, y: 16, scale: 0.94 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 8, scale: 0.97, transition: { duration: 0.12 } }}
-      transition={{ type: 'spring', stiffness: 480, damping: 20 }}
-      className="mb-1 flex items-center gap-2 rounded-[14px] bg-slate-100 py-1 pl-3 pr-1 text-slate-500"
+      // Mờ dần + trượt lên như menu tin, không nảy; đóng thì mờ dần (cần `AnimatePresence` ở nơi dùng)
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, transition: { duration: 0.1 } }}
+      transition={{ duration: 0.14, ease: 'easeOut' }}
+      // Dải vuông, tràn hết bề ngang như hàng công cụ ngay bên dưới
+      className="-mx-3 flex min-h-11 items-center gap-2 border-l-[3px] border-t border-l-primary border-t-slate-200 bg-slate-50 py-1 pl-3 pr-1 text-slate-500 md:pr-2"
       role="status"
     >
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-semibold">{label}</span>
-        {detail && <span className="block truncate text-xs">{detail}</span>}
+        {label && <span className="block truncate text-xs font-semibold">{label}</span>}
+        {detail && <span className="block truncate text-sm text-slate-700">{detail}</span>}
       </span>
       <button type="button" onClick={onClose} aria-label={closeLabel} className={CLOSE_BTN}>
         <X size={16} />
@@ -28,7 +29,8 @@ export function ContextBar({ label, detail, onClose, closeLabel }: { label: stri
   );
 }
 
-export const replyBarProps = (reply: ChatReplyRef) => ({ label: `Đang trả lời ${reply.name}`, detail: reply.text || 'Tin nhắn' });
+/** Trả lời chính mình thì chỉ cần nội dung; trả lời người khác thì thêm tên */
+export const replyBarProps = (reply: ChatReplyRef) => ({ label: reply.name === 'Bạn' ? undefined : reply.name, detail: reply.text || 'Tin nhắn' });
 
 /** Dự án đã chọn bằng lệnh /duan, chờ gửi cùng tin */
 export function ProjectChip({ project, onRemove }: { project: ChatProjectRef; onRemove: () => void }) {

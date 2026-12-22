@@ -15,7 +15,7 @@ import { InfoCard, InfoRow } from './info-parts';
 const OPTIONS = [{ value: MUTE_OFF, label: 'Bật thông báo' }, ...MUTE_OPTIONS];
 
 /** Hàng "Tắt thông báo" (riêng mình): bấm để mở danh sách thời hạn 15 phút … vĩnh viễn; chọn xong tự thu lại */
-export function MuteSelect({ conversation }: { conversation: ChatConversationView }) {
+export function MuteSelect({ conversation, className }: { conversation: ChatConversationView; className?: string }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const muted = isMuted(conversation);
@@ -37,7 +37,7 @@ export function MuteSelect({ conversation }: { conversation: ChatConversationVie
   });
 
   return (
-    <InfoCard>
+    <InfoCard className={className}>
       <InfoRow
         icon={muted ? <BellOff size={18} /> : <Bell size={18} />}
         label={muted ? 'Đang tắt thông báo' : 'Tắt thông báo'}

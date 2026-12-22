@@ -7,30 +7,46 @@ import {
   getGuestMessages,
   getGuestPeople,
   getGuestAttachment,
+  getGuestMessageEdits,
+  getGuestReceipts,
+  markGuestRead,
+  reactGuestMessage,
+  recallGuestMessage,
+  sendGuestTyping,
+  updateGuestMessage,
+  uploadGuestAttachment,
   getGuestRoom,
   guestErrorStatus,
   sendGuestMessage,
   sendGuestOtp,
   verifyGuestOtp,
 } from '@/actions/chat/guest';
-import { decryptText, encryptText, unwrapRoomKeyWithLink } from '@/utils/chat-crypto';
-import { withFile } from '@/utils/chat-file';
+import { decryptText, encryptFile, encryptText, unwrapRoomKeyWithLink } from '@/utils/chat-crypto';
+import { RECALLED_TEXT } from '@/utils/chat-decrypt';
+import { fileMessageText, isVideoMime, withFile } from '@/utils/chat-file';
+import { mergeReceipt } from '@/utils/chat-cache';
+import { parseRich, richMessageText, withRich } from '@/utils/chat-rich';
+import { videoMeta } from '@/utils/chat-video';
+import { voicePeaks } from '@/utils/chat-voice';
+import type { VoiceResult } from '@/components/chat/voice-recorder';
 import { clearGuestRecord, loadGuestRecord, saveGuestRecord, type GuestRecord } from '@/utils/chat-guest-storage';
-import type { ChatMessage, ChatMessageView, GuestInviteView, GuestPerson, ChatSocketEvent } from '@/types';
+import type { ChatMention, ChatMessage, ChatMessageView, ChatReceipt, ChatReplyRef, GuestInviteView, GuestPerson, ChatSocketEvent } from '@/types';
 
 const PING_MS = 25_000;
 const MAX_BACKOFF_MS = 30_000;
+const TYPING_TTL_MS = 5000;
+/** Khớp trần máy chủ cho tệp của khách (25MB tính trên bản mã) */
+export const GUEST_FILE_MAX_BYTES = 25 * 1024 * 1024 - 16;
 
 type Phase = { state: 'loading' } | { state: 'invalid' } | { state: 'verify'; invite: GuestInviteView } | { state: 'chat'; record: GuestRecord };
 
+const decrypt = (record: GuestRecord, message: ChatMessage, nonce: string, ciphertext: string) =>
+  decryptText(record.roomKey, nonce, ciphertext, { conversationId: message.conversationId, senderId: message.senderId, keyVersion: message.keyVersion });
+
 const toView = async (record: GuestRecord, message: ChatMessage): Promise<ChatMessageView> => {
+  if (message.recalledAt) return { ...message, text: RECALLED_TEXT };
   if (message.keyVersion !== record.info.keyVersion) return { ...message, text: null };
-  const text = await decryptText(record.roomKey, message.nonce, message.ciphertext, {
-    conversationId: message.conversationId,
-    senderId: message.senderId,
-    keyVersion: message.keyVersion,
-  });
-  return withFile(message, text);
+  return withRich(withFile(message, await decrypt(record, message, message.nonce, message.ciphertext)));
 };
 
 const merge = (list: ChatMessageView[], incoming: ChatMessageView[]) => {
@@ -47,6 +63,10 @@ export function useGuestRoom(code: string) {
   const [hasMore, setHasMore] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [people, setPeople] = useState<GuestPerson[]>([]);
+  const [receipts, setReceipts] = useState<ChatReceipt[]>([]);
+  const [typers, setTypers] = useState<Record<string, number>>({});
+  const typingTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const lastTypingSent = useRef(0);
   const secretRef = useRef('');
   const record = phase.state === 'chat' ? phase.record : null;
 
@@ -144,6 +164,42 @@ export function useGuestRoom(code: string) {
     void loadOlder();
   }, [loadOlder]);
 
+  const loadReceipts = useCallback(async () => {
+    if (!record) return;
+    try {
+      setReceipts(await getGuestReceipts(record.sessionToken));
+    } catch {
+      // không tải được: chỉ thiếu dòng "Đã xem"
+    }
+  }, [record]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadReceipts();
+  }, [loadReceipts]);
+
+  const stopTyping = useCallback((id: string) => {
+    clearTimeout(typingTimers.current.get(id));
+    setTypers((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id)));
+  }, []);
+
+  useEffect(() => {
+    const timers = typingTimers.current;
+    return () => timers.forEach((t) => clearTimeout(t));
+  }, []);
+
+  // Đang xem phòng (tab hiện) và có tin của người khác: báo đã xem
+  const lastIncomingId = [...messages].reverse().find((m) => m.senderId !== `g:${record?.info.guestId}`)?.id ?? 0;
+  useEffect(() => {
+    if (!record || !lastIncomingId) return;
+    const mark = () => {
+      if (document.visibilityState === 'visible') void markGuestRead(record.sessionToken, lastIncomingId).catch(() => undefined);
+    };
+    mark();
+    document.addEventListener('visibilitychange', mark);
+    return () => document.removeEventListener('visibilitychange', mark);
+  }, [record, lastIncomingId]);
+
   useEffect(() => {
     if (!record) return;
     let socket: WebSocket | null = null;
@@ -156,7 +212,10 @@ export function useGuestRoom(code: string) {
       socket = new WebSocket(`${BASE_WS_URL}/api/v1/ws/chat-guest?token=${encodeURIComponent(record.sessionToken)}`);
       socket.onopen = () => {
         attempt = 0;
-        if (opened) void loadOlder(); // nối lại: tải bù tin đã lỡ
+        if (opened) {
+          void loadOlder(); // nối lại: tải bù tin đã lỡ
+          void loadReceipts();
+        }
         opened = true;
         ping = setInterval(() => socket?.readyState === WebSocket.OPEN && socket.send('ping'), PING_MS);
       };
@@ -164,7 +223,19 @@ export function useGuestRoom(code: string) {
         if (e.data === 'pong') return;
         try {
           const event = JSON.parse(e.data) as ChatSocketEvent;
-          if (event.type === 'message') void toView(record, event.message).then((view) => setMessages((list) => merge(list, [view])));
+          if (event.type === 'message') {
+            stopTyping(event.message.senderId);
+            void toView(record, event.message).then((view) => setMessages((list) => merge(list, [view])));
+          }
+          // Sửa, thu hồi, cảm xúc: chỉ cập nhật tin đang có, không chèn tin cũ chưa tải
+          if (event.type === 'message_update')
+            void toView(record, event.message).then((view) => setMessages((list) => list.map((m) => (m.id === view.id ? view : m))));
+          if (event.type === 'receipt' && event.userId !== `g:${record.info.guestId}`) setReceipts((list) => mergeReceipt(list, event));
+          if (event.type === 'typing') {
+            clearTimeout(typingTimers.current.get(event.userId));
+            typingTimers.current.set(event.userId, setTimeout(() => stopTyping(event.userId), TYPING_TTL_MS));
+            setTypers((all) => ({ ...all, [event.userId]: Date.now() }));
+          }
         } catch {
           // gói tin không đọc được: bỏ qua
         }
@@ -183,22 +254,92 @@ export function useGuestRoom(code: string) {
       clearInterval(ping);
       socket?.close();
     };
-  }, [record, loadOlder]);
+  }, [record, loadOlder, loadReceipts, stopTyping]);
 
-  const send = useCallback(
+  const encrypt = useCallback(
     async (text: string) => {
-      if (!record) return;
-      const { info, roomKey, sessionToken } = record;
-      const payload = await encryptText(roomKey, text, {
-        conversationId: info.conversationId,
-        senderId: `g:${info.guestId}`,
-        keyVersion: info.keyVersion,
-      });
-      const saved = await sendGuestMessage(sessionToken, { keyVersion: info.keyVersion, ...payload });
-      setMessages((list) => merge(list, [{ ...saved, text }]));
+      const { info, roomKey } = record!;
+      const payload = await encryptText(roomKey, text, { conversationId: info.conversationId, senderId: `g:${info.guestId}`, keyVersion: info.keyVersion });
+      return { keyVersion: info.keyVersion, ...payload };
     },
     [record],
   );
+
+  const send = useCallback(
+    async (text: string, rich: { reply?: ChatReplyRef; mentions?: ChatMention[] } = {}) => {
+      if (!record) return;
+      const full = richMessageText(text, rich);
+      const saved = await sendGuestMessage(record.sessionToken, await encrypt(full));
+      setMessages((list) => merge(list, [withRich({ ...saved, text: full })]));
+    },
+    [record, encrypt],
+  );
+
+  // Tệp: mã hóa ở máy bằng khóa riêng của tệp -> tải bản mã lên -> gửi tin chứa tên, loại và khóa của tệp
+  const sendFile = async (
+    file: File,
+    { onProgress, signal }: { onProgress: (percent: number) => void; signal: AbortSignal },
+    extra?: { duration?: number; peaks?: number[] },
+    reply?: ChatReplyRef,
+  ) => {
+    if (!record) return;
+    const { blob, key, iv } = await encryptFile(await file.arrayBuffer());
+    signal.throwIfAborted();
+    const uploaded = await uploadGuestAttachment(record.sessionToken, blob, { onProgress, signal });
+    const meta = isVideoMime(file.type) ? { ...(await videoMeta(file)), ...extra } : extra;
+    const text = fileMessageText({ name: file.name.slice(0, 200), mime: file.type, size: file.size, key, iv, ...meta }, reply);
+    const saved = await sendGuestMessage(record.sessionToken, { ...(await encrypt(text)), attachmentId: uploaded.id });
+    setMessages((list) => merge(list, [withFile(saved, text)]));
+  };
+
+  const sendVoice = async (voice: VoiceResult, reply?: ChatReplyRef) => {
+    const ext = voice.mime.includes('mp4') ? 'm4a' : voice.mime.includes('ogg') ? 'ogg' : 'webm';
+    await sendFile(
+      new File([voice.blob], `thoai-${Date.now()}.${ext}`, { type: voice.mime }),
+      { onProgress: () => undefined, signal: new AbortController().signal },
+      { duration: voice.seconds, peaks: await voicePeaks(voice.blob) },
+      reply,
+    );
+  };
+
+  const replace = (view: ChatMessageView) => setMessages((list) => list.map((m) => (m.id === view.id ? view : m)));
+
+  const edit = async (message: ChatMessageView, text: string, mentions: ChatMention[]) => {
+    if (!record || text === message.text) return;
+    const full = richMessageText(text, { reply: message.reply ?? undefined, preview: message.preview, mentions });
+    const saved = await updateGuestMessage(record.sessionToken, message.id, await encrypt(full));
+    replace(withRich({ ...saved, text: full }));
+  };
+
+  const recall = async (messageId: number) => {
+    if (!record) return;
+    const saved = await recallGuestMessage(record.sessionToken, messageId);
+    replace({ ...saved, text: RECALLED_TEXT });
+  };
+
+  const react = async (message: ChatMessageView, emoji: string) => {
+    if (!record) return;
+    const saved = await reactGuestMessage(record.sessionToken, message.id, emoji);
+    replace({ ...message, reactions: saved.reactions ?? [] });
+  };
+
+  const loadEdits = async (message: ChatMessageView) => {
+    if (!record) return [];
+    const edits = await getGuestMessageEdits(record.sessionToken, message.id);
+    return Promise.all(
+      edits.map(async (e) => {
+        const plain = e.keyVersion === record.info.keyVersion ? await decrypt(record, message, e.nonce, e.ciphertext) : null;
+        return { at: e.createdAt, text: plain === null ? null : parseRich(plain).text };
+      }),
+    );
+  };
+
+  const notifyTyping = () => {
+    const now = Date.now();
+    if (!record || now - lastTypingSent.current < 3000) return;
+    lastTypingSent.current = now;
+    void sendGuestTyping(record.sessionToken).catch(() => undefined);
+  };
 
   return {
     state: phase.state,
@@ -211,6 +352,15 @@ export function useGuestRoom(code: string) {
     loadError,
     loadOlder,
     send,
+    sendFile,
+    sendVoice,
+    edit,
+    recall,
+    react,
+    loadEdits,
+    notifyTyping,
+    receipts,
+    typingIds: Object.keys(typers),
     loadAttachment: (attachmentId: number) => getGuestAttachment(record?.sessionToken ?? '', attachmentId),
     sendOtp: () => sendGuestOtp(code),
     verify,

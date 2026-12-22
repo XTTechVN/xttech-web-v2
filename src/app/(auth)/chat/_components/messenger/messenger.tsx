@@ -13,6 +13,7 @@ import {
   getChatConversations,
   inviteChatGuest,
   deleteChatGroup,
+  clearChatConversation,
   leaveChatGroup,
   markChatDelivered,
   relinkChatGuest,
@@ -42,6 +43,7 @@ import { ConversationList } from './conversation-list';
 import { ConversationActionsSheet } from './conversation-actions-sheet';
 import { ConversationView, DirectInfoPanel, ForwardDrawer, GroupInfoPanel, GuestRoomPanel } from '@/components/chat';
 import { AddMembersDrawer } from './add-members-drawer';
+import { titleOf } from '@/utils/chat-conversation';
 import { confirmCopy, type ConfirmState } from './confirm-copy';
 import { InviteGuestDrawer } from './invite-guest-drawer';
 import { NewGuestRoomDrawer } from './new-guest-room-drawer';
@@ -78,7 +80,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
   const closeConversation = () => closeHistoryLayers(INFO_PARAM, CONVERSATION_PARAM);
   // Chỉ một ngăn kéo con mở một lúc
   const [panel, setPanel] = useState<'group' | 'add' | 'guest-room' | 'invite' | null>(null);
-  const [forwarding, setForwarding] = useState<ChatMessageView | null>(null);
+  const [forwarding, setForwarding] = useState<{ messages: ChatMessageView[]; onDone?: () => void } | null>(null);
   const [guestLink, setGuestLink] = useState<{ name: string; url: string } | null>(null);
   // Màn rộng: cột thông tin mở sẵn, người dùng bấm thì giữ lựa chọn (không cần bước lịch sử). Màn hẹp: ngăn kéo theo `?info=1`.
   const [infoPref, setInfoPref] = useState<boolean | null>(null);
@@ -97,6 +99,11 @@ export function Messenger({ myPublicKey, meId }: Props) {
     if (next === infoOpen) return;
     if (next) openHistoryLayer(INFO_PARAM, '1');
     else closeHistoryLayers(INFO_PARAM);
+  };
+  // Màn hẹp: đóng ngăn thông tin rồi mới mở ngăn khác (chờ lùi lịch sử xong, không thì ngăn mới bị đóng theo)
+  const closeInfoThen = (open: () => void) => {
+    if (narrow && closeHistoryLayers(INFO_PARAM)) window.addEventListener('popstate', () => setTimeout(open, 0), { once: true });
+    else open();
   };
   const meUser = useMeStore((s) => s.me?.user);
   const openIdRef = useRef<number | null>(null);
@@ -218,11 +225,19 @@ export function Messenger({ myPublicKey, meId }: Props) {
   };
 
   const runConfirm = async () => {
-    if (!selected || !confirm) return;
+    // Xóa phía mình gọi từ danh sách: không mở cuộc đó ra (mở là thành "đã xem")
+    if (!confirm || (confirm.kind !== 'clear' && !selected)) return;
     setConfirmPending(true);
     setConfirmError('');
     try {
-      if (confirm.kind === 'remove') {
+      if (confirm.kind === 'clear') {
+        await clearChatConversation(confirm.id);
+        queryClient.removeQueries({ queryKey: ['chat', 'messages', confirm.id] });
+        queryClient.setQueryData<ChatConversationView[]>(CONVERSATIONS_KEY, (list = []) => list.filter((c) => c.id !== confirm.id));
+        if (selected?.id === confirm.id) closeConversation();
+      } else if (!selected) {
+        return;
+      } else if (confirm.kind === 'remove') {
         const view = await toConversationView(await removeChatGroupMember(selected.id, confirm.member.id));
         queryClient.setQueryData<ChatConversationView[]>(CONVERSATIONS_KEY, (list = []) => list.map((c) => (c.id === view.id ? view : c)));
       } else if (confirm.kind === 'transfer') {
@@ -291,6 +306,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
 
   // Gọi chỉ trong cuộc 1-1 đã có khóa; người đối diện do trang này truyền khi bắt đầu gọi
   const callPeer = canCall && selected?.kind === 'direct' && selected.wrappedConvKey && selected.peer ? peerOf(selected.peer) : null;
+  const actionsPeer = canCall && actionsFor?.kind === 'direct' && actionsFor.wrappedConvKey && actionsFor.peer ? peerOf(actionsFor.peer) : null;
   const isGroup = selected?.kind === 'group';
   const isGuestRoom = selected?.kind === 'guest';
   const canInvite = can('chat:invite_guest') && !!selected?.wrappedConvKey;
@@ -303,13 +319,11 @@ export function Messenger({ myPublicKey, meId }: Props) {
     setSearchSignal((n) => n + 1);
   };
   const openInvite = () => {
-    if (narrow) setInfoOpen(false);
     setGuestLink(null);
-    setPanel('invite');
+    closeInfoThen(() => setPanel('invite'));
   };
   const openAdd = () => {
-    if (narrow) setInfoOpen(false); // màn hẹp: panel là drawer, chỉ một ngăn kéo con mở một lúc
-    setPanel('add');
+    closeInfoThen(() => setPanel('add')); // màn hẹp: panel là drawer, chỉ một ngăn kéo con mở một lúc
   };
   // Quản lý nhóm theo vai trò trong nhóm (máy chủ trả `myRole`); quyền chat:create_group chỉ để tạo nhóm mới. Phòng khách: chỉ trưởng nhóm (người tạo)
   const myRole = selected?.myRole ?? null;
@@ -415,7 +429,10 @@ export function Messenger({ myPublicKey, meId }: Props) {
           onLongPress={setActionsFor}
         />
         <ConversationActionsSheet
-          conversation={actionsFor}
+          // Lấy bản mới nhất trong danh sách để trạng thái tắt thông báo đổi ngay
+          conversation={actionsFor && (conversations.find((c) => c.id === actionsFor.id) ?? null)}
+          onCall={actionsPeer && !call ? (video) => actionsFor && void start(actionsFor.id, video, actionsPeer) : undefined}
+          onClear={() => actionsFor && setConfirm({ kind: 'clear', id: actionsFor.id, name: titleOf(actionsFor) })}
           pinned={!!actionsFor && pins.includes(actionsFor.id)}
           onClose={() => setActionsFor(null)}
           onTogglePin={() => actionsFor && togglePin(actionsFor.id)}
@@ -440,7 +457,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
             onToggleInfo={() => setInfoOpen((open) => !open)}
             onOpenInfo={() => setInfoOpen(true)}
             searchSignal={searchSignal}
-            onForward={can('chat:create') ? setForwarding : undefined}
+            onForward={can('chat:create') ? (messages, onDone) => setForwarding({ messages, onDone }) : undefined}
           />
         ) : (
           <div className="m-auto flex max-w-xs flex-col items-center gap-2 p-4 text-center">
@@ -451,7 +468,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
         )}
       </section>
 
-      <ForwardDrawer message={forwarding} conversations={conversations} meId={meId} onClose={() => setForwarding(null)} />
+      <ForwardDrawer messages={forwarding?.messages ?? null} onDone={forwarding?.onDone} conversations={conversations} meId={meId} onClose={() => setForwarding(null)} />
 
       {showInfo && selected && !narrow && (
         <aside aria-label={infoLabel} className="hidden w-80 flex-none flex-col overflow-y-auto bg-white lg:flex lg:rounded-block">

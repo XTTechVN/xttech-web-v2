@@ -17,6 +17,8 @@ export interface SuggestItem {
   mention?: ChatMention;
   /** Mục gọi trợ lý: chọn thì chèn `@APEX ` */
   apex?: true;
+  /** Mục nhắc cả nhóm: hiện biểu tượng @ thay avatar */
+  everyone?: true;
 }
 
 export interface Suggest {
@@ -48,8 +50,8 @@ interface Options {
 const PROJECT_COMMAND: SuggestItem = { id: 'duan', label: '/duan', hint: 'Đính kèm một dự án vào tin nhắn' };
 const MAX_MENTIONS = 6;
 /** Tag cả nhóm: id đặc biệt, ai cũng thấy tin nổi bật như được nhắc riêng */
-export const MENTION_ALL: ChatMention = { id: 'all', name: 'all' };
-const ALL_ITEM: SuggestItem = { id: 'all', label: 'all', hint: 'Nhắc tất cả thành viên trong nhóm', mention: MENTION_ALL };
+export const MENTION_ALL: ChatMention = { id: 'all', name: 'Mọi người' };
+const ALL_ITEM: SuggestItem = { id: 'all', label: MENTION_ALL.name, hint: 'Nhắc tất cả thành viên trong nhóm', mention: MENTION_ALL, everyone: true };
 const APEX_ITEM: SuggestItem = { id: 'apex', label: ASSISTANT_NAME, hint: APEX_SUGGEST_HINT, apex: true };
 
 /**
@@ -139,7 +141,8 @@ export function useSuggest({ text, caret, mentionables, searchProjects, items: i
       .filter((m) => fold(m.name).includes(q))
       .slice(0, MAX_MENTIONS)
       .map((m) => ({ id: m.id, label: m.name, avatar: { name: m.name, src: m.avatar }, mention: { id: m.id, name: m.name } }));
-    const withAll = mentionables?.length && fold('all').startsWith(q) ? [ALL_ITEM, ...members] : members;
+    // Gõ "all" (thói quen cũ) hay "moi" đều ra
+    const withAll = mentionables?.length && ['all', MENTION_ALL.name].some((word) => fold(word).startsWith(q)) ? [ALL_ITEM, ...members] : members;
     const items = apex && fold(ASSISTANT_NAME).startsWith(q) ? [APEX_ITEM, ...withAll] : withAll;
     // Cuộc 1-1 chỉ có mục APEX: gõ tên khác thì không hiện gì
     if (!mentionables?.length && items.length === 0) return null;

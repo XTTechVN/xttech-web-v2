@@ -26,7 +26,7 @@ export async function forwardMessage(message: ChatMessageView, target: ChatConve
   const project = message.project ?? undefined;
   const text = project && message.text === projectLabel(project) ? '' : (message.text ?? '');
   const item = message.item ?? undefined;
-  const full = richMessageText(item && message.text === itemLabel(item) ? '' : text, { project, item });
+  const full = richMessageText(item && message.text === itemLabel(item) ? '' : text, { project, item, preview: message.preview });
   const saved = await sendChatMessage(target.id, await encryptForSend(target, meId, full));
   return withRich({ ...saved, text: full });
 }

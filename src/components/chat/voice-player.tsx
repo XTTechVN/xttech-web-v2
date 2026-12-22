@@ -12,7 +12,6 @@ import type { ChatFileMeta } from '@/types';
 interface Props {
   attachmentId: number;
   file: ChatFileMeta;
-  mine: boolean;
   load: (attachmentId: number) => Promise<ArrayBuffer>;
 }
 
@@ -20,7 +19,7 @@ type State = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
 const SEEK_STEP_SECONDS = 5;
 
 /** Tin thoại: nút phát, sóng âm (bấm vào để tua), thời lượng và dung lượng. Chỉ tải và giải mã khi bấm phát lần đầu */
-export function VoicePlayer({ attachmentId, file, mine, load }: Props) {
+export function VoicePlayer({ attachmentId, file, load }: Props) {
   const [state, setState] = useState<State>('idle');
   const [time, setTime] = useState(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -72,8 +71,6 @@ export function VoicePlayer({ attachmentId, file, mine, load }: Props) {
 
   const progress = total ? Math.min(1, time / total) : 0;
   const shown = state === 'playing' || state === 'paused' ? Math.floor(time) : total;
-  const active = mine ? 'bg-white' : 'bg-primary';
-  const idle = mine ? 'bg-white/40' : 'bg-slate-300';
   return (
     <div className="w-60 max-w-full" role="group" aria-label="Tin nhắn thoại">
       <div className="flex items-center gap-2.5">
@@ -81,7 +78,7 @@ export function VoicePlayer({ attachmentId, file, mine, load }: Props) {
           type="button"
           onClick={toggle}
           aria-label={state === 'playing' ? 'Tạm dừng' : 'Phát tin nhắn thoại'}
-          className={cn('inline-flex size-10 flex-none items-center justify-center rounded-full shadow-sm', mine ? 'bg-white text-primary' : 'bg-primary text-white')}
+          className="inline-flex size-10 flex-none items-center justify-center rounded-full bg-primary text-white shadow-sm"
         >
           {state === 'loading' ? <Loader2 size={18} className="animate-spin" /> : state === 'playing' ? <Pause size={18} /> : <Play size={18} className="ml-0.5" />}
         </button>
@@ -104,11 +101,11 @@ export function VoicePlayer({ attachmentId, file, mine, load }: Props) {
           className="flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-px rounded-control outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
           {peaks.map((p, i) => (
-            <span key={i} aria-hidden className={cn('min-w-0 max-w-[3px] flex-1 rounded-full', i / peaks.length < progress ? active : idle)} style={{ height: `${Math.max(14, p)}%` }} />
+            <span key={i} aria-hidden className={cn('min-w-0 max-w-[3px] flex-1 rounded-full', i / peaks.length < progress ? 'bg-primary' : 'bg-primary/30')} style={{ height: `${Math.max(14, p)}%` }} />
           ))}
         </div>
       </div>
-      <p className={cn('mt-0.5 pl-[3.125rem] text-xs tabular-nums', mine ? 'text-white/90' : 'text-slate-600')}>
+      <p className="mt-0.5 pl-[3.125rem] text-xs tabular-nums text-slate-600">
         {state === 'error' ? 'Không phát được' : `${formatDuration(shown)} · ${formatFileSize(file.size)}`}
       </p>
     </div>

@@ -1,4 +1,5 @@
 import { ASSISTANT_NAME } from '@/config/assistant';
+import { previewOf } from '@/utils/chat-link';
 import type { ChatApexRich, ChatItemRef, ChatMention, ChatMessageView, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
 
 const REPLY_PREVIEW_CHARS = 120;
@@ -23,12 +24,14 @@ export const mentionsIn = (text: string, mentions: ChatMention[]): ChatMention[]
 /** Nội dung tin (sẽ được mã hóa): tin chữ thường giữ nguyên chuỗi, có trả lời / tag / dự án / gói APEX thì gói thành JSON */
 export const richMessageText = (text: string, rich: ChatRich): string => {
   const mentions = rich.mentions && rich.mentions.length ? mentionsIn(text, rich.mentions) : undefined;
+  const preview = previewOf(rich.preview, text);
   const extras: ChatRich = {
     ...(rich.reply ? { reply: rich.reply } : {}),
     ...(mentions && mentions.length ? { mentions } : {}),
     ...(rich.project ? { project: rich.project } : {}),
     ...(rich.item ? { item: rich.item } : {}),
     ...(rich.apex ? { apex: rich.apex } : {}),
+    ...(preview ? { preview } : {}),
   };
   return Object.keys(extras).length === 0 ? text : JSON.stringify({ t: 'msg', text, ...extras });
 };
@@ -62,6 +65,7 @@ export const parseRich = (raw: string): { text: string } & ChatRich => {
       project: isProject(v.project) ? v.project : undefined,
       item: isItem(v.item) ? { ...v.item, person: v.item.person ?? undefined, avatar: v.item.avatar ?? undefined } : undefined,
       apex: isApexRich(v.apex) ? apexRichOf(v.apex) : undefined,
+      preview: previewOf(v.preview, v.text),
     };
   } catch {
     return { text: raw };
@@ -71,9 +75,9 @@ export const parseRich = (raw: string): { text: string } & ChatRich => {
 /** Tin giải mã được là gói mở rộng thì tách ra. `text` là chữ; tin chỉ có dự án thì `text` là nhãn ngắn để xem trước */
 export const withRich = (view: ChatMessageView): ChatMessageView => {
   if (view.text === null || view.file || view.call) return view;
-  const { text, reply, mentions, project, item, apex } = parseRich(view.text);
+  const { text, reply, mentions, project, item, apex, preview } = parseRich(view.text);
   if (text === view.text) return view;
-  return { ...view, text: text || (project ? projectLabel(project) : item ? itemLabel(item) : ''), reply, mentions, project, item, apexRich: apex };
+  return { ...view, text: text || (project ? projectLabel(project) : item ? itemLabel(item) : ''), reply, mentions, project, item, apexRich: apex, preview };
 };
 
 /** Dòng xem trước ở danh sách cuộc trò chuyện: câu trả lời của APEX có tiền tố "APEX: " */
