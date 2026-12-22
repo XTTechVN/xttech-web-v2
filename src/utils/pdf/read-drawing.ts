@@ -1,14 +1,15 @@
-// Đọc bản vẽ hai lượt: cả trang để tìm cửa, rồi ảnh cắt nét cao của từng cửa. Cả hai lượt song song có giới hạn
+// Đọc bản vẽ ba lượt: chữ để bỏ trang không phải cửa, cả trang để tìm cửa, rồi ảnh cắt nét cao của từng cửa. Các lượt song song có giới hạn
 import { isAxiosError } from 'axios';
 import { DRAWING_DETAIL_CONCURRENCY, DRAWING_OVERVIEW_CONCURRENCY } from '@/config/assistant';
 import type { AssistantDrawingBox, AssistantDrawingPageType, AssistantDrawingReadPayload } from '@/types';
+import { classifyDrawingPages } from './drawing-text';
 import { callRead, errorCode, isConnectionFailure } from './drawing-call';
 import { defaultDrawingRange, isValidDrawingRange, type DrawingPageRange } from './drawing-range';
 import { openDrawing, renderPageJpeg, sha256Hex } from './drawing-render';
 import { runPool } from './run-pool';
 
 export interface DrawingProgress {
-  phase: 'preparing' | 'overview' | 'detail';
+  phase: 'preparing' | 'text' | 'overview' | 'detail';
   current: number;
   total: number;
 }
@@ -21,6 +22,8 @@ export interface DrawingReadOutcome {
   range: DrawingPageRange;
   /** Số trang đã đọc xong ở lượt tổng quan, theo loại trang */
   pageTypeCounts: Record<AssistantDrawingPageType, number>;
+  /** Trang đã bỏ qua vì chữ cho thấy không phải bản vẽ cửa (loại `other`) */
+  skippedPages: number[];
 }
 
 /** Lỗi mà trang nào gửi tiếp cũng vấp: dừng hẳn thay vì bỏ qua */
@@ -54,6 +57,8 @@ interface Options {
   onProgress: (progress: DrawingProgress) => void;
   /** Mặc định: cả tệp nếu không quá số trang gửi model */
   pageRange?: DrawingPageRange;
+  /** Đọc cả trang đã bị lọc bỏ theo chữ (người dùng bấm "Đọc thêm") */
+  includeSkipped?: boolean;
 }
 
 type PageMeta = Pick<AssistantDrawingReadPayload, 'projectId' | 'fileHash' | 'fileName'>;
@@ -80,7 +85,7 @@ function createAttempt(failed: Set<number>, onRead: () => void) {
   };
 }
 
-export async function readDrawing(file: File, { projectId, signal, onProgress, pageRange }: Options): Promise<DrawingReadOutcome> {
+export async function readDrawing(file: File, { projectId, signal, onProgress, pageRange, includeSkipped }: Options): Promise<DrawingReadOutcome> {
   onProgress({ phase: 'preparing', current: 0, total: 0 });
   const data = await file.arrayBuffer();
   const fileHash = await sha256Hex(data); // băm trước: pdf.js chuyển vùng nhớ sang worker
@@ -88,14 +93,26 @@ export async function readDrawing(file: File, { projectId, signal, onProgress, p
   try {
     const range = pageRange ?? defaultDrawingRange(pdf.numPages);
     if (!isValidDrawingRange(range, pdf.numPages)) throw new RangeError('Khoảng trang không hợp lệ');
-    const pages = Array.from({ length: range.to - range.from + 1 }, (_, index) => range.from + index);
+    const rangePages = Array.from({ length: range.to - range.from + 1 }, (_, index) => range.from + index);
     const meta: PageMeta = { projectId, fileHash, fileName: file.name };
     const failed = new Set<number>();
-    const pageTypeCounts: Record<AssistantDrawingPageType, number> = { schedule: 0, detail: 0, other: 0 };
+    const pageTypeCounts: Record<AssistantDrawingPageType, number> = { schedule: 0, detail: 0, plan: 0, other: 0, unknown: 0 };
     let readCount = 0;
     const attempt = createAttempt(failed, () => {
       readCount += 1;
     });
+
+    // Lượt chữ: lỗi gì cũng chỉ làm mất bộ lọc, đọc ảnh toàn bộ như cũ
+    let skippedPages: number[] = [];
+    if (!includeSkipped) {
+      onProgress({ phase: 'text', current: 0, total: rangePages.length });
+      const types = await classifyDrawingPages(pdf, rangePages, { projectId, fileHash }, signal, (current, total) =>
+        onProgress({ phase: 'text', current, total }),
+      );
+      skippedPages = rangePages.filter((pageNumber) => types.get(pageNumber) === 'other');
+    }
+    const skipped = new Set(skippedPages);
+    const pages = rangePages.filter((pageNumber) => !skipped.has(pageNumber));
 
     const details: DoorBox[] = [];
     let overviewDone = 0;
@@ -136,7 +153,7 @@ export async function readDrawing(file: File, { projectId, signal, onProgress, p
       },
       signal,
     );
-    return { readCount, failedPages: [...failed].sort((a, b) => a - b), totalPages: pdf.numPages, range, pageTypeCounts };
+    return { readCount, failedPages: [...failed].sort((a, b) => a - b), totalPages: pdf.numPages, range, pageTypeCounts, skippedPages };
   } finally {
     await pdf.loadingTask.destroy();
   }

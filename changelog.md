@@ -35,6 +35,15 @@ All notable changes to the frontend project will be documented in this file.
 ### Fixed
 - `xlsx-openxml-packager.ts`: sheet có đóng băng dòng đầu (phiếu kho, hai sheet đặt kính) nay ghi thêm `<selection pane="bottomLeft">` như Excel tự ghi. Trước đó thiếu, một số bản Excel coi như đang chọn nhiều vùng (ô tên trống) và báo "This action won't work on multiple selections", không thêm sheet / copy được dù người dùng không chọn gì. Chưa thử trên Excel 2016 thật.
 
+## [Unreleased] - 2026-12-22 (APEX đọc bản vẽ: lọc trang bằng chữ, Đợt B2b)
+
+### Added
+- Đọc bản vẽ có giai đoạn `text` trước lượt tổng quan: lấy lớp chữ từng trang bằng pdf.js (`page-text.ts`, hạn chót 20 giây/trang), gửi theo lô tối đa 25 trang và 12.000 đoạn chữ tới `POST /assistant/drawing-texts` (`drawing-text.ts`, thử lại 1 lần khi lỗi mạng/5xx, chờ khi 429). Chỉ trang loại `other` bị bỏ khỏi lượt đọc ảnh; `plan`/`unknown` vẫn đọc ảnh. Lỗi bất kỳ ở giai đoạn chữ (403/404/429 kéo dài, trang quá hạn, PDF scan không có chữ) thì trang đó không có loại và vẫn đọc ảnh như cũ.
+- Thẻ bản vẽ: thông báo số trang đã bỏ qua và nút "Đọc thêm N trang đã bỏ qua" (lần gửi tới đọc cả các trang đó, trang đã đọc không tốn lại).
+
+### Changed
+- `AssistantDrawingPageType` thêm `plan`, `unknown`; nhãn loại trang ở `config/assistant/door-design.ts`. Lời nhắc riêng tư nêu chữ trang được gửi lên máy chủ để phân loại (không lưu chữ thô), ảnh vẫn gửi như cũ khi đọc.
+
 ## [Unreleased] - 2026-12-22 (APEX đọc bản vẽ bền hơn, Đợt A + B1)
 
 ### Changed
