@@ -1661,6 +1661,17 @@ export function buildDoor3DGeometry(params: BuildDoor3DParams): Door3DMeshCollec
     }
   }
 
+  // Cao độ tay nắm tính từ đáy cửa (giống bản vẽ 2D), kẹp trong lòng cánh
+  const resolveHandleYMm = (
+    n: SceneCellNode,
+    box: { y: number; h: number },
+    hydraulic: boolean
+  ): number => {
+    const fromBottom = n.handleHeight || (hydraulic ? 1050 : Math.round(n.h / 2));
+    const y = safeH - fromBottom;
+    return Math.max(box.y + 150, Math.min(box.y + box.h - 150, y));
+  };
+
   for (const sub of allSashes) {
     const { node } = sub;
     const subSt = sub.sashType;
@@ -1939,9 +1950,7 @@ export function buildDoor3DGeometry(params: BuildDoor3DParams): Door3DMeshCollec
         addHinges3D(collector, hingeX, sBox.y, sBox.h, hingeZFace, dirZ, to3D, effectiveHwRgb);
 
         if (hasSubHandle) {
-          const handleHFromBot = node.handleHeight || Math.round(sBox.h * 0.5);
-          const clampedHandleH = Math.max(150, Math.min(sBox.h - 150, handleHFromBot));
-          const handleY = sBox.y + sBox.h - clampedHandleH;
+          const handleY = resolveHandleYMm(node, sBox, isSubHydraulic);
           const handleX = isLeftHinge ? sBox.x + sBox.w - dSash * 0.5 : sBox.x + dSash * 0.5;
           addHandle3D(
             collector,
@@ -1963,9 +1972,7 @@ export function buildDoor3DGeometry(params: BuildDoor3DParams): Door3DMeshCollec
         }
       } else if (isSliding && node.hasLock !== false) {
         const sIdx = sub.slidingIndex ?? 0;
-        const handleHFromBot = node.handleHeight || Math.round(sBox.h * 0.5);
-        const clampedHandleH = Math.max(150, Math.min(sBox.h - 150, handleHFromBot));
-        const handleY = sBox.y + sBox.h - clampedHandleH;
+        const handleY = resolveHandleYMm(node, sBox, isSubHydraulic);
 
         const isHandleOnLeft = isCenterMeetingSliding
           ? sIdx === 0 || sIdx === totalSlidingLeaves / 2
@@ -1993,12 +2000,10 @@ export function buildDoor3DGeometry(params: BuildDoor3DParams): Door3DMeshCollec
       } else if (subSt === 'tilt_turn') {
         // Quay lật: tay gạt ở đố đứng bên phải (giống 2D), chuyển động mở lật giữ nguyên
         if (hasSubHandle) {
-          const handleHFromBot = node.handleHeight || Math.round(sBox.h * 0.5);
-          const clampedHandleH = Math.max(150, Math.min(sBox.h - 150, handleHFromBot));
           addHandle3D(
             collector,
             sBox.x + sBox.w - dSash * 0.5,
-            sBox.y + sBox.h - clampedHandleH,
+            resolveHandleYMm(node, sBox, isSubHydraulic),
             sZFront,
             sZBack,
             false,

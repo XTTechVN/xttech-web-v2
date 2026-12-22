@@ -2,6 +2,38 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-22 (Excel xuất ra: sheet đóng băng thiếu vùng chọn)
+### Fixed
+- `xlsx-openxml-packager.ts`: sheet có đóng băng dòng đầu (phiếu kho, hai sheet đặt kính) nay ghi thêm `<selection pane="bottomLeft">` như Excel tự ghi. Trước đó thiếu, một số bản Excel coi như đang chọn nhiều vùng (ô tên trống) và báo "This action won't work on multiple selections", không thêm sheet / copy được dù người dùng không chọn gì. Chưa thử trên Excel 2016 thật.
+
+## [Unreleased] - 2026-12-22 (APEX đọc bản vẽ bền hơn, Đợt A + B1)
+
+### Changed
+- Đọc bản vẽ: không gửi tin cho model khi không có trang bảng thống kê/chi tiết cửa nào (hiện thông báo cố định). Mỗi yêu cầu có hạn chót 170 giây, thử lại 1 lần khi mất kết nối/5xx, chờ 5 giây thử lại tối đa 3 lần khi ảnh đang được đọc (429); người dùng bấm dừng thì không thử lại (`callRead`).
+- Bỏ cắt 80 trang: chỉ số trang tới 300, mỗi lần gửi model tối đa 120 trang; tệp nhiều hơn thì thẻ bản vẽ hiện ô "Đọc từ trang ... đến trang ...". Lượt tổng quan chạy song song 3 yêu cầu; lượt tổng quan và chi tiết dùng chung `runPool`. Thông báo cuối cho biết số trang và khoảng trang đã đọc.
+
+## [Unreleased] - 2026-12-22 (Cấu thành giá theo hãng nhôm, bỏ phương án)
+
+### Added
+- Cấu thành giá: chọn "Cả công trình" / "Theo từng hãng nhôm". Theo hãng: mỗi hãng một tab (tiền công, chi phí khác, lãi, giảm giá, VAT riêng) kèm kết quả tính thử riêng và tab "Tổng hợp". Giữ kết quả tính thử cũ khi tính lại, không remount form khi đổi tab.
+- Xem trước / in báo giá theo hãng: một bản, mỗi hãng một khối có tổng riêng, rồi tổng cuối.
+
+### Removed
+- Bỏ "Thêm phương án" và thanh phương án; mỗi dự án một báo giá. Gỡ `designOptionId`, `design-options-bar`, action phương án.
+
+## [Unreleased] - 2026-12-22 (Gợi ý cập nhật giá/kg hệ màu khi duyệt phiếu nhập profile)
+
+### Added
+- Duyệt phiếu nhập có màu giá nhập/kg cao hơn danh mục: hiện drawer "Giá nhập cao hơn giá danh mục" (mỗi màu một thẻ, ô giá mới điền sẵn gợi ý làm tròn 1.000 đ, % chênh, danh sách thanh, mức ảnh hưởng, tick chọn từng màu). Nút "Cập nhật giá danh mục" / "Bỏ qua"; người không có `catalog:update` chỉ xem thông tin.
+- Types `ProfilePriceSuggestion`, `ApplyProfilePricesPayload/Result`, action `applyReceiptProfilePrices`.
+
+## [Unreleased] - 2026-12-21 (Giá phụ kiện đồng bộ từ phiếu nhập, Đợt 1 FE)
+
+### Added
+- Chi tiết phụ kiện: ghi chú "Giá chưa VAT", nhãn "Cập nhật từ phiếu nhập ..." khi lần đổi giá cuối là phiếu nhập, mục "Lịch sử đổi giá" (cần `catalog:read`).
+- Duyệt phiếu nhập: toast "Đã cập nhật giá danh mục cho N phụ kiện" và làm mới danh mục phụ kiện.
+- Types `AccessoryPriceHistoryItem`, `CatalogPriceUpdate`, `ACCESSORY_PRICE_SOURCE_MAP`, action `getAccessoryPriceHistory`.
+
 ## [Unreleased] - 2026-12-21 (Excel phân tích vật tư: số cây nguyên)
 
 ### Changed

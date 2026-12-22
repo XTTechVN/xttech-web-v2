@@ -98,11 +98,7 @@ export function PositionCard({
             </span>
           )}
         </div>
-        {pos.designOptionId ? (
-          <Badge variant="info" size="sm" title="Cửa thuộc phương án thiết kế khách chưa chọn">
-            Phương án
-          </Badge>
-        ) : summary.isMixedStatus ? (
+        {summary.isMixedStatus ? (
           <Badge variant="warning" size="sm" className="shrink-0">
             {POSITION_GROUP_LABELS.mixedStatus}
           </Badge>

@@ -6,7 +6,9 @@ import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, T
 import { formatAccessoryUnit, type Accessory, type Brand } from '@/types';
 import { formatCurrency } from '@/utils';
 import { PRICING_GROUP_INHERIT_LABEL, formatPricingGroup } from '@/config';
+import { useCan } from '@/hooks';
 import { accessoryImage, colorLabel } from './accessory-list';
+import { PriceHistorySection, PriceSourceNote } from './price-info';
 
 interface Props {
   accessory: Accessory | null;
@@ -20,6 +22,7 @@ interface Props {
 
 // Xem nhanh một phụ kiện; Sửa mở drawer form riêng
 export function AccessoryDrawer({ accessory: a, brands, canEdit, canDelete, onClose, onEdit, onDelete }: Props) {
+  const { can } = useCan();
   const image = a && accessoryImage(a);
   return (
     <Drawer isOpen={!!a} onClose={onClose} label="Chi tiết phụ kiện">
@@ -68,12 +71,16 @@ export function AccessoryDrawer({ accessory: a, brands, canEdit, canDelete, onCl
                 <InfoRow label="Quy cách">{a.specification || '–'}</InfoRow>
                 <InfoRow label="Đơn vị tính">{formatAccessoryUnit(a.unit) || '–'}</InfoRow>
                 <InfoRow label="Màu sắc">{colorLabel(a)}</InfoRow>
-                <InfoRow label="Giá nhập">{formatCurrency(a.costPrice || 0)}</InfoRow>
+                <InfoRow label="Giá nhập">
+                  {formatCurrency(a.costPrice || 0)}
+                  <PriceSourceNote accessory={a} />
+                </InfoRow>
                 <InfoRow label="Cách tính tiền">
                   {formatPricingGroup(a.resolvedPricingGroup)}
                   {!a.pricingGroup && a.resolvedPricingGroup && ` (${PRICING_GROUP_INHERIT_LABEL.toLowerCase()})`}
                 </InfoRow>
               </DrawerSection>
+              <PriceHistorySection key={a.id} accessoryId={a.id} enabled={can('catalog:read')} />
             </div>
           </DrawerBody>
         </>

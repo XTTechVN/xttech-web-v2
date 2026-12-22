@@ -58,7 +58,7 @@ export function QuotationList({ rows, onOpen }: Props) {
                     {r.code} (v{r.version})
                   </span>
                 </button>
-                <span className="block truncate text-xs text-slate-500">{r.designOptionName ? `${r.name} · ${r.designOptionName}` : r.name}</span>
+                <span className="block truncate text-xs text-slate-500">{r.name}</span>
               </td>
               <td className="max-w-0 px-4 py-3 text-sm text-slate-600">
                 <span className="block truncate">{r.projectName}</span>

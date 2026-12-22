@@ -1,8 +1,6 @@
 import api from '@/utils/api';
 import { getErrorMessage } from '@/utils/error';
 import type {
-  DesignOption,
-  DesignOptionCreatePayload,
   ProjectQuotationDetail,
   ProjectQuotationItem,
   QuotationOverview,
@@ -76,24 +74,5 @@ export const getQuotationOverview = async (
   params: QuotationOverviewParams = {},
 ): Promise<QuotationOverview> => {
   const response = await api.get('/api/v1/quotations/overview', { params });
-  return response.data;
-};
-
-// --- Phương án thiết kế chào song song ---
-export const getDesignOptions = async (projectId: number): Promise<DesignOption[]> => {
-  const response = await api.get(`/api/v1/projects/${projectId}/design-options`);
-  return response.data;
-};
-
-export const createDesignOption = async (
-  projectId: number,
-  data: DesignOptionCreatePayload,
-): Promise<DesignOption> => {
-  const response = await api.post(`/api/v1/projects/${projectId}/design-options`, data);
-  return response.data;
-};
-
-export const cancelDesignOption = async (projectId: number, optionId: number): Promise<DesignOption> => {
-  const response = await api.post(`/api/v1/projects/${projectId}/design-options/${optionId}/cancel`);
   return response.data;
 };

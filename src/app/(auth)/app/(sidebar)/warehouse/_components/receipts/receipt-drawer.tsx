@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileSpreadsheet, Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { approveWarehouseReceipt, getWarehouseReceiptDetail } from '@/actions';
@@ -13,6 +13,7 @@ import { ZeroCostNotice } from '@/components/warehouse/zero-cost-notice';
 import { RECEIPT_STATUS, fmtDateTime, getReturnStatusTag, money, refreshWarehouse } from '../format';
 import { ReceiptFooter } from './receipt-footer';
 import { ReceiptItems } from './receipt-items';
+import type { ProfilePriceSuggestState } from './profile-price-suggest';
 import { ReceiptRelations } from './receipt-relations';
 
 interface Props {
@@ -26,10 +27,12 @@ interface Props {
   onReturn?: (r: WarehouseReceipt) => void;
   /** Chuyển sang phiếu gốc hoặc phiếu liên quan */
   onOpenReceipt?: (receiptId: number) => void;
+  /** Duyệt xong mà có màu giá nhập cao hơn danh mục: trang cha mở drawer gợi ý (sống sau khi drawer phiếu đóng) */
+  onProfilePriceSuggest?: (state: ProfilePriceSuggestState) => void;
 }
 
 // Xem một phiếu kho kèm danh sách vật tư; duyệt, hủy, trả hàng hoặc nhập lại kho theo quyền trên phiếu
-export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel, onReturn, onOpenReceipt }: Props) {
+export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel, onReturn, onOpenReceipt, onProfilePriceSuggest }: Props) {
   const detail = useQuery({
     queryKey: ['warehouse', 'receipt', receiptId],
     queryFn: () => getWarehouseReceiptDetail(receiptId!),
@@ -37,11 +40,22 @@ export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel,
   });
   const r = detail.data ?? initial;
 
+  const queryClient = useQueryClient();
   const approve = useMutation({
     mutationFn: (id: number) => approveWarehouseReceipt(id),
     onSuccess: (approved) => {
       refreshWarehouse();
       toast.success('Đã duyệt phiếu, tồn kho đã cập nhật');
+      const updates = approved.catalogPriceUpdates ?? [];
+      if (updates.length > 0) {
+        const codes = updates.slice(0, 3).map((u) => u.code).join(', ');
+        const more = updates.length > 3 ? ` và ${updates.length - 3} mã khác` : '';
+        toast.success(`Đã cập nhật giá danh mục cho ${updates.length} phụ kiện (${codes}${more})`);
+        void queryClient.invalidateQueries({ queryKey: ['accessories'] });
+        void queryClient.invalidateQueries({ queryKey: ['accessory-price-history'] });
+      }
+      const suggestions = approved.profilePriceSuggestions ?? [];
+      if (suggestions.length > 0) onProfilePriceSuggest?.({ receiptId: approved.id, suggestions });
       // Còn vật tư chưa có giá vốn thì giữ drawer mở để đọc cảnh báo
       if (!approved.zeroCostWarnings?.length) onClose();
     },

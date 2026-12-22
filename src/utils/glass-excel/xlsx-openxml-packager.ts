@@ -140,8 +140,11 @@ function buildWorksheetXml(spec: WorksheetSpec, isSelected: boolean): string {
   const rowsXml = normalizedRows
     .map((r) => `<row r="${r.row1}" ht="${r.heightPt}" customHeight="1">${r.cells.map((c) => renderCellXml(r.row1, c)).join('')}</row>`)
     .join('');
+  // Sheet đóng băng phải khai vùng chọn cho khung dưới (như Excel tự ghi). Thiếu <selection>, một số bản Excel
+  // coi như đang chọn nhiều vùng và chặn Thêm sheet / Copy ("This action won't work on multiple selections")
   const paneXml = spec.freezeTopRows
-    ? `<pane ySplit="${spec.freezeTopRows}" topLeftCell="A${spec.freezeTopRows + 1}" activePane="bottomLeft" state="frozen"/>`
+    ? `<pane ySplit="${spec.freezeTopRows}" topLeftCell="A${spec.freezeTopRows + 1}" activePane="bottomLeft" state="frozen"/>` +
+      `<selection pane="bottomLeft" activeCell="A${spec.freezeTopRows + 1}" sqref="A${spec.freezeTopRows + 1}"/>`
     : '';
   const mergesXml = spec.merges.length > 0
     ? `<mergeCells count="${spec.merges.length}">${spec.merges.map((ref) => `<mergeCell ref="${ref}"/>`).join('')}</mergeCells>`

@@ -1,10 +1,18 @@
 // Bản vẽ PDF đang soạn ở ô nhập của trợ lý: bật/tắt "đọc như bản vẽ cửa", đọc tại máy rồi mới gửi tin
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { ASSISTANT_ATTACHMENT_MAX_DOC_BYTES, DRAWING_MAX_PAGES, drawingDefaultMessage } from '@/config/assistant';
+import {
+  ASSISTANT_ATTACHMENT_MAX_DOC_BYTES,
+  DRAWING_MAX_MODEL_PAGES,
+  drawingDefaultMessage,
+  drawingNoDoorNotice,
+  drawingRangeError,
+  drawingReadRangeNotice,
+} from '@/config/assistant';
 import type { AssistantAttachment } from '@/types';
 import { assistantErrorMessage } from '@/utils/assistant';
-import { isLargeSheet } from '@/utils/pdf/drawing-render';
+import { defaultDrawingRange, isValidDrawingRange, type DrawingPageRange } from '@/utils/pdf/drawing-range';
+import { inspectDrawing } from '@/utils/pdf/drawing-render';
 import { DrawingConnectionError, readDrawing, type DrawingProgress } from '@/utils/pdf/read-drawing';
 import { projectIdFromPath } from '@/utils/project-doors';
 import type { useAssistantAttachments } from './use-assistant-attachments';
@@ -17,6 +25,10 @@ interface Candidate {
   on: boolean;
   /** Mã tệp đính kèm thường khi đang tắt */
   localId: string | null;
+  /** Tổng số trang, khi đã xem được */
+  numPages?: number;
+  /** Khoảng trang sẽ đọc */
+  range?: DrawingPageRange;
 }
 
 type Send = (content: string, attachments: AssistantAttachment[]) => Promise<void>;
@@ -45,18 +57,15 @@ export function useDrawingReader(files: ReturnType<typeof useAssistantAttachment
 
     const ticket = ++pickRef.current;
     const base: Candidate = { file: pdf, projectId: currentProject, checking: false, on: true, localId: null };
-    if (pdf.size > ASSISTANT_ATTACHMENT_MAX_DOC_BYTES) {
-      setCandidate(base);
-      return;
-    }
     setCandidate({ ...base, checking: true });
-    void isLargeSheet(pdf)
-      .catch(() => false) // không mở được thì để máy chủ xử lý như tệp thường
-      .then((large) => {
+    void inspectDrawing(pdf)
+      .catch(() => null) // không mở được thì để máy chủ xử lý như tệp thường
+      .then((info) => {
         if (ticket !== pickRef.current) return;
-        if (large) return setCandidate(base);
+        const checked = { ...base, ...(info && { numPages: info.numPages, range: defaultDrawingRange(info.numPages) }) };
+        if (info?.large || pdf.size > ASSISTANT_ATTACHMENT_MAX_DOC_BYTES) return setCandidate(checked);
         const [localId] = files.add([pdf]);
-        setCandidate(localId ? { ...base, on: false, localId } : null);
+        setCandidate(localId ? { ...checked, on: false, localId } : null);
       });
   };
 
@@ -77,25 +86,40 @@ export function useDrawingReader(files: ReturnType<typeof useAssistantAttachment
     setCandidate(null);
   };
 
+  const setRange = (range: DrawingPageRange) => {
+    if (visible) setCandidate({ ...visible, range });
+  };
+  // Chỉ hỏi khoảng trang khi tệp nhiều hơn số trang gửi model; ít hơn thì đọc cả tệp
+  const needsRange = !!visible?.on && (visible.numPages ?? 0) > DRAWING_MAX_MODEL_PAGES;
+  const rangeError =
+    needsRange && visible?.range && visible.numPages && !isValidDrawingRange(visible.range, visible.numPages)
+      ? drawingRangeError(visible.numPages)
+      : '';
+
   const stop = useCallback(() => controllerRef.current?.abort(), []);
   const clearNotice = useCallback(() => setNotice(''), []);
 
   /** Đọc hết rồi gửi tin. Trả `true` khi đã gửi; ngược lại giữ nguyên để bấm gửi lại (trang đã đọc không tốn lại) */
   const run = async (text: string, attachments: AssistantAttachment[], send: Send): Promise<boolean> => {
     if (!visible?.on || controllerRef.current) return false;
-    const { file, projectId } = visible;
+    const { file, projectId, range: pageRange } = visible;
+    if (rangeError) return false;
     const controller = new AbortController();
     controllerRef.current = controller;
     setNotice('');
     let reading = true;
     try {
-      const outcome = await readDrawing(file, { projectId, signal: controller.signal, onProgress: setProgress });
+      const outcome = await readDrawing(file, { projectId, signal: controller.signal, onProgress: setProgress, pageRange: needsRange ? pageRange : undefined });
       controller.signal.throwIfAborted();
+      const { range, pageTypeCounts, totalPages, failedPages } = outcome;
+      const pagesRead = pageTypeCounts.schedule + pageTypeCounts.detail + pageTypeCounts.other;
+      const hasDoorPages = pageTypeCounts.schedule + pageTypeCounts.detail > 0;
       const notes: string[] = [];
-      if (outcome.failedPages.length) notes.push(`Không đọc được trang ${outcome.failedPages.join(', ')}.`);
-      if (outcome.totalPages > DRAWING_MAX_PAGES) notes.push(`Chỉ đọc ${DRAWING_MAX_PAGES} trang đầu trong ${outcome.totalPages} trang.`);
+      if (hasDoorPages) notes.push(drawingReadRangeNotice(pagesRead, range.from, range.to, totalPages));
+      else if (pagesRead) notes.push(drawingNoDoorNotice(pagesRead));
+      if (failedPages.length) notes.push(`Không đọc được trang ${failedPages.join(', ')}.`);
       setNotice(notes.join(' '));
-      if (!outcome.readCount) return false;
+      if (!outcome.readCount || !hasDoorPages) return false; // không có trang cửa thì không gửi model
       reading = false;
       await send(text || drawingDefaultMessage(file.name), attachments);
       setCandidate(null);
@@ -126,5 +150,8 @@ export function useDrawingReader(files: ReturnType<typeof useAssistantAttachment
     run,
     stop,
     clearNotice,
+    setRange,
+    needsRange,
+    rangeError,
   };
 }

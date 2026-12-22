@@ -15,7 +15,6 @@ export const invalidateQuotationQueries = (projectId: number) => {
   queryClient.invalidateQueries({ queryKey: quotationMaterialAnalysisKey(projectId) });
   queryClient.invalidateQueries({ queryKey: ['project', projectId] });
   queryClient.invalidateQueries({ queryKey: ['project_overview', projectId] });
-  queryClient.invalidateQueries({ queryKey: ['design_options', projectId] });
   queryClient.invalidateQueries({ queryKey: ['project_positions', projectId] });
   queryClient.invalidateQueries({ queryKey: ['quotation_overview'] });
   queryClient.invalidateQueries({ queryKey: ['project_quotations', projectId] });

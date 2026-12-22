@@ -32,7 +32,6 @@ export function QuotationDrawer({ quotation: q, canApprove, onClose }: Props) {
               </h3>
               <div className="mb-4 flex flex-wrap items-center gap-2">
                 <Tag tone={status.tone}>{status.label}</Tag>
-                {q.designOptionName && <Tag tone="violet">{q.designOptionName}</Tag>}
               </div>
               <MissingColorPriceNotice key={q.id} projectId={q.projectId} quotationId={q.id} />
               <DrawerSection title="Dự án">

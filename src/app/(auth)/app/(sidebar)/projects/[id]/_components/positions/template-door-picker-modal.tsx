@@ -124,7 +124,6 @@ export function TemplateDoorPickerModal({
         'project_quotation_sheet',
         'project_quotations',
         'progress_matrix',
-        'design_options',
       ].forEach((key) => queryClient.invalidateQueries({ queryKey: [key, projectId] }));
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       if (createdList.length === 1) {

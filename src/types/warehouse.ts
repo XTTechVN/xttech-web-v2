@@ -303,7 +303,19 @@ export interface RelatedReceiptSummary {
   approvedAt: string | null;
 }
 
+export interface CatalogPriceUpdate {
+  accessoryId: number;
+  code: string;
+  name: string;
+  oldPrice: number;
+  newPrice: number;
+}
+
 export interface WarehouseReceipt {
+  /** Chỉ có ở response duyệt phiếu nhập: phụ kiện được cập nhật giá danh mục */
+  catalogPriceUpdates?: CatalogPriceUpdate[];
+  /** Chỉ có ở response duyệt phiếu nhập: màu hệ nhôm có giá nhập/kg cao hơn giá danh mục */
+  profilePriceSuggestions?: ProfilePriceSuggestion[];
   _can?: Partial<Record<'approve' | 'cancel' | 'return', boolean>> | null;
   sourceReceiptId: number | null;
   sourceReceiptCode: string | null;
@@ -618,4 +630,41 @@ export interface WarehouseStockReportLine extends WarehouseStockReportFigures {
 export interface WarehouseStockReportLinesResponse {
   meta: { next: boolean; total: number; offset: number; limit: number };
   items: WarehouseStockReportLine[];
+}
+
+export interface ProfilePriceSuggestionLine {
+  profileCode: string;
+  qty: number;
+  unitPrice: number;
+  pricePerKg: number;
+}
+
+export interface ProfilePriceSuggestion {
+  brandColorId: number;
+  brandId: number;
+  brandName: string;
+  colorCode: string;
+  colorName: string;
+  oldPricePerKg: number;
+  suggestedPricePerKg: number;
+  /** null khi giá cũ bằng 0 */
+  diffPercent: number | null;
+  totalKg: number;
+  impact: { profileBarCount: number; draftQuotationCount: number | null };
+  lines: ProfilePriceSuggestionLine[];
+}
+
+export interface ApplyProfilePricesPayload {
+  items: { brandColorId: number; oldPricePerKg: number; newPricePerKg: number }[];
+}
+
+export interface ApplyProfilePricesResult {
+  items: {
+    brandColorId: number;
+    ownBrandColorId: number;
+    oldPricePerKg: number;
+    suggestedPricePerKg: number;
+    newPricePerKg: number;
+    applied: boolean;
+  }[];
 }

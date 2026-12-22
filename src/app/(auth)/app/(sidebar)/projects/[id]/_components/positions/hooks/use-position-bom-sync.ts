@@ -24,7 +24,6 @@ const markProjectDataStale = (projectId: number) => {
     ['project_quotation_sheet', projectId],
     ['project_quotations', projectId],
     ['progress_matrix', projectId],
-    ['design_options', projectId],
     ['door_position_history', projectId],
     ['position_bom_status', projectId],
   ];

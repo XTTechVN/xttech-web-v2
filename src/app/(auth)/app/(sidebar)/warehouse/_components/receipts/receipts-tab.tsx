@@ -10,6 +10,7 @@ import { RECEIPT_STATUS } from '../format';
 import { TabState } from '@/components-remake';
 import { CancelReceipt } from './cancel-receipt';
 import { IssueReturnDrawer } from './issue-return-drawer';
+import { ProfilePriceSuggestDrawer, type ProfilePriceSuggestState } from './profile-price-suggest';
 import { ReceiptDrawer } from './receipt-drawer';
 import { ReceiptList } from './receipt-list';
 import { SupplierReturnModal } from '../modals/supplier-return-modal';
@@ -41,6 +42,8 @@ export function ReceiptsTab({ receipts, loading, error, onRetry, onCreate, selec
   const { can } = useCan();
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>({});
+  // Gợi ý giá/kg sau khi duyệt: giữ ở đây để còn mở khi drawer phiếu đã đóng
+  const [priceSuggest, setPriceSuggest] = useState<ProfilePriceSuggestState | null>(null);
   const [cancelling, setCancelling] = useState<WarehouseReceipt | null>(null);
   // Phiếu gốc đang trả: phiếu nhập trả NCC, phiếu xuất nhập lại kho
   const [returning, setReturning] = useState<Pick<WarehouseReceipt, 'id' | 'receiptType'> | null>(null);
@@ -103,7 +106,9 @@ export function ReceiptsTab({ receipts, loading, error, onRetry, onCreate, selec
         onCancel={setCancelling}
         onReturn={setReturning}
         onOpenReceipt={setSelectedId}
+        onProfilePriceSuggest={setPriceSuggest}
       />
+      <ProfilePriceSuggestDrawer state={priceSuggest} onClose={() => setPriceSuggest(null)} />
       <SupplierReturnModal
         receiptId={returning?.receiptType === 'import' ? returning.id : null}
         onClose={() => setReturning(null)}

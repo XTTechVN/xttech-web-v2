@@ -21,6 +21,7 @@ export * from './supplier-price';
 export * from './supplier-door';
 export * from './trial-welcome';
 export * from './hardware-pricing-group';
+export * from './accessory-price';
 
 
 

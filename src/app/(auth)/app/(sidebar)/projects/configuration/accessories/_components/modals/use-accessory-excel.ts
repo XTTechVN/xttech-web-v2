@@ -121,6 +121,7 @@ export function useAccessoryExcel({
 
       queryClient.invalidateQueries({ queryKey: ['accessories'] });
       queryClient.invalidateQueries({ queryKey: ['accessories-list'] });
+      queryClient.invalidateQueries({ queryKey: ['accessory-price-history'] });
       queryClient.invalidateQueries({ queryKey: ['accessory-combos'] });
       queryClient.invalidateQueries({ queryKey: ['accessory-combos-list'] });
       queryClient.invalidateQueries({ queryKey: ['all-accessories-dropdown'] });

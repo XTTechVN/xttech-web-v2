@@ -34,13 +34,11 @@ const getShareErrorMessage = (error: unknown): string =>
 
 interface QuotationTechnicalSheetsTabProps {
   projectId: number;
-  designOptionId: number | null;
   floors: ProjectFloor[];
 }
 
 export function QuotationTechnicalSheetsTab({
   projectId,
-  designOptionId,
   floors,
 }: QuotationTechnicalSheetsTabProps) {
   const [floorId, setFloorId] = useState<number | 'all'>('all');
@@ -50,7 +48,7 @@ export function QuotationTechnicalSheetsTab({
   const [isSharing, setIsSharing] = useState(false);
   const printAreaRef = useRef<HTMLDivElement>(null);
 
-  const { sheets, isLoading, isError } = useTechnicalSheets(projectId, designOptionId);
+  const { sheets, isLoading, isError } = useTechnicalSheets(projectId);
   const { data: project } = useQuery({
     queryKey: ['project', projectId],
     queryFn: () => getProject(projectId),
@@ -104,7 +102,7 @@ export function QuotationTechnicalSheetsTab({
   const handleShare = async () => {
     setIsSharing(true);
     try {
-      const { url } = await getTechnicalSheetShareLink(projectId, designOptionId);
+      const { url } = await getTechnicalSheetShareLink(projectId);
       const copied = await copyToClipboard(url);
       if (copied) {
         toast.success(`Đã sao chép link (hết hạn sau ${TECHNICAL_SHEET_SHARE_DAYS} ngày)`);
