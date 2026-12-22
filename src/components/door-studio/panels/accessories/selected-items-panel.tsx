@@ -15,6 +15,8 @@ import { MissingComboRow } from './missing-combo-row';
 import { HardwareWarningsBanner } from '../results';
 
 interface SelectedItemsPanelProps {
+  /** Đang ở chế độ Phụ kiện lẻ: ẩn toàn bộ phần thuộc combo */
+  individualOnly?: boolean;
   selectedCombos: AccessoryCombo[];
   /** Id combo đã chọn nhưng không còn trong danh mục */
   missingComboIds: number[];
@@ -32,6 +34,7 @@ interface SelectedItemsPanelProps {
 }
 
 export const SelectedItemsPanel: React.FC<SelectedItemsPanelProps> = ({
+  individualOnly = false,
   selectedCombos,
   missingComboIds,
   pendingComboCount,
@@ -53,22 +56,30 @@ export const SelectedItemsPanel: React.FC<SelectedItemsPanelProps> = ({
     );
   };
 
-  const comboCount = selectedCombos.length + missingComboIds.length + pendingComboCount;
+  const comboCount = individualOnly
+    ? 0
+    : selectedCombos.length + missingComboIds.length + pendingComboCount;
   const totalCount = comboCount + selectedAccessories.length;
 
   return (
     <div className="space-y-2.5">
-      <HardwareWarningsBanner warnings={calcData?.hardwareWarnings} compact />
+      {!individualOnly && (
+        <HardwareWarningsBanner warnings={calcData?.hardwareWarnings} compact />
+      )}
 
       <div className="flex items-center justify-between">
         <div className="font-bold text-xs text-gray-800 flex items-center gap-1.5">
-          <span>Chi tiết ({totalCount} mục đã chọn)</span>
+          <span>
+            {individualOnly
+              ? `Phụ kiện lẻ đã chọn (${totalCount})`
+              : `Chi tiết (${totalCount} mục đã chọn)`}
+          </span>
           {comboCount > 0 && (
             <span className="text-[11px] font-normal text-blue-600">
               ({comboCount} combo)
             </span>
           )}
-          {selectedAccessories.length > 0 && (
+          {!individualOnly && selectedAccessories.length > 0 && (
             <span className="text-[11px] font-normal text-emerald-600">
               ({selectedAccessories.length} phụ kiện rời)
             </span>
@@ -93,10 +104,14 @@ export const SelectedItemsPanel: React.FC<SelectedItemsPanelProps> = ({
             <Boxes size={22} />
           </div>
           <p className="text-xs font-semibold text-slate-700">
-            Chưa có combo phụ kiện nào được gán cho cửa này
+            {individualOnly
+              ? 'Chưa có phụ kiện lẻ nào được chọn cho cửa này'
+              : 'Chưa có combo phụ kiện nào được gán cho cửa này'}
           </p>
           <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
-            Chọn các mục ở cột bên trái (Khung, Cánh, Hướng mở hoặc Phụ kiện lẻ) để gán vật tư tương ứng.
+            {individualOnly
+              ? 'Bấm "Thêm" ở danh sách bên trái để gán phụ kiện lẻ.'
+              : 'Chọn các mục ở cột bên trái (Khung, Cánh, Hướng mở hoặc Phụ kiện lẻ) để gán vật tư tương ứng.'}
           </p>
         </div>
       ) : (

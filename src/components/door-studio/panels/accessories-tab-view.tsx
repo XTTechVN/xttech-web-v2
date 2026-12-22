@@ -18,7 +18,10 @@ import {
   getEffectiveComboPrice,
 } from './accessories/types';
 import { SelectedItemsPanel } from './accessories/selected-items-panel';
-import { IndividualAccessoriesView } from './accessories/individual-accessories-view';
+import {
+  IndividualAccessoriesView,
+  getAccessoryBrandName,
+} from './accessories/individual-accessories-view';
 import { ComboModal } from './accessories/modals';
 import { HardwarePricingTotals } from './results';
 
@@ -64,8 +67,12 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
   isCalculating,
 }) => {
   const [categoryTab, setCategoryTab] = useState<ComboCategoryTab>('frame');
+  const [lastComboTab, setLastComboTab] = useState<ComboCategoryTab>('frame');
   const [brandFilter, setBrandFilter] = useState<string>('all');
+  const isComboView = categoryTab !== 'individual';
   const [search, setSearch] = useState<string>('');
+  const [indSearch, setIndSearch] = useState<string>('');
+  const [indBrand, setIndBrand] = useState<string>('all');
   const [expandedComboId, setExpandedComboId] = useState<number | null>(null);
   const [isCreateComboOpen, setIsCreateComboOpen] = useState<boolean>(false);
 
@@ -103,6 +110,22 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'vi', { sensitivity: 'base' }));
   }, [combos, brands]);
+
+  const individualBrandFilters = useMemo(() => {
+    const set = new Set<string>();
+    for (const a of accessories) {
+      const n = getAccessoryBrandName(a, brands);
+      if (n) set.add(n);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'vi', { sensitivity: 'base' }));
+  }, [accessories, brands]);
+
+  // Thanh đầu dùng chung 1 bố cục cho cả hai chế độ, chỉ đổi dữ liệu
+  const activeSearch = isComboView ? search : indSearch;
+  const setActiveSearch = isComboView ? setSearch : setIndSearch;
+  const activeBrand = isComboView ? brandFilter : indBrand;
+  const setActiveBrand = isComboView ? setBrandFilter : setIndBrand;
+  const activeBrandOptions = isComboView ? dynamicBrandFilters : individualBrandFilters;
 
   // Filter combos based on active category, brand, search
   const filteredCombos = useMemo(() => {
@@ -145,6 +168,7 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
   const totalIndividualCount = selectedAccessories.reduce((sum, a) => sum + a.quantity, 0);
 
   const searchPlaceholder = useMemo(() => {
+    if (categoryTab === 'individual') return 'Tìm phụ kiện theo tên, mã (bản lề, khóa, ke góc, chốt...)';
     if (categoryTab === 'frame') return 'Tìm combo khung...';
     if (categoryTab === 'sash') return 'Tìm combo cánh...';
     if (categoryTab === 'opening') return 'Tìm combo hướng mở...';
@@ -166,15 +190,20 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
     return matched?.id ?? null;
   }, [brandFilter, brands]);
 
-  const isComboView = categoryTab !== 'individual';
-
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden bg-slate-50/60 text-xs">
       {/* ── Header filter bar ── */}
       <div className="bg-white border-b border-slate-200/90 shadow-2xs shrink-0">
         {/* Category tabs */}
-        <div className="flex items-center px-4 pt-2.5 pb-2 gap-1.5 overflow-x-auto no-scrollbar">
-          {CATEGORY_TABS.map((tab) => {
+        <div className="flex items-center px-4 h-[52px] gap-1.5 overflow-x-auto no-scrollbar">
+          {!isComboView && (
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+              <Package size={14} className="text-emerald-600" />
+              <span>Phụ kiện lẻ</span>
+              <span className="text-[11px] font-medium text-slate-400">· chọn từng phụ kiện, không theo combo</span>
+            </div>
+          )}
+          {isComboView && CATEGORY_TABS.map((tab) => {
             const isActive = categoryTab === tab.value;
             return (
               <button
@@ -203,46 +232,55 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
             );
           })}
 
-          {/* Phụ kiện lẻ — separated */}
-          <button
-            type="button"
-            onClick={() => setCategoryTab('individual')}
-            className={`shrink-0 flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ml-auto ${
-              categoryTab === 'individual'
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-300 font-bold shadow-2xs'
-                : 'bg-white text-emerald-700/80 hover:bg-emerald-50/60 border border-emerald-200/60'
-            }`}
-          >
-            <Package size={13} className="shrink-0" />
-            <span>Phụ kiện lẻ</span>
-            <span
-              className={`text-[10px] rounded-full px-1.5 py-0.2 font-bold ${
-                categoryTab === 'individual' ? 'bg-emerald-100 text-emerald-800' : 'bg-emerald-50 text-emerald-700'
-              }`}
+          {/* Nút chuyển qua lại giữa Combo phụ kiện ⇄ Phụ kiện lẻ */}
+          {isComboView ? (
+            <button
+              type="button"
+              onClick={() => {
+                setLastComboTab(categoryTab);
+                setCategoryTab('individual');
+              }}
+              className="shrink-0 flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ml-auto bg-white text-emerald-700/80 hover:bg-emerald-50/60 border border-emerald-200/60"
             >
-              {accessories.length}
-            </span>
-          </button>
+              <Package size={13} className="shrink-0" />
+              <span>Phụ kiện lẻ</span>
+              <span className="text-[10px] rounded-full px-1.5 py-0.2 font-bold bg-emerald-50 text-emerald-700">
+                {accessories.length}
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setCategoryTab(lastComboTab)}
+              className="shrink-0 flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ml-auto bg-primary/10 text-primary border border-primary/25 shadow-2xs"
+            >
+              <Boxes size={13} className="shrink-0" />
+              <span>Combo phụ kiện</span>
+              <span className="text-[10px] rounded-full px-1.5 py-0.2 font-bold bg-primary/20 text-primary">
+                {combos.length}
+              </span>
+            </button>
+          )}
         </div>
 
-        {/* Brand chips + search + Tạo combo — only for combo views */}
-        {isComboView && (
-          <div className="px-4 pb-3 pt-1 border-t border-slate-100 flex flex-col gap-2">
+        {/* Tìm kiếm + lọc hãng: cùng bố cục cho combo và phụ kiện lẻ */}
+        {(
+          <div className="px-4 pb-3 pt-2.5 border-t border-slate-100 flex flex-col gap-2">
             {/* Search & Create Combo Action */}
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  value={activeSearch}
+                  onChange={(e) => setActiveSearch(e.target.value)}
                   placeholder={searchPlaceholder}
                   className="w-full pl-9 pr-8 h-8.5 bg-slate-50/80 border border-slate-200/80 rounded-xl text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:bg-white transition-all shadow-2xs"
                 />
-                {search && (
+                {activeSearch && (
                   <button
                     type="button"
-                    onClick={() => setSearch('')}
+                    onClick={() => setActiveSearch('')}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 cursor-pointer"
                   >
                     ✕
@@ -250,6 +288,7 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
                 )}
               </div>
 
+              {isComboView && (
               <button
                 type="button"
                 onClick={() => setIsCreateComboOpen(true)}
@@ -258,30 +297,31 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
                 <Plus size={14} />
                 <span>Tạo combo</span>
               </button>
+              )}
             </div>
 
             {/* Brand filter pills */}
-            {dynamicBrandFilters.length > 0 && (
+            {activeBrandOptions.length > 0 && (
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
                 <span className="text-[11px] font-medium text-slate-400 shrink-0">Hãng:</span>
                 <button
                   type="button"
-                  onClick={() => setBrandFilter('all')}
+                  onClick={() => setActiveBrand('all')}
                   className={`shrink-0 h-6 px-2.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                    brandFilter === 'all'
+                    activeBrand === 'all'
                       ? 'bg-slate-200 text-slate-900 border border-slate-300'
                       : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/70'
                   }`}
                 >
-                  Tất cả ({dynamicBrandFilters.length})
+                  Tất cả ({activeBrandOptions.length})
                 </button>
-                {dynamicBrandFilters.map((brand) => (
+                {activeBrandOptions.map((brand) => (
                   <button
                     key={brand}
                     type="button"
-                    onClick={() => setBrandFilter(brandFilter === brand ? 'all' : brand)}
+                    onClick={() => setActiveBrand(activeBrand === brand ? 'all' : brand)}
                     className={`shrink-0 h-6 px-2.5 rounded-full text-[11px] font-medium transition-all cursor-pointer ${
-                      brandFilter === brand
+                      activeBrand === brand
                         ? 'bg-primary/10 text-primary border border-primary/30 font-semibold shadow-2xs'
                         : 'bg-white border border-slate-200/70 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                     }`}
@@ -300,9 +340,12 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
         {/* ── CỘT TRÁI: Kho combo / phụ kiện lẻ ── */}
         <div className="lg:w-[58%] xl:w-[60%] overflow-y-auto border-b lg:border-b-0 lg:border-r border-slate-200/90 min-w-0 bg-slate-50/50">
           {categoryTab === 'individual' ? (
-            <div className="p-3.5">
+            <div className="p-3">
               <IndividualAccessoriesView
                 accessories={accessories}
+                brands={brands}
+                search={indSearch}
+                brandFilter={indBrand}
                 selectedAccessories={selectedAccessories}
                 onUpdateAccessoryQty={onUpdateAccessoryQty}
                 onSetAccessoryQty={onSetAccessoryQty}
@@ -472,6 +515,7 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
         <div className="flex-1 overflow-y-auto bg-white min-w-0">
           <div className="p-3">
             <SelectedItemsPanel
+              individualOnly={!isComboView}
               selectedCombos={selectedCombos}
               missingComboIds={missingComboIds}
               pendingComboCount={pendingComboCount}
@@ -493,7 +537,7 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
       <div className="bg-white border-t border-slate-200 px-4 py-2.5 shrink-0 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-slate-500 text-[11px]">Đã chọn</span>
-          {selectedComboCount > 0 && (
+          {isComboView && selectedComboCount > 0 && (
             <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20">
               {selectedComboCount} Combo
             </span>
@@ -503,7 +547,7 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
               {totalIndividualCount} Phụ kiện rời
             </span>
           )}
-          {selectedComboCount === 0 && totalIndividualCount === 0 && (
+          {(isComboView ? selectedComboCount === 0 : true) && totalIndividualCount === 0 && (
             <span className="text-[11px] text-slate-400 italic">Chưa có gì</span>
           )}
         </div>
