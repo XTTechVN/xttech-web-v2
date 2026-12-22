@@ -479,7 +479,46 @@ export type AssistantDoorBatchEntry = AssistantDoorBatch & { undo?: ApexBatchUnd
 
 // POST /assistant/drawing-reads: đọc một ảnh của bản vẽ (cả trang hoặc ảnh cắt một cửa)
 export type AssistantDrawingKind = 'overview' | 'detail';
-export type AssistantDrawingPageType = 'schedule' | 'detail' | 'other';
+export type AssistantDrawingPageType = 'schedule' | 'detail' | 'plan' | 'other' | 'unknown';
+
+// POST /assistant/drawing-texts: lớp chữ của trang PDF để máy chủ phân loại trang (không trả chữ, không lưu chữ thô)
+export interface AssistantDrawingTextItem {
+  text: string;
+  /** Vị trí theo 1/10000 cạnh trang (gốc trên-trái) */
+  x: number;
+  y: number;
+  /** Góc xoay của chữ, độ */
+  a: number;
+}
+
+export interface AssistantDrawingTextPage {
+  pageNumber: number;
+  items: AssistantDrawingTextItem[];
+}
+
+export interface AssistantDrawingTextPayload {
+  projectId: number;
+  fileHash: string;
+  pages: AssistantDrawingTextPage[];
+}
+
+export interface AssistantDrawingTextSignals {
+  scheduleTitle: boolean;
+  detailTitle: boolean;
+  planTitle: boolean;
+  doorNote: boolean;
+  nonDoorTitle: boolean;
+  codeDims: number;
+  lineCount: number;
+}
+
+export interface AssistantDrawingTextView {
+  pageNumber: number;
+  pageType: AssistantDrawingPageType;
+  signals: AssistantDrawingTextSignals;
+  dimensionHintCount: number;
+  legendSizeCount: number;
+}
 
 export interface AssistantDrawingReadPayload {
   projectId: number;

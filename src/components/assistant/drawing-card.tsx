@@ -8,6 +8,8 @@ import {
   DRAWING_RANGE_FROM_LABEL,
   DRAWING_RANGE_TO_LABEL,
   DRAWING_TOGGLE_LABEL,
+  drawingReadSkippedLabel,
+  drawingReadSkippedQueued,
   drawingRangeHint,
 } from '@/config/assistant';
 import type { useDrawingReader } from '@/hooks/use-drawing-reader';
@@ -87,6 +89,17 @@ export function DrawingCard({ drawing }: { drawing: ReturnType<typeof useDrawing
                 />
               </div>
               <p className={rangeError ? 'text-xs text-red-700' : 'text-xs text-slate-500'}>{rangeError || drawingRangeHint(candidate.numPages)}</p>
+            </div>
+          )}
+          {candidate.skippedPages && candidate.skippedPages.length > 0 && !progress && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              {candidate.includeSkipped ? (
+                <p className="text-slate-600">{drawingReadSkippedQueued(candidate.skippedPages.length)}</p>
+              ) : (
+                <Button variant="outline" onClick={drawing.readSkipped}>
+                  {drawingReadSkippedLabel(candidate.skippedPages.length)}
+                </Button>
+              )}
             </div>
           )}
           {wrongProject && <p className="text-xs text-amber-800">Mở lại đúng dự án lúc chọn tệp để đọc bản vẽ này.</p>}
