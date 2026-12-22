@@ -2,6 +2,10 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-22 (Excel xuất ra: sheet đóng băng thiếu vùng chọn)
+### Fixed
+- `xlsx-openxml-packager.ts`: sheet có đóng băng dòng đầu (phiếu kho, hai sheet đặt kính) nay ghi thêm `<selection pane="bottomLeft">` như Excel tự ghi. Trước đó thiếu, một số bản Excel coi như đang chọn nhiều vùng (ô tên trống) và báo "This action won't work on multiple selections", không thêm sheet / copy được dù người dùng không chọn gì. Chưa thử trên Excel 2016 thật.
+
 ## [Unreleased] - 2026-12-22 (APEX đọc bản vẽ bền hơn, Đợt A + B1)
 
 ### Changed
