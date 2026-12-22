@@ -11,7 +11,7 @@ export const MAX_STAGED = 10;
 export type Staged = { id: number; file: File; url: string | null; percent: number; state: 'idle' | 'sending' | 'error' };
 
 /** Tệp đã chọn nhưng chưa gửi: ảnh có đường dẫn xem trước (object URL), thu hồi khi bỏ hoặc đóng khung */
-export function useStagedFiles() {
+export function useStagedFiles(maxBytes: number = CHAT_FILE_MAX_BYTES) {
   const [items, setItems] = useState<Staged[]>([]);
   const [error, setError] = useState('');
   const nextId = useRef(1);
@@ -26,9 +26,9 @@ export function useStagedFiles() {
   /** Thêm tệp vào hàng chờ; trả về các mục thực sự được thêm (bỏ tệp quá lớn / quá số lượng) */
   const add = (files: File[]): Staged[] => {
     const room = MAX_STAGED - itemsRef.current.length;
-    const accepted = files.filter((f) => f.size <= CHAT_FILE_MAX_BYTES);
+    const accepted = files.filter((f) => f.size <= maxBytes);
     const messages: string[] = [];
-    if (accepted.length < files.length) messages.push('Có tệp quá lớn (tối đa 200MB) nên đã bỏ qua.');
+    if (accepted.length < files.length) messages.push(`Có tệp quá lớn (tối đa ${Math.ceil(maxBytes / 1024 / 1024)}MB) nên đã bỏ qua.`);
     if (accepted.length > room) messages.push(`Mỗi lần gửi tối đa ${MAX_STAGED} tệp.`);
     setError(messages.join(' '));
     const added = accepted.slice(0, Math.max(room, 0)).map<Staged>((file) => ({

@@ -15,6 +15,7 @@ export default function ChatLayout({ children }: Readonly<{ children: React.Reac
   // Cố định theo khung nhìn thật (trừ bàn phím) để mobile bật bàn phím không đẩy cả trang lên
   return (
     <div
+      data-chat-font
       style={{
         // Không dùng transition: iOS tự cuộn trang theo bàn phím và bắn `visualViewport.scroll` liên tục, transition chạy chồng lên
         // các giá trị đích đổi từng khung hình sẽ làm màn hình rung/nháy. Đổi tức thì thì bám đúng vị trí thật.

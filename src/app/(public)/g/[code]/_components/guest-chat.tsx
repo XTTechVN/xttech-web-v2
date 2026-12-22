@@ -1,12 +1,25 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { Lock } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence } from 'motion/react';
+import { Copy, CornerUpLeft, Lock, Pencil, Undo2 } from 'lucide-react';
 import { Composer, MessageBubble } from '@/components/chat';
+import { MessageConfirm } from '@/components/chat/message-confirm';
+import { MessageHistoryDrawer } from '@/components/chat/message-history-drawer';
+import { SeenAvatars } from '@/components/chat/seen-avatars';
+import { TypingIndicator } from '@/components/chat/typing-indicator';
 import { Button } from '@/components-remake';
 import { endsRun, GAP_MS, JOIN_MS, stampLabel } from '@/utils/chat-format';
 import { getFileUrl } from '@/utils/string';
-import type { GuestRoom } from '../_hooks/use-guest-room';
+import { chatErrorCode } from '@/actions/chat';
+import { replyRefOf } from '@/utils/chat-rich';
+import { fileErrorText } from '@/utils/chat-file';
+import { copyText } from '@/utils/copy-text';
+import { showSuccessToast } from '@/utils/error';
+import type { ChatMessageView, ChatReplyRef } from '@/types';
+import { GUEST_FILE_MAX_BYTES, type GuestRoom } from '../_hooks/use-guest-room';
+
+const EDIT_WINDOW_MS = 15 * 60_000;
 
 export function GuestChat({ room }: { room: GuestRoom }) {
   const { info, messages, people, hasMore, loadError, loadOlder, send, loadAttachment } = room;
@@ -15,6 +28,104 @@ export function GuestChat({ room }: { room: GuestRoom }) {
   const lastId = messages[messages.length - 1]?.id ?? 0;
   const peopleById = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
   const meSender = info ? `g:${info.guestId}` : '';
+  const [replyTo, setReplyTo] = useState<ChatReplyRef | null>(null);
+  const [editing, setEditing] = useState<ChatMessageView | null>(null);
+  const [recalling, setRecalling] = useState<ChatMessageView | null>(null);
+  const [recallPending, setRecallPending] = useState(false);
+  const [historyOf, setHistoryOf] = useState<ChatMessageView | null>(null);
+  const [error, setError] = useState('');
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  const personOf = (id: string) => {
+    const person = peopleById.get(id);
+    return {
+      id,
+      name: person?.name ?? (id.startsWith('g:') ? 'Khách' : 'Nhân viên'),
+      src: person?.avatar ? getFileUrl(person.avatar) : undefined,
+    };
+  };
+  const lastMineId = [...messages].reverse().find((m) => m.senderId === meSender && !m.recalledAt)?.id ?? 0;
+
+  const actionsFor = (message: ChatMessageView) => {
+    if (message.recalledAt || message.text === null) return undefined;
+    const mine = message.senderId === meSender;
+    const reply = {
+      label: 'Trả lời',
+      icon: <CornerUpLeft size={16} />,
+      onClick: () => {
+        setEditing(null);
+        setReplyTo(replyRefOf(message, mine ? 'Bạn' : personOf(message.senderId).name));
+      },
+    };
+    const copy = message.file
+      ? []
+      : [
+          {
+            label: 'Sao chép',
+            icon: <Copy size={16} />,
+            onClick: () => void copyText(message.text ?? '').then((ok) => (ok ? showSuccessToast('Đã sao chép tin nhắn') : setError('Không sao chép được.'))),
+          },
+        ];
+    if (!mine) return [reply, ...copy];
+    const editable = !message.file && !message.attachmentId && now - +new Date(message.createdAt) <= EDIT_WINDOW_MS;
+    return [
+      reply,
+      ...copy,
+      ...(editable
+        ? [
+            {
+              label: 'Sửa tin nhắn',
+              icon: <Pencil size={16} />,
+              onClick: () => {
+                setReplyTo(null);
+                setEditing(message);
+              },
+            },
+          ]
+        : []),
+      { label: 'Thu hồi', icon: <Undo2 size={16} />, danger: true, onClick: () => setRecalling(message) },
+    ];
+  };
+
+  const jumpTo = (messageId: number) => {
+    const el = listRef.current?.querySelector<HTMLElement>(`[data-message-id="${messageId}"]`);
+    if (!el) return setError('Tin gốc ở phần cũ hơn, bấm "Xem tin cũ hơn".');
+    stickRef.current = false;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.removeAttribute('data-flash');
+    void el.offsetWidth;
+    el.setAttribute('data-flash', '');
+    el.addEventListener('animationend', () => el.removeAttribute('data-flash'), { once: true });
+  };
+
+  const runRecall = async () => {
+    if (!recalling) return;
+    setRecallPending(true);
+    try {
+      await room.recall(recalling.id);
+      if (editing?.id === recalling.id) setEditing(null);
+    } catch {
+      setError('Không thu hồi được, thử lại sau.');
+    } finally {
+      setRecalling(null);
+      setRecallPending(false);
+    }
+  };
+
+  const withFileError = async (task: () => Promise<void>) => {
+    setError('');
+    try {
+      await task();
+      setReplyTo(null);
+    } catch (e) {
+      const code = chatErrorCode(e);
+      setError(code === 'FILE_TOO_LARGE' ? 'Tệp quá lớn, tối đa 25MB.' : fileErrorText(code));
+      throw e;
+    }
+  };
 
   useLayoutEffect(() => {
     const el = listRef.current;
@@ -80,7 +191,8 @@ export function GuestChat({ room }: { room: GuestRoom }) {
             const joined = !stamp && prev.senderId === message.senderId && +new Date(message.createdAt) - +new Date(prev.createdAt) < JOIN_MS;
             const mine = message.senderId === meSender;
             const otherGuest = !mine && message.senderId.startsWith('g:');
-            const person = peopleById.get(message.senderId);
+            const person = personOf(message.senderId);
+            const readers = message.id === lastMineId ? room.receipts.filter((r) => (r.readId ?? 0) >= message.id).map((r) => personOf(r.userId)) : [];
             return (
               <div key={message.id}>
                 {stamp && <p className="my-3 text-center text-xs tabular-nums text-slate-500">{stampLabel(message.createdAt)}</p>}
@@ -88,19 +200,71 @@ export function GuestChat({ room }: { room: GuestRoom }) {
                   message={message}
                   mine={mine}
                   joined={joined}
-                  senderName={mine ? undefined : (person?.name ?? (otherGuest ? 'Khách' : 'Nhân viên'))}
+                  meId={meSender}
+                  senderName={mine ? undefined : person.name}
                   senderTag={otherGuest ? 'Khách' : undefined}
-                  avatar={{ name: person?.name ?? (otherGuest ? 'Khách' : 'Nhân viên'), src: person?.avatar ? getFileUrl(person.avatar) : undefined }}
+                  avatar={{ name: person.name, src: person.src }}
                   showAvatar={endsRun(messages, index)}
                   showTime={index === messages.length - 1}
+                  timeNote={mine && message.id === lastMineId && index === messages.length - 1 && readers.length === 0 ? 'Đã gửi' : undefined}
                   loadAttachment={loadAttachment}
+                  actions={actionsFor(message)}
+                  onJumpTo={jumpTo}
+                  onReact={(emoji) => void room.react(message, emoji).catch(() => setError('Không thả được cảm xúc, thử lại sau.'))}
+                  onShowHistory={() => setHistoryOf(message)}
                 />
+                <SeenAvatars people={readers} />
               </div>
             );
           })}
         </div>
-        <Composer onSend={send} />
+        <TypingIndicator people={room.typingIds.filter((id) => id !== meSender).map(personOf)} />
+        <Composer
+          key={editing?.id ?? 'new'}
+          onTyping={editing ? undefined : room.notifyTyping}
+          error={error}
+          editing={
+            editing
+              ? {
+                  initialText: editing.text ?? '',
+                  mentions: editing.mentions,
+                  onSave: (text, mentions) =>
+                    room.edit(editing, text, mentions).catch((e) => {
+                      setError(chatErrorCode(e) === 'EDIT_WINDOW_PASSED' ? 'Đã quá 15 phút, không sửa được nữa.' : 'Sửa lỗi, bấm Lưu để thử lại.');
+                      throw e;
+                    }),
+                  onCancel: () => setEditing(null),
+                }
+              : undefined
+          }
+          onSend={async (text, rich) => {
+            setError('');
+            try {
+              await send(text, { ...rich, reply: replyTo ?? undefined });
+              setReplyTo(null);
+              stickRef.current = true;
+            } catch (e) {
+              setError('Gửi lỗi, bấm Gửi để thử lại');
+              throw e;
+            }
+          }}
+          onAttach={(file, options) => withFileError(() => room.sendFile(file, options, undefined, replyTo ?? undefined))}
+          onSendVoice={(voice) => withFileError(() => room.sendVoice(voice, replyTo ?? undefined))}
+          maxFileBytes={GUEST_FILE_MAX_BYTES}
+          onNotice={setError}
+          replyTo={replyTo}
+          onCancelReply={() => setReplyTo(null)}
+          mentionables={people.filter((p) => p.id !== meSender).map((p) => ({ id: p.id, name: p.name, avatar: p.avatar ? getFileUrl(p.avatar) : undefined }))}
+        />
       </div>
+      <MessageHistoryDrawer message={historyOf} load={room.loadEdits} onClose={() => setHistoryOf(null)} />
+      <AnimatePresence>
+        {recalling && (
+          <MessageConfirm title="Thu hồi tin nhắn" confirmLabel="Thu hồi" pending={recallPending} onClose={() => setRecalling(null)} onConfirm={runRecall}>
+            Tin nhắn sẽ bị xóa khỏi phòng với mọi người, kể cả các bản đã sửa và ảnh hoặc tệp đính kèm. Không hoàn tác được.
+          </MessageConfirm>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

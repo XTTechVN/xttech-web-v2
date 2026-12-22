@@ -52,6 +52,11 @@ export const deleteChatGroup = async (conversationId: number): Promise<void> => 
   await api.delete(`${BASE}/groups/${conversationId}`);
 };
 
+/** Xóa cuộc trò chuyện chỉ ở phía mình; người khác vẫn còn nguyên */
+export const clearChatConversation = async (conversationId: number): Promise<void> => {
+  await api.delete(`${BASE}/conversations/${conversationId}`);
+};
+
 export const leaveChatGroup = async (conversationId: number): Promise<void> => {
   await api.post(`${BASE}/groups/${conversationId}/leave`);
 };
@@ -73,6 +78,10 @@ export const getChatPresence = async (): Promise<{ online: string[] }> => (await
 /** `attachmentsOnly`: chỉ tin có ảnh/tệp đính kèm (cột ảnh, tệp ở thông tin cuộc trò chuyện) */
 export const getChatMessages = async (conversationId: number, before?: number, limit = 30, attachmentsOnly = false): Promise<ChatMessagePage> =>
   (await api.get<ChatMessagePage>(`${BASE}/conversations/${conversationId}/messages`, { params: { before, limit, ...(attachmentsOnly ? { attachmentsOnly: true } : {}) } })).data;
+
+/** Open Graph của link đang soạn (ảnh còn nguyên cỡ); null nếu không lấy được */
+export const getChatLinkPreview = async (url: string): Promise<{ title: string; description: string; image: string | null } | null> =>
+  (await api.post<{ title: string; description: string; image: string | null } | null>(`${BASE}/link-preview`, { url })).data;
 
 /** `apexCallMessageId`: đây là câu trả lời của APEX cho tin gọi đó (chỉ người gọi đăng được, khi lượt đã xong) */
 export const sendChatMessage = async (

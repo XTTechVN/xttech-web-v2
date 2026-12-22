@@ -40,6 +40,11 @@ body {
   font-family: var(--font-lexend), 'Lexend', sans-serif;
 }
 
+/* Giao diện chat (/chat) chỉ dùng Be Vietnam Pro. Đổi ngay biến ở <html> để cả lớp phủ gắn vào <body> (drawer, hộp thoại, thông báo) cũng theo */
+html:has([data-chat-font]) {
+  --font-lexend: var(--font-be-vietnam);
+}
+
 /* ================= SMOOTH HERO & UI ANIMATIONS ================= */
 @keyframes floatSlow {
   0%, 100% {
@@ -116,3 +121,26 @@ body {
   animation: socialProofSwap 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Tin vừa được nhảy tới (bấm trích dẫn, kết quả tìm): bong bóng đậm lên như lúc được chọn rồi mờ dần. */
+[data-flash] [data-bubble] {
+  position: relative;
+  animation: bubble-flash 1.8s ease-in forwards;
+}
+[data-flash] [data-bubble]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  border: 2px solid var(--color-primary);
+  border-radius: inherit;
+  animation: bubble-flash-ring 1.8s ease-in forwards;
+}
+@keyframes bubble-flash {
+  0%, 50% { filter: brightness(0.9); }
+  100% { filter: brightness(1); }
+}
+@keyframes bubble-flash-ring {
+  0%, 50% { opacity: 1; }
+  100% { opacity: 0; }
+}

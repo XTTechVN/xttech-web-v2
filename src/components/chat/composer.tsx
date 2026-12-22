@@ -1,13 +1,16 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { ChevronRight, ImagePlus, Mic, Paperclip, SendHorizontal } from 'lucide-react';
+import { AtSign, Ellipsis, ImagePlus, Mic, Paperclip, SendHorizontal, SquareSlash, Sticker } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { createPortal } from 'react-dom';
 import { cn } from '@/utils/cn';
 import { NativeMedia } from '@/utils/native-media';
 import type { ChatItemKind, ChatItemRef, ChatMention, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
 import { ContextBar, ItemChip, ProjectChip, replyBarProps } from './composer-bars';
 import { MediaPickerPanel, usePickedMedia } from './media-picker';
+import { LinkPreviewBar } from './link-preview';
+import { useLinkPreview, type LoadLinkPreview } from './use-link-preview';
 import { StagedStrip, useStagedFiles } from './composer-staged';
 import { ImageEditor } from './image-editor';
 import { SuggestPopup } from './suggest-popup';
@@ -41,31 +44,44 @@ interface Props {
   searchItems?: { kinds: ChatItemKind[]; search: (kind: ChatItemKind, query: string) => Promise<ChatItemRef[]> };
   /** Báo lỗi ngoài luồng gửi (ví dụ micro bị chặn) */
   onNotice?: (message: string) => void;
+  /** Có thì gõ link hiện thẻ xem trước và gửi kèm */
+  loadPreview?: LoadLinkPreview;
   /** Gọi mỗi lần gõ chữ (nơi gọi tự giãn nhịp) để báo "đang soạn" */
   onTyping?: () => void;
+  /** Trần mỗi tệp (khách thấp hơn nhân viên); bỏ trống thì dùng trần chung */
+  maxFileBytes?: number;
 }
 
-// Chuyển động thu gọn nút công cụ: tween êm, không lò xo nên không nảy
-const TOOLS_HIDDEN = { width: 0, opacity: 0 };
-const TOOLS_SHOWN = { width: 'auto', opacity: 1 };
-const TOOLS_MOTION = { duration: 0.22, ease: [0.4, 0, 0.2, 1] as const };
 const TOOL_BTN =
   'inline-flex size-11 flex-none items-center justify-center rounded-full text-primary transition active:bg-primary/10 disabled:text-slate-400 md:size-10 md:hover:bg-primary/10';
+const FADE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.2 } };
+const BAR_BTN =
+  'inline-flex size-11 flex-none items-center justify-center rounded-control text-slate-600 transition active:bg-primary/10 disabled:text-slate-300 md:size-9 md:hover:bg-slate-100 md:hover:text-primary md:disabled:hover:bg-transparent';
 
-export function Composer({ disabled, disabledReason, error, onSend, onAttach, onSendVoice, editing, replyTo, onCancelReply, mentionables, apex, searchProjects, searchItems, onNotice, onTyping }: Props) {
+export function Composer({ disabled, disabledReason, error, onSend, onAttach, onSendVoice, editing, replyTo, onCancelReply, mentionables, apex, searchProjects, searchItems, onNotice, onTyping, loadPreview, maxFileBytes }: Props) {
   const [text, setText] = useState(editing?.initialText ?? '');
   const [caret, setCaret] = useState(0);
   const [sending, setSending] = useState(false);
   const [mentions, setMentions] = useState<ChatMention[]>(editing?.mentions ?? []);
   const [project, setProject] = useState<ChatProjectRef | null>(null);
   const [item, setItem] = useState<ChatItemRef | null>(null);
-  // Đang gõ thì nút ảnh/tệp gọn thành một mũi tên; bấm để mở lại
-  const [toolsOpen, setToolsOpen] = useState(false);
+  // Điện thoại: bảng tính năng mở từ nút ba chấm (giống Zalo), nằm dưới ô nhập thay chỗ bàn phím
+  const [panelOpen, setPanelOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Đang ở ô nhập (bàn phím điện thoại đang mở). Không dùng `:focus` của CSS: rời cửa sổ là mất dù con trỏ vẫn ở ô
+  const [typing, setTyping] = useState(false);
+  // Sticker chưa có: bấm thì báo giữa màn hình rồi tự tắt
+  const [comingSoon, setComingSoon] = useState(false);
+  useEffect(() => {
+    if (!comingSoon) return;
+    const timer = setTimeout(() => setComingSoon(false), 1800);
+    return () => clearTimeout(timer);
+  }, [comingSoon]);
   const [active, setActive] = useState(0);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [editingImage, setEditingImage] = useState<number | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const staged = useStagedFiles();
+  const staged = useStagedFiles(maxFileBytes);
   // Ảnh/video chọn từ bảng chọn của app vào thẳng hàng chờ (dải xem trước phía trên ô nhập)
   const picks = usePickedMedia({ items: staged.items, add: staged.add, remove: staged.remove, onError: (message) => onNotice?.(message) });
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -73,6 +89,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
   const fileRef = useRef<HTMLInputElement>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const listId = useId();
+  const link = useLinkPreview(text, editing ? undefined : loadPreview);
   const imageBeingEdited = staged.items.find((s) => s.id === editingImage);
   const sendVoiceRef = useRef<() => void>(() => undefined);
   const voice = useVoiceRecorder((message) => onNotice?.(message), () => sendVoiceRef.current());
@@ -175,12 +192,13 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
         staged.remove(item.id);
       }
       if (value || project || item) {
-        await onSend(value, { mentions, ...(project ? { project } : {}), ...(item ? { item } : {}) });
+        const preview = await link.resolve();
+        await onSend(value, { mentions, ...(preview ? { preview } : {}), ...(project ? { project } : {}), ...(item ? { item } : {}) });
         setText('');
-        setToolsOpen(false);
         setMentions([]);
         setProject(null);
         setItem(null);
+        link.reset();
         if (inputRef.current) inputRef.current.style.height = 'auto';
       }
     } catch {
@@ -209,7 +227,13 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
     sendVoiceRef.current = () => void sendVoice();
   });
 
-    const openImagePicker = () => (NativeMedia.isSupported() ? setPickerOpen(true) : imageRef.current?.click());
+  const openImagePicker = () => {
+    if (!NativeMedia.isSupported()) return imageRef.current?.click();
+    // Bảng chọn ảnh của app nằm chỗ bàn phím: đóng bàn phím trước
+    inputRef.current?.blur();
+    setPanelOpen(false);
+    setPickerOpen(true);
+  };
 
   const removeStaged = (id: number) => {
     const item = staged.items.find((s) => s.id === id);
@@ -236,10 +260,100 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
     }
   };
 
-  const showMic = !!onSendVoice && !editing && voiceSupported() && !hasContent;
+  const canVoice = !!onSendVoice && !editing && voiceSupported();
+  const showMic = canVoice && !hasContent;
+  const canAttach = !!onAttach && !editing;
+  const canMention = !!mentionables?.length || (!!apex && !editing);
+  const canCommand = !editing && (!!searchProjects || !!searchItems?.kinds.length);
+  const hasToolbar = canAttach || canMention || canCommand || canVoice;
+
+  // Nút trên hàng công cụ chỉ gõ hộ ký hiệu; danh sách gợi ý hiện ra như khi tự gõ
+  const typeAt = (position: number, insert: string) => {
+    setText(text.slice(0, position) + insert + text.slice(position));
+    setDismissed(null);
+    setActive(0);
+    moveCaret(position + insert.length);
+  };
+  const startMention = () => {
+    inputRef.current?.focus();
+    const at = inputRef.current?.selectionStart ?? text.length;
+    typeAt(at, at > 0 && !/\s/.test(text[at - 1]) ? ' @' : '@');
+  };
+  // Lệnh chỉ nhận ở đầu tin: chèn vào đầu, chữ đang soạn được giữ phía sau
+  const startCommand = () => {
+    inputRef.current?.focus();
+    if (text.startsWith('/')) moveCaret(1);
+    else typeAt(0, '/');
+  };
+
+  const panelItems = [
+    ...(canAttach ? [{ key: 'file' as const, label: 'Tệp', Icon: Paperclip }] : []),
+    ...(canMention ? [{ key: 'mention' as const, label: 'Nhắc đến', Icon: AtSign }] : []),
+    ...(canCommand ? [{ key: 'command' as const, label: 'Dự án, đơn', Icon: SquareSlash }] : []),
+  ];
+  const runPanelItem = (key: (typeof panelItems)[number]['key']) => {
+    setPanelOpen(false);
+    if (key === 'file') fileRef.current?.click();
+    else if (key === 'mention') startMention();
+    else startCommand();
+  };
+
+  // Chạm ra ngoài khung soạn thì đóng bảng
+  useEffect(() => {
+    if (!panelOpen) return;
+    const close = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setPanelOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [panelOpen]);
 
   return (
-    <div className="relative flex-none bg-white px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 md:rounded-b-block">
+    // Điện thoại chừa đáy rộng hơn để ô nhập không sát mép dưới / thanh home; đang gõ (bàn phím mở) hoặc đang mở bảng tính năng thì bỏ
+    <div ref={rootRef} className={cn('relative flex-none bg-white px-3 pb-[max(1.75rem,env(safe-area-inset-bottom))] md:rounded-b-block md:pb-[max(0.5rem,env(safe-area-inset-bottom))]', (!hasToolbar || voice.recording) && 'pt-2', (typing || panelOpen) && !voice.recording && 'max-md:pb-0')}>
+      {editing ? (
+        <ContextBar label="Đang sửa tin nhắn" onClose={editing.onCancel} closeLabel="Hủy sửa" />
+      ) : (
+        <AnimatePresence initial={false} mode="wait">
+          {replyTo && onCancelReply && <ContextBar key={replyTo.id} {...replyBarProps(replyTo)} onClose={onCancelReply} closeLabel="Hủy trả lời" />}
+        </AnimatePresence>
+      )}
+      {/* Từ 768px (giống Zalo): hàng công cụ ở trên, ô nhập riêng ở dưới. Điện thoại cất tính năng vào nút ba chấm */}
+      {hasToolbar && !voice.recording && (
+        <div
+          role="toolbar"
+          aria-label="Công cụ soạn tin"
+          // Bấm nút không cướp con trỏ khỏi ô nhập, để chèn đúng chỗ đang gõ
+          onMouseDown={(e) => e.preventDefault()}
+          className="-mx-3 mb-1 hidden items-center gap-1 border-y border-slate-200 px-2 py-0.5 md:flex"
+        >
+          {canAttach && (
+            <>
+              <button type="button" onClick={openImagePicker} disabled={disabled || sending} aria-label="Chọn ảnh hoặc video" title="Chọn ảnh hoặc video (tối đa 200MB)" className={BAR_BTN}>
+                <ImagePlus size={20} />
+              </button>
+              <button type="button" onClick={() => fileRef.current?.click()} disabled={disabled || sending} aria-label="Chọn tệp" title="Chọn tệp (tối đa 200MB)" className={BAR_BTN}>
+                <Paperclip size={20} />
+              </button>
+            </>
+          )}
+          {canMention && (
+            <button type="button" onClick={startMention} disabled={disabled} aria-label="Nhắc đến" title="Nhắc đến (@)" className={BAR_BTN}>
+              <AtSign size={20} />
+            </button>
+          )}
+          {canCommand && (
+            <button type="button" onClick={startCommand} disabled={disabled} aria-label="Đính kèm dự án hoặc đơn" title="Đính kèm dự án, đơn, tài liệu (/)" className={BAR_BTN}>
+              <SquareSlash size={20} />
+            </button>
+          )}
+          {canVoice && (
+            <button type="button" onClick={() => void voice.start()} disabled={disabled || sending || hasContent} aria-label="Ghi âm tin nhắn thoại" title={hasContent ? 'Gửi hoặc xóa nội dung đang soạn để ghi âm' : 'Ghi âm'} className={BAR_BTN}>
+              <Mic size={20} />
+            </button>
+          )}
+        </div>
+      )}
       {popup && <SuggestPopup suggest={popup} active={activeIndex} listId={listId} onPick={applySuggestion} onHover={setActive} />}
       {error && (
         <p role="alert" className="pb-1 text-sm text-red-600">
@@ -252,46 +366,28 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
         </p>
       )}
       {disabled && disabledReason && <p className="pb-1 text-sm text-slate-600">{disabledReason}</p>}
-      {editing ? (
-        <ContextBar label="Đang sửa tin nhắn" onClose={editing.onCancel} closeLabel="Hủy sửa" />
-      ) : (
+      {!editing && (
         <>
-          <AnimatePresence initial={false} mode="wait">
-            {replyTo && onCancelReply && <ContextBar key={replyTo.id} {...replyBarProps(replyTo)} onClose={onCancelReply} closeLabel="Hủy trả lời" />}
-          </AnimatePresence>
           {project && <ProjectChip project={project} onRemove={() => setProject(null)} />}
           {item && <ItemChip item={item} onRemove={() => setItem(null)} />}
+          {link.url && <LinkPreviewBar url={link.url} preview={link.preview} onRemove={link.dismiss} />}
           <StagedStrip items={staged.items} onRemove={removeStaged} onEdit={setEditingImage} />
         </>
       )}
       {voice.recording ? (
         <RecordingBar seconds={voice.seconds} sending={sending} onCancel={voice.cancel} onSend={() => void sendVoice()} />
       ) : (
-        <div className="flex items-end gap-1">
+        <div className={cn('relative flex items-end gap-1', hasToolbar && 'max-md:-mx-3 max-md:border-t max-md:border-slate-200 max-md:px-2 max-md:py-1')}>
           {onAttach && !editing && (
             <>
               <input ref={imageRef} type="file" accept="image/*,video/*" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target)} />
               <input ref={fileRef} type="file" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target)} />
-              {/* Thu gọn / mở ra bằng độ rộng + độ mờ, không nảy; ô nhập co giãn theo */}
-              <AnimatePresence initial={false}>
-                {text === '' || toolsOpen ? (
-                  <motion.div key="tools" className="flex flex-none overflow-hidden" initial={TOOLS_HIDDEN} animate={TOOLS_SHOWN} exit={TOOLS_HIDDEN} transition={TOOLS_MOTION}>
-                    <button type="button" onClick={openImagePicker} disabled={disabled || sending} aria-label="Chọn ảnh hoặc video" title="Chọn ảnh hoặc video (tối đa 200MB)" className={TOOL_BTN}>
-                      <ImagePlus size={22} />
-                    </button>
-                    <button type="button" onClick={() => fileRef.current?.click()} disabled={disabled || sending} aria-label="Chọn tệp" title="Chọn tệp (tối đa 200MB)" className={TOOL_BTN}>
-                      <Paperclip size={22} />
-                    </button>
-                  </motion.div>
-                ) : (
-                  <motion.div key="more" className="flex flex-none overflow-hidden" initial={TOOLS_HIDDEN} animate={TOOLS_SHOWN} exit={TOOLS_HIDDEN} transition={TOOLS_MOTION}>
-                    <button type="button" onClick={() => setToolsOpen(true)} aria-label="Hiện nút chọn ảnh và tệp" className={TOOL_BTN}>
-                      <ChevronRight size={22} />
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </>
+          )}
+          {hasToolbar && !editing && (
+            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setComingSoon(true)} aria-label="Sticker" className={cn(TOOL_BTN, 'md:hidden')}>
+              <Sticker size={24} />
+            </button>
           )}
           <textarea
             ref={inputRef}
@@ -302,13 +398,17 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
             aria-label="Nhập tin nhắn"
             aria-controls={popup ? listId : undefined}
             aria-activedescendant={popup && popup.items.length > 0 ? `${listId}-${activeIndex}` : undefined}
-            placeholder={staged.items.length > 0 ? 'Thêm chú thích hoặc gửi' : replyTo ? 'Trả lời…' : 'Aa'}
+            placeholder={staged.items.length > 0 ? 'Thêm chú thích hoặc gửi' : replyTo ? 'Trả lời…' : 'Nhập tin nhắn…'}
             // Gõ chữ thì bàn phím mở: đóng bảng chọn (ảnh đã chọn vẫn nằm trong dải xem trước)
-            onFocus={() => setPickerOpen(false)}
+            onFocus={() => {
+              setPickerOpen(false);
+              setPanelOpen(false);
+              setTyping(true);
+            }}
+            onBlur={(e) => setTyping(document.activeElement === e.currentTarget)}
             onChange={(e) => {
               setText(e.target.value);
-              if (e.target.value === '') setToolsOpen(false);
-              else if (!editing) onTyping?.();
+              if (e.target.value !== '' && !editing) onTyping?.();
               setCaret(e.target.selectionStart);
               setActive(0);
               if (staged.error) staged.clearError();
@@ -316,27 +416,87 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
             }}
             onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
             onKeyDown={onKeyDown}
-            className="max-h-[8.75rem] min-h-11 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0 flex-1 resize-none rounded-[22px] border border-slate-300 bg-slate-100 px-4 py-2.5 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:ring-1 focus:ring-primary/30 disabled:opacity-60 md:max-h-[7.25rem] md:min-h-10 md:py-2 md:text-sm"
+            className={cn(
+              "max-h-[8.75rem] min-h-11 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0 flex-1 resize-none rounded-[22px] border border-slate-300 bg-slate-100 px-4 py-2.5 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:ring-1 focus:ring-primary/30 disabled:opacity-60 md:max-h-[7.25rem] md:min-h-10 md:text-sm",
+              // Có đường kẻ ngăn phía trên thì ô nhập liền nền, không cần viền riêng
+              hasToolbar && 'rounded-none border-0 bg-transparent px-1 focus:ring-0 md:py-2.5',
+            )}
           />
-          {showMic ? (
-            <button type="button" onClick={() => void voice.start()} disabled={disabled || sending} aria-label="Ghi âm tin nhắn thoại" title="Ghi âm" className={TOOL_BTN}>
-              <Mic size={22} />
-            </button>
-          ) : (
-            <button
-              type="button"
-              // Bấm nút không được cướp con trỏ khỏi ô nhập, nếu không điện thoại tắt bàn phím rồi bật lại khi gửi xong
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => void send()}
-              disabled={disabled || sending || !hasContent}
-              aria-label={editing ? 'Lưu' : 'Gửi'}
-              className={cn(TOOL_BTN, sending && 'animate-pulse')}
-            >
-              <SendHorizontal size={22} />
-            </button>
-          )}
+          {/* Điện thoại: các nút mờ dần khi ẩn/hiện. `popLayout` nhả chỗ ngay để ô nhập không giật lúc đang mờ */}
+          <AnimatePresence initial={false} mode="popLayout">
+            {panelItems.length > 0 && !text && (
+              <motion.button
+                key="more"
+                {...FADE}
+                type="button"
+                onClick={() => {
+                  inputRef.current?.blur();
+                  setPickerOpen(false);
+                  setPanelOpen((open) => !open);
+                }}
+                aria-label="Thêm tính năng"
+                aria-expanded={panelOpen}
+                className={cn(TOOL_BTN, 'transition-colors active:bg-transparent md:hidden', panelOpen && 'text-blue-600')}
+              >
+                <Ellipsis size={24} />
+              </motion.button>
+            )}
+            {canAttach && !text && (
+              <motion.button
+                key="image"
+                {...FADE} type="button" onClick={openImagePicker} disabled={disabled || sending} aria-label="Chọn ảnh hoặc video" className={cn(TOOL_BTN, 'transition-colors md:hidden')}>
+                <ImagePlus size={22} />
+              </motion.button>
+            )}
+            {showMic && (
+              <motion.button
+                key="mic"
+                {...FADE} type="button" onClick={() => void voice.start()} disabled={disabled || sending} aria-label="Ghi âm tin nhắn thoại" className={cn(TOOL_BTN, 'transition-colors md:hidden')}>
+                <Mic size={22} />
+              </motion.button>
+            )}
+          </AnimatePresence>
+          {/* Máy tính: ghi âm nằm trên hàng công cụ nên chỗ này luôn là nút gửi */}
+          <button
+            type="button"
+            // Bấm nút không được cướp con trỏ khỏi ô nhập, nếu không điện thoại tắt bàn phím rồi bật lại khi gửi xong
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => void send()}
+            disabled={disabled || sending || !hasContent}
+            aria-label={editing ? 'Lưu' : 'Gửi'}
+            className={cn(TOOL_BTN, 'duration-200 max-md:starting:opacity-0', sending && 'animate-pulse', showMic && 'max-md:hidden')}
+          >
+            <SendHorizontal size={22} />
+          </button>
         </div>
       )}
+      {panelOpen && !voice.recording && panelItems.length > 0 && (
+        <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.14, ease: 'easeOut' }} className="-mx-3 grid grid-cols-4 gap-y-3 border-t border-slate-200 px-2 py-3 md:hidden">
+          {panelItems.map(({ key, label, Icon }) => (
+            <button
+              key={key}
+              type="button"
+              disabled={disabled || sending}
+              onClick={() => runPanelItem(key)}
+              className="flex flex-col items-center gap-1.5 rounded-control py-1 text-xs text-slate-700 active:bg-slate-100 disabled:opacity-40"
+            >
+              <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <Icon size={22} />
+              </span>
+              {label}
+            </button>
+          ))}
+        </motion.div>
+      )}
+      {comingSoon &&
+        createPortal(
+          <div className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center p-6">
+            <p role="status" className="rounded-block bg-black/85 px-5 py-3 text-center text-sm text-white">
+              Tính năng đang được phát triển
+            </p>
+          </div>,
+          document.body,
+        )}
       {pickerOpen && !editing && (
         <MediaPickerPanel
           selected={picks.selected}

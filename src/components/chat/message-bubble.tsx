@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useState, useRef } from 'react';
 import { Download, Reply } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -14,11 +14,12 @@ import { timeOfDay } from '@/utils/chat-format';
 import { isAudioMime } from '@/utils/chat-file';
 import { itemLabel } from '@/utils/chat-rich';
 import { ItemCard, ProjectCard } from './item-card';
+import { LinkPreviewCard } from './link-preview';
 import { MentionText, ReplyQuote } from './message-extras';
 import { MessageFile } from './message-file';
 import { downloadAttachment, type AttachmentRef } from './use-attachment-url';
 import { MessageActionSheet } from './message-action-sheet';
-import { MessageMenu, type MessageMenuItem } from './message-menu';
+import { MessageMenu, type MessageMenuHandle, type MessageMenuItem } from './message-menu';
 import { useLongPress } from './use-long-press';
 import { useSwipeReply } from './use-swipe-reply';
 import { ReactionBadges } from './message-reactions';
@@ -52,9 +53,9 @@ const withDownload = (actions: MessageMenuItem[], attachment: AttachmentRef | nu
 interface Props {
   message: ChatMessageView;
   mine: boolean;
-  /** Id người đang xem: tag của mình được tô nổi */
+  /** Id người đang xem: để biết cảm xúc nào là của mình */
   meId?: string;
-  /** Tin liền trước cùng người gửi trong vài phút: khoảng cách hẹp hơn, góc bo nối liền */
+  /** Tin liền trước cùng người gửi trong vài phút: khoảng cách hẹp hơn, không lặp tên */
   joined: boolean;
   /** Tên người gửi, chỉ truyền trong nhóm cho tin của người khác */
   senderName?: string;
@@ -122,7 +123,6 @@ function MessageBubbleView({
   const voice = !!message.file && isAudioMime(message.file.mime);
   // Ảnh, tệp và thẻ dự án đứng riêng, không khung bong bóng (tin thoại thì có khung)
   const bare = !recalled && ((!!message.file && !voice && !!message.attachmentId && !!loadAttachment) || !!message.project || !!message.item);
-  const mentionsMe = !mine && !!meId && !!message.mentions?.some((m) => m.id === meId || m.id === 'all');
   const showText = message.project ? message.text !== `Dự án ${message.project.code}` : message.item ? message.text !== itemLabel(message.item) : true;
   const attached = !!message.project || !!message.item;
   const edited = !!message.editedAt && !recalled;
@@ -130,7 +130,11 @@ function MessageBubbleView({
   // "Tải về" cho mọi tin có tệp (ảnh, video, tin thoại, tệp), của mình hay của người khác; chỉ cần quyền đọc nên không phụ thuộc `actions`
   const items = withDownload(actions ?? [], !recalled && message.file && message.attachmentId && loadAttachment ? { attachmentId: message.attachmentId, file: message.file, load: loadAttachment } : null);
   const hasMenu = !recalled && items.length > 0;
-  const menu = hasMenu ? <MessageMenu items={items} onReact={onReact} myReaction={myReaction} mine={mine} /> : null;
+  const menuRef = useRef<MessageMenuHandle>(null);
+  // Đang bôi đen chữ trong tin thì giữ menu của trình duyệt để sao chép đúng đoạn đó.
+  // Ghi nhận lúc nhấn chuột vì macOS tự bôi đen một từ khi chuột phải.
+  const hadSelection = useRef(false);
+  const menu = hasMenu ? <MessageMenu ref={menuRef} items={items} onReact={onReact} myReaction={myReaction} mine={mine} /> : null;
   const [sheetOpen, setSheetOpen] = useState(false);
   const press = useLongPress(() => setSheetOpen(true), hasMenu);
   const replyAction = hasMenu ? items.find((item) => item.label === 'Trả lời') : undefined;
@@ -154,13 +158,22 @@ function MessageBubbleView({
       press.onTouchCancel();
       swipe.handlers.onTouchCancel();
     },
+    onMouseDown: (e: React.MouseEvent) => {
+      const selection = window.getSelection();
+      hadSelection.current = !!selection && !selection.isCollapsed && e.currentTarget.contains(selection.anchorNode);
+    },
+    onContextMenu: (e: React.MouseEvent) => {
+      press.onContextMenu(e);
+      // Điện thoại đã dùng bấm giữ (defaultPrevented)
+      if (e.defaultPrevented || !hasMenu || hadSelection.current) return;
+      e.preventDefault();
+      menuRef.current?.openAt(e.clientX, e.clientY);
+    },
   };
 
   const bubbleCls = cn(
-    'relative rounded-[18px] px-3.5 py-2',
-    mine ? 'rounded-br-[6px] bg-primary text-white' : 'rounded-bl-[6px] bg-slate-200 text-slate-900',
-    joined && (mine ? 'rounded-tr-[6px]' : 'rounded-tl-[6px]'),
-    mentionsMe && 'bg-amber-50 ring-1 ring-amber-300',
+    'relative rounded-control px-3.5 py-2',
+    mine ? 'border border-primary/30 bg-[color-mix(in_srgb,var(--color-primary)_14%,white)] text-slate-900' : 'bg-slate-200 text-slate-900',
   );
 
   // Nhãn "Đã sửa" và giờ gửi (tin cuối) nằm ở góc dưới phải bong bóng; chữ chừa chỗ bằng một khoảng trống cuối dòng
@@ -173,7 +186,7 @@ function MessageBubbleView({
         'flex items-center gap-1.5 text-[11px] leading-none tabular-nums',
         // Có giờ: một dòng riêng dưới chữ, căn phải; chỉ "Đã sửa": góc dưới phải, chữ chừa chỗ
         timeInside ? (mine ? 'mt-1 justify-end' : 'mt-1 justify-start') : 'absolute bottom-1.5 right-3',
-        mine ? 'text-white/90' : 'text-slate-600',
+        'text-slate-600',
       )}
     >
       {edited && (
@@ -195,10 +208,21 @@ function MessageBubbleView({
 
   const textBlock = (
     <p className="whitespace-pre-wrap text-sm leading-[1.35] [overflow-wrap:anywhere]">
-      <MentionText text={message.text ?? ''} mentions={link?.role === 'call' ? [...(message.mentions ?? []), APEX_MENTION] : message.mentions} meId={meId} mine={mine} />
+      <MentionText text={message.text ?? ''} mentions={link?.role === 'call' ? [...(message.mentions ?? []), APEX_MENTION] : message.mentions} />
       {spacer}
     </p>
   );
+
+  // Có thẻ xem trước: chữ (nửa trên) và thẻ (nửa dưới) dính liền thành một khối cùng bề rộng
+  const withPreview = (content: React.ReactNode, className?: string) =>
+    message.preview ? (
+      <div data-bubble className={cn('flex w-72 max-w-full flex-col rounded-control', className)}>
+        <div className={cn(bubbleCls, 'rounded-b-none')}>{content}</div>
+        <LinkPreviewCard preview={message.preview} className={mine ? 'border-primary/30' : undefined} />
+      </div>
+    ) : (
+      <div data-bubble className={cn(bubbleCls, className)}>{content}</div>
+    );
 
   const row = (
     <motion.div
@@ -252,23 +276,30 @@ function MessageBubbleView({
           </p>
         )}
         {link && apexReply && apex ? (
-          <ApexReplyBubble message={message} link={link} context={apex} />
+          <div data-bubble className="max-w-full rounded-control">
+            <ApexReplyBubble message={message} link={link} context={apex} />
+          </div>
         ) : recalled ? (
-          <p className="rounded-[18px] border border-slate-200 bg-white px-3.5 py-2 text-sm italic text-slate-500">{message.text}</p>
+          <p className="rounded-control border border-slate-200 bg-white px-3.5 py-2 text-sm italic text-slate-500">{message.text}</p>
         ) : bare ? (
           <>
             {message.reply && <ReplyQuote reply={message.reply} mine={mine} onJump={onJumpTo ? () => onJumpTo(message.reply!.id) : undefined} />}
-            {message.project && <ProjectCard project={message.project} canOpen={canOpenProject} />}
-            {message.item && <ItemCard item={message.item} canOpen={!!canOpenItem?.(message.item.kind)} />}
-            {message.file && message.attachmentId && loadAttachment && (
-              <MessageFile attachmentId={message.attachmentId} file={message.file} mine={mine} load={loadAttachment} />
-            )}
-            {attached && showText && (
-              <div className={cn(bubbleCls, 'mt-1')}>
-                {textBlock}
-                {footer}
-              </div>
-            )}
+            <div data-bubble className={cn('flex max-w-full flex-col rounded-block', mine ? 'items-end' : 'items-start')}>
+              {message.project && <ProjectCard project={message.project} canOpen={canOpenProject} />}
+              {message.item && <ItemCard item={message.item} canOpen={!!canOpenItem?.(message.item.kind)} />}
+              {message.file && message.attachmentId && loadAttachment && (
+                <MessageFile attachmentId={message.attachmentId} file={message.file} mine={mine} load={loadAttachment} />
+              )}
+            </div>
+            {attached &&
+              showText &&
+              withPreview(
+                <>
+                  {textBlock}
+                  {footer}
+                </>,
+                'mt-1',
+              )}
             {edited && !attached && (
               <button
                 type="button"
@@ -283,9 +314,10 @@ function MessageBubbleView({
         ) : (
           <>
             {message.reply && <ReplyQuote reply={message.reply} mine={mine} tucked onJump={onJumpTo ? () => onJumpTo(message.reply!.id) : undefined} />}
-            <div className={bubbleCls}>
+            {withPreview(
+              <>
               {voice && message.file && message.attachmentId && loadAttachment ? (
-                <VoicePlayer attachmentId={message.attachmentId} file={message.file} mine={mine} load={loadAttachment} />
+                <VoicePlayer attachmentId={message.attachmentId} file={message.file} load={loadAttachment} />
               ) : unreadable ? (
                 <p className="text-sm italic opacity-70">
                   Không đọc được tin nhắn
@@ -295,7 +327,8 @@ function MessageBubbleView({
                 textBlock
               )}
               {footer}
-            </div>
+              </>,
+            )}
           </>
         )}
         {!recalled && message.reactions && <ReactionBadges reactions={message.reactions} meId={meId} align={mine ? 'end' : 'start'} onToggle={onReact} />}

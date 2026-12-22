@@ -50,17 +50,19 @@ export const openHistoryLayer = (key: string, value: string, options: { replace?
 /**
  * Đóng các lớp `keys` (truyền mọi lớp cần đóng cùng lúc, vd `'info', 'c'`). Các bước trên cùng do app thêm thì lùi lịch sử;
  * tham số còn lại (không do app thêm) thì xóa khỏi URL sau khi lùi xong. Không có lớp nào đang mở: không làm gì.
+ * Trả về true khi có lùi lịch sử: việc lùi chạy trễ, muốn mở lớp khác ngay sau đó thì chờ `popstate` trước,
+ * nếu không lớp mới coi lần lùi này là người dùng bấm Back và tự đóng.
  */
-export const closeHistoryLayers = (...keys: string[]) => {
+export const closeHistoryLayers = (...keys: string[]): boolean => {
   const present = keys.filter((key) => new URLSearchParams(window.location.search).has(key));
-  if (present.length === 0) return;
+  if (present.length === 0) return false;
 
   const layers = currentLayers();
   let steps = 0;
   while (steps < layers.length && present.includes(layers[layers.length - 1 - steps])) steps += 1;
   if (steps === 0) {
     stripKeys(present);
-    return;
+    return false;
   }
 
   const poppedKeys = layers.slice(layers.length - steps);
@@ -70,4 +72,5 @@ export const closeHistoryLayers = (...keys: string[]) => {
     window.addEventListener('popstate', () => stripKeys(leftover), { once: true });
   }
   window.history.go(-steps);
+  return true;
 };

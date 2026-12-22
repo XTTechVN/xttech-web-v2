@@ -1,3 +1,4 @@
+import { AtSign } from 'lucide-react';
 import { Avatar } from '@/components';
 import { ApexMark } from '@/components/assistant/apex-mark';
 import { cn } from '@/utils/cn';
@@ -16,9 +17,9 @@ interface Props {
 export function SuggestPopup({ suggest, active, onPick, onHover, listId }: Props) {
   const empty = !suggest.loading && suggest.items.length === 0;
   return (
-    <div className="absolute inset-x-3 bottom-full z-20 mb-1 animate-rise overflow-hidden rounded-block border border-slate-200 bg-white shadow-lg">
+    <div className="absolute inset-x-3 bottom-full z-20 mb-1 animate-rise overflow-hidden rounded-block border border-slate-200 bg-white shadow-lg max-md:inset-x-0 max-md:mb-0 max-md:rounded-none max-md:border-x-0 max-md:border-b-0 max-md:shadow-none">
       <p className="border-b border-slate-100 px-3 py-1.5 text-xs font-medium text-slate-500">{suggest.title}</p>
-      <ul id={listId} role="listbox" aria-label={suggest.title} className="max-h-60 overflow-y-auto py-1">
+      <ul id={listId} role="listbox" aria-label={suggest.title} className="max-h-60 overflow-y-auto overscroll-contain py-1 max-md:max-h-[12.25rem]">
         {suggest.loading && (
           <li role="status" className="px-3 py-2.5 text-sm text-slate-500">
             Đang tìm…
@@ -40,6 +41,11 @@ export function SuggestPopup({ suggest, active, onPick, onHover, listId }: Props
               className={cn('flex min-h-11 w-full items-center gap-2 px-3 text-left', index === active ? 'bg-primary/10' : 'active:bg-slate-50')}
             >
               {item.avatar && <Avatar src={item.avatar.src} name={item.avatar.name} size="sm" />}
+              {item.everyone && (
+                <span aria-hidden className="flex size-8 flex-none items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <AtSign size={18} />
+                </span>
+              )}
               {item.apex && (
                 <span className="flex size-8 flex-none items-center justify-center">
                   <ApexMark size="sm" />

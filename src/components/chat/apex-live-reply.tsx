@@ -12,7 +12,7 @@ import { ApexDrafts } from './apex-drafts';
 const stay = () => undefined;
 
 /** Khung chung của bong bóng APEX (bên trái, viền và nền màu chủ đạo nhạt) */
-export const APEX_BUBBLE_CLS = 'flex min-w-0 flex-col gap-2 rounded-[18px] rounded-bl-[6px] border border-primary/20 bg-primary/5 px-3.5 py-2 text-left';
+export const APEX_BUBBLE_CLS = 'flex min-w-0 flex-col gap-2 rounded-control border border-primary/20 bg-primary/5 px-3.5 py-2 text-left';
 
 /** Câu trả lời đang chạy chữ: chỉ ở máy người gọi; người khác chỉ thấy "đang trả lời…" ở dòng thông báo */
 export function ApexLiveReply({ run }: { run: ApexRun }) {

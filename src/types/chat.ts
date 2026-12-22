@@ -154,12 +154,24 @@ export interface ChatItemRef {
 }
 
 /** Phần mở rộng nằm trong nội dung đã mã hóa của tin */
+/** Thẻ xem trước link, do người gửi tạo và nằm trong nội dung tin đã mã hóa */
+export interface ChatLinkPreview {
+  url: string;
+  title: string;
+  description?: string;
+  /** JPEG nhỏ dạng data URL */
+  image?: string;
+  /** Ảnh ngang: hiện to phía trên */
+  wide?: boolean;
+}
+
 export interface ChatRich {
   reply?: ChatReplyRef;
   mentions?: ChatMention[];
   project?: ChatProjectRef;
   item?: ChatItemRef;
   apex?: ChatApexRich;
+  preview?: ChatLinkPreview;
 }
 
 /** Tin đã giải mã ở máy; `text` rỗng khi không giải được (khóa cũ, bản mã bị sửa) */
@@ -175,6 +187,7 @@ export interface ChatMessageView extends ChatMessage {
   item?: ChatItemRef | null;
   /** Gói câu trả lời APEX (`ChatRich.apex`); chỉ dùng khi `apex?.role === 'reply'` */
   apexRich?: ChatApexRich | null;
+  preview?: ChatLinkPreview;
 }
 
 /** Bản ghi cuộc gọi nằm trong nội dung tin (đã mã hóa như tin thường) */

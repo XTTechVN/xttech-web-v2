@@ -8,22 +8,25 @@ import type { ChatConversationView, ChatMessageView } from '@/types';
 import { decryptEdit } from '@/utils/chat-decrypt';
 
 interface Props {
-  conversation: ChatConversationView;
+  conversation?: ChatConversationView;
   /** Tin đang xem lịch sử sửa; rỗng thì đóng */
   message: ChatMessageView | null;
   onClose: () => void;
+  /** Phía khách tự tải và giải mã bằng phiên khách; không truyền thì dùng API thành viên */
+  load?: (message: ChatMessageView) => Promise<{ at: string; text: string | null }[]>;
 }
 
 const stamp = (iso: string) => `${timeOfDay(iso)} ${dayLabel(iso)}`;
 
 // Lịch sử sửa của một tin: bản hiện tại trước, các bản cũ sau (giải mã ở máy, máy chủ chỉ giữ bản mã)
-export function MessageHistoryDrawer({ conversation, message, onClose }: Props) {
+export function MessageHistoryDrawer({ conversation, message, onClose, load }: Props) {
   const query = useQuery({
     queryKey: ['chat', 'edits', message?.id, message?.editedAt],
     enabled: !!message,
     queryFn: async () => {
-      const edits = await getChatMessageEdits(conversation.id, message!.id);
-      return Promise.all(edits.map(async (e) => ({ at: e.createdAt, text: await decryptEdit(conversation, message!, e) })));
+      if (load) return load(message!);
+      const edits = await getChatMessageEdits(conversation!.id, message!.id);
+      return Promise.all(edits.map(async (e) => ({ at: e.createdAt, text: await decryptEdit(conversation!, message!, e) })));
     },
   });
   const old = (query.data ?? []).slice().reverse();
