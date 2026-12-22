@@ -2,6 +2,13 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-22 (iPhone: không chọn được loa trong; gọi đi từ iPhone không nghe tiếng)
+### Fixed
+- iOS `NativeCallPlugin.swift`: chọn "Loa trong" đặt `mode = voiceChat` trước khi bỏ ghi đè loa ngoài (mode `videoChat`/`default` của WebView mặc định ra loa ngoài nên `override(.none)` không đưa về ốp tai); giới hạn 3 lần tự áp lại lựa chọn để không giành qua lại với WebView.
+- `use-call.ts`: iPhone gọi đi mở lại micro/camera ngay khi bên kia nghe máy, trước khi tạo kết nối (luồng mở từ lúc bắt đầu gọi có thể bị iOS tắt tiếng trong lúc phát nhạc chờ; bên nhận không gặp vì mở micro đúng lúc nghe). Nghi nguyên nhân từ code, chưa xác nhận bằng log.
+- `use-call.ts`: báo chẩn đoán `local_audio` (state/muted/enabled của micro khi tạo kết nối) và `refresh_media` lên log `call_diag`.
+- `chat-call-stats.ts`: báo thêm `kbpsOut` (tốc độ gửi đi) trong log `stats`: bằng 0 khi đang gọi nghĩa là micro của mình không ra tiếng. Log PROD 22/12 cho thấy cuộc gọi `host` RTT ~10ms mà bên nhận 0 kbps suốt 20 giây tới khi mở video thì mới có tiếng, tức là micro bên gọi không gửi cho đến lúc xin camera.
+
 ## [Unreleased] - 2026-12-22 (Cuộc gọi: chọn thiết bị phát tiếng như Zalo/Messenger)
 ### Added
 - Plugin `NativeCall` thêm `getAudioOutputs`, `setAudioOutput`, `requestBluetoothAccess` và sự kiện `audioOutputsChanged` (iOS `NativeCallPlugin.swift`, Android `NativeCallPlugin.java` + `CallAudioRoute.java`). iOS liệt kê qua `AVAudioSession` (`availableInputs`, `currentRoute`), chọn bằng `setPreferredInput` / `overrideOutputAudioPort`, nghe `routeChangeNotification`. Android 12+ dùng `getAvailableCommunicationDevices` / `setCommunicationDevice` + `AudioDeviceCallback`; máy cũ hơn chỉ có loa ngoài / loa trong / tai nghe có dây.

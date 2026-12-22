@@ -184,6 +184,9 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
   const createPeer = (c: CallInfo, stream: MediaStream): Promise<RTCPeerConnection> => {
     const promise = (async () => {
       const { iceServers } = await getChatIceServers();
+      // Chẩn đoán: micro đã bị hệ thống tắt tiếng / kết thúc trước khi nối chưa (iPhone gọi đi từng nghe không ra tiếng)
+      const audio = stream.getAudioTracks()[0];
+      report('local_audio', { state: audio?.readyState, muted: audio?.muted, enabled: audio?.enabled });
       const pc = new RTCPeerConnection({ iceServers: iceServers.map((s) => ({ urls: s.urls, username: s.username ?? undefined, credential: s.credential ?? undefined })) });
       stream.getTracks().forEach((t) => pc.addTrack(t, stream));
       const gathered: Record<string, number> = {};
@@ -234,6 +237,31 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     } catch (e) {
       setError(mediaErrorText(e, video));
       return null;
+    }
+  };
+
+  /**
+   * iOS, người gọi: micro/camera mở từ lúc bắt đầu gọi, rồi nhạc chờ "tút… tút…" (Web Audio) phát suốt lúc đổ chuông, có thể
+   * làm iOS tắt tiếng luồng thu đó. Bên nhận không bị vì mở micro đúng lúc nghe. Nên mở lại ngay trước khi nối; lỗi thì giữ luồng cũ.
+   */
+  const refreshMedia = async (callId: string, video: boolean, old: MediaStream): Promise<MediaStream> => {
+    const oldAudio = old.getAudioTracks()[0];
+    report('refresh_media', { state: oldAudio?.readyState, muted: oldAudio?.muted });
+    try {
+      const fresh = await navigator.mediaDevices.getUserMedia({ audio: true, video: video ? { facingMode: 'user' } : false });
+      if (callRef.current?.callId !== callId) {
+        fresh.getTracks().forEach((t) => t.stop()); // cúp máy trong lúc xin micro: không để micro mới mở mồ côi
+        return old;
+      }
+      fresh.getAudioTracks().forEach((t) => (t.enabled = oldAudio?.enabled ?? true)); // đã tắt micro lúc đang đổ chuông thì giữ tắt
+      fresh.getVideoTracks().forEach((t) => (t.enabled = old.getVideoTracks()[0]?.enabled ?? true));
+      old.getTracks().forEach((t) => t.stop());
+      localRef.current = fresh;
+      setLocalStream(fresh);
+      setFacing('user');
+      return fresh;
+    } catch {
+      return old;
     }
   };
 
@@ -477,7 +505,9 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
         clearTimeout(timers.current.ring);
         stopRingback();
         update({ ...c, phase: 'connecting' });
-        const pc = await createPeer(c, localRef.current);
+        const stream = NativeCall.isIos() ? await refreshMedia(c.callId, c.video, localRef.current) : localRef.current;
+        if (callRef.current?.callId !== c.callId) return; // cúp máy trong lúc mở lại micro: release() đã dừng các track
+        const pc = await createPeer(c, stream);
         await pc.setLocalDescription(await pc.createOffer());
         await signal(c, 'offer', { sdp: pc.localDescription?.toJSON() });
       } else if (event.kind === 'offer' && event.data?.sdp && pcRef.current) {
