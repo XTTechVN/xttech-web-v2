@@ -2,6 +2,12 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-22 (APEX đọc bản vẽ bền hơn, Đợt A + B1)
+
+### Changed
+- Đọc bản vẽ: không gửi tin cho model khi không có trang bảng thống kê/chi tiết cửa nào (hiện thông báo cố định). Mỗi yêu cầu có hạn chót 170 giây, thử lại 1 lần khi mất kết nối/5xx, chờ 5 giây thử lại tối đa 3 lần khi ảnh đang được đọc (429); người dùng bấm dừng thì không thử lại (`callRead`).
+- Bỏ cắt 80 trang: chỉ số trang tới 300, mỗi lần gửi model tối đa 120 trang; tệp nhiều hơn thì thẻ bản vẽ hiện ô "Đọc từ trang ... đến trang ...". Lượt tổng quan chạy song song 3 yêu cầu; lượt tổng quan và chi tiết dùng chung `runPool`. Thông báo cuối cho biết số trang và khoảng trang đã đọc.
+
 ## [Unreleased] - 2026-12-22 (Cấu thành giá theo hãng nhôm, bỏ phương án)
 
 ### Added

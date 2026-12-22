@@ -1,11 +1,21 @@
 import { FileText, Loader2, X } from 'lucide-react';
 import { Button } from '@/components-remake';
-import { ASSISTANT_ATTACHMENT_MAX_DOC_BYTES, DRAWING_PHASE_MAP, DRAWING_PRIVACY_HINT, DRAWING_TOGGLE_LABEL } from '@/config/assistant';
+import {
+  ASSISTANT_ATTACHMENT_MAX_DOC_BYTES,
+  DRAWING_MAX_PAGE_INDEX,
+  DRAWING_PHASE_MAP,
+  DRAWING_PRIVACY_HINT,
+  DRAWING_RANGE_FROM_LABEL,
+  DRAWING_RANGE_TO_LABEL,
+  DRAWING_TOGGLE_LABEL,
+  drawingRangeHint,
+} from '@/config/assistant';
 import type { useDrawingReader } from '@/hooks/use-drawing-reader';
 
 /** Công tắc "đọc như bản vẽ cửa", tiến độ đọc và thông báo trang lỗi, đứng trên khung soạn tin */
 export function DrawingCard({ drawing }: { drawing: ReturnType<typeof useDrawingReader> }) {
-  const { candidate, progress, notice, wrongProject } = drawing;
+  const { candidate, progress, notice, wrongProject, needsRange, rangeError } = drawing;
+  const range = candidate?.range;
   return (
     <>
       {notice && (
@@ -50,6 +60,35 @@ export function DrawingCard({ drawing }: { drawing: ReturnType<typeof useDrawing
           )}
 
           {candidate.on && !candidate.checking && <p className="text-xs text-slate-500">{DRAWING_PRIVACY_HINT}</p>}
+          {needsRange && range && candidate?.numPages && (
+            <div className="flex flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span>{DRAWING_RANGE_FROM_LABEL}</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={DRAWING_MAX_PAGE_INDEX}
+                  aria-label={DRAWING_RANGE_FROM_LABEL}
+                  value={Number.isNaN(range.from) ? '' : range.from}
+                  disabled={!!progress}
+                  onChange={(event) => drawing.setRange({ ...range, from: event.target.valueAsNumber })}
+                  className="h-8 w-20 rounded-control border border-slate-300 px-2 tabular-nums"
+                />
+                <span>{DRAWING_RANGE_TO_LABEL}</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={DRAWING_MAX_PAGE_INDEX}
+                  aria-label={DRAWING_RANGE_TO_LABEL}
+                  value={Number.isNaN(range.to) ? '' : range.to}
+                  disabled={!!progress}
+                  onChange={(event) => drawing.setRange({ ...range, to: event.target.valueAsNumber })}
+                  className="h-8 w-20 rounded-control border border-slate-300 px-2 tabular-nums"
+                />
+              </div>
+              <p className={rangeError ? 'text-xs text-red-700' : 'text-xs text-slate-500'}>{rangeError || drawingRangeHint(candidate.numPages)}</p>
+            </div>
+          )}
           {wrongProject && <p className="text-xs text-amber-800">Mở lại đúng dự án lúc chọn tệp để đọc bản vẽ này.</p>}
           {progress && (
             <div className="flex flex-wrap items-center justify-between gap-2">

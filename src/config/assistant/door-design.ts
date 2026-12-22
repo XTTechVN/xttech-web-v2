@@ -34,9 +34,19 @@ export const APEX_DOOR_SKIP_REASON_MAP: Record<AssistantDoorSkipReason, string> 
 
 // --- Đọc bản vẽ PDF tại trình duyệt ---
 
-export const DRAWING_MAX_PAGES = 80;
+/** Số trang lớn nhất máy chủ nhận (chỉ số trang từ 1 đến đây) */
+export const DRAWING_MAX_PAGE_INDEX = 300;
+/** Số trang tối đa gửi tới model trong một lần đọc; tệp nhiều hơn thì người dùng chọn khoảng trang */
+export const DRAWING_MAX_MODEL_PAGES = 120;
+/** Số yêu cầu đọc cả trang (lượt 1) gửi song song */
+export const DRAWING_OVERVIEW_CONCURRENCY = 3;
 /** Số yêu cầu đọc ảnh cắt từng cửa (lượt 2) gửi song song; cũng là số ảnh tối đa giữ trong bộ nhớ */
 export const DRAWING_DETAIL_CONCURRENCY = 4;
+/** Hạn chót một yêu cầu đọc ảnh (ms) */
+export const DRAWING_CALL_TIMEOUT_MS = 170_000;
+/** Ảnh đang được đọc ở yêu cầu khác: chờ bấy nhiêu ms rồi thử lại, tối đa bấy nhiêu lần */
+export const DRAWING_RATE_LIMIT_WAIT_MS = 5000;
+export const DRAWING_RATE_LIMIT_RETRIES = 3;
 /** Ảnh gửi đi: cạnh tối đa (px) và dung lượng tối đa, khớp giới hạn của máy chủ */
 export const DRAWING_IMAGE_MAX_SIDE = 1568;
 export const DRAWING_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
@@ -52,3 +62,13 @@ export const DRAWING_PHASE_MAP: Record<DrawingProgress['phase'], string> = {
 };
 
 export const drawingDefaultMessage = (fileName: string) => `Tạo cửa từ bản vẽ ${fileName}`;
+
+export const drawingNoDoorNotice = (pagesRead: number) => `Đã đọc ${pagesRead} trang, không thấy bảng thống kê hay chi tiết cửa nào.`;
+export const drawingReadRangeNotice = (pagesRead: number, from: number, to: number, totalPages: number) =>
+  `Đã đọc ${pagesRead} trang (trang ${from} đến ${to} trong ${totalPages} trang).`;
+export const DRAWING_RANGE_FROM_LABEL = 'Đọc từ trang';
+export const DRAWING_RANGE_TO_LABEL = 'đến trang';
+export const drawingRangeHint = (totalPages: number) =>
+  `Tệp có ${totalPages} trang; mỗi lần đọc tối đa ${DRAWING_MAX_MODEL_PAGES} trang (trang 1 đến ${DRAWING_MAX_PAGE_INDEX}).`;
+export const drawingRangeError = (totalPages: number) =>
+  `Khoảng trang không hợp lệ: từ 1 đến ${Math.min(totalPages, DRAWING_MAX_PAGE_INDEX)}, tối đa ${DRAWING_MAX_MODEL_PAGES} trang.`;

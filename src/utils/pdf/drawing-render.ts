@@ -24,12 +24,12 @@ export async function sha256Hex(data: ArrayBuffer): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-/** Trang đầu lớn hơn A3 thì nhiều khả năng là bản vẽ */
-export async function isLargeSheet(file: File): Promise<boolean> {
+/** Trang đầu lớn hơn A3 thì nhiều khả năng là bản vẽ; kèm tổng số trang */
+export async function inspectDrawing(file: File): Promise<{ large: boolean; numPages: number }> {
   const pdf = await openDrawing(await file.arrayBuffer());
   try {
     const { width, height } = (await pdf.getPage(1)).getViewport({ scale: 1 });
-    return Math.max(width, height) > A3_LONG_PT || Math.min(width, height) > A3_SHORT_PT;
+    return { large: Math.max(width, height) > A3_LONG_PT || Math.min(width, height) > A3_SHORT_PT, numPages: pdf.numPages };
   } finally {
     await pdf.loadingTask.destroy();
   }

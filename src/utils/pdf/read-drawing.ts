@@ -1,9 +1,11 @@
-// Đọc bản vẽ hai lượt: cả trang để tìm cửa, rồi ảnh cắt nét cao của từng cửa. Lượt 1 tuần tự, lượt 2 song song có giới hạn
+// Đọc bản vẽ hai lượt: cả trang để tìm cửa, rồi ảnh cắt nét cao của từng cửa. Cả hai lượt song song có giới hạn
 import { isAxiosError } from 'axios';
-import { createDrawingRead } from '@/actions/assistant';
-import { DRAWING_DETAIL_CONCURRENCY, DRAWING_MAX_PAGES } from '@/config/assistant';
-import type { AssistantDrawingBox } from '@/types';
+import { DRAWING_DETAIL_CONCURRENCY, DRAWING_OVERVIEW_CONCURRENCY } from '@/config/assistant';
+import type { AssistantDrawingBox, AssistantDrawingPageType, AssistantDrawingReadPayload } from '@/types';
+import { callRead, errorCode, isConnectionFailure } from './drawing-call';
+import { defaultDrawingRange, isValidDrawingRange, type DrawingPageRange } from './drawing-range';
 import { openDrawing, renderPageJpeg, sha256Hex } from './drawing-render';
+import { runPool } from './run-pool';
 
 export interface DrawingProgress {
   phase: 'preparing' | 'overview' | 'detail';
@@ -15,6 +17,10 @@ export interface DrawingReadOutcome {
   readCount: number;
   failedPages: number[];
   totalPages: number;
+  /** Khoảng trang đã đọc */
+  range: DrawingPageRange;
+  /** Số trang đã đọc xong ở lượt tổng quan, theo loại trang */
+  pageTypeCounts: Record<AssistantDrawingPageType, number>;
 }
 
 /** Lỗi mà trang nào gửi tiếp cũng vấp: dừng hẳn thay vì bỏ qua */
@@ -32,11 +38,6 @@ export class DrawingConnectionError extends Error {
 
 type ErrorBody = { details?: { code?: string } | unknown[] };
 
-function errorCode(data: ErrorBody | undefined): string | undefined {
-  const details = data?.details;
-  return details && !Array.isArray(details) ? details.code : undefined;
-}
-
 function isFatal(error: unknown): boolean {
   if (!isAxiosError<ErrorBody>(error) || !error.response) return false;
   const { status, data } = error.response;
@@ -47,90 +48,95 @@ function isFatal(error: unknown): boolean {
   return status === 422 && errorCode(data) === 'MODEL_NO_VISION';
 }
 
-/** Không có phản hồi (mất mạng) hoặc 5xx */
-function isConnectionFailure(error: unknown): boolean {
-  if (!isAxiosError(error)) return false;
-  return !error.response || error.response.status >= 500;
-}
-
 interface Options {
   projectId: number;
   signal: AbortSignal;
   onProgress: (progress: DrawingProgress) => void;
+  /** Mặc định: cả tệp nếu không quá số trang gửi model */
+  pageRange?: DrawingPageRange;
 }
 
-export async function readDrawing(file: File, { projectId, signal, onProgress }: Options): Promise<DrawingReadOutcome> {
-  onProgress({ phase: 'preparing', current: 0, total: 0 });
-  const data = await file.arrayBuffer();
-  const fileHash = await sha256Hex(data); // băm trước: pdf.js chuyển vùng nhớ sang worker
-  const pdf = await openDrawing(data);
-  const failed = new Set<number>();
-  const meta = { projectId, fileHash, fileName: file.name };
-  let readCount = 0;
-  let connectionFailures = 0;
+type PageMeta = Pick<AssistantDrawingReadPayload, 'projectId' | 'fileHash' | 'fileName'>;
+interface DoorBox {
+  pageNumber: number;
+  box: AssistantDrawingBox;
+}
 
-  const attemptWith = async (abortSignal: AbortSignal, pageNumber: number, run: () => Promise<void>) => {
-    abortSignal.throwIfAborted();
+/** Gói một lần đọc: trang lỗi (không phải lỗi dừng hẳn) vào `failed`; mất kết nối liên tiếp thì ném `DrawingConnectionError` */
+function createAttempt(failed: Set<number>, onRead: () => void) {
+  let connectionFailures = 0; // đếm theo thứ tự hoàn tất; mọi cập nhật chạy đồng bộ nên an toàn khi song song
+  return async (signal: AbortSignal, pageNumber: number, run: () => Promise<void>) => {
+    signal.throwIfAborted();
     try {
       await run();
-      readCount += 1;
+      onRead();
       connectionFailures = 0;
     } catch (error) {
-      if (abortSignal.aborted) throw error;
-      if (isFatal(error)) throw error;
+      if (signal.aborted || isFatal(error)) throw error;
       connectionFailures = isConnectionFailure(error) ? connectionFailures + 1 : 0;
       if (connectionFailures >= MAX_CONNECTION_FAILURES) throw new DrawingConnectionError();
       failed.add(pageNumber);
     }
   };
-  const attempt = (pageNumber: number, run: () => Promise<void>) => attemptWith(signal, pageNumber, run);
+}
 
+export async function readDrawing(file: File, { projectId, signal, onProgress, pageRange }: Options): Promise<DrawingReadOutcome> {
+  onProgress({ phase: 'preparing', current: 0, total: 0 });
+  const data = await file.arrayBuffer();
+  const fileHash = await sha256Hex(data); // băm trước: pdf.js chuyển vùng nhớ sang worker
+  const pdf = await openDrawing(data);
   try {
-    const total = Math.min(pdf.numPages, DRAWING_MAX_PAGES);
-    const details: Array<{ pageNumber: number; box: AssistantDrawingBox }> = [];
-    for (let pageNumber = 1; pageNumber <= total; pageNumber += 1) {
-      onProgress({ phase: 'overview', current: pageNumber, total });
-      await attempt(pageNumber, async () => {
-        const page = await pdf.getPage(pageNumber);
-        const image = await renderPageJpeg(page);
-        const result = await createDrawingRead({ ...meta, pageNumber, kind: 'overview' }, image, signal);
-        if (result.pageType === 'detail') details.push(...result.boxes.map((box) => ({ pageNumber, box })));
-        page.cleanup();
-      });
-    }
-    // Lượt 2 song song: lỗi dừng hẳn hủy các yêu cầu còn bay qua `inner`
-    const inner = new AbortController();
-    const forwardAbort = () => inner.abort(signal.reason);
-    signal.addEventListener('abort', forwardAbort);
-    let fatalError: unknown;
-    let done = 0;
-    let next = 0;
+    const range = pageRange ?? defaultDrawingRange(pdf.numPages);
+    if (!isValidDrawingRange(range, pdf.numPages)) throw new RangeError('Khoảng trang không hợp lệ');
+    const pages = Array.from({ length: range.to - range.from + 1 }, (_, index) => range.from + index);
+    const meta: PageMeta = { projectId, fileHash, fileName: file.name };
+    const failed = new Set<number>();
+    const pageTypeCounts: Record<AssistantDrawingPageType, number> = { schedule: 0, detail: 0, other: 0 };
+    let readCount = 0;
+    const attempt = createAttempt(failed, () => {
+      readCount += 1;
+    });
+
+    const details: DoorBox[] = [];
+    let overviewDone = 0;
+    onProgress({ phase: 'overview', current: 0, total: pages.length });
+    await runPool(
+      pages,
+      DRAWING_OVERVIEW_CONCURRENCY,
+      async (pageNumber, inner) => {
+        await attempt(inner, pageNumber, async () => {
+          const page = await pdf.getPage(pageNumber);
+          const image = await renderPageJpeg(page);
+          page.cleanup();
+          const result = await callRead({ ...meta, pageNumber, kind: 'overview' }, image, inner);
+          pageTypeCounts[result.pageType ?? 'other'] += 1;
+          if (result.pageType === 'detail') details.push(...result.boxes.map((box) => ({ pageNumber, box })));
+        });
+        overviewDone += 1;
+        onProgress({ phase: 'overview', current: overviewDone, total: pages.length });
+      },
+      signal,
+    );
+    details.sort((a, b) => a.pageNumber - b.pageNumber); // song song nên thứ tự hoàn tất lộn xộn
+
+    let detailDone = 0;
     onProgress({ phase: 'detail', current: 0, total: details.length });
-    const worker = async () => {
-      while (next < details.length && !inner.signal.aborted) {
-        const { pageNumber, box } = details[next++];
-        try {
-          await attemptWith(inner.signal, pageNumber, async () => {
-            const page = await pdf.getPage(pageNumber);
-            const image = await renderPageJpeg(page, box.box);
-            await createDrawingRead({ ...meta, pageNumber, kind: 'detail', code: box.code }, image, inner.signal);
-          });
-          done += 1;
-          onProgress({ phase: 'detail', current: done, total: details.length });
-        } catch (error) {
-          if (fatalError === undefined) fatalError = error;
-          inner.abort(error);
-        }
-      }
-    };
-    try {
-      await Promise.all(Array.from({ length: Math.min(DRAWING_DETAIL_CONCURRENCY, details.length) }, worker));
-    } finally {
-      signal.removeEventListener('abort', forwardAbort);
-    }
-    if (signal.aborted) throw signal.reason;
-    if (fatalError !== undefined) throw fatalError;
-    return { readCount, failedPages: [...failed].sort((a, b) => a - b), totalPages: pdf.numPages };
+    await runPool(
+      details,
+      DRAWING_DETAIL_CONCURRENCY,
+      async ({ pageNumber, box }, inner) => {
+        await attempt(inner, pageNumber, async () => {
+          const page = await pdf.getPage(pageNumber);
+          const image = await renderPageJpeg(page, box.box);
+          page.cleanup();
+          await callRead({ ...meta, pageNumber, kind: 'detail', code: box.code }, image, inner);
+        });
+        detailDone += 1;
+        onProgress({ phase: 'detail', current: detailDone, total: details.length });
+      },
+      signal,
+    );
+    return { readCount, failedPages: [...failed].sort((a, b) => a - b), totalPages: pdf.numPages, range, pageTypeCounts };
   } finally {
     await pdf.loadingTask.destroy();
   }
