@@ -2,6 +2,14 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-22 (Gọi thoại iPhone: mất tiếng, báo tín hiệu yếu)
+### Fixed
+- iOS `NativeCallPlugin.swift` `startCallService`: bỏ `setCategory(.playAndRecord, .voiceChat)` và `overrideOutputAudioPort`, chỉ còn `setActive(true)` (WebView đã tự đặt category khi mở micro; app đặt chồng lên nghi gây mất tiếng từ 16/12).
+- `use-call.ts` `accept`: iOS không `cancelCall` (kết thúc CallKit) ngay khi bắt máy nữa mà chờ `pc_connected`, vì CallKit kết thúc làm iOS gỡ audio session đúng lúc WebView mở micro. Android giữ nguyên (tắt thông báo ngay). Cuộc gọi thất bại vẫn qua `finish` nên CallKit luôn được dọn.
+- `call-overlay.tsx`: chỉ chọn loa ngoài/trong khi `phase === 'active'` (trước đó cả lúc `connecting`).
+- `native-call.ts` xuất thêm `NativeCall.isIos`.
+- Nguyên nhân là suy luận từ code (TURN đã có và còn sống), chưa thử trên iPhone thật: cần build lại app iOS.
+
 ## [Unreleased] - 2026-12-22 (Excel xuất ra: sheet đóng băng thiếu vùng chọn)
 ### Fixed
 - `xlsx-openxml-packager.ts`: sheet có đóng băng dòng đầu (phiếu kho, hai sheet đặt kính) nay ghi thêm `<selection pane="bottomLeft">` như Excel tự ghi. Trước đó thiếu, một số bản Excel coi như đang chọn nhiều vùng (ô tên trống) và báo "This action won't work on multiple selections", không thêm sheet / copy được dù người dùng không chọn gì. Chưa thử trên Excel 2016 thật.

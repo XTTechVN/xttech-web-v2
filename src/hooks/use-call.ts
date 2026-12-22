@@ -206,6 +206,7 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
         report(`pc_${pc.connectionState}`);
         if (pc.connectionState === 'connected') {
           restarts.current = 0;
+          if (!c.outgoing && NativeCall.isIos()) void NativeCall.cancelCall(c.callId); // iOS: giờ mới kết thúc CallKit (xem `accept`)
           const cur = callRef.current;
           if (cur?.callId === c.callId && cur.phase !== 'active') update({ ...cur, phase: 'active', startedAt: Date.now() });
         } else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
@@ -312,7 +313,9 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     if (!c || c.phase !== 'incoming') return;
     ringOff();
     clearTimeout(timers.current.ring);
-    void NativeCall.cancelCall(c.callId);
+    // iOS: kết thúc CallKit làm iOS gỡ audio session giữa lúc WebView đang mở micro → mất tiếng. Chờ cuộc gọi nối xong
+    // (`pc_connected` bên dưới; thất bại thì `finish` cũng gọi cancelCall) rồi mới kết thúc CallKit. Android: tắt thông báo ngay.
+    if (!NativeCall.isIos()) void NativeCall.cancelCall(c.callId);
     const stream = await openMedia(c.video);
     if (!stream) return finish('failed', true);
     const next: CallInfo = { ...c, phase: 'connecting' };
