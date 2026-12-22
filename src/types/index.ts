@@ -91,6 +91,7 @@ export * from './door-series';
 export * from './profile';
 export * from './glass';
 export * from './accessory-combo';
+export * from './accessory-replacement';
 // Document & Category
 export * from './document';
 export * from './document-rule';

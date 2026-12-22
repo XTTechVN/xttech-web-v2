@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { CheckCircle2, Download, Layers, PauseCircle, Plus, Settings2, Upload, Wrench } from 'lucide-react';
+import { CheckCircle2, Download, History, Layers, PauseCircle, Plus, Settings2, Upload, Wrench } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { bulkDeleteAccessories, deleteAccessory, deleteAccessoryCategory, exportAccessoriesExcel, getAccessories, getAccessoryCategories, getBrands } from '@/actions';
 import { BulkDeleteButtons, useCatalogBulkDelete } from '@/components/catalog';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, StatGrid, TabState } from '@/components-remake';
+import { PLATFORM_ORG_KIND } from '@/config';
 import { useCan, useCatalogReadOnly, useDebounce } from '@/hooks';
 import { getDefaultBrandId, type Accessory, type AccessoryCategory } from '@/types';
 import { showErrorToast } from '@/utils';
@@ -22,16 +23,17 @@ import { CategoryFormDrawer } from './_components/category-form-drawer';
 import { UndeclaredPricingNotice } from './_components/undeclared-pricing-notice';
 import { useUndeclaredAccessories } from './_components/use-undeclared-accessories';
 import { AccessoryExcelDrawer } from './_components/modals/accessory-excel-drawer';
+import { ReplaceDrawer, ReplaceHistoryDrawer } from './_components/replace';
 
 const refreshAccessories = () => {
-  ['accessories', 'accessories-list', 'accessory-combos', 'accessory-combos-list', 'all-accessories-dropdown'].forEach((k) =>
+  ['accessories', 'accessories-list', 'accessory-combos', 'accessory-combos-list', 'all-accessories-dropdown', 'accessory-replacements'].forEach((k) =>
     queryClient.invalidateQueries({ queryKey: [k] }),
   );
 };
 
 // Phụ kiện, roan và keo theo hãng; hãng chọn trong bộ lọc
 export default function AccessoriesTab() {
-  const { can } = useCan();
+  const { can, me } = useCan();
   const { isPlatformAdmin } = useCatalogReadOnly();
   const [search, setSearch] = useState('');
   const [pickedBrandId, setPickedBrandId] = useState<number | null>(null);
@@ -45,6 +47,8 @@ export default function AccessoriesTab() {
   const [excelOpen, setExcelOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [onlyUndeclared, setOnlyUndeclared] = useState(false);
+  const [replacing, setReplacing] = useState<Accessory | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const kw = useDebounce(search.trim(), 300);
 
   const brandsQuery = useQuery({
@@ -140,6 +144,9 @@ export default function AccessoriesTab() {
     setForm({ accessory });
   };
 
+  // Org nền tảng không thay thế được (server từ chối), nên ẩn nút thay vì để bấm rồi báo lỗi
+  const canReplace = can('catalog:update') && me?.org.kind !== PLATFORM_ORG_KIND;
+
   const stats = [
     { label: 'Phụ kiện của hãng', value: rows.length, icon: Wrench },
     { label: 'Đang hoạt động', value: rows.filter((a) => a.isActive !== false).length, icon: CheckCircle2 },
@@ -183,6 +190,11 @@ export default function AccessoriesTab() {
           {!bulk.isBulkMode && can('catalog:import') && (
             <Button variant="outline" icon={<Upload size={16} />} iconOnly="mobile" onClick={() => setExcelOpen(true)}>
               Nhập Excel
+            </Button>
+          )}
+          {!bulk.isBulkMode && can('catalog:read') && (
+            <Button variant="outline" icon={<History size={16} />} iconOnly="mobile" onClick={() => setHistoryOpen(true)}>
+              Lịch sử thay thế
             </Button>
           )}
           {!bulk.isBulkMode && can('catalog:update') && (
@@ -241,12 +253,32 @@ export default function AccessoriesTab() {
         brands={brands}
         canEdit={can('catalog:update')}
         canDelete={can('catalog:delete')}
+        canReplace={canReplace}
         onClose={() => setSelectedId(null)}
         onEdit={openForm}
         onDelete={(a) => {
           setSelectedId(null);
           setDeleting(a);
         }}
+        onReplace={(a) => {
+          setSelectedId(null);
+          setReplacing(a);
+        }}
+      />
+      <ReplaceDrawer
+        accessory={replacing}
+        onClose={() => setReplacing(null)}
+        onChanged={refreshAccessories}
+        onOpenHistory={() => {
+          setReplacing(null);
+          setHistoryOpen(true);
+        }}
+      />
+      <ReplaceHistoryDrawer
+        isOpen={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        canRevert={canReplace}
+        onChanged={refreshAccessories}
       />
       <AccessoryFormDrawer
         isOpen={!!form}

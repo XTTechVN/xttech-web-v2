@@ -1,6 +1,6 @@
 'use client';
 
-import { Pencil, Trash2 } from 'lucide-react';
+import { ArrowRightLeft, Pencil, Trash2 } from 'lucide-react';
 import { CatalogOriginTags, RestoreToDefault, isItemCustomized } from '@/components/catalog';
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
 import { formatAccessoryUnit, type Accessory, type Brand } from '@/types';
@@ -15,13 +15,16 @@ interface Props {
   brands: Brand[];
   canEdit: boolean;
   canDelete: boolean;
+  /** Hiện nút Thay thế (cần quyền sửa danh mục và không ở org nền tảng) */
+  canReplace: boolean;
   onClose: () => void;
   onEdit: (a: Accessory) => void;
   onDelete: (a: Accessory) => void;
+  onReplace: (a: Accessory) => void;
 }
 
 // Xem nhanh một phụ kiện; Sửa mở drawer form riêng
-export function AccessoryDrawer({ accessory: a, brands, canEdit, canDelete, onClose, onEdit, onDelete }: Props) {
+export function AccessoryDrawer({ accessory: a, brands, canEdit, canDelete, canReplace, onClose, onEdit, onDelete, onReplace }: Props) {
   const { can } = useCan();
   const image = a && accessoryImage(a);
   return (
@@ -44,6 +47,11 @@ export function AccessoryDrawer({ accessory: a, brands, canEdit, canDelete, onCl
                 {canEdit && (
                   <IconAction label="Sửa" onClick={() => onEdit(a)}>
                     <Pencil size={16} />
+                  </IconAction>
+                )}
+                {canReplace && (
+                  <IconAction label="Thay thế bằng phụ kiện khác" onClick={() => onReplace(a)}>
+                    <ArrowRightLeft size={16} />
                   </IconAction>
                 )}
                 {canDelete && (

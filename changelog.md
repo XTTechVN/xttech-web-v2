@@ -2,6 +2,15 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-22 (Thay thế phụ kiện hàng loạt trong combo)
+Kế hoạch: `implementation_plan_accessory_replacement.md`. **Chưa thử trên trình duyệt.** Deploy BE trước, FE sau.
+### Added
+- Nút "Thay thế bằng phụ kiện khác" trong `accessory-drawer.tsx` (hiện khi `can('catalog:update')` và `me.org.kind !== 'system'`) mở drawer thay thế: chọn phụ kiện mới, xem trước bảng combo (tick/bỏ từng combo, số lượng cũ → mới, chênh lệch giá vốn, cảnh báo), xác nhận lệch đơn vị / nhóm tính tiền, áp dụng, kết quả. Nút "Lịch sử thay thế" trên thanh công cụ (cần `catalog:read`) mở drawer lịch sử có phân trang, xem chi tiết trước/sau và hoàn tác (`ConfirmDelete`).
+- `src/actions/accessory-replacement/`, `src/types/accessory-replacement.ts`, `src/config/accessory-replacement.ts`, thư mục `accessories/_components/replace/`.
+### Tồn đọng (minor, QA)
+- `accessories/index.tsx` tăng lên 328 dòng (chuẩn < 300): nên gom state và hai drawer vào wrapper.
+- `ReplaceContent` chưa có `key={accessory.id}`.
+
 ## [Unreleased] - 2026-12-22 (iPhone: không chọn được loa trong; gọi đi từ iPhone không nghe tiếng)
 ### Fixed
 - iOS `NativeCallPlugin.swift`: chọn "Loa trong" đặt `mode = voiceChat` trước khi bỏ ghi đè loa ngoài (mode `videoChat`/`default` của WebView mặc định ra loa ngoài nên `override(.none)` không đưa về ốp tai); giới hạn 3 lần tự áp lại lựa chọn để không giành qua lại với WebView.
