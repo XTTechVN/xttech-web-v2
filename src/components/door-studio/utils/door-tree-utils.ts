@@ -366,7 +366,7 @@ export const applySashTypeToCluster = (
   const clusterContainer = isParentCluster ? parentNode : isTargetCluster ? targetNode : null;
   const activeContainer = clusterContainer || targetNode;
 
-  // 2. NẾU LÀ CẤU HÌNH TRONG CATALOG (50+ KIỂU CÁNH WINDOVA)
+  // 2. NẾU LÀ CẤU HÌNH TRONG CATALOG (50+ KIỂU CÁNH)
   if (layout) {
     // 2.1: Cấu hình nhiều cánh (N >= 2)
     if (layout.sashes.length > 1) {

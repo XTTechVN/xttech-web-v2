@@ -9,6 +9,8 @@ export interface CallQuality {
   /** % gói nhận bị mất trong lần đo gần nhất */
   lossPct: number;
   kbpsIn: number;
+  /** Tốc độ gửi đi (kbps): 0 trong khi đang gọi nghĩa là micro của mình không ra tiếng (iPhone gọi đi từng bị) */
+  kbpsOut: number;
   route: CallRoute;
   /** Giao thức nối tới TURN (udp/tcp/tls) khi `route = relay` */
   relayProtocol?: string;
@@ -20,11 +22,12 @@ export interface StatsCursor {
   bytes: number;
   received: number;
   lost: number;
+  sent: number;
 }
 
-export const EMPTY_CURSOR: StatsCursor = { at: 0, bytes: 0, received: 0, lost: 0 };
+export const EMPTY_CURSOR: StatsCursor = { at: 0, bytes: 0, received: 0, lost: 0, sent: 0 };
 
-export const NO_SIGNAL: CallQuality = { level: 0, rttMs: null, lossPct: 0, kbpsIn: 0, route: 'unknown' };
+export const NO_SIGNAL: CallQuality = { level: 0, rttMs: null, lossPct: 0, kbpsIn: 0, kbpsOut: 0, route: 'unknown' };
 
 const LEVEL_TEXT = ['Mất tín hiệu', 'Tín hiệu yếu', 'Tín hiệu trung bình', 'Tín hiệu tốt'] as const;
 export const qualityText = (level: CallQuality['level']): string => LEVEL_TEXT[level];
@@ -51,16 +54,19 @@ export async function sampleCall(pc: RTCPeerConnection, prev: StatsCursor): Prom
   let bytes = 0;
   let received = 0;
   let lost = 0;
+  let sent = 0;
   for (const r of reports) {
+    if (r.type === 'outbound-rtp') sent += num(r.bytesSent);
     if (r.type !== 'inbound-rtp') continue;
     bytes += num(r.bytesReceived);
     received += num(r.packetsReceived);
     lost += num(r.packetsLost);
   }
   const now = performance.now();
-  const cursor: StatsCursor = { at: now, bytes, received, lost };
+  const cursor: StatsCursor = { at: now, bytes, received, lost, sent };
   const seconds = prev.at ? (now - prev.at) / 1000 : 0;
   const kbpsIn = seconds > 0 ? Math.max(0, ((bytes - prev.bytes) * 8) / 1000 / seconds) : 0;
+  const kbpsOut = seconds > 0 ? Math.max(0, ((sent - prev.sent) * 8) / 1000 / seconds) : 0;
   const dRecv = Math.max(0, received - prev.received);
   const dLost = Math.max(0, lost - prev.lost);
   const lossPct = dRecv + dLost > 0 ? (dLost / (dRecv + dLost)) * 100 : 0;
@@ -75,6 +81,7 @@ export async function sampleCall(pc: RTCPeerConnection, prev: StatsCursor): Prom
       rttMs: rtt,
       lossPct: Math.round(lossPct * 10) / 10,
       kbpsIn: Math.round(kbpsIn),
+      kbpsOut: Math.round(kbpsOut),
       route,
       relayProtocol: route === 'relay' ? (local?.relayProtocol as string | undefined) : undefined,
     },

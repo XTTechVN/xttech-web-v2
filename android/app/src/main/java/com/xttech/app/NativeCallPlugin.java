@@ -4,8 +4,13 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
+import android.media.AudioDeviceCallback;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.TextUtils;
@@ -15,10 +20,13 @@ import androidx.annotation.Nullable;
 import androidx.core.app.NotificationManagerCompat;
 
 import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 
 /**
  * Cầu nối JS <-> thông báo cuộc gọi đến native.
@@ -28,12 +36,22 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  *  - Khởi động nguội (Intent đầu tiên của Activity) hoặc receiver chạy khi app chưa chạy: lưu SharedPreferences,
  *    JS lấy bằng getPendingAction() (đọc xong là xóa, hết hạn sau 60 giây).
  */
-@CapacitorPlugin(name = "NativeCall")
+@CapacitorPlugin(
+    name = "NativeCall",
+    // Android 12+: cần để thấy và chọn tai nghe Bluetooth trong cuộc gọi
+    permissions = { @Permission(alias = "bluetooth", strings = { "android.permission.BLUETOOTH_CONNECT" }) }
+)
 public class NativeCallPlugin extends Plugin {
     private static final String TAG = "NativeCallPlugin";
 
     /** Plugin đang sống (Activity còn); để receiver "Từ chối" phát sự kiện khi app đang chạy ngầm. */
     private static volatile NativeCallPlugin liveInstance;
+
+    /** Hỏi quyền Bluetooth tối đa một lần mỗi lần mở app (hỏi liên tục sẽ bị hệ thống chặn hẳn). */
+    private static boolean bluetoothAsked = false;
+
+    /** Cắm / rút tai nghe, Bluetooth kết nối / ngắt: báo JS danh sách thiết bị phát mới. */
+    private AudioDeviceCallback deviceCallback;
 
     /** Intent đầu tiên (BridgeActivity.load gọi onNewIntent(getIntent())) = khởi động nguội. */
     private boolean initialIntentSeen = false;
@@ -53,6 +71,7 @@ public class NativeCallPlugin extends Plugin {
     protected void handleOnDestroy() {
         CallRinger.stop(CallRinger.Owner.APP);
         CallForegroundService.stop(getContext());
+        unwatchAudioDevices();
         CallAudioRoute.reset(getContext());
         if (liveInstance == this) {
             liveInstance = null;
@@ -83,6 +102,7 @@ public class NativeCallPlugin extends Plugin {
     @PluginMethod
     public void stopCallService(PluginCall call) {
         CallForegroundService.stop(getContext());
+        unwatchAudioDevices();
         CallAudioRoute.reset(getContext());
         call.resolve();
     }
@@ -94,6 +114,73 @@ public class NativeCallPlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("applied", CallAudioRoute.setSpeaker(getContext(), enabled));
         call.resolve(ret);
+    }
+
+    private JSObject outputsPayload() {
+        JSObject ret = new JSObject();
+        ret.put("outputs", CallAudioRoute.listOutputs(getContext()));
+        return ret;
+    }
+
+    /** Danh sách thiết bị phát (loa ngoài, loa trong, tai nghe…) và thiết bị đang dùng; bắt đầu theo dõi cắm / rút thiết bị. */
+    @PluginMethod
+    public void getAudioOutputs(PluginCall call) {
+        watchAudioDevices();
+        call.resolve(outputsPayload());
+    }
+
+    @PluginMethod
+    public void setAudioOutput(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("applied", CallAudioRoute.selectOutput(getContext(), call.getString("id", "")));
+        call.resolve(ret);
+    }
+
+    /** Android 12+: xin quyền BLUETOOTH_CONNECT (một lần mỗi lần mở app); máy cũ hơn không cần. */
+    @PluginMethod
+    public void requestBluetoothAccess(PluginCall call) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || getPermissionState("bluetooth") == PermissionState.GRANTED || bluetoothAsked) {
+            resolveBluetooth(call);
+            return;
+        }
+        bluetoothAsked = true;
+        requestPermissionForAlias("bluetooth", call, "onBluetoothResult");
+    }
+
+    @PermissionCallback
+    private void onBluetoothResult(PluginCall call) {
+        resolveBluetooth(call);
+    }
+
+    private void resolveBluetooth(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("granted", Build.VERSION.SDK_INT < Build.VERSION_CODES.S || getPermissionState("bluetooth") == PermissionState.GRANTED);
+        call.resolve(ret);
+    }
+
+    private void watchAudioDevices() {
+        if (deviceCallback != null) return;
+        AudioManager audio = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+        if (audio == null) return;
+        deviceCallback = new AudioDeviceCallback() {
+            @Override
+            public void onAudioDevicesAdded(AudioDeviceInfo[] added) {
+                notifyListeners("audioOutputsChanged", outputsPayload());
+            }
+
+            @Override
+            public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) {
+                notifyListeners("audioOutputsChanged", outputsPayload());
+            }
+        };
+        audio.registerAudioDeviceCallback(deviceCallback, new Handler(Looper.getMainLooper()));
+    }
+
+    private void unwatchAudioDevices() {
+        if (deviceCallback == null) return;
+        AudioManager audio = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+        if (audio != null) audio.unregisterAudioDeviceCallback(deviceCallback);
+        deviceCallback = null;
     }
 
     @Override

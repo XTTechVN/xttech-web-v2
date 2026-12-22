@@ -8,6 +8,7 @@ import {
   drawingNoDoorNotice,
   drawingRangeError,
   drawingReadRangeNotice,
+  drawingSkippedNotice,
 } from '@/config/assistant';
 import type { AssistantAttachment } from '@/types';
 import { assistantErrorMessage } from '@/utils/assistant';
@@ -29,6 +30,10 @@ interface Candidate {
   numPages?: number;
   /** Khoảng trang sẽ đọc */
   range?: DrawingPageRange;
+  /** Trang đã bỏ qua theo chữ ở lần đọc trước (chưa gửi tin) */
+  skippedPages?: number[];
+  /** Người dùng chọn đọc cả trang đã bỏ qua ở lần gửi tới */
+  includeSkipped?: boolean;
 }
 
 type Send = (content: string, attachments: AssistantAttachment[]) => Promise<void>;
@@ -96,30 +101,40 @@ export function useDrawingReader(files: ReturnType<typeof useAssistantAttachment
       ? drawingRangeError(visible.numPages)
       : '';
 
+  /** Lần gửi tới đọc cả trang đã bỏ qua (trang đã đọc có sẵn ở máy chủ nên không tốn lại) */
+  const readSkipped = () => {
+    if (visible && !progress) setCandidate({ ...visible, includeSkipped: true });
+  };
+
   const stop = useCallback(() => controllerRef.current?.abort(), []);
   const clearNotice = useCallback(() => setNotice(''), []);
 
   /** Đọc hết rồi gửi tin. Trả `true` khi đã gửi; ngược lại giữ nguyên để bấm gửi lại (trang đã đọc không tốn lại) */
   const run = async (text: string, attachments: AssistantAttachment[], send: Send): Promise<boolean> => {
     if (!visible?.on || controllerRef.current) return false;
-    const { file, projectId, range: pageRange } = visible;
+    const { file, projectId, range: pageRange, includeSkipped } = visible;
     if (rangeError) return false;
     const controller = new AbortController();
     controllerRef.current = controller;
     setNotice('');
     let reading = true;
     try {
-      const outcome = await readDrawing(file, { projectId, signal: controller.signal, onProgress: setProgress, pageRange: needsRange ? pageRange : undefined });
+      const outcome = await readDrawing(file, { projectId, signal: controller.signal, onProgress: setProgress, pageRange: needsRange ? pageRange : undefined, includeSkipped });
       controller.signal.throwIfAborted();
-      const { range, pageTypeCounts, totalPages, failedPages } = outcome;
-      const pagesRead = pageTypeCounts.schedule + pageTypeCounts.detail + pageTypeCounts.other;
+      const { range, pageTypeCounts, totalPages, failedPages, skippedPages } = outcome;
+      const pagesRead = Object.values(pageTypeCounts).reduce((sum, count) => sum + count, 0);
       const hasDoorPages = pageTypeCounts.schedule + pageTypeCounts.detail > 0;
       const notes: string[] = [];
       if (hasDoorPages) notes.push(drawingReadRangeNotice(pagesRead, range.from, range.to, totalPages));
       else if (pagesRead) notes.push(drawingNoDoorNotice(pagesRead));
       if (failedPages.length) notes.push(`Không đọc được trang ${failedPages.join(', ')}.`);
+      if (skippedPages.length) notes.push(drawingSkippedNotice(skippedPages.length));
       setNotice(notes.join(' '));
-      if (!outcome.readCount || !hasDoorPages) return false; // không có trang cửa thì không gửi model
+      if (!outcome.readCount || !hasDoorPages) {
+        // không có trang cửa thì không gửi model; giữ danh sách trang bỏ qua để người dùng đọc thêm
+        setCandidate((current) => (current ? { ...current, skippedPages, includeSkipped: false } : current));
+        return false;
+      }
       reading = false;
       await send(text || drawingDefaultMessage(file.name), attachments);
       setCandidate(null);
@@ -151,6 +166,7 @@ export function useDrawingReader(files: ReturnType<typeof useAssistantAttachment
     stop,
     clearNotice,
     setRange,
+    readSkipped,
     needsRange,
     rangeError,
   };
