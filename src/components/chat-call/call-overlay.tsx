@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Mic, MicOff, Minimize2, Phone, PhoneOff, SwitchCamera, Video, VideoOff, Volume1, Volume2 } from 'lucide-react';
+import { Mic, MicOff, Minimize2, Phone, PhoneOff, SwitchCamera, Video, VideoOff } from 'lucide-react';
 import { Avatar } from '@/components';
 import { cn } from '@/utils/cn';
 import { formatDuration } from '@/utils/chat-call';
 import { getFileUrl } from '@/utils/string';
 import type { CallInfo, EndReason } from '@/hooks';
 import { qualityText, type CallQuality } from '@/utils/chat-call-stats';
+import { AudioOutputIcon, AudioOutputMenu } from './audio-output-menu';
 import { CallMini } from './call-mini';
 import { SignalBars } from './signal-bars';
 import { useAudioOutput } from './use-audio-output';
@@ -123,6 +124,7 @@ export function CallOverlay({
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const dragged = useDragPosition(box, mini);
   const canMinimize = phase === 'outgoing' || phase === 'connecting' || phase === 'active';
+  const [outputMenu, setOutputMenu] = useState(false);
   const audioOut = useAudioOutput(phase === 'active'); // chỉ chọn loa khi đã nối: đổi route giữa lúc WebRTC đang dựng audio session dễ gây mất tiếng trên iOS
   const showVideo = video && phase === 'active' && !mini;
   const miniVideo = video && phase === 'active' && mini;
@@ -274,16 +276,31 @@ export function CallOverlay({
                     {micOn ? <Mic size={24} /> : <MicOff size={24} />}
                   </button>
                   {audioOut.available && (
-                    <button
-                      type="button"
-                      onClick={audioOut.toggle}
-                      aria-pressed={audioOut.cycle ? undefined : audioOut.speakerOn}
-                      aria-label={audioOut.cycle ? `Đang phát qua ${audioOut.label}. Bấm để đổi thiết bị` : audioOut.speakerOn ? 'Chuyển sang loa trong' : 'Bật loa ngoài'}
-                      title={audioOut.cycle ? audioOut.label : undefined}
-                      className={cn(ROUND, audioOut.speakerOn && !audioOut.cycle ? BTN_OFF : BTN_IDLE)}
-                    >
-                      {audioOut.speakerOn ? <Volume2 size={24} /> : <Volume1 size={24} />}
-                    </button>
+                    <div className="relative">
+                      {outputMenu && audioOut.listMode && (
+                        <AudioOutputMenu choices={audioOut.choices} onChoose={(id) => void audioOut.choose(id)} onClose={() => setOutputMenu(false)} />
+                      )}
+                      <button
+                        type="button"
+                        onClick={audioOut.listMode ? () => setOutputMenu((open) => !open) : audioOut.toggle}
+                        aria-haspopup={audioOut.listMode ? 'menu' : undefined}
+                        aria-expanded={audioOut.listMode ? outputMenu : undefined}
+                        aria-pressed={audioOut.cycle || audioOut.listMode ? undefined : audioOut.speakerOn}
+                        aria-label={
+                          audioOut.listMode
+                            ? 'Chọn thiết bị phát tiếng'
+                            : audioOut.cycle
+                              ? `Đang phát qua ${audioOut.label}. Bấm để đổi thiết bị`
+                              : audioOut.speakerOn
+                                ? 'Chuyển sang loa trong'
+                                : 'Bật loa ngoài'
+                        }
+                        title={audioOut.cycle ? audioOut.label : undefined}
+                        className={cn(ROUND, audioOut.speakerOn && !audioOut.cycle && !audioOut.listMode ? BTN_OFF : BTN_IDLE)}
+                      >
+                        <AudioOutputIcon kind={audioOut.kind} />
+                      </button>
+                    </div>
                   )}
                   {!video && phase === 'active' && (
                     <button

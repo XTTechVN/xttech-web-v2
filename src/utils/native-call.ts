@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type {
+  AudioOutputDevice,
   CallReadiness,
   CallSettingsTarget,
   NativeCallAction,
@@ -141,6 +142,47 @@ export const NativeCall = {
       return (await plugin.setSpeaker({ enabled })).applied;
     } catch {
       return false;
+    }
+  },
+
+  /** Danh sách thiết bị phát tiếng cuộc gọi; mảng rỗng khi không phải app native hoặc app cũ chưa có hàm (giao diện quay về nút loa ngoài/trong) */
+  async getAudioOutputs(): Promise<AudioOutputDevice[]> {
+    if (!isSupported()) return [];
+    try {
+      return (await plugin.getAudioOutputs()).outputs;
+    } catch {
+      return [];
+    }
+  },
+
+  /** Chuyển tiếng cuộc gọi sang thiết bị `id`; `false` khi không chuyển được */
+  async setAudioOutput(id: string): Promise<boolean> {
+    if (!isSupported()) return false;
+    try {
+      return (await plugin.setAudioOutput({ id })).applied;
+    } catch {
+      return false;
+    }
+  },
+
+  /** Android 12+: xin quyền Bluetooth để liệt kê tai nghe; `true` khi đã có quyền hoặc không cần quyền */
+  async requestBluetoothAccess(): Promise<boolean> {
+    if (!isAndroid()) return true;
+    try {
+      return (await plugin.requestBluetoothAccess()).granted;
+    } catch {
+      return false;
+    }
+  },
+
+  /** Nghe danh sách thiết bị phát đổi (cắm / rút tai nghe, Bluetooth); trả hàm gỡ */
+  async onAudioOutputsChanged(listener: (outputs: AudioOutputDevice[]) => void): Promise<() => void> {
+    if (!isSupported()) return () => undefined;
+    try {
+      const handle = await plugin.addListener('audioOutputsChanged', ({ outputs }) => listener(outputs));
+      return () => removeHandle(handle);
+    } catch {
+      return () => undefined;
     }
   },
 
