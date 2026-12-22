@@ -22,6 +22,19 @@ export interface NativeCallLogEntry {
   count?: number;
 }
 
+/** Loại thiết bị phát tiếng cuộc gọi: loa ngoài, loa trong (ốp tai), tai nghe Bluetooth, tai nghe có dây (cả USB), khác (xe, AirPlay…) */
+export type AudioOutputKind = 'speaker' | 'earpiece' | 'bluetooth' | 'wired' | 'other';
+
+/** Một thiết bị phát tiếng cuộc gọi do native liệt kê (iOS: AVAudioSession, Android: AudioManager) */
+export interface AudioOutputDevice {
+  /** Mã do native cấp, chỉ dùng để truyền lại cho `setAudioOutput` */
+  id: string;
+  kind: AudioOutputKind;
+  /** Tên thiết bị (tai nghe Bluetooth có tên riêng); loa ngoài / loa trong để nhãn cho JS */
+  name: string;
+  selected: boolean;
+}
+
 export interface NativeCallListenerHandle {
   remove: () => Promise<void> | void;
 }
@@ -54,6 +67,14 @@ export interface NativeCallPlugin {
   stopCallService(): Promise<void>;
   /** Loa ngoài (true) hoặc loa trong / tai nghe (false) cho tiếng cuộc gọi; `applied` false khi máy không đổi được */
   setSpeaker(options: { enabled: boolean }): Promise<{ applied: boolean }>;
+  /** Danh sách thiết bị phát hiện có (loa ngoài, loa trong, tai nghe…) và thiết bị đang dùng */
+  getAudioOutputs(): Promise<{ outputs: AudioOutputDevice[] }>;
+  /** Chuyển tiếng cuộc gọi sang thiết bị có mã `id` (lấy từ `getAudioOutputs`); `applied` false khi không chuyển được */
+  setAudioOutput(options: { id: string }): Promise<{ applied: boolean }>;
+  /** Android 12+: xin quyền BLUETOOTH_CONNECT để thấy và chọn tai nghe Bluetooth; nơi khác luôn `granted` */
+  requestBluetoothAccess(): Promise<{ granted: boolean }>;
+  /** Cắm / rút tai nghe, kết nối Bluetooth: danh sách thiết bị phát đổi */
+  addListener(eventName: 'audioOutputsChanged', listener: (event: { outputs: AudioOutputDevice[] }) => void): Promise<NativeCallListenerHandle>;
   /** Android: trạng thái các quyền quyết định cuộc gọi đến có hiện được hay không */
   getCallReadiness(): Promise<CallReadiness>;
   /** Android: mở màn cài đặt của một mục; không có màn riêng thì mở thông tin ứng dụng */

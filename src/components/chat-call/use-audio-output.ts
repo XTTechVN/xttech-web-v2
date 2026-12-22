@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NativeCall } from '@/utils/native-call';
+import type { AudioOutputDevice, AudioOutputKind } from '@/types';
 
 interface Outputs {
   speaker: string;
@@ -11,19 +12,44 @@ interface Device {
   label: string;
 }
 
+/** Một dòng trong danh sách chọn thiết bị phát (app native) */
+export interface AudioChoice {
+  id: string;
+  kind: AudioOutputKind;
+  label: string;
+  selected: boolean;
+}
+
 const SPEAKER = /speaker|loa/i;
 const INNER = /earpiece|receiver|handset|headphone|headset|bluetooth|tai nghe/i;
+
+const KIND_LABEL: Record<AudioOutputKind, string> = {
+  speaker: 'Loa ngoài',
+  earpiece: 'Loa trong',
+  bluetooth: 'Tai nghe Bluetooth',
+  wired: 'Tai nghe có dây',
+  other: 'Thiết bị khác',
+};
+
+/** Tai nghe Bluetooth / thiết bị khác có tên riêng thì hiện tên đó; loa ngoài / loa trong luôn dùng nhãn của app */
+const toChoice = (d: AudioOutputDevice): AudioChoice => ({
+  id: d.id,
+  kind: d.kind,
+  label: (d.kind === 'bluetooth' || d.kind === 'other' || d.kind === 'wired') && d.name.trim() ? d.name.trim() : KIND_LABEL[d.kind],
+  selected: d.selected,
+});
 
 const supportsSink = () => typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype;
 
 /**
- * Chọn loa ngoài hay loa trong (tai nghe, ốp tai) cho tiếng cuộc gọi bằng setSinkId.
- * Trình duyệt web không có công tắc loa ngoài/loa trong như app: chỉ Chrome/Edge (máy tính, Android) có setSinkId, còn Safari/iOS và Firefox thì không.
- * - Gọi được tên cả hai loại (loa, ốp tai/tai nghe): nút bật/tắt loa ngoài.
- * - Không gọi được tên nhưng có từ 2 thiết bị phát (máy tính: loa laptop, tai nghe, màn hình…): nút bấm lần lượt chuyển thiết bị, tên thiết bị hiện ở `label`.
- * - Còn lại: `available = false`, giao diện ẩn nút.
- * App Android/iOS (WebView không có setSinkId theo loa): đổi loa bằng plugin native; nút bật/tắt loa ngoài luôn hiện.
- *   Mặc định: cả cuộc gọi thoại và video đều ra loa ngoài.
+ * Chọn thiết bị phát tiếng cuộc gọi.
+ * - App Android/iOS: native liệt kê thiết bị (loa ngoài, loa trong, tai nghe Bluetooth / có dây…) và cho chọn.
+ *   Chỉ có loa ngoài + loa trong thì giữ nút bật/tắt như cũ; có thêm tai nghe thì `listMode` = true, giao diện hiện danh sách.
+ *   Mặc định: tai nghe đang cắm (nếu có), không thì loa ngoài. App cũ chưa có danh sách: nút loa ngoài/trong như trước.
+ * - Trình duyệt web: chỉ Chrome/Edge (máy tính, Android) có setSinkId, còn Safari/iOS và Firefox thì không.
+ *   Gọi được tên cả hai loại (loa, ốp tai/tai nghe): nút bật/tắt loa ngoài.
+ *   Không gọi được tên nhưng có từ 2 thiết bị phát (máy tính: loa laptop, tai nghe, màn hình…): nút bấm lần lượt chuyển thiết bị, tên thiết bị hiện ở `label`.
+ *   Còn lại: `available = false`, giao diện ẩn nút.
  * Cần quyền micro đã cấp (đang gọi) thì trình duyệt mới trả tên thiết bị.
  */
 export function useAudioOutput(enabled: boolean) {
@@ -32,10 +58,40 @@ export function useAudioOutput(enabled: boolean) {
   const [devices, setDevices] = useState<Device[]>([]);
   const [speakerOn, setSpeakerOn] = useState(true);
   const [picked, setPicked] = useState(0);
+  // App native: danh sách thiết bị do native trả; `legacy` = app cũ chưa có danh sách (chỉ có nút loa ngoài/trong)
+  const [nativeList, setNativeList] = useState<AudioOutputDevice[]>([]);
+  const [legacy, setLegacy] = useState(false);
 
   useEffect(() => {
-    if (native && enabled) void NativeCall.setSpeaker(speakerOn);
-  }, [native, enabled, speakerOn]);
+    if (!native || !enabled) return;
+    let alive = true;
+    let off: () => void = () => undefined;
+    const init = async () => {
+      await NativeCall.requestBluetoothAccess(); // Android 12+: không có quyền này thì không thấy tai nghe Bluetooth
+      let list = await NativeCall.getAudioOutputs();
+      if (!alive) return;
+      if (list.length === 0) {
+        setLegacy(true);
+        return;
+      }
+      const target = list.find((d) => d.kind === 'bluetooth' || d.kind === 'wired') ?? list.find((d) => d.kind === 'speaker');
+      if (target && !target.selected && (await NativeCall.setAudioOutput(target.id))) list = await NativeCall.getAudioOutputs();
+      if (alive) setNativeList(list);
+    };
+    void init();
+    void NativeCall.onAudioOutputsChanged((list) => alive && setNativeList(list)).then((remove) => {
+      off = remove;
+      if (!alive) remove();
+    });
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [native, enabled]);
+
+  useEffect(() => {
+    if (native && enabled && legacy) void NativeCall.setSpeaker(speakerOn);
+  }, [native, enabled, legacy, speakerOn]);
 
   useEffect(() => {
     if (native || !enabled || !supportsSink() || !navigator.mediaDevices?.enumerateDevices) return;
@@ -56,9 +112,42 @@ export function useAudioOutput(enabled: boolean) {
     };
   }, [native, enabled]);
 
-  const cycle = !outputs && devices.length >= 2;
-  const toggle = useCallback(() => (cycle ? setPicked((i) => (i + 1) % devices.length) : setSpeakerOn((on) => !on)), [cycle, devices.length]);
+  /** Chọn một thiết bị trong danh sách native rồi đọc lại để biết thiết bị đang dùng thật sự */
+  const choose = useCallback(async (id: string) => {
+    if (await NativeCall.setAudioOutput(id)) setNativeList(await NativeCall.getAudioOutputs());
+  }, []);
+
+  const choices = nativeList.map(toChoice);
+  const selected = choices.find((c) => c.selected);
+  // Có thêm thiết bị ngoài loa ngoài / loa trong: hiện danh sách chọn; chỉ hai loa thì giữ nút bật/tắt
+  const listMode = native && nativeList.length >= 3;
+  const cycle = !native && !outputs && devices.length >= 2;
+
+  const toggle = useCallback(() => {
+    if (native && !legacy) {
+      const target = selected?.kind === 'speaker' ? choices.find((c) => c.kind === 'earpiece') : choices.find((c) => c.kind === 'speaker');
+      if (target) void choose(target.id);
+      return;
+    }
+    if (cycle) setPicked((i) => (i + 1) % devices.length);
+    else setSpeakerOn((on) => !on);
+  }, [native, legacy, selected, choices, choose, cycle, devices.length]);
+
   const current = cycle ? devices[picked % devices.length] : undefined;
   const sinkId = native ? undefined : outputs ? (speakerOn ? outputs.speaker : outputs.inner) : current?.id;
-  return { available: native || !!outputs || cycle, cycle, speakerOn, toggle, sinkId, label: current?.label };
+  const kind: AudioOutputKind = native && !legacy ? (selected?.kind ?? 'speaker') : speakerOn ? 'speaker' : 'earpiece';
+  return {
+    available: native || !!outputs || cycle,
+    cycle,
+    speakerOn: native && !legacy ? kind === 'speaker' : speakerOn,
+    /** Loại thiết bị đang phát (để chọn biểu tượng) */
+    kind,
+    /** Danh sách thiết bị để người dùng chọn; chỉ dùng khi `listMode` */
+    choices,
+    listMode,
+    choose,
+    toggle,
+    sinkId,
+    label: current?.label,
+  };
 }

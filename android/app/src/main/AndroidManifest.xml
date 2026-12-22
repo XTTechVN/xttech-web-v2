@@ -132,6 +132,8 @@
          Lưu ý: Activity KHÔNG khai báo showWhenLocked/turnScreenOn trong manifest, MainActivity bật bằng code khi do cuộc gọi mở. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Android 12+: liệt kê / chọn tai nghe Bluetooth cho cuộc gọi -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
     <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
