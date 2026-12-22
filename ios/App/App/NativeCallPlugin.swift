@@ -108,16 +108,16 @@ public class NativeCallPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve(["entries": NativeCallLog.shared.entries()])
     }
 
-    /// Cuộc gọi bắt đầu (micro đã mở): giữ AVAudioSession kiểu cuộc gọi để khóa màn hình / ra app khác vẫn nói được
-    /// (cần UIBackgroundModes `audio`). Lỗi thì bỏ qua, cuộc gọi vẫn chạy như cũ.
+    /// Cuộc gọi bắt đầu (micro đã mở): giữ AVAudioSession đang bật để khóa màn hình / ra app khác vẫn nói được
+    /// (cần UIBackgroundModes `audio`). KHÔNG tự đặt category/mode và KHÔNG đổi route loa ở đây: WebView (WebRTC) đã đặt
+    /// `playAndRecord` khi mở micro, app đặt chồng lên làm mất tiếng trên iPhone (hồi quy từ 16/12). Loa ngoài do `setSpeaker` lo.
+    /// Lỗi thì bỏ qua, cuộc gọi vẫn chạy như cũ.
     @objc func startCallService(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             let session = AVAudioSession.sharedInstance()
             var started = false
             do {
-                try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetooth, .allowBluetoothA2DP])
                 try session.setActive(true)
-                try session.overrideOutputAudioPort(NativeCallPlugin.speakerOn ? .speaker : .none)
                 started = true
             } catch {
                 NativeCallLog.shared.add("call_audio_start_failed", detail: error.localizedDescription)

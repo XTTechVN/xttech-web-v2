@@ -33,6 +33,7 @@ export const NativeCall = {
   /** App Android hoặc iOS (có plugin cuộc gọi native) */
   isSupported,
   isAndroid,
+  isIos,
 
   /** Hành động đang chờ từ thông báo native / CallKit (native trả rồi xóa). Plugin thiếu hoặc lỗi: coi như không có */
   async getPendingAction(): Promise<NativeCallAction> {

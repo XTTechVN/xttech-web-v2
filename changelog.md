@@ -2,6 +2,18 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-22 (Gỡ tham chiếu hệ thống cũ khỏi mã nguồn)
+### Changed
+- Gỡ chữ tham chiếu khỏi comment ở `sash-type-picker.tsx`, `studio-types.ts`, `door-tree-utils.ts` (Door Studio). Không đổi logic.
+
+## [Unreleased] - 2026-12-22 (Gọi thoại iPhone: mất tiếng, báo tín hiệu yếu)
+### Fixed
+- iOS `NativeCallPlugin.swift` `startCallService`: bỏ `setCategory(.playAndRecord, .voiceChat)` và `overrideOutputAudioPort`, chỉ còn `setActive(true)` (WebView đã tự đặt category khi mở micro; app đặt chồng lên nghi gây mất tiếng từ 16/12).
+- `use-call.ts` `accept`: iOS không `cancelCall` (kết thúc CallKit) ngay khi bắt máy nữa mà chờ `pc_connected`, vì CallKit kết thúc làm iOS gỡ audio session đúng lúc WebView mở micro. Android giữ nguyên (tắt thông báo ngay). Cuộc gọi thất bại vẫn qua `finish` nên CallKit luôn được dọn.
+- `call-overlay.tsx`: chỉ chọn loa ngoài/trong khi `phase === 'active'` (trước đó cả lúc `connecting`).
+- `native-call.ts` xuất thêm `NativeCall.isIos`.
+- Nguyên nhân là suy luận từ code (TURN đã có và còn sống), chưa thử trên iPhone thật: cần build lại app iOS.
+
 ## [Unreleased] - 2026-12-22 (Excel xuất ra: sheet đóng băng thiếu vùng chọn)
 ### Fixed
 - `xlsx-openxml-packager.ts`: sheet có đóng băng dòng đầu (phiếu kho, hai sheet đặt kính) nay ghi thêm `<selection pane="bottomLeft">` như Excel tự ghi. Trước đó thiếu, một số bản Excel coi như đang chọn nhiều vùng (ô tên trống) và báo "This action won't work on multiple selections", không thêm sheet / copy được dù người dùng không chọn gì. Chưa thử trên Excel 2016 thật.
@@ -1647,12 +1659,11 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
   - **Xóa bỏ hàm `syncLegacyDrawingMullionMeta` & lời gọi đọc `sc.drawing?.root` (`L1215-L1225`):** Không còn đọc hay đồng bộ ngược bất kỳ thông tin hình học nào từ `drawing.root` khi nạp cửa.
   - **Làm sạch Payload khi gọi `calculateDoor` và `saveMutation`:** Loại bỏ (strip) các khóa legacy khỏi `systemConfig` kèm gắn `schemaVersion: 2`, đảm bảo 100% luồng hiển thị 2D/3D, cấu hình và tính toán BOM vận hành trên nguồn dữ liệu chuẩn duy nhất (`rootCell`, `frameConfig`, `sashConfig`).
 
-### Added & Changed (Cấu Hình Hệ Nhôm & Door Studio — Hoàn Thiện Combine Trong Profile Nhôm `ProfileBarCompanion`, Bảng Profile 10 Cột & Tính Toán BOM Theo Chuẩn Windova)
+### Added & Changed (Cấu Hình Hệ Nhôm & Door Studio — Hoàn Thiện Combine Trong Profile Nhôm `ProfileBarCompanion`, Bảng Profile 10 Cột & Tính Toán BOM Theo Chuẩn )
 - **Quản lý Cách Combine & Tự động gợi ý Mã/Tên Combine trong Modal Thêm/Sửa Profile ([`profile-companion-utils.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-companion-utils.ts), [`profile-companions-section.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-companions-section.tsx), [`profile-bar-payload.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-bar-payload.ts)):**
   - Khi **không tích `Combine toàn phần` (`isFullCompanion = false`)**: Gom nhóm danh sách thanh đính kèm theo từng **"Cách combine" (`CombineWayGroup`)**. Mỗi Cách combine có ô nhập `Mã combine` & `Tên combine` riêng (tự động gợi ý `<mã_cha>+<mã_con_1>+...` và `<tên_cha> + <tên_con_1> + ...` khi chọn thanh kèm mà chưa tự sửa tay) cùng khung con **"Profile ráp trong cách combine này"** và nút **`+ Thêm profile`** để gắn $\ge 1$ thanh phụ dùng chung một mã combine.
   - Khi **tích `Combine toàn phần` (`isFullCompanion = true`)**: Tự động ẩn `Mã combine` & `Tên combine` và chỉ hiển thị danh sách phẳng các thanh kèm theo.
 - **Nâng cấp Bảng Danh sách Profile Nhôm 10 Cột kèm Dòng con `↳ biến thể` & `⊕ combine` ([`profile-bar-config.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-bar-config.ts), [`profile-bar-sub-rows.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-bar-sub-rows.tsx), [`profile-bar-table.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-bar-table.tsx)):**
-  - Hiển thị đầy đủ 10 cột chuẩn Windova: `Mã`, `Mô tả`, `Cao (mm)`, `Trừ cánh (mm)`, `Trừ đố (mm)`, `Trừ nẹp (mm)`, `Trừ kính (mm)`, `Tỷ trọng (kg/m)`, `Phân loại` và cột thao tác.
   - Khi `isFullCompanion = true`: Hiển thị icon `◆` màu cam trước mã thanh chính và badge `◆ combine toàn phần` dưới tên thanh, không sinh dòng con `⊕ combine`.
   - Khi `isFullCompanion = false` và có `companions`: Tự động sinh các dòng con `⊕ combine` ngay dưới dòng thanh chính (`⊕ <mã_combine>`, tên combine màu nâu cam kèm badge `⊕ kèm · offset <x>mm × <qty>`, kế thừa 5 cột thông số `Cao`, `Trừ cánh`, `Trừ đố`, `Trừ nẹp`, `Trừ kính` và `Tỷ trọng` của thanh chính, cột cuối hiển thị `⊕ combine`); đồng thời hiển thị dòng con `↳ <mã_biến_thể>` (`— biến thể`) cho `variants`.
 - **Hỗ trợ Chọn Bản ghi Profile Combine trong Door Studio & Đồng bộ Tính toán BOM Backend ([`profile-combine-utils.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/utils/profile-combine-utils.ts), [`studio-types.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/studio-types.ts), [`useDoorStudioState.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/hooks/useDoorStudioState.ts), [`cad-metrics.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/cad-metrics.ts), [`cad-tree-traverser.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/cad-tree-traverser.ts), [`door-3d-scene-builder.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/canvas-3d/door-3d-scene-builder.ts), [`config-frame-tab.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/config-frame-tab.tsx), [`casement-sash-profiles-section.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/casement-sash-profiles-section.tsx), [`sliding-sash-variants-section.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/sliding-sash-variants-section.tsx), [`custom-extra-config-section.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/custom-extra-config-section.tsx), [`cell-inspector.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/cell-inspector.tsx), [`cell-frame-override-section.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/cell-frame-override-section.tsx), [`mullion-inspector-modal.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/mullion-inspector-modal.tsx), [`door_calculation_service.py`](file:///e:/hoc_ve_fullstash/xttech/xttech_v2/app/services/project/door/door_calculation_service.py), [`test_profile_bar_combine.py`](file:///e:/hoc_ve_fullstash/xttech/xttech_v2/tests/unit/test_profile_bar_combine.py)):**
@@ -1795,7 +1806,7 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
   - Bổ sung `isManualLive(item)` để ẩn/hiện nhãn `"Đã sửa giá tay"` tức thì theo thao tác gõ giá hoặc khôi phục giá gợi ý.
   - Bổ sung nút dấu `?` (`PricingModeHelpTooltip` tại [`quotation-primitives.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/[id]/_components/quotations/components/quotation-primitives.tsx#L8-L62) và [`quotation-config-form.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/[id]/_components/quotations/components/quotation-config-form.tsx#L195-L199)) ở góc phải mục **Cách tính giá bán**, hiển thị bảng giải thích trực quan kèm ví dụ con số cụ thể cho 2 cách tính tiền lãi.
 
-### Added & Changed (Cấu Hình Profile Nhôm Chuẩn Windova — Ghi Chú, Profile Ảo, Combine Toàn Phần, Biến Thể, Thanh Đính Kèm & Sao Chép Profile)
+### Added & Changed (Cấu Hình Profile Nhôm Chuẩn — Ghi Chú, Profile Ảo, Combine Toàn Phần, Biến Thể, Thanh Đính Kèm & Sao Chép Profile)
 - **Modal profile nhôm:** thêm `Ghi chú`, `Profile ảo`, `Combine toàn phần`, section `Biến thể` ([`profile-variants-section.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-variants-section.tsx)) và `Thanh đính kèm` ([`profile-companions-section.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-companions-section.tsx)); dropdown thanh kèm lấy mọi thanh cùng hãng.
 - **Sao chép profile nhôm:** nút Copy trên bảng, modal "Sao chép profile nhôm" / "Tạo bản sao" (`-COPY`, giữ variants, companions, mặt cắt).
 - **Bảng:** badge `Ảo`, `Combine toàn phần (N)`, `+N thanh kèm`, `N biến thể`.
@@ -1819,9 +1830,8 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
   - **Tự động lưu tạo mới vị trí cửa dự án (`createProjectPosition`):** Khi bấm **"Lưu thiết kế"**, tự động tạo mới vị trí cửa vào đúng tầng đã chọn, tính toán BOM & sinh QR Code, sau đó làm mới toàn bộ dữ liệu dự án.
 
 ## [Unreleased] - 2026-11-05
-### Added & Changed (Door Studio — Nâng Cấp 4 Kiểu Cắt Đố Khung Chuẩn Windova `Lọt khung`, `Cắt cả 2`, `Cắt trái`, `Cắt phải`, Override Cây Đố Khung & Local Transpose)
+### Added & Changed (Door Studio — Nâng Cấp 4 Kiểu Cắt Đố Khung Chuẩn `Lọt khung`, `Cắt cả 2`, `Cắt trái`, `Cắt phải`, Override Cây Đố Khung & Local Transpose)
 - **Đồng bộ toàn diện tính năng Kiểu cắt đố khung (`mullionCutType`), Override cây đố khung (`mullionProfileId`) và Đảo chiều ưu tiên đố (`Local transpose`) trên Modal Thuộc tính đố, Bản vẽ 2D CAD và Mô hình 3D ([`studio-types.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/studio-types.ts#L98-L163), [`mullion-inspector-modal.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/mullion-inspector-modal.tsx#L1-L344), [`cad-types.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/cad-types.ts#L53-L66), [`cad-tree-traverser.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/cad-tree-traverser.ts#L308-L552), [`door-3d-scene-builder.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/canvas-3d/door-3d-scene-builder.ts#L72-L380), [`useDoorStudioState.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/hooks/useDoorStudioState.ts#L698-L2045), [`studio-modal.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/studio-modal.tsx#L331-L342)):**
-  - **Chuẩn hóa 4 chế độ cắt đố khung (`MullionCutType`):** Thay thế các nhãn cũ (`Đè lên`, `Vát 45°`, `Vuông 90°`) bằng đúng 4 chế độ chuẩn Windova trong [`MullionInspectorModal`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/mullion-inspector-modal.tsx): `Lọt khung →` (`inside_frame`), `Cắt cả 2 →` (`cut_both`), `Cắt trái →` (`cut_left`), `Cắt phải →` (`cut_right`), kèm hàm [`normalizeMullionCutType`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/studio-types.ts#L114-L119) và [`resolveMullionCutEnds`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/studio-types.ts#L130-L163) tương thích ngược 100% với dữ liệu cũ.
   - **Hiển thị trực quan trên Bản vẽ 2D CAD & Mô hình 3D:** Khi đầu thanh đố bật chế độ cắt khung (`cutStart` / `cutEnd`), [`cad-tree-traverser.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/cad-tree-traverser.ts#L365-L410) tự động phóng thanh đố xuyên qua bản khung bao ra sát mép ngoài cửa, đồng thời [`door-3d-scene-builder.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/canvas-3d/door-3d-scene-builder.ts#L72-L380) tự động ngắt đoạn thanh khung bao 3D tại vị trí đố cắt qua (khử hoàn toàn hiện tượng chồng mặt Z-fighting).
   - **Kích hoạt `Local transpose` (tab Nâng cao):** Bổ sung [`handleLocalTransposeMullion`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/hooks/useDoorStudioState.ts#L1988-L2045) cho phép đảo chiều ưu tiên cây đố tại ngã ba/ngã tư khi các ô con chia đố vuông góc thẳng hàng.
 
@@ -1854,7 +1864,7 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
   - Bổ sung `brand?: Brand | null` vào interface [`AccessoryCombo`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/types/accessory-combo.ts#L26) và ưu tiên đọc trực tiếp `combo.brand?.name` trong [`detectComboBrand`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/accessories/types.ts#L74-L106) kèm chuẩn hóa `.trim()` khi gom nhóm & lọc theo hãng.
   - Cập nhật [`BrandService.get_brands`](file:///e:/hoc_ve_fullstash/xttech/xttech_v2/app/services/project/material/brand_service.py#L12-L21) ở Backend tự động bao gồm các hãng có `brand_type == 'both'` khi lọc theo `brand_type='aluminum'` hoặc `brand_type='accessory'`.
 
-### Fixed (Door Studio & Engine Bóc Tách BOM — Đồng Bộ 100% Kích Thước Cắt Thanh Nhôm, Nẹp Kính, Kính & Thanh Ghép Tổ Hợp `is_full_companion` Cửa Lùa Với Windova)
+### Fixed (Door Studio & Engine Bóc Tách BOM — Đồng Bộ 100% Kích Thước Cắt Thanh Nhôm, Nẹp Kính, Kính & Thanh Ghép Tổ Hợp `is_full_companion` Cửa Lùa Với )
 - **Chuẩn hóa công thức bóc tách BOM cho hệ Cửa đi lùa / Cửa sổ lùa có đố chia ngang (`mullH_dim_mm`) và thanh ghép tổ hợp (`is_full_companion`) ([`door_calculation_service.py`](file:///e:/hoc_ve_fullstash/xttech/xttech_v2/app/services/project/door/door_calculation_service.py), [`useDoorStudioState.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/hooks/useDoorStudioState.ts)):**
   - **Đồng bộ chiều cao ô chia ngang theo `mullH_dim_mm`:** Tự động đồng bộ kích thước các ô con trong `rootCell` theo kích thước chuẩn `drawing.root.mullH_dim_mm` (ví dụ mẫu `XF93_RAYTHAP_FIXDUOI` `3000×2800` giữ đúng ô trên `2200 mm` và ô fix dưới `600 mm` thay vì bị lệch thành `2190 / 610 mm` theo tỉ lệ `mullH` thuần).
   - **Chuẩn hóa độ chồng đè cánh lùa (`s_sh`) và khấu trừ góc ghép `90° Dọc phủ` (`90_vert`):** Lấy bề rộng cây đứng móc (`min(d_left, d_right)`, ví dụ `D1547A = 50 mm`) làm độ chồng đè mặc định cho toàn cụm cánh lùa và khấu trừ thanh ngang cánh theo `deduct_bead_mm || deduct_mullion_mm || section_height_mm` của 2 cây đứng trái/phải (`47 + 35 = 82 mm` cho cánh biên $\rightarrow 938.7\text{ mm}$, `35 + 35 = 70 mm` cho cánh giữa $\rightarrow 950.7\text{ mm}$).
@@ -1866,7 +1876,7 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
   - Xuất file `.dxf` chuẩn AutoCAD `AC1009` (`$INSUNITS = 4` mm) gồm 4 layers chuẩn xưởng (`GLASS_CUT`, `DIMENSIONS`, `TEXT_INFO`, `TITLE_BLOCK`), tự động gộp các tấm kính trùng quy cách (`SL: N tấm` + danh sách vị trí cửa `D1, D2...`) xếp theo lưới 4 cột kèm Khung tên & Bảng tổng hợp đơn đặt kính.
   - Tự động dựng đúng biên dạng cắt CNC tỉ lệ 1:1 khép kín (`0.00mm` gap) cho cả kính chữ nhật (`LINE`), kính tròn (`CIRCLE`) và toàn bộ các mẫu kính vòm/bo góc (`ARC` + bán kính `R` + chiều cao vòm `H_VOM` + chân thẳng `H_CHAN`).
   - Hợp nhất logic xuất Excel (`exportGlassOrderToExcel`, có thêm cột `Hình dạng`) và in PDF (`printGlassOrderHtml`) vào [`glass-order-export.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/utils/glass-order-export.ts) dùng chung cho cả 2 màn hình.
-### Added & Fixed (Door Studio, CAD 2D & 3D Viewer — Hoàn Thiện Tính Năng Cửa Vô Cực `sashStyle === 'slim'` Đồng Bộ 100% Với Windova)
+### Added & Fixed (Door Studio, CAD 2D & 3D Viewer — Hoàn Thiện Tính Năng Cửa Vô Cực `sashStyle === 'slim'` Đồng Bộ 100% Với )
 - **Giao diện Cấu hình Cánh Vô Cực, Chọn Kiểu Cánh, Tự động Dời Đố & Render CAD 2D / WebGL 3D ([`studio-types.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/studio-types.ts), [`config-sash-tab.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/config-sash-tab.tsx), [`casement-sash-profiles-section.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/casement-sash-profiles-section.tsx), [`sash-type-picker.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/sash-type-picker.tsx), [`useDoorStudioState.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/hooks/useDoorStudioState.ts), [`door-cad-renderer.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/door-cad-renderer.tsx), [`cad-rectangular-leaf.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/components/cad-rectangular-leaf.tsx), [`cad-dimension-overlay.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/components/cad-dimension-overlay.tsx), [`cad-split-resizer.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/components/cad-split-resizer.tsx), [`door-3d-scene-builder.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/canvas-3d/door-3d-scene-builder.ts)):**
   - **Cấu hình Cánh Vô Cực (`ConfigSashTab` & `CasementSashProfilesSection`):** Khi chọn `Cánh vô cực (Slim)` cho hệ mở quay/hất, tự động thu gọn thông số cơ khí chỉ còn `Ngậm ngang` + `Ngậm dọc`, ẩn chọn góc ghép cánh/nẹp, và hiển thị khối chọn `Profile cánh vô cực` (`voCucProfileId`) kèm 3 nhãn quy cách (`1 thanh`, `Góc 90° / 90°`, `Không tay nắm`).
   - **Khóa mẫu nhiều cánh & Tự động dời đố (`SashTypePicker` & `useDoorStudioState`):** Vô hiệu hóa các mẫu $\ge 2$ cánh và chia đố trong cánh khi ở chế độ Cửa vô cực; tự động tính toán và dời cây đố dọc liền kề (hoặc thu rộng khung cửa đơn) khớp chính xác theo công thức `netLeafW + dedFrame + dedOther` (`sectionHeightMm - 2 * ngamNgangMm + deductSashMm`).
@@ -1936,8 +1946,6 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
   - Bổ sung `'surveyed'` vào đầu `DISPLAY_STEPS_ORDER` (`['surveyed', 'producing', 'factory_done', 'installed', 'accepted']`) để các bộ cửa đã đo thực tế hoặc vừa lùi mốc / hủy lệnh sản xuất về `surveyed` luôn hiển thị rõ ràng trên tab Tiến độ hằng ngày.
   - Chuẩn hóa `NEXT_STEP_BY_STATUS` loại bỏ ánh xạ trực tiếp `surveyed -> producing` để bắt buộc đi qua nghiệp vụ Lập lệnh sản xuất, đồng thời hiển thị chỉ dẫn `(Chờ lập lệnh sản xuất)` và nút **Lùi mốc** cho Admin trên thanh công cụ tiến độ.
 ### Added & Fixed (Door Studio & Danh mục Mẫu Cửa — Chuẩn hóa 9 Danh mục Cửa, Hỗ trợ Hệ `Cửa trượt quay`, Độ hở bản lề `hoLeMm` & Bảo toàn Cấu hình Đệ quy)
-- **Đồng bộ 9 Mã Danh mục Cửa Windova ([`door.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/types/door.ts#L92-L111)):**
-  - Mở rộng `LEGACY_DOOR_TYPE_MAP` và `normalizeDoorType` ánh xạ đầy đủ 9 mã Windova (`di_mo`, `di_lua`, `so_mo`, `so_lua`, `gap_xep`, `truot_quay`, `vach`, `mat_dung`, `tong_hop`) về đúng 9 `DoorType` chuẩn tiếng Anh.
 - **Nâng cấp Cấu hình Door Studio & Chuẩn hóa Dữ liệu Legacy ([`studio-types.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/studio-types.ts#L436-L495), [`useDoorStudioState.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/hooks/useDoorStudioState.ts#L65-L607), [`config-sash-tab.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/config-sash-tab.tsx#L1-L293)):**
   - Bổ sung `'Cửa trượt quay'` vào `DoorSystemFamily` / `DOOR_SYSTEM_FAMILIES` và thêm ô nhập **Độ hở bản lề (`hoLeMm`, mm)** cho hệ `'Cửa xếp trượt'` trên [`config-sash-tab.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/config-sash-tab.tsx).
   - Cập nhật `normalizeInitialFrameConfig` nhận diện `frame.type === '3'` $\rightarrow$ `isOpenBottom = true`, sửa ánh xạ `'90-di'` $\rightarrow$ `'90_vert'`, trích xuất chân cánh bản lớn từ `sash.profile.variants` (`'1'`, `'4'`), lọc bỏ các phần tử `extras` placeholder rỗng và bảo toàn đầy đủ các trường gốc (`drawing`, `sash`, `frame`, `curtain_wall`, `glass_bead`, `sash_layout`, `cells`) khi gọi API `calculateDoor`.
@@ -1978,7 +1986,6 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
 
 ### Fixed (Door Studio & Engine Bóc tách BOM Cửa Lùa — Chuẩn hóa Khấu trừ Khung Dưới 90° (`W-24-24`), Tự động Gán Thanh Khung Dưới (`RT134-002`) & Khấu trừ Bản Dày Ốp Móc (`R-SP134-05`) / Ốp Nối (`R-SP134-08`) cho Cánh Ngang & Kính)
 - **Chuẩn hóa Khấu trừ Góc Ghép Vuông 90° cho Khung Bao ([`door_calculation_service.py`](file:///e:/hoc_ve_fullstash/xttech/xttech_v2/app/services/project/door/door_calculation_service.py#L888-L1068), [`config-frame-tab.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/config-frame-tab.tsx#L105-L295)):**
-  - Cập nhật `_build_frame_bars` ưu tiên sử dụng `deduct_mullion_mm` (`24 mm` đối với `RT134-001`, fallback về `section_height_mm`) khi tính độ khấu trừ ghép vuông 90° của thanh ngang dưới / ngang trên (`45_top_90_bot`, `90_vert`, `90_horiz`), xuất đúng công thức `W-24-24` (`1952 mm` với `W=2000`) khớp 100% chuẩn Windova.
   - Cập nhật [`config-frame-tab.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/config-frame-tab.tsx#L105-L295) hiển thị động công thức khấu trừ thực tế (`W-48 · 90°/90°`) theo thông số `deductMullionMm || sectionHeightMm` của thanh khung đang chọn.
 - **Tự động Nhận diện Thanh Khung Dưới Chuyên dụng & Đồng bộ Cấu hình Legacy ([`useDoorStudioState.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/hooks/useDoorStudioState.ts#L266-L345), [`door_calculation_service.py`](file:///e:/hoc_ve_fullstash/xttech/xttech_v2/app/services/project/door/door_calculation_service.py#L652-L675)):**
   - Bổ sung đọc `frame.left` / `top` / `right` / `bot`, `mullion.type` / `profile`, `sash.bead` trong `normalizeInitialFrameConfig`, `normalizeInitialSashConfig` và `_enrich_legacy_sash_and_frame_config`.
@@ -2904,8 +2911,6 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
   - **Kiểm thử chất lượng:** TypeScript biên dịch 0 lỗi (`npx tsc --noEmit` exit 0).
 
 - **Nâng Cấp Toàn Diện Thư Viện Kiểu Cánh Đầy Đủ (Sash Layout Catalog 77+ Mẫu) & Bộ Sinh Parametric Cho Door Studio ([`sash-layout-catalog.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/core/sash-layout-catalog.ts), [`sash-type-picker.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/sash-type-picker.tsx), [`door-tree-utils.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/utils/door-tree-utils.ts), [`cad-opening-symbol.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/components/cad-opening-symbol.tsx), [`cad-rectangular-leaf.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/components/cad-rectangular-leaf.tsx)):**
-  - **Thư viện cấu hình 77+ kiểu cánh chuẩn hóa:** Bổ sung đầy đủ 6 họ cửa theo chuẩn Windova và ngành nhôm kính Việt Nam (Cửa đi mở quay, Cửa sổ mở quay/hất/lật, Cửa lùa đa ray, Cửa gấp xếp N-R, Cửa trượt quay).
-  - **Giao diện SashTypePicker Lưới 3 Cột Chuẩn Windova (Ảnh 1 & 3):**
     - Ô trên cùng tách biệt: *Vách kính cố định (ô fix)* viền kim loại xám mòi góc 45°.
     - Lưới 3 cột (`grid-cols-3`) các thẻ hình vuông (`aspect-square`) viền vàng nâu, kính xanh ngọc, không chứa chữ rườm rà.
     - Phân loại rõ ràng theo nhóm: *Cửa sổ, Cửa đi, Sổ lùa, Đi lùa, Gấp xếp, Trượt quay*.
@@ -3129,14 +3134,11 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
 
 ### Added & Enhanced
 
-- **Tích Hợp Giao Diện Quản Lý & Thư Viện Mặt Cắt Profile Nhôm Chuẩn Windova 1:1 ([`profile-bar-modal.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-bar-modal.tsx), [`profile-section-library-modal.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-section-library-modal.tsx), [`profile-bar-table.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-bar-table.tsx)):**
-  - **Khối Mặt Cắt Profile Trung Tâm (Windova Header):** Hiển thị ô vuông trực quan render vector SVG mặt cắt nhôm (`svgPathData` & `viewBox`), nút đỏ `✕` gỡ bỏ mặt cắt và nhãn `SVG (Vector)`. Click vào ô kích hoạt mở Modal Thư viện mặt cắt.
   - **Modal "Thư viện mặt cắt SVG" Độc Lập:**
     - Thanh công cụ tìm kiếm theo tên và lọc theo phân loại (Khung bao, Cánh cửa, Đố chia, Nẹp kính, Ray trượt...).
     - Toggle checkbox `Sửa mặt cắt` bật/tắt chế độ quản trị cho phép xóa mặt cắt khỏi thư viện.
     - Nút `📥 Tải lên file mới` hỗ trợ chọn file vector `.svg`, tự động phân tích cú pháp XML/SVG trích xuất `viewBox` và đường vẽ vector `path d="..."` để tạo mới bản ghi `ProfileSection`.
     - Lưới thẻ card 4 cột trực quan hiển thị hình vẽ SVG, tên, mã, badge số lượng profile đang sử dụng (`X profile`) và badge loại thanh. Click để chọn và gán mặt cắt ngay lập tức.
-  - **Tối Ưu Form Sửa/Thêm Profile Nhôm:** Tái cơ cấu layout gọn gàng chuẩn Windova: Hãng nhôm · Serie cửa · Chiều dài $\rightarrow$ Mã thanh · Tên thanh · Phân loại $\rightarrow$ Khung "Thông số kích thước & tỷ trọng" (Tỷ trọng, Chiều cao tiết diện, Trừ cánh, Trừ nẹp, Trừ kính, Trừ đố chia).
   - **Thumbnail Mặt Cắt Trên Bảng Danh Sách (`ProfileBarTable`):** Hiển thị mini vector SVG ngay cạnh mã thanh nhôm ở cột đầu tiên, giúp kỹ sư xưởng nhận diện tiết diện thanh nhôm trực quan trong nháy mắt.
 
 ## [Unreleased] - 2026-10-05
@@ -3148,7 +3150,6 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
   - **Đồng bộ tự động theo loại cửa (`door.type`):** Khi nạp hoặc chuyển đổi loại cửa là Cửa đi (`cd`), hệ thống tự động gán `family = 'Cửa đi mở quay'`; khi là Cửa sổ (`cs`), tự động gán `family = 'Cửa sổ mở quay/Hất'`.
   - **Chuẩn hóa nhãn phân loại cánh:** Cập nhật nhãn `Loại cánh (${config.family})` và 2 nút lựa chọn chung `Cánh tiêu chuẩn` / `Cánh vô cực (Slim)` tương thích hoàn hảo cho mọi hệ cửa (Cửa đi, Cửa sổ, Cửa lùa, Cửa xếp trượt).
 
-- **Tích Hợp Toàn Diện Module "2B. Khung Bảo Vệ" Chuẩn Windova ([`config-frame-tab.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/config/config-frame-tab.tsx), [`studio-types.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-types.ts), [`cad-safety-bars.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/components/cad-safety-bars.tsx), [`door-cad-renderer.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/door-cad-renderer.tsx)):**
   - **Giao diện cấu hình Card 2B chuyên nghiệp:** Bổ sung Card `2B Khung bảo vệ` với công tắc Switch bật/tắt độc lập và 3 Preset:
     1. `4 cạnh · Bằng khung` (`equal_frame`): Cấu hình Profile khung, Góc ghép (`Ghép 45°` | `90° Dọc phủ`), hiển thị Section profile tự động và chọn Profile Đố chia (Cây dọc, Cây ngang).
     2. `4 cạnh · Lọt lòng` (`inset`): Cấu hình thêm trường `Độ hở lắp lọt lòng (mm)` (mặc định 3mm) kèm chú thích trừ tự động.
@@ -3159,7 +3160,6 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
 - **Chuẩn Hóa Đồ Họa Cửa Vòm 2 Cánh Mở Quay & Sửa Triệt Để Lỗi Mối Cắt Mòi 45° ([`cad-curved-door.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/components/cad-curved-door.tsx), [`cell-inspector.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/cell-inspector.tsx), [`studio-types.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-types.ts)):**
   - **Góc vát mòi 45° chuẩn xác ở đỉnh vòm (Apex - Hình 2):** Thay thế thanh chữ nhật bằng đa giác `polygon` vát mòi 45° nhọn lên tận đỉnh dạ vòm `(xMid, oy + frameD)` cho cả 2 cánh trái/phải; xóa bỏ nét ngang cắt ngang đố đứng, giữ lại đường chỉ tim đứng phân cách giữa 2 cánh và mối nối nẹp kính vuông vắn sạch sẽ.
   - **Khắc phục lỗi đan chéo chữ X / bát quái ở chân tim giữa 2 cánh:** Cho 2 thanh đố đứng trung tâm chạy thẳng xuống tận chân cánh, 2 thanh cánh ngang đáy đâm vuông góc 90° vào thanh đứng; nẹp đứng và nẹp ngang đáy khớp kín 100%, xóa bỏ toàn bộ các đường chéo dị dạng và ô vuông cắt chéo ở chân tim.
-  - **Chuẩn hóa mối ghép chân khung bao 90° & mòi cánh 45° (Hình 2 Windova):** Loại bỏ hoàn toàn các khối chữ nhật `<rect>` vẽ đè gây lỗi xuất hiện đồng thời cả đường cắt 90° và 45° ở góc cánh; chân khung bao ngoài hiển thị 1 đường đứng 90° duy nhất, góc cánh và nẹp kính chỉ có 1 đường mòi 45° đồng quy sắc nét.
   - **Sửa triệt để lỗi nét đỏ hình con diều:** Đặt đỉnh nhọn 2 bên tại trung điểm chiều cao lòng cánh `yHingeMid = (yOpeningTop + yOpeningBot) / 2`, tạo thành hình thoi mở quay đối xứng, cân đối 100% cho mọi kích thước cửa ($H=1600, 2350...$).
   - **Tích hợp Panel "Cấu hình vòm / góc" ở thanh bên phải:**
     - Bán kính $R$ (mm): Tự động tính theo $W / 2$ hoặc cho phép người dùng tùy biến nhập $R$.
@@ -3263,11 +3263,8 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
 
 - **Chuẩn Hóa Dữ Liệu Nan & Dọn Sạch Từ Khóa Hệ Thống:**
   - **Loại Bỏ Hoàn Toàn Dữ Liệu Fallback Tĩnh Mẫu Nan & Hoa Văn:**
-    - Xóa bỏ mảng tĩnh `DEFAULT_WINDOVA_TEMPLATES` trong [`types.ts`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/glass-grille/types.ts>).
     - Cập nhật [`useGlassGrilleState.ts`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/glass-grille/hooks/useGlassGrilleState.ts>) lấy 100% mẫu nan từ CSDL (`brass_patterns`); không tự động gán đè 4 hoa văn mẫu hardcoded khi mở ô kính mới mà để rỗng `motifs: []` theo đúng dữ liệu thực tế.
-  - **Loại Bỏ Triệt Để Tất Cả Các Từ "Windova" Khỏi Toàn Bộ Giao Diện & Mã Nguồn:**
     - Chuẩn hóa text hiển thị UI: "nan", "mẫu nan", "hoa văn nan đồng", "Thiết kế Kính nan đồng", "Mở Studio thiết kế cửa", "Gán 4 góc đối xứng".
-    - Thay thế các tên component và alias `WindovaMotifSvg` $\rightarrow$ `GrilleMotifSvg`, `WINDOVA_MOTIF_DEFS` $\rightarrow$ `MOTIF_DEFS`.
   - **Đồng Bộ & Nâng Cấp Thumbnail Preview Mẫu Nan 1:1 Với Bản Vẽ Thực Tế:**
     - Cập nhật [`grille-template-mini-preview.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/glass-grille/components/grille-template-mini-preview.tsx>) hiển thị trực tiếp biểu tượng hoa văn CAD thật (`GrilleMotifSvg`) thay vì chấm tròn đơn sơ bị che khuất.
     - Thêm nền mask ngắt nan chuẩn CAD giúp hoa văn nổi bật rõ ràng, không bị nan lưới đè qua.
@@ -3310,7 +3307,6 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
     - Tạo client action `getBrassOrnaments` gọi backend lấy danh mục hoa văn chuẩn kèm đơn giá lưu trong Database (`chu_van`: 150.000 đ, `kim_cuong_vuong`: 95.000 đ, `tram_kim_cuong`: 380.000 đ).
     - Hiển thị badge đơn giá CSDL nổi bật ngay trên từng thẻ hoa văn ở cột Thư viện bên phải (`150.000 đ/con`, `95.000 đ/con`, `380.000 đ/con`) kèm kích thước milimet.
   - **Tự Động Điền Đơn Giá Chuẩn (`Auto-fill`) Khi Chọn / Gán Hoa Văn:**
-    - Khi bấm _"Gán 4 góc chuẩn Windova"_, click vào giao điểm trống hoặc kéo thả hoa văn vào ô kính, từng con hoa văn tự động được gán giá chuẩn của loại hoa văn đó từ CSDL, không còn bị cào bằng giá chung.
   - **Click Chọn Trực Tiếp Con Hoa Văn Trên Bản Vẽ CAD:**
     - Sửa sự kiện click trên vector hoa văn: Luôn kích hoạt `setSelectedMotifId(m.id)` để chọn con hoa văn đó (không tự động ghi đè bằng cọ đang cầm).
     - Làm nổi bật con hoa văn được chọn bằng khung viền cam `#f59e0b`, 4 chấm neo định vị góc CAD và badge giá nhỏ hiển thị trực tiếp bên dưới con hoa văn.
@@ -3358,21 +3354,12 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
   - **Cấu Hình Đơn Giá Vật Tư Nan Đồng (Tính BOM):** Bổ sung 2 ô nhập đơn giá thanh nan (`unitPricePerM` theo đ/m) và đơn giá hoa văn mặc định (`motifUnitPrice` theo đ/con), tính toán và hiển thị ngay tổng mét dài (đã bù 5% hao hụt) và thành tiền tạm tính của tấm kính ngay tại cột trái.
   - **Thẻ Kích Thước Kính Tinh Gọn:** Hiển thị trực quan kích thước kính, bản nan kèm chấm màu thực tế, tổng mét nan và chi phí dự toán.
 
-### Added & Enhanced (Windova Standard - Interactive Drag & Drop Glass Grille with Symmetric Locking & Authentic Windova API Motifs)
+### Added & Enhanced (Standard - Interactive Drag & Drop Glass Grille with Symmetric Locking & Authentic API Motifs)
 
-- **Nâng Cấp Thiết Kế Kính Nan Đồng & Trích Xuất Dữ Liệu Gốc Từ Windova API ([`glass-grille-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/glass-grille-modal.tsx>), [`grille-motif-svgs.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/grille-motif-svgs.tsx>), [`cad-rectangular-leaf.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/components/cad-rectangular-leaf.tsx>), [`studio-types.ts`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-types.ts>)):**
-  - **Tích Hợp 100% Vector Đúc Chuẩn Từng Milimet Từ Windova API (`/api/brass-ornaments`):**
-    - Trích xuất trực tiếp đường vector khép kín (`filled-path` với `fillRule="evenodd"`) từ API Windova chính thức của 3 mẫu hoa văn đúc đồng:
-      1. _Hoa văn cuốn thư chữ Vạn (`chu_van` - Windova ID 1)_: Kích thước $95.9 \times 95.89$ mm, viewBox `0 0 95.900 95.889` (Hoa văn cuốn thư cổ điển đúc đồng - Cột trái Ảnh 2 Windova).
-      2. _Hình thoi kim cương vuông (`kim_cuong_vuong` - Windova ID 3)_: Kích thước $105.86 \times 105.86$ mm, viewBox `0 0 105.859 105.859` (Hình thoi kim cương vuông - Cột phải Ảnh 2 Windova).
-      3. _Phù điêu trám kim cương lớn (`tram_kim_cuong` - Windova ID 4)_: Kích thước $280.1 \times 437.6$ mm, viewBox `0 0 280.103 437.604` (Phù điêu trám kim cương lớn - Ảnh 3 Windova).
-    - Cập nhật cả modal thiết kế lẫn renderer cánh cửa 2D CAD ngoài màn hình Studio sử dụng component `WindovaMotifSvg` đồng nhất.
   - **Cơ Chế Click & Kéo Thả (Drag & Drop) Thay Thế Hoa Văn Trực Tiếp Tại Giao Điểm:**
     - Người dùng có thể kéo thả (Drag & Drop) trực tiếp hoa văn từ thư viện bên phải vào bất kỳ ô giao nhau nào trên bản vẽ để gán/thay thế hoa văn.
     - Click vào bất kỳ giao điểm nào (kể cả đã có hay chưa có hoa văn): Hệ thống sẽ thay thế trực tiếp hoa văn tại giao điểm đó bằng hoa văn đang kích hoạt làm cọ vẽ (click lại chính loại hoa văn đó để gỡ bỏ).
-  - \*_Nút Tiện Ích _"Gán 4 góc chuẩn Windova"_:_ Tự động gán cặp đối xứng: 2 con `chu_van` cột trái + 2 con `kim_cuong_vuong` cột phải đúng chuẩn theo mẫu Windova `nan 01`.
   - **Kéo Thả Trực Quan & Khóa Đối Xứng (Symmetric Locking):**
-    - Mặc định bật chế độ _"Khóa đối xứng"_ (`isSymmetric = true`): Khi kéo nan dọc/ngang bất kỳ, nan đối diện tự động phản chiếu qua tâm tấm kính (đảm bảo khoảng giữa luôn cân đối đối xứng như mẫu Windova $184 | 172 | 184$), kèm toggle bật/tắt để chỉnh lệch tự do khi cần.
   - **Tái Thiết Kế Giao Diện Thư Viện Mẫu Nan (Templates UI Redesign):**
     - Sửa triệt để lỗi chữ tràn và nút thao tác "Dùng →" bị đè / mờ mờ sau văn bản.
     - Bổ sung **Thumbnail CAD Mini Vector trực quan** (`GrilleTemplateMiniPreview`) cho từng mẫu nan trong danh sách (thể hiện trực quan khung kính, nan viền, nan góc, các đường nan dọc/ngang và các con hoa văn).
@@ -3382,9 +3369,8 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
 
 ## [2.1.3] - 2026-09-29
 
-### Added & Enhanced (Windova CAD Studio - Decorative Glass Grille & Motifs with Dynamic Pricing & DB Accessories)
+### Added & Enhanced (CAD Studio - Decorative Glass Grille & Motifs with Dynamic Pricing & DB Accessories)
 
-- **Tính năng Trang Trí Kính Nan Đồng & Hoa Văn Vector Chuẩn Phong Cách Windova:**
   - **Modal Thiết Kế CAD 3 Cột Chuyên Nghiệp ([`glass-grille-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/glass-grille-modal.tsx>)):**
     - Cột 1 (Thiết lập nan & Thông số): Bật/tắt nan, chọn màu sắc nan đồng (Vàng Gold, Bạc Silver, Trắng, Đen, Đồng cafe), bề rộng nan (6mm, 8mm, 10mm, 18mm), tùy chỉnh chia lưới (hàng/cột), nan viền chu vi, nan góc hoa thị với đường gióng thực tế.
     - Cột 2 (Interactive CAD SVG Canvas): Vẽ trực quan ô kính theo milimet thực tế, đường gióng CAD kích thước lọt lòng và kích thước chia nan, hỗ trợ Zoom in/out, Pan, Undo/Redo, và click/drag tương tác thêm con hoa văn.
@@ -3396,7 +3382,6 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
   - **Tích Hợp CAD Renderer 2D ([`cad-rectangular-leaf.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/components/cad-rectangular-leaf.tsx>)):**
     - Tự động vẽ nan chia lưới, nan viền, nan góc và các con hoa văn trực tiếp lên ô kính (cả hệ cánh đơn, vách kính cố định và hệ cánh đôi có đố động).
   - **Thanh Công Cụ Ô Kính ([`cell-inspector.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/cell-inspector.tsx>)):**
-    - Bổ sung Card "Kính nan đồng" hiển thị tóm tắt cấu hình hiện tại (màu sắc, bề rộng nan, hoa văn), nút _"Thiết kế"_ mở modal Windova và nút _"Căn tim nan"_ tự động cân đối nan theo tỷ lệ ô kính.
   - **Thống Kê Bóc Tách Vật Tư BOM Nan Đồng ([`bom-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/bom-modal.tsx>), [`bom-sidebar.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/bom-sidebar.tsx>), [`results-tab-view.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/results-tab-view.tsx>)):**
     - Bổ sung Tab và bảng bóc tách chi tiết: Chiều dài nan lưới (m), nan viền (m), nan góc (m), tổng mét dài có bù hao hụt cắt 5%, số lượng con hoa văn, đơn giá và tổng chi phí gia công nan đồng.
   - **Linh Hoạt Cấu Hình Cạnh Dưới Khung Bao & Ngưỡng Sàn ([`config-frame-tab.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/config/config-frame-tab.tsx>)):**
@@ -3427,17 +3412,16 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
 
 ## [2.1.2] - 2026-09-28
 
-### Added & Enhanced (Windova CAD Studio - Right-Click Interactive Drag Resizer for Mullions & Frame Couplings)
+### Added & Enhanced (CAD Studio - Right-Click Interactive Drag Resizer for Mullions & Frame Couplings)
 
 - **Tương Tác Kéo Chuột Phải Di Chuyển Nhanh Đố & Vách Tách Khung (Interactive Drag Resizing):**
-  - **Trải nghiệm giống Windova:** Khi rê chuột vào thanh đố T (`mullion`) hoặc vách ngăn tách khung (`coupling seam`), con trỏ đổi thành mũi tên 2 chiều, thanh đố sáng viền highlight.
   - **Giữ chuột phải (`e.button === 2`) hoặc chuột trái:** Người dùng có thể kéo trực tiếp để tăng/giảm kích thước 2 ô liền kề theo thời gian thực (60fps). Chặn hoàn toàn menu chuột phải mặc định của trình duyệt (`onContextMenu e.preventDefault()`).
   - **Live Floating Badge:** Hiển thị thước đo nổi trực quan ngay tại vị trí kéo (`◄ 750 mm | 650 mm ►` hoặc `▲ 600 mm | 1000 mm ▼`).
   - **Làm tròn số kỹ thuật & Ràng buộc an toàn:** Tự động snap theo bước nhảy 5 mm, giới hạn biên an toàn tối thiểu mỗi ô >= 100 mm.
   - **Undo / Redo & Co giãn đệ quy:** Khi nhả chuột, commit vào history stack dưới dạng 1 bước duy nhất (nút Undo/Redo hoạt động mượt mà), các ô con bên trong tự động co giãn tỷ lệ nhờ hàm `rescaleTree`.
   - Bổ sung chỉ dẫn trực quan ngay tại thanh Guide bar ở đáy màn hình CAD: _"Giữ chuột phải đố = trượt nhanh"_.
 
-### Refactored & Optimized (Windova CAD Engine - Modular Architecture Refactoring)
+### Refactored & Optimized (CAD Engine - Modular Architecture Refactoring)
 
 - **Tái Cấu Trúc Toàn Diện Bộ Render CAD ([`door-cad-renderer.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/door-cad-renderer.tsx>)):**
   - Giải quyết triệt để tình trạng "God File" 1.753 dòng, đưa component chính về mức chuẩn Clean Code (~300 dòng), phân tách độc lập các trách nhiệm (Single Responsibility Principle):
@@ -3454,7 +3438,7 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
     - [`components/cad-dimension-overlay.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/components/cad-dimension-overlay.tsx>) (228 dòng): Toàn bộ hệ thống đường gióng thước đo kích thước W/H, kích thước phụ và cao độ khóa.
   - Đảm bảo 100% backward-compatibility (re-export đầy đủ `CAD_CONFIG` và types từ file gốc), TypeScript biên dịch sạch 0 lỗi.
 
-### Added & Changed (Windova CAD Studio - CAD Config Constants & Glazing Bead Enhancement)
+### Added & Changed (CAD Studio - CAD Config Constants & Glazing Bead Enhancement)
 
 - **Tập Trung Hóa Toàn Bộ Tỉ Lệ Kích Thước CAD Vào Hằng Số `CAD_CONFIG` ([`door-cad-renderer.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/door-cad-renderer.tsx>)):**
   - Khởi tạo object cấu hình hằng số `CAD_CONFIG` đặt ngay đầu file với chú thích tiếng Việt chi tiết cho 4 phân hệ hình học:
@@ -3486,7 +3470,7 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
 
 ## [Unreleased] - 2026-09-23
 
-### Added & Enhanced (Windova CAD Studio 2.0 - Strict Profile Calculation & Elimination of Mock Fallbacks)
+### Added & Enhanced (CAD Studio 2.0 - Strict Profile Calculation & Elimination of Mock Fallbacks)
 
 - **Loại Bỏ Triệt Để Dữ Liệu Mock/Hardcode Sai Lệch Trong Backend ([`door_calculation_service.py`](file:///e:/hoc_ve_fullstash/xttech/xttech_v2/app/services/project/door_calculation_service.py)):**
   - **Khắc phục lỗi tự ý sinh số liệu khi chưa cấu hình:** Trước đây, khi bộ cửa chưa được người dùng chọn thanh nhôm cụ thể trong tab Cấu hình, Backend tự động fallback về các mã thanh mẫu hardcode sẵn (`C80649`, `C76722`, `C86335`) và tính ra khối lượng giả định $37.51\text{ kg}$, gây mâu thuẫn hoàn toàn với cảnh báo thiếu profile ở Frontend.
@@ -3497,7 +3481,7 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
   - **Nhãn hiển thị rõ ràng:** Bổ sung badge nổi bật `<Chưa chọn profile>` ở cột _Mã Profile_ cho các thanh chưa được gán mã nhôm, giúp thợ xưởng và kỹ thuật viên nhận diện ngay thanh nào cần vào tab Cấu hình để chọn.
   - **Chỉ dẫn KPI khối lượng:** Khi tổng khối lượng bằng 0 do chưa cấu hình, hiển thị chú thích `(Cần chọn profile để tính)`, loại bỏ hoàn toàn hiện tượng số liệu ảo gây hiểu lầm.
 
-### Added & Enhanced (Windova CAD Studio 2.0 - CAD Vector SVG Thumbnail Export & Live Table Preview)
+### Added & Enhanced (CAD Studio 2.0 - CAD Vector SVG Thumbnail Export & Live Table Preview)
 
 - **Tự Động Xuất Ảnh Vector SVG Khi Lưu Thiết Kế ([`studio-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-modal.tsx>), [`door-cad-renderer.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/door-cad-renderer.tsx>)):**
   - **Khắc phục lỗi thiếu ảnh đại diện khi lưu cửa:** Trước đây, hàm `saveMutation` trong Studio chỉ gửi `systemConfig` mà không trích xuất đồ họa SVG của cửa, khiến trường `image_b64` trong Database bị `NULL` và bảng danh sách ngoài chỉ hiển thị icon fallback `[ | ]`.
@@ -3510,7 +3494,7 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
     2. Nếu cửa chưa có `imageB64` nhưng đã có cấu trúc thiết kế `systemConfig.rootCell` (như các mẫu cửa đã tạo trước đây), bảng tự động render trực tiếp một bản vẽ CAD vector mini bằng `<DoorCadRenderer hideDimensions={true} />`.
   - **Hiệu quả tức thì:** Mọi mẫu cửa đã lưu trong hệ thống lập tức hiển thị hình ảnh bản vẽ CAD chuẩn xác và sắc nét ngoài bảng danh mục mà người dùng không cần phải mở lại để lưu lại.
 
-### Added & Enhanced (Windova CAD Studio 2.0 - Profile Configuration Validation & Warning Alert Box)
+### Added & Enhanced (CAD Studio 2.0 - Profile Configuration Validation & Warning Alert Box)
 
 - **Hệ Thống Kiểm Tra Hồ Sơ Profile & Hộp Cảnh Báo Thiết Kế Thiếu Cấu Hình ([`results-tab-view.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/results-tab-view.tsx>), [`studio-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-modal.tsx>)):**
   - **Banner Kết Quả Chuẩn CAD (Dark Slate Header):** Thiết kế thanh tiêu đề màu tối sang trọng `📐 Kết quả tính mẫu W={w} × H={h} mm` hiển thị trực tiếp các chỉ số tổng quan: `Kính: {area} m²` | `Cân nặng: {kg} kg` | `KL/m²: {kg/m2} kg/m²`.
@@ -3525,7 +3509,7 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
     - Tích hợp nút bấm tắt `⚙️ Đến Cấu hình` điều hướng trực tiếp người dùng sang tab Cấu hình để gán profile cho các thanh còn thiếu.
     - Khung cảnh báo sẽ tự động biến mất và hiển thị đầy đủ bảng bóc tách nhôm/nẹp/kính khi người dùng đã cấu hình đầy đủ.
 
-### Added & Enhanced (Windova CAD Studio 2.0 - Single Sliding Sash & Multi-Level Cell Dimensioning)
+### Added & Enhanced (CAD Studio 2.0 - Single Sliding Sash & Multi-Level Cell Dimensioning)
 
 - **Chuẩn Hóa Cánh Trượt Lùa Thành Kiểu Cánh Đơn (`Single Sliding Sash`) ([`studio-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-modal.tsx>), [`sash-type-picker.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/sash-type-picker.tsx>)):**
   - **Khắc phục lỗi tự động nhân đôi cánh lùa:** Trước đây, khi chọn "Trượt lùa" (`sliding`), hệ thống tự động ép chia đôi ô thành cụm 2 cánh lùa (`c0`, `c1`), khiến người dùng không thể tạo cửa 1 cánh lùa, 3 cánh lùa hoặc chia số cánh lùa theo ý muốn.
@@ -3536,7 +3520,7 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
   - **Input chỉnh kích thước trực tiếp trong bảng `CellInspector`:** Bổ sung 2 ô nhập `Rộng W (mm)` và `Cao H (mm)` ngay trong bảng `Tùy chọn ô kính`. Khi click chọn bất kỳ cánh cửa lùa nào, người dùng có thể gõ trực tiếp kích thước mm và nhấn Enter để cập nhật ngay lập tức.
   - **Bảo toàn tổng kích thước:** Cơ chế `resizeCellInParent` tự động bù trừ cho cánh liền kề cùng khoang và chặn sàn an toàn 100mm, giúp việc co giãn cánh diễn ra mượt mà và tổng kích thước bộ cửa không bị xô lệch.
 
-### Added & Enhanced (Windova CAD Studio 2.0 - Adaptive Sash Width & Dynamic CAD Viewport)
+### Added & Enhanced (CAD Studio 2.0 - Adaptive Sash Width & Dynamic CAD Viewport)
 
 - **Phương Án 1: Bề Rộng Thanh Cánh & Nẹp Kính Thích Ứng Động Theo Ô Cửa (`Adaptive Sash & Bead Width`) ([`door-cad-renderer.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/door-cad-renderer.tsx>)):**
   - **Khắc phục triệt để hiện tượng díu dít khi chia nhiều cánh/vách:** Trước đây, bề rộng khung cánh (`sashD`) bị kẹp sàn cứng ở mức tối thiểu 12–13px và nẹp kính (`beadW`) cố định; khi người dùng chia nhiều cánh (4–8 cánh) hoặc nhiều vách kính lọt lòng, các thanh nhôm cánh chiếm tới 65–75% diện tích bề rộng ô, lòng kính chỉ còn lại một khe hẹp như sợi chỉ.
@@ -3548,7 +3532,7 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
   - **ViewBox động thích ứng theo tỉ lệ thực tế:** Với cửa rộng ngang kích thước lớn (như 4000x2400mm hay 8000x4000mm, `aspect >= 1.25`), `viewBox` tự động mở rộng bề ngang lên tới 780px; với cửa cao đứng (`aspect <= 0.8`), tự động mở rộng chiều cao lên tới 680px.
   - **Diện tích hiển thị cửa tăng gấp 2 lần:** Vùng vẽ cửa thực tế được mở rộng từ 270px lên 420–580px, thước đo kích thước 2 chiều (Dimensions lines) tự động bố trí giãn thoáng, không còn bị chèn ép layout.
 
-### Fixed & Enhanced (Windova CAD Studio 2.0 - Sash Cluster Conversion & State Isolation)
+### Fixed & Enhanced (CAD Studio 2.0 - Sash Cluster Conversion & State Isolation)
 
 - **Thiết Lập Mặc Định Ban Đầu Là Vách Kính Cố Định (`fixed`) Khi Thêm Mới Cửa ([`studio-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-modal.tsx>)):**
   - **Khởi tạo trực quan chuẩn xuất phát điểm:** Khi người dùng mở Studio để thêm mới cửa (hoặc bấm làm mới bản vẽ), mẫu thiết kế mặc định ban đầu là **Vách kính cố định** (`sashType: 'fixed'`, `type: 'ck'`, `children: []`) với kích thước 1400x1600mm.
@@ -3568,7 +3552,7 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
   - **Tự động tách đôi khi chuyển sang kiểu cánh đôi:** Khi đang ở ô đơn lẻ, việc chọn _2 cánh mở quay (`swing_double`)_ hoặc _Trượt lùa 2 cánh (`sliding`)_ sẽ tự động chia đôi khoang thành 2 cánh đối xứng chuẩn kỹ thuật cơ khí, khóa gắn trên cánh chính bên phải.
   - **Đồng bộ tiêu điểm chọn (`nextSelectedId`):** Khi hợp nhất về ô đơn hoặc tách thành 2 cánh, hệ thống tự động cập nhật `selectedCellId` tới đúng ô vừa tạo, đảm bảo viền chọn màu cam và bảng thuộc tính `CellInspector` luôn hiển thị chính xác.
 
-### Added & Enhanced (Windova CAD Studio 2.0 - Dynamic Brand Colors & Proportional Profile Rendering)
+### Added & Enhanced (CAD Studio 2.0 - Dynamic Brand Colors & Proportional Profile Rendering)
 
 - **Tích Hợp Bảng Mã Màu Nhôm Động Theo Hãng (`BrandColor`) Vào Studio CAD ([`studio-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-modal.tsx>), [`toolbox-left.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/toolbox-left.tsx>), [`info-tab-view.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/info-tab-view.tsx>), [`draw-tab-view.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/draw-tab-view.tsx>)):**
   - **Truy vấn danh mục màu thực tế của hãng từ Database:** Khi người dùng chọn Hệ nhôm (`seriesId`), hệ thống tự động nhận diện Hãng nhôm (`brandId`) và gọi API `getBrandColors({ brandId, isActive: true })` để tải trọn vẹn danh mục màu thực tế được hãng phân phối (mã màu, tên màu catalog, mã HEX hiển thị, loại sơn...).
@@ -3589,13 +3573,10 @@ Kế hoạch: `be_xttech/docs/implement_plants/supplier_price_phase2_plan.md`. P
   - **Nhận diện thông minh cặp cánh mở quay đối xứng:** Khi 2 ô liền kề là cặp cánh mở quay (`swing_left` và `swing_right`) hoặc node mang kiểu `sash_pair` / `swing_double`, động cơ CAD tự động nhận diện và **không chèn thanh đố tĩnh (`mullion`) của khung bao vào giữa**.
   - **Hai cánh giáp trực tiếp tại tim cửa:** Thanh đứng cánh trái và thanh đứng cánh phải khép khít trực tiếp vào nhau tại tim cửa (không còn khoảng hở đố màu ghi ở giữa). Góc mòi 45° trên đỉnh và dưới chân của 2 cánh chạm nhau thành hình chữ V sắc nét chạm vào khung bao ngoài, phản ánh đúng 100% kết cấu cơ khí thực tế của cửa đi/cửa sổ 2 cánh mở quay dùng đố động.
 
-- **Tách Cửa 2 Cánh Thành 2 Ô Con Độc Lập & Cấu Hình Khóa / Cao Độ Tay Nắm Chuẩn Windova ([`door-cad-renderer.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/door-cad-renderer.tsx>), [`cell-inspector.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/cell-inspector.tsx>), [`studio-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-modal.tsx>)):**
   - **Tách rời 2 ô cánh độc lập (`SceneCellNode`):** Cửa 2 cánh mở quay (`swing_double`) giờ đây được tổ chức chuẩn kiến trúc Scene Graph gồm 2 node con (`cell_0`: mở quay trái `swing_left`, `cell_1`: mở quay phải `swing_right`) ngăn cách bởi đố động. Người dùng có thể nhấp chọn từng cánh riêng biệt để đổi vật liệu (kính, nan chớp, panel) hoặc chia đố con độc lập cho từng cánh.
-  - **Hiển thị viền focus màu cam chuẩn Windova:** Khi chọn ô kính, đường viền nét đứt màu cam nổi bật (`stroke="#f59e0b"`, nét đứt 6x4) hiển thị chuẩn xác quanh mặt kính được chọn.
   - **Mô hình hóa Tay nắm gạt thực tế (Lever Handle):** Thay thế khối hình oval cũ ở giữa đố động bằng tay nắm gạt cửa đi thực tế (có ốp thân khóa thẳng đứng, ổ chìa và tay gạt ngang chìa qua mặt kính), gắn chính xác trên thanh đố cánh của cánh chính.
   - **Thước đo Cao độ tim khóa bên hông trái:** Hiển thị đường gióng kích thước từ chân đáy cửa lên tim khóa (`800` mm), cho phép click trực tiếp vào số đo để chỉnh nhanh cao độ hoặc thay đổi trong bảng Thuộc tính.
   - **Bảng điều khiển Khóa & Phụ kiện (`CellInspector`):** Bổ sung switch bật/tắt khóa cho từng cánh, ô nhập cao độ tim khóa (mm) và dropdown chọn kiểu tay nắm (tay gạt cửa đi, tay gạt đa điểm, tay nắm chữ D...).
-- **Cửa Sổ Thiết Lập Thông Số Đố / Khung Tương Tác Chuẩn Windova ([`mullion-inspector-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/mullion-inspector-modal.tsx>), [`door-cad-renderer.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/door-cad-renderer.tsx>), [`studio-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-modal.tsx>)):**
   - **Tương tác trực tiếp trên bản vẽ CAD:** Người dùng có thể click chuột trực tiếp vào thanh đố khung (mullion) bất kỳ trên canvas. Khu vực hitbox được mở rộng thông minh (+12px) kèm hiệu ứng hover viền vàng hổ phách (`#f59e0b`) giúp thao tác nhấp chính xác và tiện lợi.
   - **Modal "Kích thước khoang" 2 tab chuẩn giao diện chuyên nghiệp:**
     - **Tab Cơ bản:** Hiển thị tổng kích thước khoang liên quan, ô nhập kích thước phân đoạn (mm) tự động cân chỉnh độ rộng khoang liền kề để bảo toàn tổng kích thước; dropdown chọn/override thanh profile đố nhôm từ danh mục hệ nhôm đang chọn; nút chuyển nhanh kiểu cắt (`Lọt khung →`, `Phủ khung →`, `Cắt mòi 45° →`, `Vuông 90° →`); nút **Xóa đố này** hỗ trợ gộp 2 khoang liền kề trở lại thành 1 ô kính hoàn chỉnh hoặc trả về ô cha ban đầu.
@@ -5008,12 +4989,11 @@ All notable changes to the frontend project will be documented in this file.
   - **Xóa bỏ hàm `syncLegacyDrawingMullionMeta` & lời gọi đọc `sc.drawing?.root` (`L1215-L1225`):** Không còn đọc hay đồng bộ ngược bất kỳ thông tin hình học nào từ `drawing.root` khi nạp cửa.
   - **Làm sạch Payload khi gọi `calculateDoor` và `saveMutation`:** Loại bỏ (strip) các khóa legacy khỏi `systemConfig` kèm gắn `schemaVersion: 2`, đảm bảo 100% luồng hiển thị 2D/3D, cấu hình và tính toán BOM vận hành trên nguồn dữ liệu chuẩn duy nhất (`rootCell`, `frameConfig`, `sashConfig`).
 
-### Added & Changed (Cấu Hình Hệ Nhôm & Door Studio — Hoàn Thiện Combine Trong Profile Nhôm `ProfileBarCompanion`, Bảng Profile 10 Cột & Tính Toán BOM Theo Chuẩn Windova)
+### Added & Changed (Cấu Hình Hệ Nhôm & Door Studio — Hoàn Thiện Combine Trong Profile Nhôm `ProfileBarCompanion`, Bảng Profile 10 Cột & Tính Toán BOM Theo Chuẩn )
 - **Quản lý Cách Combine & Tự động gợi ý Mã/Tên Combine trong Modal Thêm/Sửa Profile ([`profile-companion-utils.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-companion-utils.ts), [`profile-companions-section.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-companions-section.tsx), [`profile-bar-payload.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-bar-payload.ts)):**
   - Khi **không tích `Combine toàn phần` (`isFullCompanion = false`)**: Gom nhóm danh sách thanh đính kèm theo từng **"Cách combine" (`CombineWayGroup`)**. Mỗi Cách combine có ô nhập `Mã combine` & `Tên combine` riêng (tự động gợi ý `<mã_cha>+<mã_con_1>+...` và `<tên_cha> + <tên_con_1> + ...` khi chọn thanh kèm mà chưa tự sửa tay) cùng khung con **"Profile ráp trong cách combine này"** và nút **`+ Thêm profile`** để gắn $\ge 1$ thanh phụ dùng chung một mã combine.
   - Khi **tích `Combine toàn phần` (`isFullCompanion = true`)**: Tự động ẩn `Mã combine` & `Tên combine` và chỉ hiển thị danh sách phẳng các thanh kèm theo.
 - **Nâng cấp Bảng Danh sách Profile Nhôm 10 Cột kèm Dòng con `↳ biến thể` & `⊕ combine` ([`profile-bar-config.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-bar-config.ts), [`profile-bar-sub-rows.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-bar-sub-rows.tsx), [`profile-bar-table.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-bar-table.tsx)):**
-  - Hiển thị đầy đủ 10 cột chuẩn Windova: `Mã`, `Mô tả`, `Cao (mm)`, `Trừ cánh (mm)`, `Trừ đố (mm)`, `Trừ nẹp (mm)`, `Trừ kính (mm)`, `Tỷ trọng (kg/m)`, `Phân loại` và cột thao tác.
   - Khi `isFullCompanion = true`: Hiển thị icon `◆` màu cam trước mã thanh chính và badge `◆ combine toàn phần` dưới tên thanh, không sinh dòng con `⊕ combine`.
   - Khi `isFullCompanion = false` và có `companions`: Tự động sinh các dòng con `⊕ combine` ngay dưới dòng thanh chính (`⊕ <mã_combine>`, tên combine màu nâu cam kèm badge `⊕ kèm · offset <x>mm × <qty>`, kế thừa 5 cột thông số `Cao`, `Trừ cánh`, `Trừ đố`, `Trừ nẹp`, `Trừ kính` và `Tỷ trọng` của thanh chính, cột cuối hiển thị `⊕ combine`); đồng thời hiển thị dòng con `↳ <mã_biến_thể>` (`— biến thể`) cho `variants`.
 - **Hỗ trợ Chọn Bản ghi Profile Combine trong Door Studio & Đồng bộ Tính toán BOM Backend ([`profile-combine-utils.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/utils/profile-combine-utils.ts), [`studio-types.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/studio-types.ts), [`useDoorStudioState.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/hooks/useDoorStudioState.ts), [`cad-metrics.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/cad-metrics.ts), [`cad-tree-traverser.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/cad-tree-traverser.ts), [`door-3d-scene-builder.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/canvas-3d/door-3d-scene-builder.ts), [`config-frame-tab.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/config-frame-tab.tsx), [`casement-sash-profiles-section.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/casement-sash-profiles-section.tsx), [`sliding-sash-variants-section.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/sliding-sash-variants-section.tsx), [`custom-extra-config-section.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/custom-extra-config-section.tsx), [`cell-inspector.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/cell-inspector.tsx), [`cell-frame-override-section.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/cell-frame-override-section.tsx), [`mullion-inspector-modal.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/mullion-inspector-modal.tsx), [`door_calculation_service.py`](file:///e:/hoc_ve_fullstash/xttech/xttech_v2/app/services/project/door/door_calculation_service.py), [`test_profile_bar_combine.py`](file:///e:/hoc_ve_fullstash/xttech/xttech_v2/tests/unit/test_profile_bar_combine.py)):**
@@ -5156,7 +5136,7 @@ All notable changes to the frontend project will be documented in this file.
   - Bổ sung `isManualLive(item)` để ẩn/hiện nhãn `"Đã sửa giá tay"` tức thì theo thao tác gõ giá hoặc khôi phục giá gợi ý.
   - Bổ sung nút dấu `?` (`PricingModeHelpTooltip` tại [`quotation-primitives.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/[id]/_components/quotations/components/quotation-primitives.tsx#L8-L62) và [`quotation-config-form.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/[id]/_components/quotations/components/quotation-config-form.tsx#L195-L199)) ở góc phải mục **Cách tính giá bán**, hiển thị bảng giải thích trực quan kèm ví dụ con số cụ thể cho 2 cách tính tiền lãi.
 
-### Added & Changed (Cấu Hình Profile Nhôm Chuẩn Windova — Ghi Chú, Profile Ảo, Combine Toàn Phần, Biến Thể, Thanh Đính Kèm & Sao Chép Profile)
+### Added & Changed (Cấu Hình Profile Nhôm Chuẩn — Ghi Chú, Profile Ảo, Combine Toàn Phần, Biến Thể, Thanh Đính Kèm & Sao Chép Profile)
 - **Modal profile nhôm:** thêm `Ghi chú`, `Profile ảo`, `Combine toàn phần`, section `Biến thể` ([`profile-variants-section.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-variants-section.tsx)) và `Thanh đính kèm` ([`profile-companions-section.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-companions-section.tsx)); dropdown thanh kèm lấy mọi thanh cùng hãng.
 - **Sao chép profile nhôm:** nút Copy trên bảng, modal "Sao chép profile nhôm" / "Tạo bản sao" (`-COPY`, giữ variants, companions, mặt cắt).
 - **Bảng:** badge `Ảo`, `Combine toàn phần (N)`, `+N thanh kèm`, `N biến thể`.
@@ -5180,9 +5160,8 @@ All notable changes to the frontend project will be documented in this file.
   - **Tự động lưu tạo mới vị trí cửa dự án (`createProjectPosition`):** Khi bấm **"Lưu thiết kế"**, tự động tạo mới vị trí cửa vào đúng tầng đã chọn, tính toán BOM & sinh QR Code, sau đó làm mới toàn bộ dữ liệu dự án.
 
 ## [Unreleased] - 2026-11-05
-### Added & Changed (Door Studio — Nâng Cấp 4 Kiểu Cắt Đố Khung Chuẩn Windova `Lọt khung`, `Cắt cả 2`, `Cắt trái`, `Cắt phải`, Override Cây Đố Khung & Local Transpose)
+### Added & Changed (Door Studio — Nâng Cấp 4 Kiểu Cắt Đố Khung Chuẩn `Lọt khung`, `Cắt cả 2`, `Cắt trái`, `Cắt phải`, Override Cây Đố Khung & Local Transpose)
 - **Đồng bộ toàn diện tính năng Kiểu cắt đố khung (`mullionCutType`), Override cây đố khung (`mullionProfileId`) và Đảo chiều ưu tiên đố (`Local transpose`) trên Modal Thuộc tính đố, Bản vẽ 2D CAD và Mô hình 3D ([`studio-types.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/studio-types.ts#L98-L163), [`mullion-inspector-modal.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/mullion-inspector-modal.tsx#L1-L344), [`cad-types.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/cad-types.ts#L53-L66), [`cad-tree-traverser.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/cad-tree-traverser.ts#L308-L552), [`door-3d-scene-builder.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/canvas-3d/door-3d-scene-builder.ts#L72-L380), [`useDoorStudioState.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/hooks/useDoorStudioState.ts#L698-L2045), [`studio-modal.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/studio-modal.tsx#L331-L342)):**
-  - **Chuẩn hóa 4 chế độ cắt đố khung (`MullionCutType`):** Thay thế các nhãn cũ (`Đè lên`, `Vát 45°`, `Vuông 90°`) bằng đúng 4 chế độ chuẩn Windova trong [`MullionInspectorModal`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/mullion-inspector-modal.tsx): `Lọt khung →` (`inside_frame`), `Cắt cả 2 →` (`cut_both`), `Cắt trái →` (`cut_left`), `Cắt phải →` (`cut_right`), kèm hàm [`normalizeMullionCutType`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/studio-types.ts#L114-L119) và [`resolveMullionCutEnds`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/studio-types.ts#L130-L163) tương thích ngược 100% với dữ liệu cũ.
   - **Hiển thị trực quan trên Bản vẽ 2D CAD & Mô hình 3D:** Khi đầu thanh đố bật chế độ cắt khung (`cutStart` / `cutEnd`), [`cad-tree-traverser.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/cad-tree-traverser.ts#L365-L410) tự động phóng thanh đố xuyên qua bản khung bao ra sát mép ngoài cửa, đồng thời [`door-3d-scene-builder.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/canvas-3d/door-3d-scene-builder.ts#L72-L380) tự động ngắt đoạn thanh khung bao 3D tại vị trí đố cắt qua (khử hoàn toàn hiện tượng chồng mặt Z-fighting).
   - **Kích hoạt `Local transpose` (tab Nâng cao):** Bổ sung [`handleLocalTransposeMullion`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/hooks/useDoorStudioState.ts#L1988-L2045) cho phép đảo chiều ưu tiên cây đố tại ngã ba/ngã tư khi các ô con chia đố vuông góc thẳng hàng.
 
@@ -5215,7 +5194,7 @@ All notable changes to the frontend project will be documented in this file.
   - Bổ sung `brand?: Brand | null` vào interface [`AccessoryCombo`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/types/accessory-combo.ts#L26) và ưu tiên đọc trực tiếp `combo.brand?.name` trong [`detectComboBrand`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/accessories/types.ts#L74-L106) kèm chuẩn hóa `.trim()` khi gom nhóm & lọc theo hãng.
   - Cập nhật [`BrandService.get_brands`](file:///e:/hoc_ve_fullstash/xttech/xttech_v2/app/services/project/material/brand_service.py#L12-L21) ở Backend tự động bao gồm các hãng có `brand_type == 'both'` khi lọc theo `brand_type='aluminum'` hoặc `brand_type='accessory'`.
 
-### Fixed (Door Studio & Engine Bóc Tách BOM — Đồng Bộ 100% Kích Thước Cắt Thanh Nhôm, Nẹp Kính, Kính & Thanh Ghép Tổ Hợp `is_full_companion` Cửa Lùa Với Windova)
+### Fixed (Door Studio & Engine Bóc Tách BOM — Đồng Bộ 100% Kích Thước Cắt Thanh Nhôm, Nẹp Kính, Kính & Thanh Ghép Tổ Hợp `is_full_companion` Cửa Lùa Với )
 - **Chuẩn hóa công thức bóc tách BOM cho hệ Cửa đi lùa / Cửa sổ lùa có đố chia ngang (`mullH_dim_mm`) và thanh ghép tổ hợp (`is_full_companion`) ([`door_calculation_service.py`](file:///e:/hoc_ve_fullstash/xttech/xttech_v2/app/services/project/door/door_calculation_service.py), [`useDoorStudioState.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/hooks/useDoorStudioState.ts)):**
   - **Đồng bộ chiều cao ô chia ngang theo `mullH_dim_mm`:** Tự động đồng bộ kích thước các ô con trong `rootCell` theo kích thước chuẩn `drawing.root.mullH_dim_mm` (ví dụ mẫu `XF93_RAYTHAP_FIXDUOI` `3000×2800` giữ đúng ô trên `2200 mm` và ô fix dưới `600 mm` thay vì bị lệch thành `2190 / 610 mm` theo tỉ lệ `mullH` thuần).
   - **Chuẩn hóa độ chồng đè cánh lùa (`s_sh`) và khấu trừ góc ghép `90° Dọc phủ` (`90_vert`):** Lấy bề rộng cây đứng móc (`min(d_left, d_right)`, ví dụ `D1547A = 50 mm`) làm độ chồng đè mặc định cho toàn cụm cánh lùa và khấu trừ thanh ngang cánh theo `deduct_bead_mm || deduct_mullion_mm || section_height_mm` của 2 cây đứng trái/phải (`47 + 35 = 82 mm` cho cánh biên $\rightarrow 938.7\text{ mm}$, `35 + 35 = 70 mm` cho cánh giữa $\rightarrow 950.7\text{ mm}$).
@@ -5227,7 +5206,7 @@ All notable changes to the frontend project will be documented in this file.
   - Xuất file `.dxf` chuẩn AutoCAD `AC1009` (`$INSUNITS = 4` mm) gồm 4 layers chuẩn xưởng (`GLASS_CUT`, `DIMENSIONS`, `TEXT_INFO`, `TITLE_BLOCK`), tự động gộp các tấm kính trùng quy cách (`SL: N tấm` + danh sách vị trí cửa `D1, D2...`) xếp theo lưới 4 cột kèm Khung tên & Bảng tổng hợp đơn đặt kính.
   - Tự động dựng đúng biên dạng cắt CNC tỉ lệ 1:1 khép kín (`0.00mm` gap) cho cả kính chữ nhật (`LINE`), kính tròn (`CIRCLE`) và toàn bộ các mẫu kính vòm/bo góc (`ARC` + bán kính `R` + chiều cao vòm `H_VOM` + chân thẳng `H_CHAN`).
   - Hợp nhất logic xuất Excel (`exportGlassOrderToExcel`, có thêm cột `Hình dạng`) và in PDF (`printGlassOrderHtml`) vào [`glass-order-export.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/utils/glass-order-export.ts) dùng chung cho cả 2 màn hình.
-### Added & Fixed (Door Studio, CAD 2D & 3D Viewer — Hoàn Thiện Tính Năng Cửa Vô Cực `sashStyle === 'slim'` Đồng Bộ 100% Với Windova)
+### Added & Fixed (Door Studio, CAD 2D & 3D Viewer — Hoàn Thiện Tính Năng Cửa Vô Cực `sashStyle === 'slim'` Đồng Bộ 100% Với )
 - **Giao diện Cấu hình Cánh Vô Cực, Chọn Kiểu Cánh, Tự động Dời Đố & Render CAD 2D / WebGL 3D ([`studio-types.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/studio-types.ts), [`config-sash-tab.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/config-sash-tab.tsx), [`casement-sash-profiles-section.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/casement-sash-profiles-section.tsx), [`sash-type-picker.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/sash-type-picker.tsx), [`useDoorStudioState.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/hooks/useDoorStudioState.ts), [`door-cad-renderer.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/door-cad-renderer.tsx), [`cad-rectangular-leaf.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/components/cad-rectangular-leaf.tsx), [`cad-dimension-overlay.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/components/cad-dimension-overlay.tsx), [`cad-split-resizer.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/components/cad-split-resizer.tsx), [`door-3d-scene-builder.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/canvas-3d/door-3d-scene-builder.ts)):**
   - **Cấu hình Cánh Vô Cực (`ConfigSashTab` & `CasementSashProfilesSection`):** Khi chọn `Cánh vô cực (Slim)` cho hệ mở quay/hất, tự động thu gọn thông số cơ khí chỉ còn `Ngậm ngang` + `Ngậm dọc`, ẩn chọn góc ghép cánh/nẹp, và hiển thị khối chọn `Profile cánh vô cực` (`voCucProfileId`) kèm 3 nhãn quy cách (`1 thanh`, `Góc 90° / 90°`, `Không tay nắm`).
   - **Khóa mẫu nhiều cánh & Tự động dời đố (`SashTypePicker` & `useDoorStudioState`):** Vô hiệu hóa các mẫu $\ge 2$ cánh và chia đố trong cánh khi ở chế độ Cửa vô cực; tự động tính toán và dời cây đố dọc liền kề (hoặc thu rộng khung cửa đơn) khớp chính xác theo công thức `netLeafW + dedFrame + dedOther` (`sectionHeightMm - 2 * ngamNgangMm + deductSashMm`).
@@ -5297,8 +5276,6 @@ All notable changes to the frontend project will be documented in this file.
   - Bổ sung `'surveyed'` vào đầu `DISPLAY_STEPS_ORDER` (`['surveyed', 'producing', 'factory_done', 'installed', 'accepted']`) để các bộ cửa đã đo thực tế hoặc vừa lùi mốc / hủy lệnh sản xuất về `surveyed` luôn hiển thị rõ ràng trên tab Tiến độ hằng ngày.
   - Chuẩn hóa `NEXT_STEP_BY_STATUS` loại bỏ ánh xạ trực tiếp `surveyed -> producing` để bắt buộc đi qua nghiệp vụ Lập lệnh sản xuất, đồng thời hiển thị chỉ dẫn `(Chờ lập lệnh sản xuất)` và nút **Lùi mốc** cho Admin trên thanh công cụ tiến độ.
 ### Added & Fixed (Door Studio & Danh mục Mẫu Cửa — Chuẩn hóa 9 Danh mục Cửa, Hỗ trợ Hệ `Cửa trượt quay`, Độ hở bản lề `hoLeMm` & Bảo toàn Cấu hình Đệ quy)
-- **Đồng bộ 9 Mã Danh mục Cửa Windova ([`door.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/types/door.ts#L92-L111)):**
-  - Mở rộng `LEGACY_DOOR_TYPE_MAP` và `normalizeDoorType` ánh xạ đầy đủ 9 mã Windova (`di_mo`, `di_lua`, `so_mo`, `so_lua`, `gap_xep`, `truot_quay`, `vach`, `mat_dung`, `tong_hop`) về đúng 9 `DoorType` chuẩn tiếng Anh.
 - **Nâng cấp Cấu hình Door Studio & Chuẩn hóa Dữ liệu Legacy ([`studio-types.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/studio-types.ts#L436-L495), [`useDoorStudioState.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/hooks/useDoorStudioState.ts#L65-L607), [`config-sash-tab.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/config-sash-tab.tsx#L1-L293)):**
   - Bổ sung `'Cửa trượt quay'` vào `DoorSystemFamily` / `DOOR_SYSTEM_FAMILIES` và thêm ô nhập **Độ hở bản lề (`hoLeMm`, mm)** cho hệ `'Cửa xếp trượt'` trên [`config-sash-tab.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/config-sash-tab.tsx).
   - Cập nhật `normalizeInitialFrameConfig` nhận diện `frame.type === '3'` $\rightarrow$ `isOpenBottom = true`, sửa ánh xạ `'90-di'` $\rightarrow$ `'90_vert'`, trích xuất chân cánh bản lớn từ `sash.profile.variants` (`'1'`, `'4'`), lọc bỏ các phần tử `extras` placeholder rỗng và bảo toàn đầy đủ các trường gốc (`drawing`, `sash`, `frame`, `curtain_wall`, `glass_bead`, `sash_layout`, `cells`) khi gọi API `calculateDoor`.
@@ -5339,7 +5316,6 @@ All notable changes to the frontend project will be documented in this file.
 
 ### Fixed (Door Studio & Engine Bóc tách BOM Cửa Lùa — Chuẩn hóa Khấu trừ Khung Dưới 90° (`W-24-24`), Tự động Gán Thanh Khung Dưới (`RT134-002`) & Khấu trừ Bản Dày Ốp Móc (`R-SP134-05`) / Ốp Nối (`R-SP134-08`) cho Cánh Ngang & Kính)
 - **Chuẩn hóa Khấu trừ Góc Ghép Vuông 90° cho Khung Bao ([`door_calculation_service.py`](file:///e:/hoc_ve_fullstash/xttech/xttech_v2/app/services/project/door/door_calculation_service.py#L888-L1068), [`config-frame-tab.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/config-frame-tab.tsx#L105-L295)):**
-  - Cập nhật `_build_frame_bars` ưu tiên sử dụng `deduct_mullion_mm` (`24 mm` đối với `RT134-001`, fallback về `section_height_mm`) khi tính độ khấu trừ ghép vuông 90° của thanh ngang dưới / ngang trên (`45_top_90_bot`, `90_vert`, `90_horiz`), xuất đúng công thức `W-24-24` (`1952 mm` với `W=2000`) khớp 100% chuẩn Windova.
   - Cập nhật [`config-frame-tab.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/config/config-frame-tab.tsx#L105-L295) hiển thị động công thức khấu trừ thực tế (`W-48 · 90°/90°`) theo thông số `deductMullionMm || sectionHeightMm` của thanh khung đang chọn.
 - **Tự động Nhận diện Thanh Khung Dưới Chuyên dụng & Đồng bộ Cấu hình Legacy ([`useDoorStudioState.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/hooks/useDoorStudioState.ts#L266-L345), [`door_calculation_service.py`](file:///e:/hoc_ve_fullstash/xttech/xttech_v2/app/services/project/door/door_calculation_service.py#L652-L675)):**
   - Bổ sung đọc `frame.left` / `top` / `right` / `bot`, `mullion.type` / `profile`, `sash.bead` trong `normalizeInitialFrameConfig`, `normalizeInitialSashConfig` và `_enrich_legacy_sash_and_frame_config`.
@@ -6265,8 +6241,6 @@ All notable changes to the frontend project will be documented in this file.
   - **Kiểm thử chất lượng:** TypeScript biên dịch 0 lỗi (`npx tsc --noEmit` exit 0).
 
 - **Nâng Cấp Toàn Diện Thư Viện Kiểu Cánh Đầy Đủ (Sash Layout Catalog 77+ Mẫu) & Bộ Sinh Parametric Cho Door Studio ([`sash-layout-catalog.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/core/sash-layout-catalog.ts), [`sash-type-picker.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/panels/sash-type-picker.tsx), [`door-tree-utils.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/utils/door-tree-utils.ts), [`cad-opening-symbol.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/components/cad-opening-symbol.tsx), [`cad-rectangular-leaf.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/components/door-studio/cad-engine/components/cad-rectangular-leaf.tsx)):**
-  - **Thư viện cấu hình 77+ kiểu cánh chuẩn hóa:** Bổ sung đầy đủ 6 họ cửa theo chuẩn Windova và ngành nhôm kính Việt Nam (Cửa đi mở quay, Cửa sổ mở quay/hất/lật, Cửa lùa đa ray, Cửa gấp xếp N-R, Cửa trượt quay).
-  - **Giao diện SashTypePicker Lưới 3 Cột Chuẩn Windova (Ảnh 1 & 3):**
     - Ô trên cùng tách biệt: *Vách kính cố định (ô fix)* viền kim loại xám mòi góc 45°.
     - Lưới 3 cột (`grid-cols-3`) các thẻ hình vuông (`aspect-square`) viền vàng nâu, kính xanh ngọc, không chứa chữ rườm rà.
     - Phân loại rõ ràng theo nhóm: *Cửa sổ, Cửa đi, Sổ lùa, Đi lùa, Gấp xếp, Trượt quay*.
@@ -6490,14 +6464,11 @@ All notable changes to the frontend project will be documented in this file.
 
 ### Added & Enhanced
 
-- **Tích Hợp Giao Diện Quản Lý & Thư Viện Mặt Cắt Profile Nhôm Chuẩn Windova 1:1 ([`profile-bar-modal.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-bar-modal.tsx), [`profile-section-library-modal.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-section-library-modal.tsx), [`profile-bar-table.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/profile-bars/_components/profile-bar-table.tsx)):**
-  - **Khối Mặt Cắt Profile Trung Tâm (Windova Header):** Hiển thị ô vuông trực quan render vector SVG mặt cắt nhôm (`svgPathData` & `viewBox`), nút đỏ `✕` gỡ bỏ mặt cắt và nhãn `SVG (Vector)`. Click vào ô kích hoạt mở Modal Thư viện mặt cắt.
   - **Modal "Thư viện mặt cắt SVG" Độc Lập:**
     - Thanh công cụ tìm kiếm theo tên và lọc theo phân loại (Khung bao, Cánh cửa, Đố chia, Nẹp kính, Ray trượt...).
     - Toggle checkbox `Sửa mặt cắt` bật/tắt chế độ quản trị cho phép xóa mặt cắt khỏi thư viện.
     - Nút `📥 Tải lên file mới` hỗ trợ chọn file vector `.svg`, tự động phân tích cú pháp XML/SVG trích xuất `viewBox` và đường vẽ vector `path d="..."` để tạo mới bản ghi `ProfileSection`.
     - Lưới thẻ card 4 cột trực quan hiển thị hình vẽ SVG, tên, mã, badge số lượng profile đang sử dụng (`X profile`) và badge loại thanh. Click để chọn và gán mặt cắt ngay lập tức.
-  - **Tối Ưu Form Sửa/Thêm Profile Nhôm:** Tái cơ cấu layout gọn gàng chuẩn Windova: Hãng nhôm · Serie cửa · Chiều dài $\rightarrow$ Mã thanh · Tên thanh · Phân loại $\rightarrow$ Khung "Thông số kích thước & tỷ trọng" (Tỷ trọng, Chiều cao tiết diện, Trừ cánh, Trừ nẹp, Trừ kính, Trừ đố chia).
   - **Thumbnail Mặt Cắt Trên Bảng Danh Sách (`ProfileBarTable`):** Hiển thị mini vector SVG ngay cạnh mã thanh nhôm ở cột đầu tiên, giúp kỹ sư xưởng nhận diện tiết diện thanh nhôm trực quan trong nháy mắt.
 
 ## [Unreleased] - 2026-10-05
@@ -6509,7 +6480,6 @@ All notable changes to the frontend project will be documented in this file.
   - **Đồng bộ tự động theo loại cửa (`door.type`):** Khi nạp hoặc chuyển đổi loại cửa là Cửa đi (`cd`), hệ thống tự động gán `family = 'Cửa đi mở quay'`; khi là Cửa sổ (`cs`), tự động gán `family = 'Cửa sổ mở quay/Hất'`.
   - **Chuẩn hóa nhãn phân loại cánh:** Cập nhật nhãn `Loại cánh (${config.family})` và 2 nút lựa chọn chung `Cánh tiêu chuẩn` / `Cánh vô cực (Slim)` tương thích hoàn hảo cho mọi hệ cửa (Cửa đi, Cửa sổ, Cửa lùa, Cửa xếp trượt).
 
-- **Tích Hợp Toàn Diện Module "2B. Khung Bảo Vệ" Chuẩn Windova ([`config-frame-tab.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/config/config-frame-tab.tsx), [`studio-types.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-types.ts), [`cad-safety-bars.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/components/cad-safety-bars.tsx), [`door-cad-renderer.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/door-cad-renderer.tsx)):**
   - **Giao diện cấu hình Card 2B chuyên nghiệp:** Bổ sung Card `2B Khung bảo vệ` với công tắc Switch bật/tắt độc lập và 3 Preset:
     1. `4 cạnh · Bằng khung` (`equal_frame`): Cấu hình Profile khung, Góc ghép (`Ghép 45°` | `90° Dọc phủ`), hiển thị Section profile tự động và chọn Profile Đố chia (Cây dọc, Cây ngang).
     2. `4 cạnh · Lọt lòng` (`inset`): Cấu hình thêm trường `Độ hở lắp lọt lòng (mm)` (mặc định 3mm) kèm chú thích trừ tự động.
@@ -6520,7 +6490,6 @@ All notable changes to the frontend project will be documented in this file.
 - **Chuẩn Hóa Đồ Họa Cửa Vòm 2 Cánh Mở Quay & Sửa Triệt Để Lỗi Mối Cắt Mòi 45° ([`cad-curved-door.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/components/cad-curved-door.tsx), [`cell-inspector.tsx`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/cell-inspector.tsx), [`studio-types.ts`](file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-types.ts)):**
   - **Góc vát mòi 45° chuẩn xác ở đỉnh vòm (Apex - Hình 2):** Thay thế thanh chữ nhật bằng đa giác `polygon` vát mòi 45° nhọn lên tận đỉnh dạ vòm `(xMid, oy + frameD)` cho cả 2 cánh trái/phải; xóa bỏ nét ngang cắt ngang đố đứng, giữ lại đường chỉ tim đứng phân cách giữa 2 cánh và mối nối nẹp kính vuông vắn sạch sẽ.
   - **Khắc phục lỗi đan chéo chữ X / bát quái ở chân tim giữa 2 cánh:** Cho 2 thanh đố đứng trung tâm chạy thẳng xuống tận chân cánh, 2 thanh cánh ngang đáy đâm vuông góc 90° vào thanh đứng; nẹp đứng và nẹp ngang đáy khớp kín 100%, xóa bỏ toàn bộ các đường chéo dị dạng và ô vuông cắt chéo ở chân tim.
-  - **Chuẩn hóa mối ghép chân khung bao 90° & mòi cánh 45° (Hình 2 Windova):** Loại bỏ hoàn toàn các khối chữ nhật `<rect>` vẽ đè gây lỗi xuất hiện đồng thời cả đường cắt 90° và 45° ở góc cánh; chân khung bao ngoài hiển thị 1 đường đứng 90° duy nhất, góc cánh và nẹp kính chỉ có 1 đường mòi 45° đồng quy sắc nét.
   - **Sửa triệt để lỗi nét đỏ hình con diều:** Đặt đỉnh nhọn 2 bên tại trung điểm chiều cao lòng cánh `yHingeMid = (yOpeningTop + yOpeningBot) / 2`, tạo thành hình thoi mở quay đối xứng, cân đối 100% cho mọi kích thước cửa ($H=1600, 2350...$).
   - **Tích hợp Panel "Cấu hình vòm / góc" ở thanh bên phải:**
     - Bán kính $R$ (mm): Tự động tính theo $W / 2$ hoặc cho phép người dùng tùy biến nhập $R$.
@@ -6624,11 +6593,8 @@ All notable changes to the frontend project will be documented in this file.
 
 - **Chuẩn Hóa Dữ Liệu Nan & Dọn Sạch Từ Khóa Hệ Thống:**
   - **Loại Bỏ Hoàn Toàn Dữ Liệu Fallback Tĩnh Mẫu Nan & Hoa Văn:**
-    - Xóa bỏ mảng tĩnh `DEFAULT_WINDOVA_TEMPLATES` trong [`types.ts`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/glass-grille/types.ts>).
     - Cập nhật [`useGlassGrilleState.ts`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/glass-grille/hooks/useGlassGrilleState.ts>) lấy 100% mẫu nan từ CSDL (`brass_patterns`); không tự động gán đè 4 hoa văn mẫu hardcoded khi mở ô kính mới mà để rỗng `motifs: []` theo đúng dữ liệu thực tế.
-  - **Loại Bỏ Triệt Để Tất Cả Các Từ "Windova" Khỏi Toàn Bộ Giao Diện & Mã Nguồn:**
     - Chuẩn hóa text hiển thị UI: "nan", "mẫu nan", "hoa văn nan đồng", "Thiết kế Kính nan đồng", "Mở Studio thiết kế cửa", "Gán 4 góc đối xứng".
-    - Thay thế các tên component và alias `WindovaMotifSvg` $\rightarrow$ `GrilleMotifSvg`, `WINDOVA_MOTIF_DEFS` $\rightarrow$ `MOTIF_DEFS`.
   - **Đồng Bộ & Nâng Cấp Thumbnail Preview Mẫu Nan 1:1 Với Bản Vẽ Thực Tế:**
     - Cập nhật [`grille-template-mini-preview.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/glass-grille/components/grille-template-mini-preview.tsx>) hiển thị trực tiếp biểu tượng hoa văn CAD thật (`GrilleMotifSvg`) thay vì chấm tròn đơn sơ bị che khuất.
     - Thêm nền mask ngắt nan chuẩn CAD giúp hoa văn nổi bật rõ ràng, không bị nan lưới đè qua.
@@ -6671,7 +6637,6 @@ All notable changes to the frontend project will be documented in this file.
     - Tạo client action `getBrassOrnaments` gọi backend lấy danh mục hoa văn chuẩn kèm đơn giá lưu trong Database (`chu_van`: 150.000 đ, `kim_cuong_vuong`: 95.000 đ, `tram_kim_cuong`: 380.000 đ).
     - Hiển thị badge đơn giá CSDL nổi bật ngay trên từng thẻ hoa văn ở cột Thư viện bên phải (`150.000 đ/con`, `95.000 đ/con`, `380.000 đ/con`) kèm kích thước milimet.
   - **Tự Động Điền Đơn Giá Chuẩn (`Auto-fill`) Khi Chọn / Gán Hoa Văn:**
-    - Khi bấm _"Gán 4 góc chuẩn Windova"_, click vào giao điểm trống hoặc kéo thả hoa văn vào ô kính, từng con hoa văn tự động được gán giá chuẩn của loại hoa văn đó từ CSDL, không còn bị cào bằng giá chung.
   - **Click Chọn Trực Tiếp Con Hoa Văn Trên Bản Vẽ CAD:**
     - Sửa sự kiện click trên vector hoa văn: Luôn kích hoạt `setSelectedMotifId(m.id)` để chọn con hoa văn đó (không tự động ghi đè bằng cọ đang cầm).
     - Làm nổi bật con hoa văn được chọn bằng khung viền cam `#f59e0b`, 4 chấm neo định vị góc CAD và badge giá nhỏ hiển thị trực tiếp bên dưới con hoa văn.
@@ -6719,21 +6684,12 @@ All notable changes to the frontend project will be documented in this file.
   - **Cấu Hình Đơn Giá Vật Tư Nan Đồng (Tính BOM):** Bổ sung 2 ô nhập đơn giá thanh nan (`unitPricePerM` theo đ/m) và đơn giá hoa văn mặc định (`motifUnitPrice` theo đ/con), tính toán và hiển thị ngay tổng mét dài (đã bù 5% hao hụt) và thành tiền tạm tính của tấm kính ngay tại cột trái.
   - **Thẻ Kích Thước Kính Tinh Gọn:** Hiển thị trực quan kích thước kính, bản nan kèm chấm màu thực tế, tổng mét nan và chi phí dự toán.
 
-### Added & Enhanced (Windova Standard - Interactive Drag & Drop Glass Grille with Symmetric Locking & Authentic Windova API Motifs)
+### Added & Enhanced (Standard - Interactive Drag & Drop Glass Grille with Symmetric Locking & Authentic API Motifs)
 
-- **Nâng Cấp Thiết Kế Kính Nan Đồng & Trích Xuất Dữ Liệu Gốc Từ Windova API ([`glass-grille-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/glass-grille-modal.tsx>), [`grille-motif-svgs.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/grille-motif-svgs.tsx>), [`cad-rectangular-leaf.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/components/cad-rectangular-leaf.tsx>), [`studio-types.ts`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-types.ts>)):**
-  - **Tích Hợp 100% Vector Đúc Chuẩn Từng Milimet Từ Windova API (`/api/brass-ornaments`):**
-    - Trích xuất trực tiếp đường vector khép kín (`filled-path` với `fillRule="evenodd"`) từ API Windova chính thức của 3 mẫu hoa văn đúc đồng:
-      1. _Hoa văn cuốn thư chữ Vạn (`chu_van` - Windova ID 1)_: Kích thước $95.9 \times 95.89$ mm, viewBox `0 0 95.900 95.889` (Hoa văn cuốn thư cổ điển đúc đồng - Cột trái Ảnh 2 Windova).
-      2. _Hình thoi kim cương vuông (`kim_cuong_vuong` - Windova ID 3)_: Kích thước $105.86 \times 105.86$ mm, viewBox `0 0 105.859 105.859` (Hình thoi kim cương vuông - Cột phải Ảnh 2 Windova).
-      3. _Phù điêu trám kim cương lớn (`tram_kim_cuong` - Windova ID 4)_: Kích thước $280.1 \times 437.6$ mm, viewBox `0 0 280.103 437.604` (Phù điêu trám kim cương lớn - Ảnh 3 Windova).
-    - Cập nhật cả modal thiết kế lẫn renderer cánh cửa 2D CAD ngoài màn hình Studio sử dụng component `WindovaMotifSvg` đồng nhất.
   - **Cơ Chế Click & Kéo Thả (Drag & Drop) Thay Thế Hoa Văn Trực Tiếp Tại Giao Điểm:**
     - Người dùng có thể kéo thả (Drag & Drop) trực tiếp hoa văn từ thư viện bên phải vào bất kỳ ô giao nhau nào trên bản vẽ để gán/thay thế hoa văn.
     - Click vào bất kỳ giao điểm nào (kể cả đã có hay chưa có hoa văn): Hệ thống sẽ thay thế trực tiếp hoa văn tại giao điểm đó bằng hoa văn đang kích hoạt làm cọ vẽ (click lại chính loại hoa văn đó để gỡ bỏ).
-  - \*_Nút Tiện Ích _"Gán 4 góc chuẩn Windova"_:_ Tự động gán cặp đối xứng: 2 con `chu_van` cột trái + 2 con `kim_cuong_vuong` cột phải đúng chuẩn theo mẫu Windova `nan 01`.
   - **Kéo Thả Trực Quan & Khóa Đối Xứng (Symmetric Locking):**
-    - Mặc định bật chế độ _"Khóa đối xứng"_ (`isSymmetric = true`): Khi kéo nan dọc/ngang bất kỳ, nan đối diện tự động phản chiếu qua tâm tấm kính (đảm bảo khoảng giữa luôn cân đối đối xứng như mẫu Windova $184 | 172 | 184$), kèm toggle bật/tắt để chỉnh lệch tự do khi cần.
   - **Tái Thiết Kế Giao Diện Thư Viện Mẫu Nan (Templates UI Redesign):**
     - Sửa triệt để lỗi chữ tràn và nút thao tác "Dùng →" bị đè / mờ mờ sau văn bản.
     - Bổ sung **Thumbnail CAD Mini Vector trực quan** (`GrilleTemplateMiniPreview`) cho từng mẫu nan trong danh sách (thể hiện trực quan khung kính, nan viền, nan góc, các đường nan dọc/ngang và các con hoa văn).
@@ -6743,9 +6699,8 @@ All notable changes to the frontend project will be documented in this file.
 
 ## [2.1.3] - 2026-09-29
 
-### Added & Enhanced (Windova CAD Studio - Decorative Glass Grille & Motifs with Dynamic Pricing & DB Accessories)
+### Added & Enhanced (CAD Studio - Decorative Glass Grille & Motifs with Dynamic Pricing & DB Accessories)
 
-- **Tính năng Trang Trí Kính Nan Đồng & Hoa Văn Vector Chuẩn Phong Cách Windova:**
   - **Modal Thiết Kế CAD 3 Cột Chuyên Nghiệp ([`glass-grille-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/glass-grille-modal.tsx>)):**
     - Cột 1 (Thiết lập nan & Thông số): Bật/tắt nan, chọn màu sắc nan đồng (Vàng Gold, Bạc Silver, Trắng, Đen, Đồng cafe), bề rộng nan (6mm, 8mm, 10mm, 18mm), tùy chỉnh chia lưới (hàng/cột), nan viền chu vi, nan góc hoa thị với đường gióng thực tế.
     - Cột 2 (Interactive CAD SVG Canvas): Vẽ trực quan ô kính theo milimet thực tế, đường gióng CAD kích thước lọt lòng và kích thước chia nan, hỗ trợ Zoom in/out, Pan, Undo/Redo, và click/drag tương tác thêm con hoa văn.
@@ -6757,7 +6712,6 @@ All notable changes to the frontend project will be documented in this file.
   - **Tích Hợp CAD Renderer 2D ([`cad-rectangular-leaf.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/components/cad-rectangular-leaf.tsx>)):**
     - Tự động vẽ nan chia lưới, nan viền, nan góc và các con hoa văn trực tiếp lên ô kính (cả hệ cánh đơn, vách kính cố định và hệ cánh đôi có đố động).
   - **Thanh Công Cụ Ô Kính ([`cell-inspector.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/cell-inspector.tsx>)):**
-    - Bổ sung Card "Kính nan đồng" hiển thị tóm tắt cấu hình hiện tại (màu sắc, bề rộng nan, hoa văn), nút _"Thiết kế"_ mở modal Windova và nút _"Căn tim nan"_ tự động cân đối nan theo tỷ lệ ô kính.
   - **Thống Kê Bóc Tách Vật Tư BOM Nan Đồng ([`bom-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/bom-modal.tsx>), [`bom-sidebar.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/bom-sidebar.tsx>), [`results-tab-view.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/results-tab-view.tsx>)):**
     - Bổ sung Tab và bảng bóc tách chi tiết: Chiều dài nan lưới (m), nan viền (m), nan góc (m), tổng mét dài có bù hao hụt cắt 5%, số lượng con hoa văn, đơn giá và tổng chi phí gia công nan đồng.
   - **Linh Hoạt Cấu Hình Cạnh Dưới Khung Bao & Ngưỡng Sàn ([`config-frame-tab.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/config/config-frame-tab.tsx>)):**
@@ -6788,17 +6742,16 @@ All notable changes to the frontend project will be documented in this file.
 
 ## [2.1.2] - 2026-09-28
 
-### Added & Enhanced (Windova CAD Studio - Right-Click Interactive Drag Resizer for Mullions & Frame Couplings)
+### Added & Enhanced (CAD Studio - Right-Click Interactive Drag Resizer for Mullions & Frame Couplings)
 
 - **Tương Tác Kéo Chuột Phải Di Chuyển Nhanh Đố & Vách Tách Khung (Interactive Drag Resizing):**
-  - **Trải nghiệm giống Windova:** Khi rê chuột vào thanh đố T (`mullion`) hoặc vách ngăn tách khung (`coupling seam`), con trỏ đổi thành mũi tên 2 chiều, thanh đố sáng viền highlight.
   - **Giữ chuột phải (`e.button === 2`) hoặc chuột trái:** Người dùng có thể kéo trực tiếp để tăng/giảm kích thước 2 ô liền kề theo thời gian thực (60fps). Chặn hoàn toàn menu chuột phải mặc định của trình duyệt (`onContextMenu e.preventDefault()`).
   - **Live Floating Badge:** Hiển thị thước đo nổi trực quan ngay tại vị trí kéo (`◄ 750 mm | 650 mm ►` hoặc `▲ 600 mm | 1000 mm ▼`).
   - **Làm tròn số kỹ thuật & Ràng buộc an toàn:** Tự động snap theo bước nhảy 5 mm, giới hạn biên an toàn tối thiểu mỗi ô >= 100 mm.
   - **Undo / Redo & Co giãn đệ quy:** Khi nhả chuột, commit vào history stack dưới dạng 1 bước duy nhất (nút Undo/Redo hoạt động mượt mà), các ô con bên trong tự động co giãn tỷ lệ nhờ hàm `rescaleTree`.
   - Bổ sung chỉ dẫn trực quan ngay tại thanh Guide bar ở đáy màn hình CAD: _"Giữ chuột phải đố = trượt nhanh"_.
 
-### Refactored & Optimized (Windova CAD Engine - Modular Architecture Refactoring)
+### Refactored & Optimized (CAD Engine - Modular Architecture Refactoring)
 
 - **Tái Cấu Trúc Toàn Diện Bộ Render CAD ([`door-cad-renderer.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/door-cad-renderer.tsx>)):**
   - Giải quyết triệt để tình trạng "God File" 1.753 dòng, đưa component chính về mức chuẩn Clean Code (~300 dòng), phân tách độc lập các trách nhiệm (Single Responsibility Principle):
@@ -6815,7 +6768,7 @@ All notable changes to the frontend project will be documented in this file.
     - [`components/cad-dimension-overlay.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/components/cad-dimension-overlay.tsx>) (228 dòng): Toàn bộ hệ thống đường gióng thước đo kích thước W/H, kích thước phụ và cao độ khóa.
   - Đảm bảo 100% backward-compatibility (re-export đầy đủ `CAD_CONFIG` và types từ file gốc), TypeScript biên dịch sạch 0 lỗi.
 
-### Added & Changed (Windova CAD Studio - CAD Config Constants & Glazing Bead Enhancement)
+### Added & Changed (CAD Studio - CAD Config Constants & Glazing Bead Enhancement)
 
 - **Tập Trung Hóa Toàn Bộ Tỉ Lệ Kích Thước CAD Vào Hằng Số `CAD_CONFIG` ([`door-cad-renderer.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/door-cad-renderer.tsx>)):**
   - Khởi tạo object cấu hình hằng số `CAD_CONFIG` đặt ngay đầu file với chú thích tiếng Việt chi tiết cho 4 phân hệ hình học:
@@ -6847,7 +6800,7 @@ All notable changes to the frontend project will be documented in this file.
 
 ## [Unreleased] - 2026-09-23
 
-### Added & Enhanced (Windova CAD Studio 2.0 - Strict Profile Calculation & Elimination of Mock Fallbacks)
+### Added & Enhanced (CAD Studio 2.0 - Strict Profile Calculation & Elimination of Mock Fallbacks)
 
 - **Loại Bỏ Triệt Để Dữ Liệu Mock/Hardcode Sai Lệch Trong Backend ([`door_calculation_service.py`](file:///e:/hoc_ve_fullstash/xttech/xttech_v2/app/services/project/door_calculation_service.py)):**
   - **Khắc phục lỗi tự ý sinh số liệu khi chưa cấu hình:** Trước đây, khi bộ cửa chưa được người dùng chọn thanh nhôm cụ thể trong tab Cấu hình, Backend tự động fallback về các mã thanh mẫu hardcode sẵn (`C80649`, `C76722`, `C86335`) và tính ra khối lượng giả định $37.51\text{ kg}$, gây mâu thuẫn hoàn toàn với cảnh báo thiếu profile ở Frontend.
@@ -6858,7 +6811,7 @@ All notable changes to the frontend project will be documented in this file.
   - **Nhãn hiển thị rõ ràng:** Bổ sung badge nổi bật `<Chưa chọn profile>` ở cột _Mã Profile_ cho các thanh chưa được gán mã nhôm, giúp thợ xưởng và kỹ thuật viên nhận diện ngay thanh nào cần vào tab Cấu hình để chọn.
   - **Chỉ dẫn KPI khối lượng:** Khi tổng khối lượng bằng 0 do chưa cấu hình, hiển thị chú thích `(Cần chọn profile để tính)`, loại bỏ hoàn toàn hiện tượng số liệu ảo gây hiểu lầm.
 
-### Added & Enhanced (Windova CAD Studio 2.0 - CAD Vector SVG Thumbnail Export & Live Table Preview)
+### Added & Enhanced (CAD Studio 2.0 - CAD Vector SVG Thumbnail Export & Live Table Preview)
 
 - **Tự Động Xuất Ảnh Vector SVG Khi Lưu Thiết Kế ([`studio-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-modal.tsx>), [`door-cad-renderer.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/door-cad-renderer.tsx>)):**
   - **Khắc phục lỗi thiếu ảnh đại diện khi lưu cửa:** Trước đây, hàm `saveMutation` trong Studio chỉ gửi `systemConfig` mà không trích xuất đồ họa SVG của cửa, khiến trường `image_b64` trong Database bị `NULL` và bảng danh sách ngoài chỉ hiển thị icon fallback `[ | ]`.
@@ -6871,7 +6824,7 @@ All notable changes to the frontend project will be documented in this file.
     2. Nếu cửa chưa có `imageB64` nhưng đã có cấu trúc thiết kế `systemConfig.rootCell` (như các mẫu cửa đã tạo trước đây), bảng tự động render trực tiếp một bản vẽ CAD vector mini bằng `<DoorCadRenderer hideDimensions={true} />`.
   - **Hiệu quả tức thì:** Mọi mẫu cửa đã lưu trong hệ thống lập tức hiển thị hình ảnh bản vẽ CAD chuẩn xác và sắc nét ngoài bảng danh mục mà người dùng không cần phải mở lại để lưu lại.
 
-### Added & Enhanced (Windova CAD Studio 2.0 - Profile Configuration Validation & Warning Alert Box)
+### Added & Enhanced (CAD Studio 2.0 - Profile Configuration Validation & Warning Alert Box)
 
 - **Hệ Thống Kiểm Tra Hồ Sơ Profile & Hộp Cảnh Báo Thiết Kế Thiếu Cấu Hình ([`results-tab-view.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/results-tab-view.tsx>), [`studio-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-modal.tsx>)):**
   - **Banner Kết Quả Chuẩn CAD (Dark Slate Header):** Thiết kế thanh tiêu đề màu tối sang trọng `📐 Kết quả tính mẫu W={w} × H={h} mm` hiển thị trực tiếp các chỉ số tổng quan: `Kính: {area} m²` | `Cân nặng: {kg} kg` | `KL/m²: {kg/m2} kg/m²`.
@@ -6886,7 +6839,7 @@ All notable changes to the frontend project will be documented in this file.
     - Tích hợp nút bấm tắt `⚙️ Đến Cấu hình` điều hướng trực tiếp người dùng sang tab Cấu hình để gán profile cho các thanh còn thiếu.
     - Khung cảnh báo sẽ tự động biến mất và hiển thị đầy đủ bảng bóc tách nhôm/nẹp/kính khi người dùng đã cấu hình đầy đủ.
 
-### Added & Enhanced (Windova CAD Studio 2.0 - Single Sliding Sash & Multi-Level Cell Dimensioning)
+### Added & Enhanced (CAD Studio 2.0 - Single Sliding Sash & Multi-Level Cell Dimensioning)
 
 - **Chuẩn Hóa Cánh Trượt Lùa Thành Kiểu Cánh Đơn (`Single Sliding Sash`) ([`studio-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-modal.tsx>), [`sash-type-picker.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/sash-type-picker.tsx>)):**
   - **Khắc phục lỗi tự động nhân đôi cánh lùa:** Trước đây, khi chọn "Trượt lùa" (`sliding`), hệ thống tự động ép chia đôi ô thành cụm 2 cánh lùa (`c0`, `c1`), khiến người dùng không thể tạo cửa 1 cánh lùa, 3 cánh lùa hoặc chia số cánh lùa theo ý muốn.
@@ -6897,7 +6850,7 @@ All notable changes to the frontend project will be documented in this file.
   - **Input chỉnh kích thước trực tiếp trong bảng `CellInspector`:** Bổ sung 2 ô nhập `Rộng W (mm)` và `Cao H (mm)` ngay trong bảng `Tùy chọn ô kính`. Khi click chọn bất kỳ cánh cửa lùa nào, người dùng có thể gõ trực tiếp kích thước mm và nhấn Enter để cập nhật ngay lập tức.
   - **Bảo toàn tổng kích thước:** Cơ chế `resizeCellInParent` tự động bù trừ cho cánh liền kề cùng khoang và chặn sàn an toàn 100mm, giúp việc co giãn cánh diễn ra mượt mà và tổng kích thước bộ cửa không bị xô lệch.
 
-### Added & Enhanced (Windova CAD Studio 2.0 - Adaptive Sash Width & Dynamic CAD Viewport)
+### Added & Enhanced (CAD Studio 2.0 - Adaptive Sash Width & Dynamic CAD Viewport)
 
 - **Phương Án 1: Bề Rộng Thanh Cánh & Nẹp Kính Thích Ứng Động Theo Ô Cửa (`Adaptive Sash & Bead Width`) ([`door-cad-renderer.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/door-cad-renderer.tsx>)):**
   - **Khắc phục triệt để hiện tượng díu dít khi chia nhiều cánh/vách:** Trước đây, bề rộng khung cánh (`sashD`) bị kẹp sàn cứng ở mức tối thiểu 12–13px và nẹp kính (`beadW`) cố định; khi người dùng chia nhiều cánh (4–8 cánh) hoặc nhiều vách kính lọt lòng, các thanh nhôm cánh chiếm tới 65–75% diện tích bề rộng ô, lòng kính chỉ còn lại một khe hẹp như sợi chỉ.
@@ -6909,7 +6862,7 @@ All notable changes to the frontend project will be documented in this file.
   - **ViewBox động thích ứng theo tỉ lệ thực tế:** Với cửa rộng ngang kích thước lớn (như 4000x2400mm hay 8000x4000mm, `aspect >= 1.25`), `viewBox` tự động mở rộng bề ngang lên tới 780px; với cửa cao đứng (`aspect <= 0.8`), tự động mở rộng chiều cao lên tới 680px.
   - **Diện tích hiển thị cửa tăng gấp 2 lần:** Vùng vẽ cửa thực tế được mở rộng từ 270px lên 420–580px, thước đo kích thước 2 chiều (Dimensions lines) tự động bố trí giãn thoáng, không còn bị chèn ép layout.
 
-### Fixed & Enhanced (Windova CAD Studio 2.0 - Sash Cluster Conversion & State Isolation)
+### Fixed & Enhanced (CAD Studio 2.0 - Sash Cluster Conversion & State Isolation)
 
 - **Thiết Lập Mặc Định Ban Đầu Là Vách Kính Cố Định (`fixed`) Khi Thêm Mới Cửa ([`studio-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-modal.tsx>)):**
   - **Khởi tạo trực quan chuẩn xuất phát điểm:** Khi người dùng mở Studio để thêm mới cửa (hoặc bấm làm mới bản vẽ), mẫu thiết kế mặc định ban đầu là **Vách kính cố định** (`sashType: 'fixed'`, `type: 'ck'`, `children: []`) với kích thước 1400x1600mm.
@@ -6929,7 +6882,7 @@ All notable changes to the frontend project will be documented in this file.
   - **Tự động tách đôi khi chuyển sang kiểu cánh đôi:** Khi đang ở ô đơn lẻ, việc chọn _2 cánh mở quay (`swing_double`)_ hoặc _Trượt lùa 2 cánh (`sliding`)_ sẽ tự động chia đôi khoang thành 2 cánh đối xứng chuẩn kỹ thuật cơ khí, khóa gắn trên cánh chính bên phải.
   - **Đồng bộ tiêu điểm chọn (`nextSelectedId`):** Khi hợp nhất về ô đơn hoặc tách thành 2 cánh, hệ thống tự động cập nhật `selectedCellId` tới đúng ô vừa tạo, đảm bảo viền chọn màu cam và bảng thuộc tính `CellInspector` luôn hiển thị chính xác.
 
-### Added & Enhanced (Windova CAD Studio 2.0 - Dynamic Brand Colors & Proportional Profile Rendering)
+### Added & Enhanced (CAD Studio 2.0 - Dynamic Brand Colors & Proportional Profile Rendering)
 
 - **Tích Hợp Bảng Mã Màu Nhôm Động Theo Hãng (`BrandColor`) Vào Studio CAD ([`studio-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-modal.tsx>), [`toolbox-left.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/toolbox-left.tsx>), [`info-tab-view.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/info-tab-view.tsx>), [`draw-tab-view.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/draw-tab-view.tsx>)):**
   - **Truy vấn danh mục màu thực tế của hãng từ Database:** Khi người dùng chọn Hệ nhôm (`seriesId`), hệ thống tự động nhận diện Hãng nhôm (`brandId`) và gọi API `getBrandColors({ brandId, isActive: true })` để tải trọn vẹn danh mục màu thực tế được hãng phân phối (mã màu, tên màu catalog, mã HEX hiển thị, loại sơn...).
@@ -6950,13 +6903,10 @@ All notable changes to the frontend project will be documented in this file.
   - **Nhận diện thông minh cặp cánh mở quay đối xứng:** Khi 2 ô liền kề là cặp cánh mở quay (`swing_left` và `swing_right`) hoặc node mang kiểu `sash_pair` / `swing_double`, động cơ CAD tự động nhận diện và **không chèn thanh đố tĩnh (`mullion`) của khung bao vào giữa**.
   - **Hai cánh giáp trực tiếp tại tim cửa:** Thanh đứng cánh trái và thanh đứng cánh phải khép khít trực tiếp vào nhau tại tim cửa (không còn khoảng hở đố màu ghi ở giữa). Góc mòi 45° trên đỉnh và dưới chân của 2 cánh chạm nhau thành hình chữ V sắc nét chạm vào khung bao ngoài, phản ánh đúng 100% kết cấu cơ khí thực tế của cửa đi/cửa sổ 2 cánh mở quay dùng đố động.
 
-- **Tách Cửa 2 Cánh Thành 2 Ô Con Độc Lập & Cấu Hình Khóa / Cao Độ Tay Nắm Chuẩn Windova ([`door-cad-renderer.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/door-cad-renderer.tsx>), [`cell-inspector.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/cell-inspector.tsx>), [`studio-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-modal.tsx>)):**
   - **Tách rời 2 ô cánh độc lập (`SceneCellNode`):** Cửa 2 cánh mở quay (`swing_double`) giờ đây được tổ chức chuẩn kiến trúc Scene Graph gồm 2 node con (`cell_0`: mở quay trái `swing_left`, `cell_1`: mở quay phải `swing_right`) ngăn cách bởi đố động. Người dùng có thể nhấp chọn từng cánh riêng biệt để đổi vật liệu (kính, nan chớp, panel) hoặc chia đố con độc lập cho từng cánh.
-  - **Hiển thị viền focus màu cam chuẩn Windova:** Khi chọn ô kính, đường viền nét đứt màu cam nổi bật (`stroke="#f59e0b"`, nét đứt 6x4) hiển thị chuẩn xác quanh mặt kính được chọn.
   - **Mô hình hóa Tay nắm gạt thực tế (Lever Handle):** Thay thế khối hình oval cũ ở giữa đố động bằng tay nắm gạt cửa đi thực tế (có ốp thân khóa thẳng đứng, ổ chìa và tay gạt ngang chìa qua mặt kính), gắn chính xác trên thanh đố cánh của cánh chính.
   - **Thước đo Cao độ tim khóa bên hông trái:** Hiển thị đường gióng kích thước từ chân đáy cửa lên tim khóa (`800` mm), cho phép click trực tiếp vào số đo để chỉnh nhanh cao độ hoặc thay đổi trong bảng Thuộc tính.
   - **Bảng điều khiển Khóa & Phụ kiện (`CellInspector`):** Bổ sung switch bật/tắt khóa cho từng cánh, ô nhập cao độ tim khóa (mm) và dropdown chọn kiểu tay nắm (tay gạt cửa đi, tay gạt đa điểm, tay nắm chữ D...).
-- **Cửa Sổ Thiết Lập Thông Số Đố / Khung Tương Tác Chuẩn Windova ([`mullion-inspector-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/panels/mullion-inspector-modal.tsx>), [`door-cad-renderer.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/cad-engine/door-cad-renderer.tsx>), [`studio-modal.tsx`](<file:///e:/hoc_ve_fullstash/xttech/xttech-web-v2/src/app/(auth)/app/(sidebar)/projects/configuration/doors/_components/studio/studio-modal.tsx>)):**
   - **Tương tác trực tiếp trên bản vẽ CAD:** Người dùng có thể click chuột trực tiếp vào thanh đố khung (mullion) bất kỳ trên canvas. Khu vực hitbox được mở rộng thông minh (+12px) kèm hiệu ứng hover viền vàng hổ phách (`#f59e0b`) giúp thao tác nhấp chính xác và tiện lợi.
   - **Modal "Kích thước khoang" 2 tab chuẩn giao diện chuyên nghiệp:**
     - **Tab Cơ bản:** Hiển thị tổng kích thước khoang liên quan, ô nhập kích thước phân đoạn (mm) tự động cân chỉnh độ rộng khoang liền kề để bảo toàn tổng kích thước; dropdown chọn/override thanh profile đố nhôm từ danh mục hệ nhôm đang chọn; nút chuyển nhanh kiểu cắt (`Lọt khung →`, `Phủ khung →`, `Cắt mòi 45° →`, `Vuông 90° →`); nút **Xóa đố này** hỗ trợ gộp 2 khoang liền kề trở lại thành 1 ô kính hoàn chỉnh hoặc trả về ô cha ban đầu.

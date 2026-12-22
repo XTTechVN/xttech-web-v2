@@ -653,7 +653,7 @@ export interface DoorStudioState {
   zoomLevel: number;
 }
 
-/** Kiểu cắt đố khung chuẩn Windova: lọt khung, cắt cả 2 đầu khung, cắt đầu trái/trên, cắt đầu phải/dưới */
+/** Kiểu cắt đố khung: lọt khung, cắt cả 2 đầu khung, cắt đầu trái/trên, cắt đầu phải/dưới */
 export type MullionCutType = 'inside_frame' | 'cut_both' | 'cut_left' | 'cut_right';
 
 export const MULLION_CUT_ORDER: readonly MullionCutType[] = [
