@@ -24,6 +24,7 @@ import type {
   AssistantChatContextLine,
   AssistantChatEntry,
   AssistantChatFile,
+  AssistantCard,
   AssistantChatFileSkip,
   AssistantTable,
   ChatApexTurn,
@@ -59,6 +60,12 @@ interface ApexCallState {
   runs: Record<number, ApexRun>;
   /** Bảng số liệu của câu trả lời đã đăng, theo id tin trả lời: chỉ có trong phiên này, không lưu, không gửi nhóm */
   tables: Record<number, AssistantTable[]>;
+  /** Thẻ xem trước của câu trả lời đã đăng, theo id tin trả lời: như `tables`, chỉ trong phiên này */
+  cards: Record<number, AssistantCard[]>;
+  /** Thẻ đang gửi / đã gửi, theo `cardSendKey`: chống gửi hai lần */
+  sentCards: Record<string, 'sending' | 'sent'>;
+  /** `null`: gửi lỗi, cho gửi lại */
+  setCardState: (key: string, state: 'sending' | 'sent' | null) => void;
   /** Xong khi máy chủ đã nhận lượt (sự kiện `meta`); ném `Error` có thông điệp tiếng Việt nếu bị từ chối trước đó */
   start: (input: ApexStartInput) => Promise<void>;
   stop: (callMessageId: number) => void;
@@ -188,10 +195,14 @@ export const useApexCallStore = create<ApexCallState>()((set, get) => {
     if (!run) return;
     patch(call.id, (r) => ({ ...r, phase: 'posting' }));
     const { entry } = run;
-    const text = apexReplyText(entry.content, { drafts: entry.drafts.map((d) => ({ kind: d.kind })), tableShown: entry.tables.length > 0 });
+    const text = apexReplyText(entry.content, { drafts: entry.drafts.map((d) => ({ kind: d.kind })), tableShown: entry.tables.length > 0, cardCount: entry.cards?.length });
     try {
       const saved = await sendChatMessage(conversation.id, { ...(await encryptForSend(conversation, meId, text)), apexCallMessageId: call.id });
-      set((s) => ({ runs: without(s.runs, call.id), tables: entry.tables.length ? { ...s.tables, [saved.id]: entry.tables } : s.tables }));
+      set((s) => ({
+        runs: without(s.runs, call.id),
+        tables: entry.tables.length ? { ...s.tables, [saved.id]: entry.tables } : s.tables,
+        cards: entry.cards?.length ? { ...s.cards, [saved.id]: entry.cards } : s.cards,
+      }));
       applyMessage(queryClient, conversation, withRich({ ...saved, text }), meId, true);
       if (run.turn) void queryClient.invalidateQueries({ queryKey: [APEX_DRAFTS_KEY, run.turn.conversationId] });
     } catch (error) {
@@ -202,6 +213,16 @@ export const useApexCallStore = create<ApexCallState>()((set, get) => {
   return {
     runs: {},
     tables: {},
+    cards: {},
+    sentCards: {},
+
+    setCardState: (key, state) =>
+      set((s) => {
+        const sentCards = { ...s.sentCards };
+        if (state) sentCards[key] = state;
+        else delete sentCards[key];
+        return { sentCards };
+      }),
 
     start: (input) =>
       new Promise<void>((resolve, reject) => {

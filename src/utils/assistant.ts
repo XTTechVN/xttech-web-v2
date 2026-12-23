@@ -43,6 +43,8 @@ export function applyStreamEvent(entry: AssistantChatEntry, { event, data }: Ass
       return { ...entry, drafts: upsertById(entry.drafts, data.draft) };
     case 'table':
       return { ...entry, tables: upsertById(entry.tables, data.table) };
+    case 'card':
+      return { ...entry, cards: upsertById(entry.cards ?? [], data.card) };
     case 'tour':
       return { ...entry, tours: upsertById(entry.tours, data.tour) };
     case 'choices':

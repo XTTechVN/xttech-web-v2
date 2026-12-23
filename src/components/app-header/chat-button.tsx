@@ -5,12 +5,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { MessageCircle } from 'lucide-react';
-import { getChatConversations, getChatUnread, getMyChatKeys } from '@/actions/chat';
+import { getChatUnread, getMyChatKeys } from '@/actions/chat';
 import { Avatar } from '@/components';
 import { useChatSocketEvents } from '@/components/chat-call';
 import { useCan } from '@/hooks';
 import { useAuthStore } from '@/stores';
-import { restoreChatKey, toConversationView } from '@/utils/chat-decrypt';
+import { loadConversations, restoreChatKey } from '@/utils/chat-decrypt';
 import { avatarOf, KEYS_KEY, titleOf } from '@/utils/chat-conversation';
 import { useChatKeysStore } from '@/stores/useChatKeysStore';
 import { ChatUnlockPanel } from './chat-unlock-panel';
@@ -23,13 +23,6 @@ const UNREAD_KEY = ['chat', 'unread'] as const;
 // Đứng dưới ['chat', 'conversations'] nên mọi lần làm mới danh sách của trang /chat cũng làm mới danh sách này
 const MENU_KEY = ['chat', 'conversations', 'menu'] as const;
 const DESKTOP = '(min-width: 768px)';
-
-/** Mở khóa chat đã lưu ở máy này (nếu có) rồi giải mã xem trước; chưa mở khóa được thì xem trước trống */
-const loadConversations = async (userId: string): Promise<ChatConversationView[]> => {
-  await restoreChatKey(userId);
-  const list = await Promise.all((await getChatConversations()).map(toConversationView));
-  return list.sort((a, b) => (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''));
-};
 
 const previewOf = (conv: ChatConversationView, meId: string) => {
   if (!conv.lastMessage) return 'Chưa có tin nhắn';

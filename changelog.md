@@ -2,6 +2,17 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-23 (APEX đính kèm bằng thẻ trong Tin nhắn, đợt 1)
+Kế hoạch: `implementation_plan_apex_chat_cards.md`. Deploy FE trước BE.
+### Added
+- Gọi `@APEX` để đính kèm dự án hoặc liệt kê chấm công theo khoảng ngày: thẻ xem trước chỉ người gọi thấy, bấm "Gửi vào nhóm" mới đăng. Cửa sổ trợ lý riêng xem trước rồi chọn nơi gửi.
+- Thẻ chấm công dạng danh sách, có nút "Xem tất cả".
+- Đợt 2: thẻ đơn nghỉ, khiếu nại công, tài liệu/văn bản, khách hàng.
+- Tin có thẻ rộng hơn trong khung chat hẹp; APEX không còn nhận tiêu đề thẻ đã gửi ở lượt hỏi sau.
+- Đợt 3: cửa sổ trợ lý riêng có nút "Gửi vào cuộc trò chuyện…" dưới thẻ (chọn nơi gửi, hỏi mã chat nếu chưa mở khóa, không gửi vào phòng khách).
+### Fixed
+- Đính kèm chấm công hiện giờ vào/ra `--:--` với giờ dạng `HH:MM:SS`.
+
 ## [Unreleased] - 2026-12-22 (Thay thế phụ kiện hàng loạt trong combo)
 Kế hoạch: `implementation_plan_accessory_replacement.md`. **Chưa thử trên trình duyệt.** Deploy BE trước, FE sau.
 ### Added

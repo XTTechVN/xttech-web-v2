@@ -2,22 +2,14 @@ import Link from 'next/link';
 import { ArrowUpRight, FolderKanban, Paperclip, type LucideIcon } from 'lucide-react';
 import { Avatar, Badge } from '@/components';
 import { getFileUrl } from '@/utils/string';
+import { ItemRows, toneOfStatus } from './item-rows';
 import { MapPreview } from './map-preview';
 import { PROJECT_STATUS_MAP } from '@/config/project';
 import { CHAT_ITEM_KINDS } from '@/utils/chat-items';
 import { cn } from '@/utils/cn';
 import type { ChatItemRef, ChatProjectRef, ProjectStatus } from '@/types';
 
-type BadgeTone = 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
-
-// Trạng thái chỉ lưu dạng nhãn tiếng Việt lúc gửi, nên chọn màu theo từ khóa trong nhãn
-const toneOfStatus = (label: string): BadgeTone => {
-  const t = label.toLowerCase();
-  if (/từ chối|hủy|vắng|không xác định/.test(t)) return 'danger';
-  if (/chờ|muộn|sớm|thiếu|nửa/.test(t)) return 'warning';
-  if (/đã duyệt|đúng|ban hành|đủ|tăng ca/.test(t)) return 'success';
-  return 'default';
-};
+type BadgeTone = ReturnType<typeof toneOfStatus>;
 
 const initialsOf = (name: string) =>
   name
@@ -109,7 +101,7 @@ export function ItemCard({ item, canOpen }: { item: ChatItemRef; canOpen: boolea
   const info = CHAT_ITEM_KINDS[item.kind];
   // Vị trí là ảnh chụp người gửi chủ động chia sẻ: ai xem tin cũng mở được bản đồ ngoài; các loại khác theo quyền
   const place = item.kind === 'location' && typeof item.lat === 'number' && typeof item.lng === 'number' ? { lat: item.lat, lng: item.lng } : null;
-  return (
+  const card = (
     <AttachCard
       media={place ? <MapPreview lat={place.lat} lng={place.lng} label={`Bản đồ ${item.title}`} /> : undefined}
       external={!!place}
@@ -125,6 +117,13 @@ export function ItemCard({ item, canOpen }: { item: ChatItemRef; canOpen: boolea
       source={info.source}
       href={place ? `https://www.google.com/maps?q=${place.lat},${place.lng}` : canOpen ? info.href(item.id) : undefined}
     />
+  );
+  if (!item.rows?.length) return card;
+  return (
+    <div className="flex w-72 max-w-full flex-col gap-1">
+      {card}
+      <ItemRows title={item.title} summary={[item.person, item.detail.split('\n')[0]].filter(Boolean).join(' · ')} rows={item.rows} />
+    </div>
   );
 }
 

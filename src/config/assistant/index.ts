@@ -97,7 +97,7 @@ export const ASSISTANT_TABLE_MAP: Record<AssistantTableKind, string> = {
 };
 
 export const ASSISTANT_TABLE_FALLBACK = 'Bảng số liệu';
-export const ASSISTANT_TABLE_GONE = 'Bảng số liệu không được lưu, hãy hỏi lại.';
+export const ASSISTANT_TABLE_GONE = 'Bảng và thẻ đính kèm không được lưu, hãy hỏi lại.';
 
 /** Loại phiếu mà bản giao diện này chưa biết (backend mới hơn): vẫn hiện được thẻ để xem và xác nhận */
 export const ASSISTANT_DRAFT_FALLBACK: AssistantDraftLabels = {
