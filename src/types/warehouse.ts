@@ -1,3 +1,4 @@
+import type { EvidenceMediaItem } from './cutting-plan';
 import type { ProfilePricingMode } from './profile';
 
 import { ArchConfig, FrameShape, GlassGrilleConfig } from '@/components/door-studio/studio-types';
@@ -453,10 +454,34 @@ export interface GlassOrder {
   deliveryEvidenceMedia?: Array<Record<string, any>> | null;
   note?: string | null;
   createdAt: string;
+  /** Gợi ý theo đơn giá, không tự ghi vào tổng tiền */
+  referenceAmount?: number | null;
+  canEditPurchaseInfo?: boolean;
   items?: GlassOrderItem[];
   positions?: GlassOrderPositionVisual[];
   supplierName?: string | null;
   projectName?: string | null;
+}
+
+export interface GlassOrderSendPayload {
+  /** null: giữ nguyên */
+  supplierId: number | null;
+  expectedDate: string | null;
+}
+
+export interface GlassOrderReceivePayload {
+  actualDeliveryDate: string;
+  deliveryEvidenceMedia?: EvidenceMediaItem[];
+  note?: string;
+  /** null: giữ nguyên */
+  supplierId: number | null;
+  /** Tổng chưa thuế cả đơn; null: giữ nguyên */
+  totalAmount: number | null;
+}
+
+export interface GlassOrderPurchaseInfoPayload {
+  supplierId: number | null;
+  totalAmount: number;
 }
 
 // Dòng của danh sách đơn đặt kính xuyên dự án (GET /api/v1/glass-orders)

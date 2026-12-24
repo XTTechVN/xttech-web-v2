@@ -2,6 +2,15 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-24 (Đơn kính: nhà cung cấp và giá mua)
+Đợt 3c. Deploy BE trước FE.
+### Added
+- Ngăn kéo "Gửi nhà máy" (NCC, ngày dự kiến) và "Nhận hàng" (ngày nhận, NCC, tổng tiền chưa thuế, ảnh, ghi chú).
+- Chi tiết đơn kính có NCC, tổng tiền và nút "Sửa giá mua".
+- Danh sách đơn kính có cột NCC / tiền chưa thuế, "Chưa có giá" khi bằng 0.
+### Fixed
+- Ngày nhận kính lấy theo giờ địa phương, trước 7 giờ sáng không còn lùi một ngày.
+
 ## [Unreleased] - 2026-12-24 (Tài chính Đợt 3b: đối chiếu đơn đặt kính)
 ### Added
 - Trang đối chiếu hóa đơn mua chọn được đơn đặt kính (ghép nguyên đơn) bên cạnh phiếu nhập; số đã ghép, câu chữ và mã chặn hiểu cả đơn kính.
