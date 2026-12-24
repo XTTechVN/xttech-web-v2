@@ -7,7 +7,7 @@ export type SupplierType = 'aluminum' | 'accessory' | 'glass' | 'consumable' | '
 
 export type WarehouseItemType = 'profile' | 'accessory' | 'consumable';
 
-export type WarehouseUnit = 'bar' | 'set' | 'pcs' | 'meter' | 'box' | 'bottle';
+export type WarehouseUnit = 'bar' | 'set' | 'pcs' | 'meter' | 'box' | 'bottle' | 'jar';
 
 export type ReceiptType = 'import' | 'export';
 

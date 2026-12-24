@@ -17,6 +17,7 @@ export const BACKEND_TO_DISPLAY_UNIT: Record<string, string> = {
   bag: 'Túi',
   bottle: 'Chai',
   tube: 'Chai',
+  jar: 'Lọ',
   sheet: 'Tấm',
 };
 
@@ -53,8 +54,8 @@ export const DISPLAY_TO_BACKEND_UNIT: Record<string, string> = {
   keo: 'bottle',
   bình: 'bottle',
   binh: 'bottle',
-  lọ: 'bottle',
-  lo: 'bottle',
+  lọ: 'jar',
+  lo: 'jar',
   tấm: 'sheet',
   tam: 'sheet',
 };
@@ -94,7 +95,8 @@ export const STANDARD_UNIT_OPTIONS = [
   { value: 'Cuộn', label: 'Cuộn (Gioăng cuộn, decal)' },
   { value: 'Hộp', label: 'Hộp (Vít, keo)' },
   { value: 'Túi', label: 'Túi (Keo, vít, phụ kiện đóng túi)' },
-  { value: 'Chai', label: 'Chai / Lọ (Keo silicone)' },
+  { value: 'Chai', label: 'Chai (Keo silicone)' },
+  { value: 'Lọ', label: 'Lọ (Keo, hóa chất)' },
   { value: 'Tấm', label: 'Tấm (Kính, alu)' },
   { value: 'Kg', label: 'Kg (Nhôm phế liệu)' },
 ];

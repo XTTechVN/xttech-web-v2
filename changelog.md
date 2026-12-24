@@ -62,6 +62,10 @@ Kế hoạch: `implementation_plan_accessory_replacement.md`. **Chưa thử trê
 - `native-call.ts` xuất thêm `NativeCall.isIos`.
 - Nguyên nhân là suy luận từ code (TURN đã có và còn sống), chưa thử trên iPhone thật: cần build lại app iOS.
 
+## [Unreleased] - 2026-12-22 (Kho: thêm đơn vị tính "Lọ")
+### Added
+- `WarehouseUnit` thêm `'jar'`; `unit-mapping.ts` thêm nhãn `jar: 'Lọ'`, chữ "lọ"/"lo" nay map về `jar` (trước đó về `bottle`), `STANDARD_UNIT_OPTIONS` tách mục "Lọ" riêng, mục "Chai / Lọ" đổi thành "Chai". Vật tư kho cũ đơn vị `bottle` vẫn hiển thị "Chai". Chưa thử trên giao diện.
+
 ## [Unreleased] - 2026-12-22 (Excel xuất ra: sheet đóng băng thiếu vùng chọn)
 ### Fixed
 - `xlsx-openxml-packager.ts`: sheet có đóng băng dòng đầu (phiếu kho, hai sheet đặt kính) nay ghi thêm `<selection pane="bottomLeft">` như Excel tự ghi. Trước đó thiếu, một số bản Excel coi như đang chọn nhiều vùng (ô tên trống) và báo "This action won't work on multiple selections", không thêm sheet / copy được dù người dùng không chọn gì. Chưa thử trên Excel 2016 thật.
