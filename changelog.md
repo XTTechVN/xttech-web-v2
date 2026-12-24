@@ -2,6 +2,13 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-24 (Trang đăng nhập kiểu kính, chuyển cảnh Slide Curtain)
+### Added
+- Màn che 2 lớp quét ngang khi vào hệ thống (`components/slide-curtain`, `stores/useSlideCurtainStore`): `triggerTransition(onMidpoint, isReady)`, tôn trọng `prefers-reduced-motion`. `CurtainLink` dùng cho nút đăng nhập và lối vào Dashboard ở trang công khai.
+### Changed
+- `/signin`, `/register`, `/forgot-password`, `/accept-invite` dùng chung thẻ kính cắt chéo trên nền tối (nhóm route `(public)/(account)`, `components/auth-glass`), chuyển qua lại thì vách chéo quét ngang đổi bên. Ô mật khẩu ở cả bốn trang có nút hiện/ẩn. Xóa `AuthShell`. Nền là ảnh các khối kính 3D dựng sẵn (`assets/auth/glass-blocks.webp`, 224 KB).
+- Đăng nhập xong chuyển trang nội bộ thay vì tải lại cả trang, tự xóa `useMeStore` và cache React Query của phiên trước. Bỏ thông báo "Đăng nhập thành công!".
+
 ## [Unreleased] - 2026-12-24 (APEX: đọc bản vẽ nằm ngang)
 ### Fixed
 - Bản vẽ in tờ nằm ngang vào trang đứng (không khai `/Rotate`) được xoay đúng chiều theo chữ của PDF trước khi dựng ảnh và lấy tọa độ chữ (`utils/pdf/page-orientation.ts`). Trước đây model đọc ảnh nằm ngang nên đảo rộng và cao.

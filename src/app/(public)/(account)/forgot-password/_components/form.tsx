@@ -3,10 +3,10 @@
 import { useState, useEffect } from 'react';
 
 // Thành phần dùng chung cho toàn trang
-import { Input, Button } from '@/components';
+import { GlassAlert, GlassField, GlassPasswordField, GlassSubmit } from '@/components/auth-glass';
 
 // Icons từ thư viện lucide - react
-import { Eye, EyeOff } from 'lucide-react';
+import { AtSign, Building2, KeyRound } from 'lucide-react';
 
 // Hook query từ thư viện react-query
 import { useMutation } from '@tanstack/react-query';
@@ -65,8 +65,6 @@ type FormValues = z.infer<typeof forgotPasswordSchema>;
 const Form = ({ step, setStep }: FormProps) => {
   const router = useRouter();
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [globalError, setGlobalError] = useState('');
 
   const {
@@ -104,7 +102,7 @@ const Form = ({ step, setStep }: FormProps) => {
       toast.success('Mã xác nhận đã được gửi đến email của bạn');
       setStep(2);
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       setGlobalError(err.message || 'Lỗi khi gửi email');
       toast.error(err.message || 'Lỗi khi gửi email');
     },
@@ -117,7 +115,7 @@ const Form = ({ step, setStep }: FormProps) => {
       toast.success('Đổi mật khẩu thành công!');
       router.push('/signin');
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       const errMsg = err.message.toLowerCase().includes('lỗi khi') ? 'Nhập sai mã' : err.message || 'Nhập sai mã';
       setError('otp', { type: 'manual', message: errMsg });
       toast.error(errMsg);
@@ -145,88 +143,62 @@ const Form = ({ step, setStep }: FormProps) => {
 
   return (
     <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
-      {globalError && <div className="text-red-500 text-xs bg-red-50 p-2.5 rounded-lg border border-red-100 font-medium">{globalError}</div>}
+      {globalError && <GlassAlert>{globalError}</GlassAlert>}
 
       {step === 1 ? (
         <>
-          <Input
+          <GlassField
             label="Mã doanh nghiệp"
+            icon={Building2}
             placeholder="Ví dụ: xuan_tiep_window"
             autoCapitalize="none"
             autoCorrect="off"
             autoComplete="organization"
-            className="h-11 lg:h-10"
             {...register('orgCode')}
             error={errors.orgCode?.message}
           />
-          <Input
+          <GlassField
             label="Địa chỉ Email"
+            icon={AtSign}
             type="email"
             placeholder="name@example.com"
             autoComplete="email"
-            className="h-11 lg:h-10"
             {...register('email')}
             error={errors.email?.message}
           />
         </>
       ) : (
         <>
-          <Input
+          <GlassField
             label="Mã xác nhận (OTP)"
+            icon={KeyRound}
             type="text"
             inputMode="numeric"
             autoComplete="one-time-code"
-            className="h-11 lg:h-10"
             placeholder="Nhập mã 6 số"
             {...register('otp')}
             error={errors.otp?.message}
           />
 
-          <div className="relative">
-            <Input
-              label="Mật khẩu mới"
-              type={showPassword ? 'text' : 'password'}
-              placeholder="••••••••"
-              className="h-11 pr-11 lg:h-10"
-              autoComplete="new-password"
-              {...register('password')}
-              error={errors.password?.message}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label="Ẩn/hiện mật khẩu"
-              className="absolute right-0 top-6.5 flex h-11 w-11 items-center justify-center text-gray-400 hover:text-gray-500 transition cursor-pointer lg:h-10"
-            >
-              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
-          </div>
+          <GlassPasswordField
+            label="Mật khẩu mới"
+            autoComplete="new-password"
+            {...register('password')}
+            error={errors.password?.message}
+          />
 
-          <div className="relative">
-            <Input
-              label="Xác nhận mật khẩu mới"
-              type={showConfirmPassword ? 'text' : 'password'}
-              placeholder="••••••••"
-              className="h-11 pr-11 lg:h-10"
-              autoComplete="new-password"
-              {...register('confirmPassword')}
-              error={errors.confirmPassword?.message}
-            />
-            <button
-              type="button"
-              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              aria-label="Ẩn/hiện mật khẩu"
-              className="absolute right-0 top-6.5 flex h-11 w-11 items-center justify-center text-gray-400 hover:text-gray-500 transition cursor-pointer lg:h-10"
-            >
-              {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
-          </div>
+          <GlassPasswordField
+            label="Xác nhận mật khẩu mới"
+            autoComplete="new-password"
+            {...register('confirmPassword')}
+            error={errors.confirmPassword?.message}
+          />
         </>
       )}
 
-      <Button type="submit" size="lg" fullWidth className="mt-2" disabled={isPending}>
+      <GlassSubmit disabled={isPending}>
         {isPending ? (step === 1 ? 'Đang gửi...' : 'Đang xử lý...') : step === 1 ? 'Gửi mã xác nhận' : 'Đặt lại mật khẩu'}
-      </Button>
+      </GlassSubmit>
     </form>
   );
 };

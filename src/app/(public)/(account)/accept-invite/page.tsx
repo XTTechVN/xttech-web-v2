@@ -1,13 +1,13 @@
 import { Suspense } from 'react';
-import AuthShell from '../_components/auth-shell';
+import { GlassSection } from '@/components/auth-glass';
 import AcceptInviteForm from './_components/accept-invite-form';
 
 const AcceptInvite = () => (
-  <AuthShell title="Tham gia doanh nghiệp" subtitle="Đặt tên đăng nhập và mật khẩu để bắt đầu">
+  <GlassSection title="Tham gia doanh nghiệp" subtitle="Đặt tên đăng nhập và mật khẩu để bắt đầu.">
     <Suspense>
       <AcceptInviteForm />
     </Suspense>
-  </AuthShell>
+  </GlassSection>
 );
 
 export default AcceptInvite;

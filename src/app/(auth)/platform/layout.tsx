@@ -109,7 +109,7 @@ export default function PlatformLayout({ children }: { children: React.ReactNode
         <div className="flex h-12 flex-none items-center border-b border-slate-200 bg-white px-2 md:hidden">
           <SidebarMenuButton onClick={() => setMobileOpen(true)} />
         </div>
-        <div className="flex-1 overflow-y-auto font-body [&_h1]:font-heading [&_h2]:font-heading [&_h3]:font-heading">{children}</div>
+        <div data-scroll-root className="flex-1 overflow-y-auto font-body [&_h1]:font-heading [&_h2]:font-heading [&_h3]:font-heading">{children}</div>
       </div>
     </div>
   );

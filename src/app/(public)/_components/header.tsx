@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronDown } from 'lucide-react';
 import { Button, Heading, Avatar, XTLogo } from '@/components';
+import { CurtainLink } from '@/components/slide-curtain';
 import { getFileUrl } from '@/utils';
 import useAuthStore from '@/stores/useAuthStore';
 import { FOOTER_LEGAL_LINKS, NAV_LINKS, type PublicNavLink } from '../_constants/public-layout.constants';
@@ -226,16 +227,16 @@ export const Header = () => {
         <div className="flex items-center gap-3">
           {mounted ? (
             isAuthenticated && user ? (
-              <Link href="/app/dashboard" className="flex items-center gap-2 rounded-full p-1.5 pr-4 transition-colors hover:bg-gray-100">
+              <CurtainLink href="/app/dashboard" className="flex items-center gap-2 rounded-full p-1.5 pr-4 transition-colors hover:bg-gray-100">
                 <Avatar src={getFileUrl(user.avatar) || undefined} name={user.fullName || user.username} size="sm" />
                 <span className="hidden text-sm font-semibold text-gray-700 sm:inline">{user.fullName || user.username}</span>
-              </Link>
+              </CurtainLink>
             ) : (
-              <Link href="/signin">
+              <CurtainLink href="/signin">
                 <Button size="sm" className="rounded-full bg-primary px-5 text-white shadow-sm hover:bg-primary/90">
                   Đăng Nhập
                 </Button>
-              </Link>
+              </CurtainLink>
             )
           ) : (
             <div className="h-8 w-26.25 animate-pulse rounded-full bg-gray-200" />
