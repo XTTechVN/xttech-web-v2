@@ -457,7 +457,7 @@ export interface AssistantCreatedDoor {
   needsReview: boolean;
 }
 
-export type AssistantDoorSkipReason = 'wood' | 'no_template' | 'unsupported_shape' | 'unreadable';
+export type AssistantDoorSkipReason = 'wood' | 'no_template' | 'unsupported_shape' | 'unreadable' | 'size_missing';
 
 /** Cửa có trên bản vẽ nhưng không được tạo */
 export interface AssistantSkippedDoor {

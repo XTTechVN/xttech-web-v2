@@ -24,6 +24,14 @@ All notable changes to the frontend project will be documented in this file.
 - Bỏ card chấm công ở Tổng quan bản điện thoại; APEX và Tin nhắn rời thanh đầu ở màn này. Máy tính giữ nguyên.
 - Lối tắt dưới đáy là cụm nổi kính mờ, nhún khi chạm, APEX có quầng thở và xoay khi bấm, chấm cam gợn sóng, tự ẩn khi cuộn xuống.
 
+## [Unreleased] - 2026-12-23 (APEX: cửa chưa có kích thước)
+Kế hoạch: `implementation_plan_apex_d2_confirm.md`. Deploy FE trước BE.
+### Changed
+- Thẻ loạt cửa APEX đổi "Không tạo N cửa" thành "Chưa tạo N cửa".
+
+### Fixed
+- Cửa bị bỏ qua vì thiếu kích thước hiện nhãn "chưa có kích thước, cần bạn nhập".
+
 ## [Unreleased] - 2026-12-24 (Tài chính Đợt 3b: đối chiếu đơn đặt kính)
 ### Added
 - Trang đối chiếu hóa đơn mua chọn được đơn đặt kính (ghép nguyên đơn) bên cạnh phiếu nhập; số đã ghép, câu chữ và mã chặn hiểu cả đơn kính.
