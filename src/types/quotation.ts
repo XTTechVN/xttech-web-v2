@@ -217,6 +217,16 @@ export interface ProjectQuotationPreviewResponse extends QuotationMissingColorPr
   brandConfigs?: Record<BrandKey, BrandPricingConfig> | null;
   /** Luôn là mảng; rỗng khi whole_project */
   brandSummaries: BrandPricingSummary[];
+  /** Vượt số lần lưu của gói: BE bỏ hẳn giá vốn trong items */
+  isDetailLocked: boolean;
+}
+
+/** Trạng thái khóa 2 trang chi tiết theo số lần lưu báo giá */
+export interface ProjectQuotationSaveLock {
+  isDetailLocked: boolean;
+  saveCount: number;
+  /** null = không giới hạn */
+  saveLimit: number | null;
 }
 
 export interface ProjectQuotationCreatePayload extends ProjectQuotationPreviewRequest {
@@ -313,6 +323,8 @@ export interface ProjectQuotationItem {
   effectiveMarginPercent?: number;
   snapshotItems: QuotationDoorItemSnapshot[];
   floorIds: number[];
+  /** Vượt số lần lưu của gói: BE bỏ hẳn giá vốn trong snapshotItems */
+  isDetailLocked: boolean;
   isOutdated: boolean;
   outdatedReason?: string | null;
   diffSummary?: QuotationDiffSummary | null;

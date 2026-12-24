@@ -3,7 +3,7 @@
 import React from 'react';
 import { Badge } from '@/components';
 import { QUOTATION_STATUS_MAP } from '@/config';
-import type { ProjectQuotationDetail } from '@/types';
+import type { ProjectQuotationDetail, ProjectQuotationSaveLock } from '@/types';
 import { formatCurrency } from '@/utils';
 
 interface SummaryCardProps {
@@ -23,10 +23,20 @@ function SummaryCard({ label, value, hint, valueClass = 'text-slate-800' }: Summ
   );
 }
 
-export function QuotationSummaryCards({ quotation }: { quotation: ProjectQuotationDetail }) {
+interface QuotationSummaryCardsProps {
+  quotation: ProjectQuotationDetail;
+  saveLock?: ProjectQuotationSaveLock;
+}
+
+export function QuotationSummaryCards({ quotation, saveLock }: QuotationSummaryCardsProps) {
   const status = QUOTATION_STATUS_MAP[quotation.status];
   // BE lược giá vốn, lãi khi người dùng thiếu quyền xem đủ: ẩn thẻ thay vì hiện 0
   const hasCostData = quotation.totalProfit !== undefined && quotation.workshopPrice !== undefined;
+
+  // Số lần lưu tính theo dự án, gói có giới hạn hiện dạng n/giới hạn
+  const savedTimes = saveLock
+    ? ` · Đã lưu ${saveLock.saveCount}${saveLock.saveLimit === null ? '' : `/${saveLock.saveLimit}`} lần`
+    : '';
 
   return (
     <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-[repeat(auto-fit,minmax(0,1fr))]">
@@ -40,7 +50,7 @@ export function QuotationSummaryCards({ quotation }: { quotation: ProjectQuotati
             </Badge>
           </span>
         }
-        hint={`Phiên bản v${quotation.version}`}
+        hint={`Phiên bản v${quotation.version}${savedTimes}`}
         valueClass="text-primary"
       />
       {hasCostData && (

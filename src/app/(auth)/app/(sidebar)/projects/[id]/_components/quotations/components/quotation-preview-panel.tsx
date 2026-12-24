@@ -4,8 +4,8 @@ import React from 'react';
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import { Button, Skeleton } from '@/components';
 import { MissingColorPriceBanner } from '@/components/quotation';
-import type { ProjectQuotationPreviewResponse } from '@/types';
-import { formatCurrency } from '@/utils';
+import type { ProjectQuotationPreviewResponse, ProjectQuotationSaveLock } from '@/types';
+import { cn, formatCurrency } from '@/utils';
 import { CompositionPanel, ResultRow } from './quotation-primitives';
 
 interface QuotationPreviewPanelProps {
@@ -18,6 +18,7 @@ interface QuotationPreviewPanelProps {
   isSaving: boolean;
   isSaveDisabled: boolean;
   canSave: boolean;
+  saveLock?: ProjectQuotationSaveLock;
   onSave: () => void;
 }
 
@@ -30,8 +31,12 @@ export function QuotationPreviewPanel({
   isSaving,
   isSaveDisabled,
   canSave,
+  saveLock,
   onSave,
 }: QuotationPreviewPanelProps) {
+  // Chỉ báo số lần khi gói có giới hạn và chưa bị khóa
+  const usage = saveLock && !saveLock.isDetailLocked && saveLock.saveLimit !== null ? saveLock : null;
+
   return (
     <div className="bg-white rounded-control border border-slate-200/60 p-5 space-y-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
       <div className="flex items-center justify-between">
@@ -59,6 +64,17 @@ export function QuotationPreviewPanel({
         >
           {saveLabel}
         </Button>
+      )}
+
+      {canSave && usage && (
+        <p
+          className={cn(
+            '!mt-2 text-center text-xs tabular-nums',
+            usage.saveCount >= (usage.saveLimit ?? 0) ? 'font-medium text-amber-700' : 'text-slate-500',
+          )}
+        >
+          Đã dùng {usage.saveCount}/{usage.saveLimit} lần lưu báo giá
+        </p>
       )}
     </div>
   );

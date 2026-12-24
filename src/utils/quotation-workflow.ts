@@ -8,12 +8,18 @@ export const quotationSheetKey = (projectId: number) => ['project_quotation_shee
 export const quotationMaterialAnalysisKey = (projectId: number) =>
   ['project_quotation_material_analysis', projectId] as const;
 
+export const quotationSaveLockKey = (projectId: number) =>
+  ['project_quotation_save_lock', projectId] as const;
+
 // Làm mới mọi dữ liệu phụ thuộc báo giá hiện hành (báo giá, bảng báo giá, dự án)
 export const invalidateQuotationQueries = (projectId: number) => {
   queryClient.invalidateQueries({ queryKey: activeQuotationKey(projectId) });
   queryClient.invalidateQueries({ queryKey: quotationSheetKey(projectId) });
   queryClient.invalidateQueries({ queryKey: quotationMaterialAnalysisKey(projectId) });
+  queryClient.invalidateQueries({ queryKey: quotationSaveLockKey(projectId) });
   queryClient.invalidateQueries({ queryKey: ['project', projectId] });
+  // Danh sách dự án mang cờ isInfoLocked cho form sửa
+  queryClient.invalidateQueries({ queryKey: ['projects'] });
   queryClient.invalidateQueries({ queryKey: ['project_overview', projectId] });
   queryClient.invalidateQueries({ queryKey: ['project_positions', projectId] });
   queryClient.invalidateQueries({ queryKey: ['quotation_overview'] });

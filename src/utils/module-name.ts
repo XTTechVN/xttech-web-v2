@@ -10,6 +10,7 @@ export const MODULE_SHORT_NAMES: Record<string, string> = {
   news: 'Tin tức',
   chat: 'Nhắn tin',
   accounting: 'Kế toán',
+  quotation_save: 'Lần lưu báo giá',
 };
 
 export const moduleShortName = (key: string, fallback = key) => MODULE_SHORT_NAMES[key] ?? fallback;

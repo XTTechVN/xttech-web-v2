@@ -215,6 +215,7 @@ export type AssistantDraftWarningCode =
   | 'sets_inactive'
   | 'same_project_name'
   | 'sets_customer_active'
+  | 'locks_project_info'
   | 'default_pricing'
   | 'no_evidence_photo'
   | 'closes_production_order'

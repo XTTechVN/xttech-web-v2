@@ -151,6 +151,7 @@ export const ASSISTANT_WARNING_MAP: Record<AssistantDraftWarningCode, string> = 
   same_project_name: 'Khách này đã có dự án trùng tên, hãy kiểm tra trước khi tạo.',
   default_pricing: 'Giá tính theo cấu hình mặc định của màn Báo giá (nhân công, chi phí quản lý, lãi, VAT). Muốn chỉnh giá hãy mở màn Báo giá sau khi lập.',
   sets_customer_active: 'Tạo dự án sẽ chuyển khách này sang trạng thái Đang hợp tác.',
+  locks_project_info: 'Mỗi lần lập hoặc cập nhật báo giá được tính 1 lần lưu. Sau khi lập báo giá sẽ không sửa được tên dự án, khách hàng và địa chỉ của dự án.',
   ...financeWarnings,
 };
 

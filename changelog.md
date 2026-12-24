@@ -13,6 +13,17 @@ Kế hoạch: `implementation_plan_apex_chat_cards.md`. Deploy FE trước BE.
 ### Fixed
 - Đính kèm chấm công hiện giờ vào/ra `--:--` với giờ dạng `HH:MM:SS`.
 
+## [Unreleased] - 2026-12-23 (Khóa 2 trang báo giá theo số lần lưu, khóa thông tin dự án)
+Kế hoạch: `implementation_plan_quotation_save_lock.md`. **Chưa thử trên trình duyệt.** Deploy migration, BE, rồi FE.
+### Added
+- Tab "Chi tiết từng bộ cửa" và "Hồ sơ kỹ thuật cửa" hiện màn khóa (`quotation-locked-panel.tsx`, icon khóa trên tab) khi `GET .../quotations/save-lock` trả `isDetailLocked`; không mount bảng cửa, bóc tách vật tư, hồ sơ kỹ thuật và xóa cache của hai phần này. Nút "Mở khóa" tới trang bảng giá `/pricing`.
+- Dòng "Đã dùng x/5 lần lưu báo giá" dưới nút lưu ở tab Cấu thành giá (chỉ khi gói có giới hạn và chưa khóa).
+- Thẻ "Báo giá hiện hành" hiện "Đã lưu n lần" cạnh số phiên bản (gói có giới hạn: "n/5").
+- Hộp xác nhận trước lần lập báo giá đầu tiên (`quotation-first-save-dialog.tsx`).
+- Nhãn cảnh báo trợ lý `locks_project_info`, tên hạn mức `quotation_save`.
+### Changed
+- Form sửa dự án khóa ô tên dự án và địa chỉ khi `isInfoLocked`, có dòng giải thích. Module Khách hàng không đổi.
+
 ## [Unreleased] - 2026-12-22 (Thay thế phụ kiện hàng loạt trong combo)
 Kế hoạch: `implementation_plan_accessory_replacement.md`. **Chưa thử trên trình duyệt.** Deploy BE trước, FE sau.
 ### Added
@@ -26,7 +37,7 @@ Kế hoạch: `implementation_plan_accessory_replacement.md`. **Chưa thử trê
 ### Fixed
 - iOS `NativeCallPlugin.swift`: chọn "Loa trong" đặt `mode = voiceChat` trước khi bỏ ghi đè loa ngoài (mode `videoChat`/`default` của WebView mặc định ra loa ngoài nên `override(.none)` không đưa về ốp tai); giới hạn 3 lần tự áp lại lựa chọn để không giành qua lại với WebView.
 - `use-call.ts`: iPhone gọi đi mở lại micro/camera ngay khi bên kia nghe máy, trước khi tạo kết nối (luồng mở từ lúc bắt đầu gọi có thể bị iOS tắt tiếng trong lúc phát nhạc chờ; bên nhận không gặp vì mở micro đúng lúc nghe). Nghi nguyên nhân từ code, chưa xác nhận bằng log.
-- `use-call.ts`: báo chẩn đoán `local_audio` (state/muted/enabled của micro khi tạo kết nối) và `refresh_media` lên log `call_diag`.
+- `use-call.ts`: báo chẩn đoán `local_audio` (state/muted/enabled của micro khi tạo kết nối) và `refresh_media` lên log `call_diag`.
 - `chat-call-stats.ts`: báo thêm `kbpsOut` (tốc độ gửi đi) trong log `stats`: bằng 0 khi đang gọi nghĩa là micro của mình không ra tiếng. Log PROD 22/12 cho thấy cuộc gọi `host` RTT ~10ms mà bên nhận 0 kbps suốt 20 giây tới khi mở video thì mới có tiếng, tức là micro bên gọi không gửi cho đến lúc xin camera.
 
 ## [Unreleased] - 2026-12-22 (Cuộc gọi: chọn thiết bị phát tiếng như Zalo/Messenger)

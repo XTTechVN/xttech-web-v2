@@ -6,11 +6,18 @@ import {
   activeQuotationKey,
   invalidateQuotationQueries,
   quotationMaterialAnalysisKey,
+  quotationSaveLockKey,
   quotationSheetKey,
 } from '@/utils';
 import type { ProjectQuotationDetail } from '@/types';
 
-export { activeQuotationKey, invalidateQuotationQueries, quotationMaterialAnalysisKey, quotationSheetKey };
+export {
+  activeQuotationKey,
+  invalidateQuotationQueries,
+  quotationMaterialAnalysisKey,
+  quotationSaveLockKey,
+  quotationSheetKey,
+};
 
 export const technicalSheetsKey = (projectId: number) =>
   ['project_positions', projectId, 'technical_sheets'] as const;
