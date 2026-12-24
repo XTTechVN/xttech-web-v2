@@ -11,6 +11,14 @@ All notable changes to the frontend project will be documented in this file.
 ### Fixed
 - Ngày nhận kính lấy theo giờ địa phương, trước 7 giờ sáng không còn lùi một ngày.
 
+## [Unreleased] - 2026-12-24 (Thanh điều hướng dưới trên điện thoại)
+### Added
+- Trang Tổng quan trên điện thoại có thanh dưới: Chấm công (mở chấm công ngay), APEX ở gờ nhô giữa, Tin nhắn.
+### Changed
+- Thẻ chào và thông tin ca trên điện thoại gộp làm một: tên, chức vụ, ngày, giờ vào, giờ ra (chạm để xem bảng công).
+- Bỏ card chấm công ở Tổng quan bản điện thoại; APEX và Tin nhắn rời thanh đầu ở màn này. Máy tính giữ nguyên.
+- Lối tắt dưới đáy là cụm nổi kính mờ, nhún khi chạm, APEX có quầng thở và xoay khi bấm, chấm cam gợn sóng, tự ẩn khi cuộn xuống.
+
 ## [Unreleased] - 2026-12-24 (Tài chính Đợt 3b: đối chiếu đơn đặt kính)
 ### Added
 - Trang đối chiếu hóa đơn mua chọn được đơn đặt kính (ghép nguyên đơn) bên cạnh phiếu nhập; số đã ghép, câu chữ và mã chặn hiểu cả đơn kính.

@@ -156,6 +156,36 @@
   }
 }
 
+/* Có thanh điều hướng dưới (điện thoại, Tổng quan): đẩy toast lên trên thanh */
+body:has([data-bottom-nav]) {
+  --xt-bottom-nav: 96px;
+}
+
+/* Hiệu ứng cụm lối tắt dưới đáy. Quầng thở chỉ đổi opacity của một lớp bóng tĩnh nên không vẽ lại mỗi khung hình */
+@keyframes dock-glow {
+  50% {
+    opacity: 1;
+  }
+}
+@utility dock-glow {
+  opacity: 0.25;
+  box-shadow: 0 6px 20px 2px rgb(16 185 129 / 0.55);
+  animation: dock-glow 3.5s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+/* Nhấn thì thu lại, thả ra nảy quá một chút rồi về (lò xo) */
+@utility dock-pop {
+  transition: scale 0.35s cubic-bezier(0.34, 2.2, 0.64, 1);
+
+  :active > & {
+    scale: 0.85;
+    transition-duration: 0.08s;
+  }
+}
+
 /* Drawer (components-remake): mở chậm hơn đóng; chỉ dùng transform và opacity */
 @keyframes rm-sheet-in {
   from { transform: var(--rm-sheet-from); }

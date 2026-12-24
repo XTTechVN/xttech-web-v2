@@ -64,8 +64,7 @@ export const EmployeeDashboard = () => {
     <div className="flex flex-col gap-4 p-1">
       {/* 1. Mobile Super-App */}
       <div className="flex md:hidden flex-col gap-3.5">
-        <MobileHeader onRefresh={() => refetch()} isRefreshing={isRefetching} />
-        <QuickAttendanceCard attendance={data?.myAttendance} />
+        <MobileHeader attendance={data?.myAttendance} onRefresh={() => refetch()} isRefreshing={isRefetching} />
         <QuickActionsGrid
           pendingLeavesCount={data?.pendingLeavesCount}
           pendingAdjustmentsCount={data?.pendingAdjustmentsCount}

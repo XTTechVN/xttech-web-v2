@@ -36,9 +36,12 @@ const previewOf = (conv: ChatConversationView, meId: string) => {
 interface Props {
   /** Có thì (desktop) bấm một cuộc trong hộp sẽ mở cửa sổ chat nhanh thay vì chuyển sang /chat */
   onOpenChat?: (conversation: ChatConversationView) => void;
+  /** `nav`: nút icon kèm chữ trên thanh điều hướng dưới */
+  variant?: 'header' | 'nav';
 }
 
-export function ChatButton({ onOpenChat }: Props) {
+export function ChatButton({ onOpenChat, variant = 'header' }: Props) {
+  const isNav = variant === 'nav';
   const { can, isReady } = useCan();
   const allowed = isReady && can('chat:read');
   const meId = useAuthStore((s) => s.user?.id) ?? '';
@@ -97,7 +100,7 @@ export function ChatButton({ onOpenChat }: Props) {
   const onClick = () => (window.matchMedia(DESKTOP).matches ? setOpen((v) => !v) : router.push('/chat'));
 
   return (
-    <div ref={ref} className="relative flex-none">
+    <div ref={ref} className={cn('relative flex-none', isNav && 'flex')}>
       <button
         type="button"
         aria-label={label}
@@ -105,11 +108,17 @@ export function ChatButton({ onOpenChat }: Props) {
         aria-expanded={open}
         title="Tin nhắn"
         onClick={onClick}
-        className="relative flex size-9 cursor-pointer items-center justify-center rounded-control text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+        className={cn(
+          'relative flex cursor-pointer items-center justify-center transition',
+          isNav ? 'group/item min-w-16 flex-col gap-1 text-slate-600 active:text-primary' : 'size-9 rounded-control text-slate-500 hover:bg-slate-100 hover:text-slate-900',
+        )}
       >
-        <MessageCircle size={18} />
+        <span className={cn(isNav && 'dock-pop')}>
+          <MessageCircle size={isNav ? 22 : 18} className={cn(isNav && 'group-active/item:fill-primary/20')} />
+        </span>
+        {isNav && <span className="text-xs font-medium">Tin nhắn</span>}
         {unread > 0 && (
-          <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-none text-white tabular-nums">
+          <span className={cn(isNav ? 'right-2.5 top-2' : 'right-0 top-0', 'absolute flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-none text-white tabular-nums')}>
             {unread > 99 ? '99+' : unread}
           </span>
         )}
