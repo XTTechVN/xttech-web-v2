@@ -2,6 +2,11 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-24 (Chi tiết combo phụ kiện)
+### Changed
+- Ngăn chi tiết combo rộng 720px, các món hiện thành bảng: đơn vị tính tiếng Việt, số lượng, đơn giá nhập, thành tiền, dòng cộng (`combo-items-table.tsx`); điện thoại hiện danh sách gọn. Giá gói đưa lên đầu, ghi rõ chênh lệch so với tổng các món theo giá nhập hiện tại.
+- Form thêm/sửa/sao chép combo (trang danh mục và tạo nhanh trong Door Studio) chia 4 nhóm; mỗi món hiện mã, giá nhập theo đơn vị và thành tiền; tìm phụ kiện không cần dấu; ô giá gói có dấu phân cách, báo chênh lệch với tổng các món. Báo lỗi khi thiếu mã, tên; hỏi lại khi đóng form đang nhập dở (`combo-form-sections.tsx`).
+
 ## [Unreleased] - 2026-12-24 (Trang đăng nhập kiểu kính, chuyển cảnh Slide Curtain)
 ### Added
 - Màn che 2 lớp quét ngang khi vào hệ thống (`components/slide-curtain`, `stores/useSlideCurtainStore`): `triggerTransition(onMidpoint, isReady)`, tôn trọng `prefers-reduced-motion`. `CurtainLink` dùng cho nút đăng nhập và lối vào Dashboard ở trang công khai.
