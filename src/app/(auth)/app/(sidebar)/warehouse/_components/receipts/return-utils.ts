@@ -27,6 +27,9 @@ export function lockReason(item: WarehouseReceiptItem, kind: ReturnKind): string
     if (item.pendingReturnQuantity > 0) {
       return `Số còn lại đang nằm trong phiếu ${isSupplier ? 'trả' : 'nhập lại'} chờ duyệt.`;
     }
+    if (isSupplier && item.returnedQuantity < item.quantity) {
+      return 'Số còn lại đã đối chiếu với hóa đơn. Hủy đối chiếu trước khi trả.';
+    }
     return isSupplier ? 'Đã trả đủ số lượng.' : 'Đã nhập lại đủ số lượng.';
   }
   // Nhập lại kho không cần tồn

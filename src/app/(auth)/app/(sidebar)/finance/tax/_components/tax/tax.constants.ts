@@ -1,4 +1,5 @@
 import type { FilterGroup } from '@/components-remake';
+import { SETTLEMENT_STATUS_OPTIONS } from '@/config/finance-settlement';
 import type {
   TaxInvoiceDirection,
   TaxInvoiceStatus,
@@ -55,6 +56,7 @@ export const TAX_INVOICE_FILTER_GROUPS: FilterGroup[] = [
   { key: 'vatRate', label: 'Thuế suất', options: VAT_RATE_FILTER_OPTIONS },
   { key: 'deductible', label: 'Khấu trừ', options: TAX_DEDUCTIBLE_OPTIONS },
   { key: 'status', label: 'Trạng thái', options: INVOICE_STATUS_OPTIONS },
+  { key: 'settlementStatus', label: 'Đối chiếu', options: SETTLEMENT_STATUS_OPTIONS },
 ];
 
 export const VAT_LEDGER_VIEW_OPTIONS: Array<{ value: 'month' | 'quarter'; label: string }> = [

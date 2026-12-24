@@ -1,3 +1,4 @@
+import type { SettlementStatus, TaxInvoiceLineInput } from './finance-settlement';
 import type {
   OverheadAllocationBasis,
   OverheadAllocationMode,
@@ -88,6 +89,9 @@ export interface FinanceSetting {
   accountingRegime: AccountingRegime;
   fiscalYearStartMonth: number;
   nonCashVatThreshold: number;
+  settlementTolerancePercent?: number;
+  settlementToleranceAmount?: number;
+  settlementInvoiceCap?: number;
   enforceMakerChecker?: boolean;
   nonInvoiceMediumThreshold?: number;
   nonInvoiceLargeThreshold?: number;
@@ -116,6 +120,9 @@ export interface FinanceSettingUpdate {
   accountingRegime?: AccountingRegime;
   fiscalYearStartMonth?: number;
   nonCashVatThreshold?: number;
+  settlementTolerancePercent?: number;
+  settlementToleranceAmount?: number;
+  settlementInvoiceCap?: number;
   enforceMakerChecker?: boolean;
   nonInvoiceMediumThreshold?: number;
   nonInvoiceLargeThreshold?: number;
@@ -508,6 +515,9 @@ export interface TaxInvoice {
   vatBreakdown: VatBreakdownItem[];
   vatReturnIndicator?: string | null;
   isTaxDeductible: boolean;
+  /** null: không áp dụng đối chiếu (đầu ra, hoặc đã gắn chứng từ kiểu cũ) */
+  settlementStatus: SettlementStatus | null;
+  lineCount: number;
   xmlFileUrl: string | null;
   pdfFileUrl: string | null;
   xmlRawMeta: Record<string, unknown> | null;
@@ -544,6 +554,7 @@ export interface TaxInvoiceCreate {
   xmlRawMeta?: Record<string, unknown> | null;
   taxPeriodMonth?: number;
   taxPeriodYear?: number;
+  lines?: TaxInvoiceLineInput[];
 }
 
 export interface TaxInvoiceUpdate {
@@ -572,9 +583,11 @@ export interface TaxInvoiceUpdate {
   taxPeriodMonth?: number;
   taxPeriodYear?: number;
   status?: TaxInvoiceStatus | string;
+  lines?: TaxInvoiceLineInput[];
 }
 
 export interface TaxInvoiceQueryParams {
+  settlementStatus?: SettlementStatus;
   search?: string;
   direction?: TaxInvoiceDirection;
   vatRate?: VatRate;
@@ -603,26 +616,32 @@ export interface ParsedEinvoiceXmlMeta {
   [key: string]: unknown;
 }
 
+/** Dòng thuế suất đọc từ XML: `vatRate` null khi tệp không xác định được, người dùng phải chọn trước khi lưu */
+export interface ParsedVatBreakdownItem extends Omit<VatBreakdownItem, 'vatRate'> {
+  vatRate: VatRate | null;
+}
+
 export interface ParsedEinvoiceXml {
   direction: TaxInvoiceDirection;
   invoiceTemplateCode: string | null;
   invoiceSeries: string;
   invoiceNumber: string;
-  invoiceDate: string;
+  invoiceDate: string | null;
   partnerTaxCode: string;
   partnerName: string;
   partnerAddress: string | null;
   taxableAmount: number;
-  vatRate: VatRate;
+  vatRate: VatRate | null;
   vatAmount: number;
   totalAmount: number;
-  vatBreakdown: VatBreakdownItem[];
+  vatBreakdown: ParsedVatBreakdownItem[];
   xmlFileUrl: string | null;
   xmlRawMeta: ParsedEinvoiceXmlMeta | null;
   suggestedSupplierId: number | null;
   suggestedCustomerId: number | null;
   isDuplicate: boolean;
   warnings: string[];
+  lines: TaxInvoiceLineInput[];
 }
 
 // Thao tác Backend cho phép trên một chứng từ (quyền, trạng thái, maker-checker). Khóa kỳ không nằm trong cờ.
@@ -697,6 +716,8 @@ export interface VoucherDetail extends VoucherSummary {
   taxInvoices: TaxInvoice[];
   amountInWords: string;
   nonCashWarningMessage?: string | null;
+  /** Tiền hàng trên chứng từ trừ tiền hàng trên hóa đơn; dương là chứng từ cao hơn */
+  invoiceGoodsMismatch: number | null;
 }
 
 export interface VoucherCreate {
@@ -841,6 +862,7 @@ export interface PeriodLockActionPayload {
   year: number;
   month: number;
   note?: string | null;
+  confirmUnmatchedPurchases?: boolean;
 }
 
 export interface PeriodMarkTaxFiledPayload {
@@ -848,6 +870,7 @@ export interface PeriodMarkTaxFiledPayload {
   month: number;
   taxFilingRef?: string | null;
   note?: string | null;
+  confirmUnmatchedPurchases?: boolean;
 }
 
 export interface SourceQueueItem {
@@ -869,9 +892,13 @@ export interface SourceQueueItem {
   suggestedTemplateId?: number | null;
   suggestedBankAccountId?: number | null;
   suggestedDebitAccountId?: number | null;
-  suggestedCreditAccountId?: number | null;
+  suggestedCreditAccountId: number | null;
   suggestedCostItemId?: number | null;
   alreadyImported: boolean;
+  /** Tiền hàng nhà cung cấp còn treo chờ đối chiếu; 0 khi không có */
+  supplierPendingInvoiceAmount?: number;
+  /** Số hóa đơn đang treo giao thiếu (cũ nhất) */
+  supplierClaimInvoiceNumber?: string | null;
   existingVoucherId?: number | null;
   existingVoucherNo?: string | null;
 }
@@ -934,7 +961,8 @@ export type ClosingCheckCode =
   | 'FOREIGN_CURRENCY_VOUCHERS'
   | 'LEGACY_CLOSING_AMBIGUOUS'
   | 'NEXT_YEAR_ROLLOVER_EXISTS'
-  | 'CIT_OVER_ACCRUED';
+  | 'CIT_OVER_ACCRUED'
+  | 'GLASS_ORDER_UNPRICED';
 
 /** Tab đích khi bấm "Đi tới" ở một mục kiểm tra (khớp tab con của Tổng hợp & khóa sổ) */
 export type ClosingCheckTarget =
@@ -1939,6 +1967,7 @@ export interface StatutoryFilingComputeRequest {
 export interface StatutoryFilingMarkFiledRequest {
   taxFilingRef?: string | null;
   note?: string | null;
+  confirmUnmatchedPurchases?: boolean;
 }
 
 export interface StatutoryPeriodChecklistItem {

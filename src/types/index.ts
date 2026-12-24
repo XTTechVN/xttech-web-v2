@@ -116,6 +116,7 @@ export * from './lead';
 
 // Finance & Accounting
 export * from './finance';
+export * from './finance-settlement';
 export * from './finance-fixed-asset';
 export * from './finance-overhead';
 

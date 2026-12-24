@@ -215,6 +215,8 @@ export async function getWarehouseReceipts(params?: {
   receipt_reason?: string;
   status?: string;
   project_id?: number;
+  /** Tìm theo mã phiếu hoặc ghi chú */
+  search?: string;
   limit?: number;
   offset?: number;
 }): Promise<BaseResponseWithPagination<WarehouseReceipt>> {

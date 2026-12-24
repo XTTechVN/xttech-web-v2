@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Alert } from '@/components';
+import { TablePagination } from '@/components/table';
 import { FilterDrawer, SearchField, Select, TabState, Tag } from '@/components-remake';
 import {
   getFinanceSetting,
@@ -50,6 +51,8 @@ export function SourceQueueSection({
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [statusFilter, setStatusFilter] = useState<string>('pending');
   const [dateRange, setDateRange] = useState(EMPTY_RANGE);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
   const sourceTypeFilter = filters.sourceType || undefined;
   const fromDate = dateRange.fromDate || undefined;
   const toDate = dateRange.toDate || undefined;
@@ -75,6 +78,8 @@ export function SourceQueueSection({
       fromDate,
       toDate,
       refreshSignal,
+      page,
+      pageSize,
     ],
     queryFn: () =>
       getSourceQueue({
@@ -83,14 +88,26 @@ export function SourceQueueSection({
         includeImported: statusFilter === 'all',
         fromDate,
         toDate,
-        limit: 100,
+        offset: (page - 1) * pageSize,
+        limit: pageSize,
       }),
+    placeholderData: keepPreviousData,
   });
 
   const items = useMemo(() => data?.items || [], [data?.items]);
   const total = data?.meta?.total ?? items.length;
+  const totalPages = Math.ceil(total / pageSize);
+  // Nhập xong dòng cuối của trang cuối thì lùi về trang còn dữ liệu
+  if (data && data.meta.offset >= total && page > Math.max(totalPages, 1)) {
+    setPage(Math.max(totalPages, 1));
+  }
 
   const handleQuickImport = async (item: SourceQueueItem) => {
+    // Chưa suy ra được TK Có: bắt buộc chọn trong drawer
+    if (item.suggestedCreditAccountId == null) {
+      setConfiguringItem(item);
+      return;
+    }
     const key = `${item.sourceType}-${item.sourceId}`;
     setImportingKey(key);
     try {
@@ -102,7 +119,7 @@ export function SourceQueueSection({
         ...(item.suggestedTemplateId != null ? { autoPostingTemplateId: item.suggestedTemplateId } : {}),
         ...(item.suggestedBankAccountId != null ? { bankAccountId: item.suggestedBankAccountId } : {}),
         ...(item.suggestedDebitAccountId != null ? { debitAccountId: item.suggestedDebitAccountId } : {}),
-        ...(item.suggestedCreditAccountId != null ? { creditAccountId: item.suggestedCreditAccountId } : {}),
+        creditAccountId: item.suggestedCreditAccountId,
         ...(item.suggestedCostItemId != null ? { costItemId: item.suggestedCostItemId } : {}),
       });
       showSuccessToast(`Đã tạo chứng từ nháp ${voucher.voucherNo} từ ${item.sourceCode}`);
@@ -143,12 +160,18 @@ export function SourceQueueSection({
           label="Tìm trong hàng chờ hạch toán"
           placeholder="Tìm mã phiếu nguồn, công trình, đối tác..."
           value={search}
-          onChange={setSearch}
+          onChange={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
         />
         <FilterDrawer
           groups={SOURCE_QUEUE_FILTER_GROUPS}
           value={filters}
-          onChange={setFilters}
+          onChange={(value) => {
+            setFilters(value);
+            setPage(1);
+          }}
           extra={{
             node: (
               <>
@@ -157,12 +180,18 @@ export function SourceQueueSection({
                   label="Trạng thái"
                   value={statusFilter}
                   options={AR_AP_QUEUE_STATUS_OPTIONS}
-                  onChange={setStatusFilter}
+                  onChange={(value) => {
+                    setStatusFilter(value);
+                    setPage(1);
+                  }}
                 />
                 <DateRangeFields
                   fromDate={dateRange.fromDate}
                   toDate={dateRange.toDate}
-                  onChange={setDateRange}
+                  onChange={(value) => {
+                    setDateRange(value);
+                    setPage(1);
+                  }}
                   showPresets
                 />
               </>
@@ -171,13 +200,14 @@ export function SourceQueueSection({
             onReset: () => {
               setStatusFilter('pending');
               setDateRange(EMPTY_RANGE);
+              setPage(1);
             },
           }}
         />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Tag tone="teal">{`Chờ duyệt: ${formatCurrency(pendingTotalAmount)}`}</Tag>
+        <Tag tone="teal">{`Trang này, chờ duyệt: ${formatCurrency(pendingTotalAmount)}`}</Tag>
         <Tag>{`Số giao dịch: ${total}`}</Tag>
       </div>
 
@@ -203,6 +233,17 @@ export function SourceQueueSection({
           onQuickImport={handleQuickImport}
         />
       </TabState>
+
+      <TablePagination
+        currentPage={page}
+        totalPages={totalPages}
+        pageSize={pageSize}
+        onPageChange={setPage}
+        onPageSizeChange={(size) => {
+          setPageSize(size);
+          setPage(1);
+        }}
+      />
 
       <SourceQueueImportDrawer
         item={configuringItem}

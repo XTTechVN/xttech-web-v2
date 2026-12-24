@@ -17,7 +17,9 @@ import {
   isBankGlCode,
   isArchFix6ExemptPair,
   isProjectOrOperatingCostCode,
+  isSameAccountViolation,
   isVatInputGlCode,
+  SAME_ACCOUNT_MESSAGE,
   toVoucherLineInput,
   type VoucherDraftLine,
   type VoucherEditorMode,
@@ -286,6 +288,9 @@ export function buildVoucherSubmitPayload(params: {
           'Chưa có Hệ thống Tài khoản (1111/642). Vui lòng bấm Khởi tạo dữ liệu mẫu ở trang Thiết lập.',
       };
     }
+    if (isSameAccountViolation(built, lookups.accounts, null)) {
+      return { error: SAME_ACCOUNT_MESSAGE };
+    }
     const descriptionText =
       workshopState.description.trim() || tpl?.name || 'Giao dịch tiền mặt (TK 1111)';
 
@@ -317,6 +322,9 @@ export function buildVoucherSubmitPayload(params: {
     )
   ) {
     return { error: 'Mỗi dòng hạch toán phải đủ TK Nợ, TK Có, Diễn giải và Số tiền > 0.' };
+  }
+  if (mappedLines.some((l) => isSameAccountViolation(l, lookups.accounts, header.bankAccountId))) {
+    return { error: SAME_ACCOUNT_MESSAGE };
   }
   const desc = header.description.trim();
   if (!desc) {

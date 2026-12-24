@@ -115,6 +115,32 @@ export const isCashGlCode = (code?: string | null): boolean =>
 export const isBankGlCode = (code?: string | null): boolean =>
   Boolean(code && code.trim().startsWith('112'));
 
+export const SAME_ACCOUNT_MESSAGE =
+  'TK Nợ và TK Có không được trùng nhau (chỉ được trùng khi chuyển tiền giữa hai tài khoản ngân hàng khác nhau cùng TK 112).';
+
+/** Khớp luật `SAME_ACCOUNT` của Backend, kể cả việc suy tài khoản ngân hàng từ đầu phiếu */
+export function isSameAccountViolation(
+  line: {
+    debitAccountId: number;
+    creditAccountId: number;
+    debitBankAccountId?: number | null;
+    creditBankAccountId?: number | null;
+  },
+  accounts: Array<{ id: number; accountCode: string }>,
+  headerBankAccountId: number | null,
+): boolean {
+  if (!line.debitAccountId || line.debitAccountId !== line.creditAccountId) return false;
+  const code = accounts.find((a) => a.id === line.debitAccountId)?.accountCode;
+  if (!isBankGlCode(code)) return true;
+  let debitBank = line.debitBankAccountId || null;
+  let creditBank = line.creditBankAccountId || null;
+  if (headerBankAccountId) {
+    if (!debitBank && creditBank !== headerBankAccountId) debitBank = headerBankAccountId;
+    if (!creditBank && debitBank !== headerBankAccountId) creditBank = headerBankAccountId;
+  }
+  return !debitBank || !creditBank || debitBank === creditBank;
+}
+
 export const isVatInputGlCode = (code?: string | null): boolean =>
   Boolean(code && code.trim().startsWith('133'));
 

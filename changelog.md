@@ -2,6 +2,30 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-24 (Tài chính Đợt 3b: đối chiếu đơn đặt kính)
+### Added
+- Trang đối chiếu hóa đơn mua chọn được đơn đặt kính (ghép nguyên đơn) bên cạnh phiếu nhập; số đã ghép, câu chữ và mã chặn hiểu cả đơn kính.
+- Đơn kính chưa có tiền hoặc chưa có nhà cung cấp: hiện công trình, m², nhãn "Chưa ghi nhà cung cấp", "Khớp m²"; sửa tiền trước thuế từng đơn, chia lại tự động, đơn giá mỗi m²; mã cảnh báo, mã chặn mới; câu nhắc khi hủy; nhãn kiểm kỳ "Đơn kính đã nhận chưa vào sổ".
+
+## [Unreleased] - 2026-12-23 (Tài chính Đợt 3a-2: đối chiếu hóa đơn mua với phiếu kho)
+Kế hoạch: `implementation_plan_purchase_settlement.md`. **Mới thử giao diện với API giả**, chưa nối BE thật. Đơn kính xem mục 3b ở trên.
+### Added
+- Công nợ có tab "Đối chiếu hóa đơn" (Chưa xong, Chờ ghi sổ, Đã xong) và trang đối chiếu từng hóa đơn: kết luận, dòng cần xử lý, đổi phiếu, thiếu hàng, ghi chú, bút toán, lưu nháp, ghi sổ, hủy có xem trước, lịch sử.
+- Bảng hóa đơn có nút "Đối chiếu". Hàng chờ nhắc khi nhà cung cấp còn hóa đơn treo.
+- Khóa kỳ và đánh dấu nộp tờ khai hiện nhà cung cấp còn hàng chưa đối chiếu; cuối quý phải xác nhận kèm ghi chú.
+- Cài đặt tài chính có 3 ô dung sai. Kho có nhãn và số tiền cho "Điều chỉnh giá trị theo hóa đơn".
+### Changed
+- Drawer dòng hàng & ghép mã chuyển sang `src/components/finance/invoice-lines/` để dùng chung.
+- Nhãn "Hàng đi đường" đổi thành "Còn chờ hàng".
+### Fixed
+- Sửa sau QA: Thiết lập kế toán không dựng form khi chưa tải được cài đặt; "Còn chờ hàng" chỉ hiện cho vòng mới nhất; hiện số đã ghép một phần và nhiều vật tư trên một dòng; xem trước hủy nêu chứng từ bị hủy theo.
+- Đánh dấu đã nộp hồ sơ ở màn BCTC & Thuế cũng cảnh báo hàng chưa đối chiếu; ô xác nhận không còn dính sang kỳ khác.
+- Sửa hóa đơn bằng XML (cả màn Thuế & hóa đơn): cùng MST thì giữ đối tác đang gắn, khác MST thì báo phải chọn lại; không báo trùng với chính hóa đơn đang sửa.
+- Nút tải XML hóa đơn chỉ hiện cho người có quyền tạo chứng từ (`finance_voucher:create`).
+- Trang đối chiếu: có lối sửa khi bảng kê thiếu hoặc lệch; lưu phiếu nhập không làm mất phần đang nhập; hỏi lại khi rời trang còn dữ liệu chưa lưu.
+- Đọc XML hiện tên nhà cung cấp thay cho mã nội bộ.
+- Màn trả hàng nhà cung cấp báo đúng khi số còn lại đã đối chiếu.
+
 ## [Unreleased] - 2026-12-23 (APEX đính kèm bằng thẻ trong Tin nhắn, đợt 1)
 Kế hoạch: `implementation_plan_apex_chat_cards.md`. Deploy FE trước BE.
 ### Added
@@ -12,6 +36,34 @@ Kế hoạch: `implementation_plan_apex_chat_cards.md`. Deploy FE trước BE.
 - Đợt 3: cửa sổ trợ lý riêng có nút "Gửi vào cuộc trò chuyện…" dưới thẻ (chọn nơi gửi, hỏi mã chat nếu chưa mở khóa, không gửi vào phòng khách).
 ### Fixed
 - Đính kèm chấm công hiện giờ vào/ra `--:--` với giờ dạng `HH:MM:SS`.
+
+## [Unreleased] - 2026-12-23 (Tài chính Đợt 2: dòng hóa đơn và ghép mã hàng)
+Kế hoạch: `implementation_plan_purchase_invoice_matching.md`, mục 4. **Chưa thử trên trình duyệt.** Deploy migration, BE, rồi FE.
+### Added
+- Đọc XML hóa đơn (tab hóa đơn của chứng từ, form hóa đơn, drawer thuế) hiện bảng dòng hàng và gửi `lines` khi lưu.
+- Tài chính > Thuế & hóa đơn: drawer "Dòng hàng & ghép mã" cho hóa đơn đầu vào (cách xử lý, chọn vật tư kho kèm gợi ý, hệ số quy đổi, chi phí và dự án, "Nhớ cho lần sau", cảnh báo lệch tổng, đọc lại dòng từ XML, xem và xóa ghép mã đã nhớ).
+- "Lập phiếu nhập từ hóa đơn": mở form phiếu nhập với nhà cung cấp, ghi chú và dòng đã ghép điền sẵn.
+- Cột và bộ lọc trạng thái đối chiếu trên danh sách hóa đơn.
+### Fixed
+- Sửa hóa đơn không còn ghi đè kỳ kê khai theo ngày hóa đơn; kỳ đã lưu hiện thành ô riêng và chỉ gửi khi người dùng đổi.
+### Changed
+- Phiếu kho: nhãn đơn giá ghi rõ "chưa VAT".
+### Sửa sau QA vòng 1
+- Lập phiếu nhập từ hóa đơn: phân bổ chiết khấu, phí (`landed_cost`) vào đơn giá; hiện tổng phiếu, tiền hàng hóa đơn và số lệch; báo dòng chi phí không vào phiếu; nhà cung cấp của hóa đơn luôn hiện trong ô chọn, ngưng giao dịch hoặc NCC cửa bộ thì để trống kèm lý do; cảnh báo khi đã có phiếu cùng hóa đơn.
+- Ghép mã: dòng đã ghép từ trước chỉ nhớ lại khi người dùng đổi vật tư hoặc hệ số.
+- Drawer dòng hàng thu hẹp theo màn hình 1024-1200px; hộp xác nhận xóa ghép mã không còn nằm dưới drawer con.
+- Drawer sửa hóa đơn đầu vào có ô chọn nhà cung cấp; tab hóa đơn của chứng từ hiện bảng thuế suất đọc từ XML.
+- Ô tìm hóa đơn không bị co hẹp trên điện thoại; bảng hàng chờ vừa khung ở 1440px.
+
+## [Unreleased] - 2026-12-23 (Tài chính Đợt 1: vá rủi ro sai sổ)
+Kế hoạch: `implementation_plan_purchase_invoice_matching.md`, mục 3. **Chưa thử trên trình duyệt.** Riêng đợt này deploy FE trước BE.
+### Fixed
+- Đọc XML hóa đơn (tab hóa đơn của chứng từ, form hóa đơn, drawer thuế): bỏ các giá trị tự điền giả (`1C24T`, `00000001`, ngày hôm nay, "Đối tác", thuế suất). Tệp thiếu trường nào thì để trống, liệt kê trường thiếu và chặn lưu tới khi nhập đủ; tab hóa đơn mở form nhập tay đã điền sẵn phần đọc được. Nhập tay không có XML giữ như cũ. Logic dùng chung ở `utils/einvoice-xml.ts`.
+- Hàng chờ hạch toán: phân trang thật (trước đây chỉ lấy 100 dòng), đổi tìm kiếm/bộ lọc về trang 1, tổng tiền ghi rõ "Trang này". Dòng chưa có TK Có thì "Import Nháp" mở drawer để chọn.
+### Added
+- Chi tiết chứng từ cảnh báo khi tiền hàng lệch với hóa đơn (`invoiceGoodsMismatch`), không chặn ghi sổ.
+- Form chứng từ báo sớm TK Nợ trùng TK Có (trừ hai tài khoản ngân hàng khác nhau cùng TK 112).
+- Sửa sau QA: bảng kê một dòng thuế luôn theo thuế suất và số tiền người dùng chọn (đổi thuế suất thì bỏ chỉ tiêu tờ khai cũ của dòng), kể cả khi sửa hóa đơn đã lưu. Bảng kê nhiều dòng giữ nguyên khi số tiền không đổi; đã sửa số tiền thì không lưu bảng kê và có cảnh báo. Có dòng không đọc được thuế suất thì cảnh báo số dòng, tiền hàng và thuế suất sẽ gán trước khi lưu.
 
 ## [Unreleased] - 2026-12-23 (Khóa 2 trang báo giá theo số lần lưu, khóa thông tin dự án)
 Kế hoạch: `implementation_plan_quotation_save_lock.md`. **Chưa thử trên trình duyệt.** Deploy migration, BE, rồi FE.

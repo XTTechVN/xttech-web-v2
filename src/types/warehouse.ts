@@ -19,7 +19,8 @@ export type ReceiptReason =
   | 'adjustment'
   | 'scrap'
   | 'supplier_return'
-  | 'issue_return';
+  | 'issue_return'
+  | 'value_adjustment';
 
 export type ImportReceiptReason = 'purchase' | 'offcut_return' | 'adjustment' | 'issue_return';
 export type ExportReceiptReason = 'production_issue' | 'rework_issue' | 'adjustment' | 'scrap' | 'supplier_return';
@@ -530,6 +531,8 @@ export interface WarehouseItemHistoryRow {
   occurredAt: string;
   /** Có dấu: dương là nhập, âm là xuất */
   quantity: number;
+  /** Chỉ có giá trị với dòng điều chỉnh giá trị theo hóa đơn */
+  adjustmentAmount?: number | null;
   /** null với phiếu chờ duyệt */
   balanceAfter: number | null;
   /** Số thanh nhôm thừa dùng, không đổi tồn */

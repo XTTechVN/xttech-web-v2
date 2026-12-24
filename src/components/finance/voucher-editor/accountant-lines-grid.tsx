@@ -20,6 +20,7 @@ export interface AccountantLinesGridProps {
   lines: VoucherDraftLine[];
   lookups: VoucherMasterLookups;
   voucherType: VoucherType;
+  headerBankAccountId: number | null;
   disabled?: boolean;
   onChangeLines: (nextLines: VoucherDraftLine[]) => void;
   onApplyTemplate: (template: AutoPostingTemplate) => void;
@@ -29,6 +30,7 @@ export function AccountantLinesGrid({
   lines,
   lookups,
   voucherType,
+  headerBankAccountId,
   disabled = false,
   onChangeLines,
   onApplyTemplate,
@@ -110,6 +112,7 @@ export function AccountantLinesGrid({
             line={line}
             index={idx}
             lookups={lookups}
+            headerBankAccountId={headerBankAccountId}
             canDelete={lines.length > 1}
             disabled={disabled}
             onUpdate={handleUpdateLine}

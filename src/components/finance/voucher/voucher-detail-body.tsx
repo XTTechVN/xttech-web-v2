@@ -70,6 +70,17 @@ export function VoucherDetailBody({ voucher }: VoucherDetailBodyProps) {
         </Alert>
       )}
 
+      {!!voucher.invoiceGoodsMismatch && (
+        <Alert variant="warning" title="Tiền hàng trên chứng từ lệch với hóa đơn">
+          Tiền hàng trên chứng từ {voucher.invoiceGoodsMismatch > 0 ? 'cao hơn' : 'thấp hơn'} tiền
+          hàng trên hóa đơn{' '}
+          <strong className="font-mono tabular-nums">
+            {formatCurrency(Math.abs(voucher.invoiceGoodsMismatch))}
+          </strong>
+          . Vui lòng kiểm tra lại trước khi ghi sổ.
+        </Alert>
+      )}
+
       <div className="grid grid-cols-1 gap-3 rounded-block border border-slate-200/80 bg-white p-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <div className="text-xs text-slate-500">Ngày chứng từ / Ghi sổ</div>

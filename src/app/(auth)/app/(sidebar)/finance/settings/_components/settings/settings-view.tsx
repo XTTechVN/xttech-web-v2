@@ -3,9 +3,9 @@
 import React from 'react';
 import Link from 'next/link';
 import { Settings } from 'lucide-react';
-import { Tabs } from '@/components-remake';
+import { Tabs, TabState } from '@/components-remake';
 import { useCan } from '@/hooks';
-import { useFinanceSubTab } from '@/hooks/finance';
+import { useFinanceSettingQuery, useFinanceSubTab } from '@/hooks/finance';
 import type {
   Account,
   AutoPostingTemplate,
@@ -60,6 +60,7 @@ export function SettingsView({
   onEditAutoPosting,
 }: SettingsViewProps) {
   const { can } = useCan();
+  const settingQuery = useFinanceSettingQuery();
   // Tab TSCĐ cần `finance_asset:manage`; các tab còn lại cần `finance_setting:manage`
   const canSetting = can('finance_setting:manage');
   const canAsset = can('finance_asset:manage');
@@ -106,7 +107,20 @@ export function SettingsView({
         />
       </div>
 
-      {subTab === 'regime' && (
+      {/* Chưa có dữ liệu thì không dựng form, tránh lưu đè cài đặt bằng giá trị mặc định */}
+      {(subTab === 'regime' || subTab === 'taxpayer_profile') && !setting && (
+        <TabState
+          loading={settingQuery.isPending}
+          error={settingQuery.isError}
+          onRetry={() => settingQuery.refetch()}
+          empty
+          emptyText="Chưa có thiết lập kế toán."
+        >
+          {null}
+        </TabState>
+      )}
+
+      {subTab === 'regime' && setting && (
         <RegimeSettingsSection
           key={setting?.updatedAt || 'default-setting'}
           setting={setting}
@@ -115,7 +129,7 @@ export function SettingsView({
         />
       )}
 
-      {subTab === 'taxpayer_profile' && (
+      {subTab === 'taxpayer_profile' && setting && (
         <TaxpayerProfileSection
           key={setting?.updatedAt || 'default-taxpayer'}
           setting={setting}
