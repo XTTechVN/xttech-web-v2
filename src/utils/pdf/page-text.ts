@@ -7,13 +7,13 @@ import {
   DRAWING_TEXT_PAGE_TIMEOUT_MS,
 } from '@/config/assistant';
 import type { AssistantDrawingTextItem } from '@/types';
+import { isTextItem, textRotation } from './page-orientation';
 
 const COORD_UNIT = 10000;
 const COORD_MIN = -COORD_UNIT;
 const COORD_MAX = 2 * COORD_UNIT;
 
 const clampCoord = (value: number) => Math.min(COORD_MAX, Math.max(COORD_MIN, Math.round(value)));
-const isTextItem = (item: unknown): item is TextItem => typeof item === 'object' && item !== null && 'str' in item;
 
 /**
  * Các đoạn chữ của trang theo thứ tự pdf.js trả về. `null` khi không đủ tin cậy để phân loại: quá hạn (trang vector nặng)
@@ -36,33 +36,33 @@ export async function extractPageText(page: PDFPageProxy, signal?: AbortSignal):
   if (signal?.aborted) onAbort();
   else signal?.addEventListener('abort', onAbort, { once: true });
   try {
-    const viewport = page.getViewport({ scale: 1 });
-    const items: AssistantDrawingTextItem[] = [];
+    const found: TextItem[] = [];
     for (;;) {
       const { done, value } = await reader.read();
       if (timedOut || aborted) return null;
       if (done) break;
       for (const raw of value.items) {
-        if (!isTextItem(raw)) continue;
-        const text = raw.str.trim();
-        if (!text) continue;
-        if (items.length >= DRAWING_TEXT_MAX_ITEMS_PER_PAGE) {
+        if (!isTextItem(raw) || !raw.str.trim()) continue;
+        if (found.length >= DRAWING_TEXT_MAX_ITEMS_PER_PAGE) {
           await reader.cancel().catch(() => undefined);
           return null;
         }
-        const [a, b, , , e, f] = raw.transform;
-        const [px, py] = viewport.convertToViewportPoint(e, f);
-        const [qx, qy] = viewport.convertToViewportPoint(e + a, f + b);
-        const angle = Math.round((Math.atan2(qy - py, qx - px) * 180) / Math.PI);
-        items.push({
-          text: text.slice(0, DRAWING_TEXT_ITEM_MAX_CHARS),
-          x: clampCoord((px / viewport.width) * COORD_UNIT),
-          y: clampCoord((py / viewport.height) * COORD_UNIT),
-          a: angle,
-        });
+        found.push(raw);
       }
     }
-    return items;
+    // tọa độ và góc chữ tính trên trang đã xoay đúng chiều, khớp với ảnh gửi đi
+    const viewport = page.getViewport({ scale: 1, rotation: textRotation(page.rotate, found) });
+    return found.map((raw) => {
+      const [a, b, , , e, f] = raw.transform;
+      const [px, py] = viewport.convertToViewportPoint(e, f);
+      const [qx, qy] = viewport.convertToViewportPoint(e + a, f + b);
+      return {
+        text: raw.str.trim().slice(0, DRAWING_TEXT_ITEM_MAX_CHARS),
+        x: clampCoord((px / viewport.width) * COORD_UNIT),
+        y: clampCoord((py / viewport.height) * COORD_UNIT),
+        a: Math.round((Math.atan2(qy - py, qx - px) * 180) / Math.PI),
+      };
+    });
   } catch (error) {
     if (timedOut || aborted) return null;
     throw error;

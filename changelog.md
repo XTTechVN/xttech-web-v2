@@ -2,6 +2,11 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-24 (APEX: đọc bản vẽ nằm ngang)
+### Fixed
+- Bản vẽ in tờ nằm ngang vào trang đứng (không khai `/Rotate`) được xoay đúng chiều theo chữ của PDF trước khi dựng ảnh và lấy tọa độ chữ (`utils/pdf/page-orientation.ts`). Trước đây model đọc ảnh nằm ngang nên đảo rộng và cao.
+- Tệp đã đọc trước bản sửa vẫn dùng bản đọc cũ lưu ở máy chủ, cần xóa bản đọc rồi đọc lại.
+
 ## [Unreleased] - 2026-12-24 (Đơn kính: nhà cung cấp và giá mua)
 Đợt 3c. Deploy BE trước FE.
 ### Added
