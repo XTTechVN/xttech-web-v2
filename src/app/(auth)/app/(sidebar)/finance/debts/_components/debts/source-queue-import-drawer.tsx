@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { ArrowRightCircle } from 'lucide-react';
-import { Checkbox, Textarea } from '@/components';
+import { Alert, Checkbox, Textarea } from '@/components';
 import { Button, DateTimeField, Drawer, DrawerBody, DrawerFooter, DrawerHeader, Select, Tag } from '@/components-remake';
 import { FINANCE_BADGE_TONE_MAP, SOURCE_TYPE_MAP, VOUCHER_TYPE_OPTIONS } from '@/config/finance';
 import type {
@@ -169,6 +169,12 @@ function SourceQueueImportForm({
               onChange={handleBankAccountChange}
               options={[{ value: '', label: 'Dùng TK ngân hàng mặc định' }, ...bankAccounts.filter((b) => b.isActive).map((b) => ({ value: String(b.id), label: `${b.bankCode} - ${b.accountNumber}` }))]}
             />
+          )}
+
+          {!creditAccountId && (
+            <Alert variant="warning" title="Cần chọn TK Có">
+              Hệ thống chưa xác định được TK Có cho phiếu này. Vui lòng chọn TK Có trước khi Import.
+            </Alert>
           )}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

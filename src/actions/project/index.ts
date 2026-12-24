@@ -123,6 +123,18 @@ export const getActiveProjectQuotation = async (
   }
 };
 
+export const getProjectQuotationSaveLock = async (
+  projectId: number,
+): Promise<import('@/types').ProjectQuotationSaveLock> => {
+  try {
+    const response = await api.get(`/api/v1/projects/${projectId}/quotations/save-lock`);
+    return response.data;
+  } catch (error) {
+    console.warn('API error getProjectQuotationSaveLock', error);
+    throw error;
+  }
+};
+
 export const syncProjectQuotation = async (
   projectId: number,
   data: import('@/types').ProjectQuotationSyncPayload = {},

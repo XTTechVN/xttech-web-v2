@@ -3,8 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { useQueryClient } from '@tanstack/react-query';
-import { useCan, useMyTodayAttendance } from '@/hooks';
+import { useTodayPunch } from '@/hooks';
 import type { MyAttendanceToday } from '@/types';
 import { lateText } from '@/utils';
 import { AutoTimekeepingModal } from '@/components';
@@ -17,24 +16,11 @@ interface QuickAttendanceCardProps {
 
 export const QuickAttendanceCard: React.FC<QuickAttendanceCardProps> = ({ attendance }) => {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const [isOpenModal, setIsOpenModal] = useState(false);
-  const { can } = useCan();
+  const { record, isCheckedIn, isCheckedOut, isCurrentlyWorking, canPunch, refreshAfterPunch } = useTodayPunch(attendance);
 
-  // Còn phiên đang dở thì ưu tiên hiển thị và check-out phiên đó (cùng nguồn với trang bảng công)
-  const { openAttendance } = useMyTodayAttendance();
-  const record = openAttendance ?? attendance;
-
-  const isCheckedIn = Boolean(record?.checkIn);
-  const isCheckedOut = Boolean(record?.checkOut);
-
-  // Đang trong ca làm việc: Đã check-in nhưng CHƯA check-out
-  const isCurrentlyWorking = isCheckedIn && !isCheckedOut;
   // Đã hoàn tất ít nhất 1 lượt chấm công trong ngày (cả vào và ra)
   const hasCompletedSession = isCheckedIn && isCheckedOut;
-  // Tan ca cần attendance:checkout, vào ca (kể cả ca tiếp theo) cần attendance:checkin
-  const canPunch = can(isCurrentlyWorking ? 'attendance:checkout' : 'attendance:checkin');
-
   // Xác định thời điểm trong ngày (từ 12:00 trở đi là ca chiều)
   const currentHour = new Date().getHours();
   const isAfternoon = currentHour >= 12;
@@ -55,11 +41,8 @@ export const QuickAttendanceCard: React.FC<QuickAttendanceCardProps> = ({ attend
 
   const handleTimekeepingSuccess = React.useCallback(() => {
     setIsOpenModal(false);
-    queryClient.invalidateQueries({ queryKey: ['my-today-attendance'] });
-    queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
-    queryClient.invalidateQueries({ queryKey: ['attendances'] });
-    queryClient.invalidateQueries({ queryKey: ['dashboard-live-locations'] });
-  }, [queryClient]);
+    refreshAfterPunch();
+  }, [refreshAfterPunch]);
 
   return (
     <div className="relative overflow-hidden rounded-block bg-primary text-white p-4.5">

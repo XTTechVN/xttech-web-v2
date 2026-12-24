@@ -30,6 +30,7 @@ export const APEX_DOOR_SKIP_REASON_MAP: Record<AssistantDoorSkipReason, string> 
   no_template: 'không có mẫu cửa cùng bộ cánh',
   unsupported_shape: 'hình dạng chưa hỗ trợ (vòm, ghép khung, mặt dựng, lùa ghép ô cố định...)',
   unreadable: 'không đọc được rõ trên bản vẽ',
+  size_missing: 'chưa có kích thước, cần bạn nhập',
 };
 
 // --- Đọc bản vẽ PDF tại trình duyệt ---

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import type { ProjectFloor, ProjectQuotationPreviewResponse } from '@/types';
+import type { ProjectFloor, ProjectQuotationPreviewResponse, ProjectQuotationSaveLock } from '@/types';
 import type { useQuotationForm } from '../hooks/use-quotation-form';
 import { BRAND_TOTAL_TAB, brandSummaryToResult } from '../utils/quotation-brand-utils';
 import { BrandPricingSection, QuotationPricingFields } from './pricing-config';
@@ -20,6 +20,7 @@ interface QuotationConfigTabProps {
   isSaving: boolean;
   canSave: boolean;
   isSaveDisabled: boolean;
+  saveLock?: ProjectQuotationSaveLock;
   onSave: () => void;
 }
 
@@ -33,6 +34,7 @@ export function QuotationConfigTab({
   isSaving,
   canSave,
   isSaveDisabled,
+  saveLock,
   onSave,
 }: QuotationConfigTabProps) {
   const [selectedKey, setSelectedKey] = useState('');
@@ -106,6 +108,7 @@ export function QuotationConfigTab({
           isSaving={isSaving}
           canSave={canSave}
           isSaveDisabled={isSaveDisabled}
+          saveLock={saveLock}
           onSave={onSave}
         />
       </div>

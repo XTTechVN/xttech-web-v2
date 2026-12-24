@@ -31,6 +31,18 @@ function SourceTag({ item }: { item: SourceQueueItem }) {
   );
 }
 
+/** Nhắc đối chiếu khi nhà cung cấp còn hóa đơn treo chờ hàng */
+function SupplierPendingNote({ item }: { item: SourceQueueItem }) {
+  if (item.alreadyImported || !item.supplierPendingInvoiceAmount) return null;
+  return (
+    <div className="mt-0.5 text-xs font-medium text-amber-700">
+      {item.supplierClaimInvoiceNumber
+        ? `Nhà cung cấp này còn nợ hàng giao thiếu của hóa đơn số ${item.supplierClaimInvoiceNumber}, phiếu này có phải hàng giao bù không?`
+        : 'Nhà cung cấp còn hóa đơn chờ hàng, hãy đối chiếu ngay sau khi ghi sổ.'}
+    </div>
+  );
+}
+
 export function SourceQueueTable({
   items,
   accounts,
@@ -49,7 +61,7 @@ export function SourceQueueTable({
     () => items.reduce((sum, item) => sum + item.amount, 0),
     [items],
   );
-  const totalLabel = `Tổng giá trị hàng chờ hiển thị (${items.length} dòng)`;
+  const totalLabel = `Trang này: tổng giá trị (${items.length} dòng)`;
 
   const suggestionOf = (item: SourceQueueItem) => {
     const typeMeta = VOUCHER_TYPE_MAP[item.suggestedVoucherType];
@@ -64,6 +76,7 @@ export function SourceQueueTable({
         {debitCode && creditCode && (
           <span className="font-mono text-xs font-semibold text-primary">{`Nợ ${debitCode} / Có ${creditCode}`}</span>
         )}
+        {item.suggestedCreditAccountId == null && <Tag tone="amber">Cần chọn TK Có</Tag>}
         <Tag tone={FINANCE_BADGE_TONE_MAP[invoiceMeta.variant]}>{invoiceMeta.label}</Tag>
       </div>
     );
@@ -93,6 +106,7 @@ export function SourceQueueTable({
           {item.projectName}
         </div>
       )}
+      <SupplierPendingNote item={item} />
     </>
   );
 
@@ -204,7 +218,7 @@ export function SourceQueueTable({
       rows={items}
       rowKey={keyOf}
       columns={columns}
-      tableClassName="min-w-[64rem] xl:min-w-[80rem]"
+      tableClassName="min-w-[64rem] xl:min-w-[70rem]"
       card={(item) => (
         <div className="flex flex-col gap-1.5 text-sm">
           <div className="flex items-start justify-between gap-2">

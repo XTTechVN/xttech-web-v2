@@ -10,6 +10,8 @@ import { cn } from '@/utils/cn';
 import type { VoucherLineKind } from '@/types';
 import {
   isBankGlCode,
+  isSameAccountViolation,
+  SAME_ACCOUNT_MESSAGE,
   type VoucherDraftLine,
   type VoucherMasterLookups,
 } from './voucher-editor.constants';
@@ -20,6 +22,7 @@ export interface AccountantLineRowProps {
   line: VoucherDraftLine;
   index: number;
   lookups: VoucherMasterLookups;
+  headerBankAccountId: number | null;
   canDelete: boolean;
   disabled?: boolean;
   onUpdate: (tempId: string, patch: Partial<VoucherDraftLine>) => void;
@@ -31,6 +34,7 @@ export function AccountantLineRow({
   line,
   index,
   lookups,
+  headerBankAccountId,
   canDelete,
   disabled = false,
   onUpdate,
@@ -196,6 +200,12 @@ export function AccountantLineRow({
         </div>
         </div>
       </div>
+
+      {isSameAccountViolation(line, lookups.accounts, headerBankAccountId) && (
+        <p role="alert" className="text-xs font-medium text-red-600">
+          {SAME_ACCOUNT_MESSAGE}
+        </p>
+      )}
 
       <AccountantLineFunds
         line={line}

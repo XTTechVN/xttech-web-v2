@@ -72,6 +72,8 @@ export interface ChatApexRich {
   drafts: { kind: string }[];
   /** Có bảng số liệu: bảng chỉ hiện cho người gọi */
   tableShown: boolean;
+  /** Số thẻ đính kèm APEX đã chuẩn bị: thẻ xem trước chỉ người gọi thấy */
+  cardCount?: number;
 }
 
 export interface ChatReaction {
@@ -151,6 +153,14 @@ export interface ChatItemRef {
   /** Chỉ có ở kind `location`: tọa độ lúc gửi */
   lat?: number;
   lng?: number;
+  /** Chấm công theo khoảng ngày (APEX đính kèm): từng ngày, xem trong ngăn "Xem tất cả" */
+  rows?: ChatItemRow[];
+}
+
+export interface ChatItemRow {
+  label: string;
+  detail: string;
+  status: string;
 }
 
 /** Phần mở rộng nằm trong nội dung đã mã hóa của tin */

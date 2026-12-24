@@ -60,6 +60,10 @@ export interface Project {
   totalPositions: number;
   totalAreaM2: number;
   totalAluminumKg: number;
+  /** Số lần đã lưu báo giá (lập mới, cập nhật, đồng bộ) */
+  quotationSaveCount: number;
+  /** Đã lập báo giá: không đổi được tên dự án, khách hàng, địa chỉ */
+  isInfoLocked: boolean;
   customer?: Pick<Customer, 'id' | 'name' | 'phone'> | null;
   createdAt: string;
   updatedAt: string;

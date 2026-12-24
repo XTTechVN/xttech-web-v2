@@ -7,7 +7,6 @@ import { getDashboardSummary } from '@/actions';
 import StatCard from '../_components/stats-card';
 import SystemHistory from '../_components/system-history';
 import MobileHeader from '../_components/mobile-header';
-import QuickAttendanceCard from '../_components/quick-attendance-card';
 import QuickActionsGrid from '../_components/quick-actions-grid';
 import PendingApprovalsCard from '../_components/pending-approvals-card';
 import WeeklyAttendanceChart from '../_components/weekly-attendance-chart';
@@ -71,8 +70,7 @@ export const AdminDashboard = () => {
     <div className="flex flex-col gap-4 p-1">
       {/* 1. Giao diện MOBILE: Chuẩn Super-App Doanh nghiệp (Lark Suite / Base.vn) */}
       <div className="flex md:hidden flex-col gap-3.5">
-        <MobileHeader onRefresh={() => refetch()} isRefreshing={isRefetching} />
-        <QuickAttendanceCard attendance={data?.myAttendance} />
+        <MobileHeader attendance={data?.myAttendance} onRefresh={() => refetch()} isRefreshing={isRefetching} />
         <QuickActionsGrid
           pendingLeavesCount={data?.pendingLeavesCount}
           pendingAdjustmentsCount={data?.pendingAdjustmentsCount}

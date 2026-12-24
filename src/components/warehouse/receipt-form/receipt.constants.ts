@@ -33,7 +33,7 @@ export const RECEIPT_COLUMNS: { label: string; width?: string; className?: strin
   { label: 'ĐVT *', width: 'w-24' },
   { label: 'Tồn kho', width: 'w-24', className: 'text-right' },
   { label: 'Số lượng *', width: 'w-24', className: 'text-right' },
-  { label: 'Đơn giá (đ)', width: 'w-32', className: 'text-right' },
+  { label: 'Đơn giá chưa VAT', width: 'w-32', className: 'text-right' },
   { label: 'Thành tiền', width: 'w-32', className: 'text-right' },
   { label: '', width: 'w-13' },
 ];

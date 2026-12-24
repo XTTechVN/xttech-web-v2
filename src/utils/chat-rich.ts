@@ -1,6 +1,6 @@
 import { ASSISTANT_NAME } from '@/config/assistant';
 import { previewOf } from '@/utils/chat-link';
-import type { ChatApexRich, ChatItemRef, ChatMention, ChatMessageView, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
+import type { ChatApexRich, ChatItemRef, ChatItemRow, ChatMention, ChatMessageView, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
 
 const REPLY_PREVIEW_CHARS = 120;
 
@@ -50,7 +50,10 @@ const isApexRich = (v: unknown): v is ChatApexRich =>
 const apexRichOf = (v: ChatApexRich): ChatApexRich => ({
   drafts: v.drafts.filter((d): d is { kind: string } => !!d && typeof d === 'object' && typeof (d as { kind: unknown }).kind === 'string'),
   tableShown: v.tableShown,
+  ...(typeof v.cardCount === 'number' && v.cardCount > 0 ? { cardCount: v.cardCount } : {}),
 });
+const isRow = (v: unknown): v is ChatItemRow =>
+  !!v && typeof v === 'object' && typeof (v as ChatItemRow).label === 'string' && typeof (v as ChatItemRow).detail === 'string' && typeof (v as ChatItemRow).status === 'string';
 
 /** Tách nội dung chữ khỏi gói mở rộng; chuỗi không phải gói thì trả nguyên */
 export const parseRich = (raw: string): { text: string } & ChatRich => {
@@ -63,7 +66,7 @@ export const parseRich = (raw: string): { text: string } & ChatRich => {
       reply: isReply(v.reply) ? v.reply : undefined,
       mentions: Array.isArray(v.mentions) ? v.mentions.filter(isMention) : undefined,
       project: isProject(v.project) ? v.project : undefined,
-      item: isItem(v.item) ? { ...v.item, person: v.item.person ?? undefined, avatar: v.item.avatar ?? undefined } : undefined,
+      item: isItem(v.item) ? { ...v.item, person: v.item.person ?? undefined, avatar: v.item.avatar ?? undefined, rows: Array.isArray(v.item.rows) ? v.item.rows.filter(isRow) : undefined } : undefined,
       apex: isApexRich(v.apex) ? apexRichOf(v.apex) : undefined,
       preview: previewOf(v.preview, v.text),
     };

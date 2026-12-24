@@ -199,8 +199,8 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
       setEntries((list) =>
         list.flatMap((e) => {
           if (e.key !== failed.key) return [e];
-          // Tin hỏng đã có thẻ nháp, bảng, thẻ chỉ dẫn hoặc loạt cửa thì giữ lại, câu trả lời mới nằm ngay sau
-          return e.drafts.length || e.tables.length || e.tours.length || e.doorBatches.length ? [{ ...e, retry: undefined }, next] : [next];
+          // Tin hỏng đã có thẻ nháp, bảng, thẻ chỉ dẫn, thẻ đính kèm hoặc loạt cửa thì giữ lại, câu trả lời mới nằm ngay sau
+          return e.drafts.length || e.tables.length || e.tours.length || e.doorBatches.length || e.cards?.length ? [{ ...e, retry: undefined }, next] : [next];
         }),
       );
       void runTurn(turn, () => undefined);

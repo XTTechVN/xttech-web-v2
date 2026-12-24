@@ -1,7 +1,7 @@
 import type { FilterGroup } from '@/components-remake';
 import { SOURCE_TYPE_OPTIONS } from '@/config/finance';
 
-export type ArApSubTabKey = 'source_queue' | 'receivable' | 'payable' | 'advance';
+export type ArApSubTabKey = 'source_queue' | 'settlement' | 'receivable' | 'payable' | 'advance';
 
 export const SOURCE_QUEUE_FILTER_GROUPS: FilterGroup[] = [
   { key: 'sourceType', label: 'Nguồn chứng từ', options: SOURCE_TYPE_OPTIONS },
@@ -20,6 +20,12 @@ export const AR_AP_SUBTABS: ArApSubTabMeta[] = [
     label: 'Hàng chờ hạch toán (Bán tự động)',
     shortLabel: 'Hàng chờ',
     accountHint: 'HĐ Dự án / Kho / Kính',
+  },
+  {
+    value: 'settlement',
+    label: 'Đối chiếu hóa đơn',
+    shortLabel: 'Đối chiếu hóa đơn',
+    accountHint: 'TK 331 / 151',
   },
   {
     value: 'receivable',
@@ -53,3 +59,11 @@ export const SUGGESTED_INVOICE_BADGE_MAP: Record<
   true: { label: 'Có HĐ GTGT', variant: 'success' },
   false: { label: 'Không HĐ (627/642 — B4)', variant: 'warning' },
 };
+
+export type SettlementListKey = 'open' | 'draft' | 'posted';
+
+export const SETTLEMENT_LIST_TABS: { value: SettlementListKey; label: string }[] = [
+  { value: 'open', label: 'Chưa xong' },
+  { value: 'draft', label: 'Chờ ghi sổ' },
+  { value: 'posted', label: 'Đã xong' },
+];

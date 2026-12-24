@@ -18,6 +18,9 @@ import {
   GlassOrder,
   GlassOrderListItem,
   GlassOrderListParams,
+  GlassOrderPurchaseInfoPayload,
+  GlassOrderReceivePayload,
+  GlassOrderSendPayload,
   GlassOrderGeneratePayload,
   GlassPanePreviewItem,
   GlassOrderCreatePayload,
@@ -215,6 +218,8 @@ export async function getWarehouseReceipts(params?: {
   receipt_reason?: string;
   status?: string;
   project_id?: number;
+  /** Tìm theo mã phiếu hoặc ghi chú */
+  search?: string;
   limit?: number;
   offset?: number;
 }): Promise<BaseResponseWithPagination<WarehouseReceipt>> {
@@ -396,21 +401,27 @@ export async function generateProjectGlassOrder(
 
 export async function sendGlassOrderToSupplier(
   projectId: number,
-  orderId: number
+  orderId: number,
+  payload: GlassOrderSendPayload
 ): Promise<GlassOrder> {
-  const response = await api.put(`/api/v1/projects/${projectId}/glass-orders/${orderId}/send-to-supplier`, {});
+  const response = await api.put(`/api/v1/projects/${projectId}/glass-orders/${orderId}/send-to-supplier`, payload);
   return response.data;
 }
 
 export async function receiveGlassOrderDelivery(
   projectId: number,
   orderId: number,
-  payload: {
-    actualDeliveryDate?: string;
-    deliveryEvidenceMedia?: Array<Record<string, any>>;
-    note?: string;
-  }
+  payload: GlassOrderReceivePayload
 ): Promise<GlassOrder> {
   const response = await api.put(`/api/v1/projects/${projectId}/glass-orders/${orderId}/receive`, payload);
+  return response.data;
+}
+
+export async function updateGlassOrderPurchaseInfo(
+  projectId: number,
+  orderId: number,
+  payload: GlassOrderPurchaseInfoPayload
+): Promise<GlassOrder> {
+  const response = await api.put(`/api/v1/projects/${projectId}/glass-orders/${orderId}/purchase-info`, payload);
   return response.data;
 }

@@ -147,6 +147,9 @@ export function StatutoryTaxView({
               onApprove={handleApprove}
               onExport={handleExportChecklistItem}
               onMarkFiled={handleMarkFiled}
+              taxYear={taxYear}
+              periodType={periodType}
+              periodIndex={periodIndex}
               onCreateSupplemental={async (code) => {
                 const created = await handleCreateSupplemental(code);
                 if (created && mountedRef.current) handleOpenChecklistForm(code);

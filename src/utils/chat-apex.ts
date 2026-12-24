@@ -11,7 +11,8 @@ import {
   ASSISTANT_IMAGE_EXTENSIONS,
   ASSISTANT_NAME,
 } from '@/config/assistant';
-import { richMessageText } from '@/utils/chat-rich';
+import { CHAT_ITEM_KINDS } from '@/utils/chat-items';
+import { itemLabel, richMessageText } from '@/utils/chat-rich';
 import type {
   AssistantChatContextLine,
   AssistantChatFileSkip,
@@ -19,6 +20,7 @@ import type {
   ChatApexStatus,
   ChatApexView,
   ChatFileMeta,
+  ChatItemRef,
   ChatMessageView,
 } from '@/types';
 
@@ -57,6 +59,13 @@ const filePlaceholder = (file: ChatFileMeta): string => {
   return file.mime.startsWith('image/') ? '[ảnh]' : '[tệp]';
 };
 
+/** Thẻ đính kèm: chỉ báo loại, không gửi tiêu đề (tên khách, tài liệu, loại nghỉ) cho AI; chữ người dùng tự gõ thì giữ */
+const itemPlaceholder = (message: ChatMessageView, item: ChatItemRef): string => {
+  const tag = `[đính kèm: ${CHAT_ITEM_KINDS[item.kind].noun}]`;
+  const typed = message.text && message.text !== itemLabel(item) ? message.text.trim() : '';
+  return typed ? `${tag} ${typed}` : tag;
+};
+
 /**
  * Tin chữ đọc được và tin có tệp (dòng giữ chỗ) làm ngữ cảnh: bỏ tin thu hồi, không giải được, tin thoại, bản ghi cuộc gọi.
  * Hiện tin tệp không có chú thích riêng (`text` chỉ là nhãn xem trước) nên chỉ có dòng giữ chỗ, không có dạng "chữ kèm tệp".
@@ -67,7 +76,7 @@ const contextLineOf = (message: ChatMessageView): AssistantChatContextLine | nul
   if (!file && message.attachmentId) return null;
   if (file && isVoiceFile(file)) return null;
   // Tin tệp: `text` chỉ là nhãn xem trước (thường là tên tệp), nên chỉ gửi dòng giữ chỗ
-  const text = file ? filePlaceholder(file) : message.text.trim();
+  const text = file ? filePlaceholder(file) : message.item ? itemPlaceholder(message, message.item) : message.text.trim();
   const clipped = text.slice(0, APEX_TEXT_MAX_CHARS);
   return clipped ? { messageId: message.id, text: clipped } : null;
 };

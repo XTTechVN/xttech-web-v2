@@ -18,6 +18,7 @@ import type {
   DeclarationKind,
   FinanceSetting,
   StatutoryFiling,
+  StatutoryFilingMarkFiledRequest,
   StatutoryFormCode,
   StatutoryPeriodType,
 } from '@/types';
@@ -137,14 +138,16 @@ export function useStatutoryFilingActions({
     }
   };
 
-  const handleMarkFiled = async (filingId: number, taxFilingRef: string) => {
+  const handleMarkFiled = async (filingId: number, payload: StatutoryFilingMarkFiledRequest) => {
     setBusyKey(`mark-${filingId}`);
     try {
-      await markStatutoryFilingFiled(filingId, { taxFilingRef: taxFilingRef || null });
+      await markStatutoryFilingFiled(filingId, payload);
       await refreshFinance(['finance']);
       showSuccessToast('Đã đánh dấu Đã nộp CQT và khóa kỳ thuế');
+      return true;
     } catch (err) {
       showErrorToast(err, 'Không thể đánh dấu đã nộp');
+      return false;
     } finally {
       setBusyKey(null);
     }

@@ -8,6 +8,7 @@ import { APEX_MASKED_NOTICE, ASSISTANT_NAME } from '@/config/assistant';
 import { useApexCallStore, type ApexRun } from '@/stores/useApexCallStore';
 import { cn } from '@/utils/cn';
 import { ApexDrafts } from './apex-drafts';
+import { CardPreview } from './card-preview';
 
 const stay = () => undefined;
 
@@ -37,6 +38,9 @@ export function ApexLiveReply({ run }: { run: ApexRun }) {
           <div key={table.id} className="w-full">
             <ResultTable table={table} onNavigate={stay} />
           </div>
+        ))}
+        {entry.cards?.map((card) => (
+          <CardPreview key={card.id} card={card} note={failed ? 'Câu trả lời chưa đăng nên chưa gửi được thẻ.' : 'Gửi được sau khi câu trả lời đã đăng.'} />
         ))}
         {entry.drafts.length > 0 && <ApexDrafts turn={run.turn} live={entry.drafts} />}
         {failed && (

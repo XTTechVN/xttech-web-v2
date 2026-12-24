@@ -15,9 +15,10 @@ import type { ReceiptDocument } from '../utils/receipt-export';
 import { toBackendUnit } from '../utils/unit-mapping';
 import { useCan } from '@/hooks';
 import { ReceiptLines } from './receipt-lines';
+import { ReceiptPrefillNotice } from './receipt-prefill-notice';
 import { ReceiptQuickAdd, type QuickAddTarget } from './receipt-quick-add';
 import { ReceiptRecipientField } from './receipt-recipient-field';
-import { kgInputFields, missingKgPrice, needsLibraryColor, rowTotal, toExportRows, toInitialRows, toReturnRows, withCostPrice, withKgPrice, PER_UNIT, type FormRow } from './receipt-rows';
+import { kgInputFields, missingKgPrice, needsLibraryColor, rowTotal, toExportRows, toInitialRows, toReturnRows, withCostPrice, withKgPrice, PER_UNIT, type FormRow, type ReceiptPrefill } from './receipt-rows';
 import { ReceiptSupplierField } from './receipt-supplier-field';
 import { PROJECT_REASONS, RECEIPT_FORM_ID, RECEIPT_REASONS, RECEIPT_TYPE_OPTIONS, SUPPLIER_REASONS } from './receipt.constants';
 import { useReceiptProject } from './use-receipt-project';
@@ -36,6 +37,8 @@ interface Props {
   suppliers: WarehouseSupplier[];
   /** Dòng có sẵn (ví dụ mua bù từ kiểm tra thiếu hụt) */
   initialItems?: WarehouseReceiptItemCreatePayload[];
+  /** NCC, ghi chú và dòng điền sẵn; có thì thay cho `initialItems` */
+  prefill?: ReceiptPrefill;
   /** Nút "Tạo & duyệt ngay" đặt cờ này trước khi gửi form */
   approveRef: React.RefObject<boolean>;
   /** Gọi sau khi lập phiếu thành công, trước khi đóng (ví dụ làm mới dữ liệu ở trang gọi) */
@@ -50,18 +53,20 @@ const blockEnterSubmit = (e: React.KeyboardEvent) => {
 };
 
 // Lập phiếu nhập hoặc xuất kho; mua hàng và trả hàng bắt buộc chọn nhà cung cấp
-export function ReceiptForm({ ref, type, onTypeChange, items, suppliers, initialItems, approveRef, onSaved, onDone, onPendingChange }: Props) {
+export function ReceiptForm({ ref, type, onTypeChange, items, suppliers, initialItems, prefill, approveRef, onSaved, onDone, onPendingChange }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   const [reason, setReason] = useState<ReceiptReason>('purchase');
   const [supplierId, setSupplierId] = useState(() =>
-    initialItems?.some((i) => i.itemType === 'profile' || /^(XF|ALU)/.test(i.itemCode))
+    prefill?.supplierId
+      ? String(prefill.supplierId)
+      : initialItems?.some((i) => i.itemType === 'profile' || /^(XF|ALU)/.test(i.itemCode))
       ? String(suppliers.find((s) => s.supplierType === 'aluminum')?.id ?? '')
       : '',
   );
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(prefill?.note ?? '');
   const [recipient, setRecipient] = useState('');
   const [addingSupplier, setAddingSupplier] = useState(false);
-  const [rows, setRows] = useState<FormRow[]>(() => toInitialRows(initialItems, items));
+  const [rows, setRows] = useState<FormRow[]>(() => prefill?.rows ?? toInitialRows(initialItems, items));
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Đưa tiêu điểm vào phiếu khi modal mở, tránh còn nằm ở nút phía sau
@@ -204,6 +209,7 @@ export function ReceiptForm({ ref, type, onTypeChange, items, suppliers, initial
         noValidate
         className="flex flex-col gap-4 outline-none lg:min-h-0 lg:flex-1"
       >
+        {prefill && <ReceiptPrefillNotice prefill={prefill} total={rows.reduce((sum, r) => sum + rowTotal(r), 0)} />}
         {/* Cột thứ 3 rộng hơn để tên nhà cung cấp dài không bị cắt */}
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-block border border-slate-200/80 p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)]">
           <Select label="Loại phiếu kho *" value={type} options={RECEIPT_TYPE_OPTIONS} onChange={(v) => changeType(v as ReceiptType)} />

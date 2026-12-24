@@ -12,6 +12,7 @@ import type {
 import { AR_AP_SUBTABS } from './debts.constants';
 import { EmployeeAdvanceSection } from './employee-advance-section';
 import { PartnerAgingSection } from './partner-aging-section';
+import { SettlementListSection } from './settlement-list-section';
 import { SourceQueueSection } from './source-queue-section';
 
 export interface DebtsViewProps {
@@ -59,6 +60,8 @@ export function DebtsView({
           onVoucherImported={onVoucherChanged}
         />
       )}
+
+      {subTab === 'settlement' && <SettlementListSection refreshSignal={refreshSignal} />}
 
       {subTab === 'receivable' && (
         <PartnerAgingSection

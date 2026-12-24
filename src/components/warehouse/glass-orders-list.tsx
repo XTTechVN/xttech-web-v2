@@ -9,10 +9,11 @@ import { Button, FilterDrawer, SearchField, type FilterGroup } from '@/component
 import { GLASS_ORDER_STATUS_MAP } from '@/config/warehouse';
 import { useCan, useDebounce } from '@/hooks';
 import type { GlassOrderStatus, WarehouseSupplier } from '@/types';
+import { GLASS_ORDERS_QUERY_KEY } from './glass-order-purchase';
 import { GlassOrdersTable } from './glass-orders-table';
 
 const PAGE = 20;
-export const GLASS_ORDERS_QUERY_KEY = 'glass-orders';
+export { GLASS_ORDERS_QUERY_KEY };
 const STATUSES: GlassOrderStatus[] = ['draft', 'ordered', 'delivered', 'assembled'];
 const STATUS_OPTIONS = STATUSES.map((s) => ({ value: s, label: GLASS_ORDER_STATUS_MAP[s]?.label ?? s }));
 
@@ -117,7 +118,6 @@ export function GlassOrdersList({ projectId: fixedProjectId, glassSuppliers, act
             orders={rows}
             loading={list.isLoading}
             filtered={filtered}
-            onRefresh={() => queryClient.invalidateQueries({ queryKey: [GLASS_ORDERS_QUERY_KEY] })}
           />
           {list.hasNextPage && (
             <div className="flex justify-center">

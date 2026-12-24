@@ -44,7 +44,7 @@ export function AppToaster() {
       <Toaster
         position="bottom-center"
         gutter={8}
-        containerStyle={{ bottom: 'calc(env(safe-area-inset-bottom) + 16px)' }}
+        containerStyle={{ bottom: 'calc(env(safe-area-inset-bottom) + var(--xt-bottom-nav, 0px) + 16px)' }}
         toastOptions={TOAST_OPTIONS}
       >
         {(t) => (

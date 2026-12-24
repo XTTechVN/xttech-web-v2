@@ -1,4 +1,6 @@
 import api from '@/utils/api';
+
+export * from './settlement';
 import {
   downloadOrShareBlob,
   getFilenameFromContentDisposition,

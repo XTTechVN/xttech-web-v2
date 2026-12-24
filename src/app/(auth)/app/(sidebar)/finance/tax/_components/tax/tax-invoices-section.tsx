@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'next/navigation';
 import dayjs from 'dayjs';
 import { AlertTriangle, ArrowRight, FileCode2, Plus } from 'lucide-react';
 import { Alert } from '@/components';
@@ -15,11 +16,14 @@ import { useCan } from '@/hooks';
 import { useFinanceBulkDelete } from '@/hooks/finance/use-finance-bulk-delete';
 import type {
   Account,
+  SettlementStatus,
   TaxInvoice,
   TaxInvoiceDirection,
   VatRate,
 } from '@/types';
 import { getErrorMessage, showErrorToast, showSuccessToast } from '@/utils';
+import { InvoiceLinesDrawer, InvoiceReceiptForm } from '@/components/finance/invoice-lines';
+import type { ReceiptPrefill } from '@/components/warehouse/receipt-form/receipt-rows';
 import { TaxInvoiceDrawer } from './tax-invoice-drawer';
 import { TaxInvoicesTable } from './tax-invoices-table';
 import { TAX_INVOICE_FILTER_GROUPS } from './tax.constants';
@@ -44,13 +48,15 @@ export function TaxInvoicesSection({
   const canCreate = can('finance_voucher:create');
   const now = dayjs();
   const currentQuarter = Math.ceil((now.month() + 1) / 3);
-  const [search, setSearch] = useState('');
+  // Mở từ trang đối chiếu với `?search=` thì lọc sẵn hóa đơn cần sửa
+  const [search, setSearch] = useState(useSearchParams().get('search') ?? '');
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [dateRange, setDateRange] = useState(EMPTY_RANGE);
   const direction = filters.direction || undefined;
   const vatRate = filters.vatRate || undefined;
   const deductibleFilter = filters.deductible || undefined;
   const statusFilter = filters.status || undefined;
+  const settlementStatus = (filters.settlementStatus || undefined) as SettlementStatus | undefined;
   const fromDate = dateRange.fromDate || undefined;
   const toDate = dateRange.toDate || undefined;
 
@@ -59,6 +65,8 @@ export function TaxInvoicesSection({
   const [editingInvoice, setEditingInvoice] = useState<TaxInvoice | null>(null);
   const [deletingInvoice, setDeletingInvoice] = useState<TaxInvoice | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [linesInvoice, setLinesInvoice] = useState<TaxInvoice | null>(null);
+  const [receiptPrefill, setReceiptPrefill] = useState<ReceiptPrefill | null>(null);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: [
@@ -68,6 +76,7 @@ export function TaxInvoicesSection({
       vatRate,
       deductibleFilter,
       statusFilter,
+      settlementStatus,
       fromDate,
       toDate,
       refreshSignal,
@@ -79,6 +88,7 @@ export function TaxInvoicesSection({
         vatRate: vatRate as VatRate | undefined,
         isTaxDeductible: deductibleFilter === undefined ? undefined : deductibleFilter === 'true',
         status: statusFilter,
+        settlementStatus,
         fromDate,
         toDate,
         limit: 100,
@@ -131,6 +141,7 @@ export function TaxInvoicesSection({
           placeholder="Tìm số hóa đơn, MST, tên đối tác..."
           value={search}
           onChange={setSearch}
+          className="basis-full sm:basis-48"
         />
         <FilterDrawer
           groups={TAX_INVOICE_FILTER_GROUPS}
@@ -214,6 +225,7 @@ export function TaxInvoicesSection({
           }}
           onDelete={setDeletingInvoice}
           onOpenVoucherDetail={onOpenVoucherDetail}
+          onOpenLines={setLinesInvoice}
         />
       </TabState>
 
@@ -229,7 +241,26 @@ export function TaxInvoicesSection({
         onSaved={async () => {
           await refetch();
         }}
+        onOpenLines={(inv) => {
+          setDrawerOpen(false);
+          setEditingInvoice(null);
+          setLinesInvoice(inv);
+        }}
       />
+
+      <InvoiceLinesDrawer
+        invoice={linesInvoice}
+        accounts={accounts}
+        onClose={() => setLinesInvoice(null)}
+        onChanged={() => void refetch()}
+        onCreateReceipt={(prefill) => {
+          // Đóng drawer trước để modal phiếu kho không nằm chồng phía dưới
+          setLinesInvoice(null);
+          setReceiptPrefill(prefill);
+        }}
+      />
+
+      {receiptPrefill && <InvoiceReceiptForm prefill={receiptPrefill} onClose={() => setReceiptPrefill(null)} />}
 
       <ConfirmDelete
         isOpen={Boolean(deletingInvoice)}

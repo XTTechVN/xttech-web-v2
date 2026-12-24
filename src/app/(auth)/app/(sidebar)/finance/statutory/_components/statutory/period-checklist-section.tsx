@@ -16,7 +16,9 @@ import { FINANCE_BADGE_TONE_MAP, STATUTORY_FILING_STATUS_MAP } from '@/config/fi
 import { useCan } from '@/hooks';
 import type {
   StatutoryFormCode,
+  StatutoryFilingMarkFiledRequest,
   StatutoryPeriodChecklistItem,
+  StatutoryPeriodType,
 } from '@/types';
 import { MarkFiledDrawer } from './mark-filed-drawer';
 
@@ -28,7 +30,10 @@ export interface PeriodChecklistSectionProps {
   onReconcile: (filingId: number) => Promise<void> | void;
   onApprove: (filingId: number) => Promise<void> | void;
   onExport: (item: StatutoryPeriodChecklistItem) => Promise<void> | void;
-  onMarkFiled: (filingId: number, taxFilingRef: string) => Promise<void> | void;
+  onMarkFiled: (filingId: number, payload: StatutoryFilingMarkFiledRequest) => Promise<boolean>;
+  taxYear: number;
+  periodType: StatutoryPeriodType;
+  periodIndex: number;
   onCreateSupplemental: (formCode: StatutoryFormCode) => Promise<void> | void;
 }
 
@@ -54,6 +59,9 @@ export function PeriodChecklistSection({
   onApprove,
   onExport,
   onMarkFiled,
+  taxYear,
+  periodType,
+  periodIndex,
   onCreateSupplemental,
 }: PeriodChecklistSectionProps) {
   const { can } = useCan();
@@ -234,6 +242,9 @@ export function PeriodChecklistSection({
       <MarkFiledDrawer
         filingId={markingFilingId}
         formCode={markingItem?.formCode}
+        taxYear={taxYear}
+        periodType={periodType}
+        periodIndex={periodIndex}
         loading={markingFilingId !== null && busyKey === `mark-${markingFilingId}`}
         onClose={() => setMarkingFilingId(null)}
         onConfirm={onMarkFiled}

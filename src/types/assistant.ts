@@ -215,6 +215,7 @@ export type AssistantDraftWarningCode =
   | 'sets_inactive'
   | 'same_project_name'
   | 'sets_customer_active'
+  | 'locks_project_info'
   | 'default_pricing'
   | 'no_evidence_photo'
   | 'closes_production_order'
@@ -456,7 +457,7 @@ export interface AssistantCreatedDoor {
   needsReview: boolean;
 }
 
-export type AssistantDoorSkipReason = 'wood' | 'no_template' | 'unsupported_shape' | 'unreadable';
+export type AssistantDoorSkipReason = 'wood' | 'no_template' | 'unsupported_shape' | 'unreadable' | 'size_missing';
 
 /** Cửa có trên bản vẽ nhưng không được tạo */
 export interface AssistantSkippedDoor {
@@ -566,6 +567,7 @@ export type AssistantStreamEvent =
   | { event: 'tool'; data: { callId: string; name: string; status: AssistantToolStatus } }
   | { event: 'draft'; data: { draft: AssistantDraft } }
   | { event: 'table'; data: { table: AssistantTable } }
+  | { event: 'card'; data: { card: AssistantCard } }
   | { event: 'tour'; data: { tour: AssistantTour } }
   | { event: 'choices'; data: { options: string[] } }
   | { event: 'doors'; data: AssistantDoorBatch }
@@ -580,6 +582,8 @@ export interface AssistantChatEntry {
   status: AssistantMessageStatus;
   drafts: AssistantDraft[];
   tables: AssistantTable[];
+  /** Thẻ đính kèm chờ người gọi xem trước: chỉ có trong luồng đang chạy, không lưu */
+  cards?: AssistantCard[];
   tours: AssistantTour[];
   choices: string[];
   /** Chỉ có trong luồng đang chạy: lịch sử trò chuyện không trả lại thẻ loạt cửa */
@@ -597,3 +601,68 @@ export interface AssistantChatEntry {
   errorMessage?: string;
   runningTool?: string | null;
 }
+
+export interface AssistantAttendanceItem {
+  /** `YYYY-MM-DD` */
+  workDate: string;
+  shiftName: string | null;
+  /** `HH:MM:SS` */
+  checkIn: string | null;
+  checkOut: string | null;
+  status: string;
+  lateMinutes: number;
+  earlyLeaveMinutes: number;
+  totalHours: number;
+}
+
+/** Bản ghi trong thẻ (mã tiếng Anh, ngày `YYYY-MM-DD`); đính kèm tay cũng dựng thẻ từ đúng các trường này */
+export interface AssistantLeaveRecord {
+  id: number | string;
+  /** null: đơn của người khác, không tiết lộ loại nghỉ */
+  leaveType: string | null;
+  startDate: string;
+  endDate: string;
+  totalDays: number | null;
+  status: string;
+  employeeName?: string;
+}
+
+export interface AssistantComplaintRecord {
+  id: number | string;
+  requestType: string;
+  workDate: string;
+  status: string;
+  employeeName?: string;
+}
+
+export interface AssistantDocumentRecord {
+  id: number | string;
+  title: string;
+  code: string | null;
+}
+
+export interface AssistantCustomerRecord {
+  id: number | string;
+  name: string;
+  phone: string | null;
+  address: string | null;
+  type: string;
+}
+
+/** Thẻ đính kèm do máy chủ dựng từ dữ liệu công cụ (model không soạn): người gọi xem trước rồi mới gửi */
+export type AssistantCard =
+  | { id: string; kind: 'project'; project: { id: number; code: string; name: string; status: string } }
+  | {
+      id: string;
+      kind: 'attendance_list';
+      employeeName: string;
+      fromDate: string;
+      toDate: string;
+      /** Tổng số bản ghi; lớn hơn `items.length` khi máy chủ đã cắt bớt */
+      total: number;
+      items: AssistantAttendanceItem[];
+    }
+  | { id: string; kind: 'leave'; leave: AssistantLeaveRecord }
+  | { id: string; kind: 'complaint'; complaint: AssistantComplaintRecord }
+  | { id: string; kind: 'document'; document: AssistantDocumentRecord }
+  | { id: string; kind: 'customer'; customer: AssistantCustomerRecord };

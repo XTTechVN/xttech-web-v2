@@ -11,7 +11,8 @@ import { ChevronRight, PanelLeft } from 'lucide-react';
 import { ChatButton, HeaderSearch, NotificationBell, Sidebar, SidebarItemProps, SidebarMenuButton, SupportButton, UserMenu, XTLogo } from '@/components';
 
 // Hooks & Actions
-import { useLocationTracker, useMyTodayAttendance } from '@/hooks';
+import { useLocationTracker, useMediaQuery, useMyTodayAttendance } from '@/hooks';
+import { MobileBottomNav } from '@/components/mobile-bottom-nav';
 import { usePageTransition } from '@/contexts';
 import { MiniChatDock } from '@/components/chat-mini';
 import { useMiniChatStore } from '@/stores/useMiniChatStore';
@@ -75,6 +76,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const { access, isReady, isPending } = useCan();
 
+  // Điện thoại, trang Tổng quan: APEX và Tin nhắn chuyển xuống thanh dưới
+  const isMobile = useMediaQuery({ breakpoint: '767px' });
+  const showBottomNav = Boolean(isMobile) && path === '/app/dashboard';
+  const [apexSlot, setApexSlot] = React.useState<HTMLDivElement | null>(null);
+
   // Menu theo quyền từ /me; chưa tải xong thì chưa hiện mục nào (ẩn trước, hiện sau)
   const filteredSections = React.useMemo(() => (isReady ? getSidebarSections(access) : []), [access, isReady]);
   const denied = isReady && !isRouteAllowed(path, access);
@@ -136,7 +142,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       )}
 
       {/* 3. Vùng nội dung chính */}
-      <div className="flex-1 h-full bg-slate-50 flex flex-col min-w-0">
+      <div className="relative flex-1 h-full bg-slate-50 flex flex-col min-w-0">
         <header className="flex h-12 flex-none items-center gap-2 border-b border-slate-200 bg-white px-4 md:px-2">
           {/* Kéo nút menu sát mép để icon thẳng hàng với avatar bên phải (cùng cách mép 16px) */}
           <div className="-ml-2 md:hidden">
@@ -168,15 +174,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
           <div className="ml-auto flex flex-none items-center gap-0.5 md:ml-0 md:gap-2">
             <SupportButton />
-            <AssistantLauncher />
-            <ChatButton onOpenChat={openMiniChat} />
+            <AssistantLauncher navSlot={showBottomNav ? apexSlot : undefined} />
+            {!showBottomNav && <ChatButton onOpenChat={openMiniChat} />}
             <NotificationBell />
             <UserMenu />
           </div>
         </header>
-        <div className="flex-1 overflow-y-auto font-body [&_h1]:font-heading [&_h2]:font-heading [&_h3]:font-heading [&_h4]:font-heading">
+        <div data-scroll-root className={`flex-1 overflow-y-auto font-body [&_h1]:font-heading [&_h2]:font-heading [&_h3]:font-heading [&_h4]:font-heading ${showBottomNav ? 'pb-24' : ''}`}>
           {isPending ? <PageSkeleton /> : denied ? <AccessDenied /> : children}
         </div>
+        {showBottomNav && <MobileBottomNav apexSlotRef={setApexSlot} />}
       </div>
       <MiniChatDock />
       <TrialWelcomeOverlay />

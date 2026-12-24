@@ -19,6 +19,7 @@ import type {
 import { cn, showErrorToast, showSuccessToast } from '@/utils';
 import { OpeningBalanceBanner } from './opening-balance-banner';
 import { RegimeHelpTooltip } from './regime-help-tooltip';
+import { SettlementToleranceFields, type SettlementTolerance } from './settlement-tolerance-fields';
 
 interface RegimeSettingsSectionProps {
   setting: FinanceSetting | null;
@@ -48,6 +49,11 @@ export function RegimeSettingsSection({
   const [defaultBankCode, setDefaultBankCode] = useState(setting?.defaultBankAccountCode || '1121');
   const [defaultVatInCode, setDefaultVatInCode] = useState(setting?.defaultVatInputCode || '1331');
   const [defaultVatOutCode, setDefaultVatOutCode] = useState(setting?.defaultVatOutputCode || '33311');
+  const [tolerance, setTolerance] = useState<SettlementTolerance>({
+    percent: String(setting?.settlementTolerancePercent ?? 2),
+    amount: setting?.settlementToleranceAmount ?? 100_000,
+    invoiceCap: setting?.settlementInvoiceCap ?? 5_000_000,
+  });
   const [saving, setSaving] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [confirmSeedOpen, setConfirmSeedOpen] = useState(false);
@@ -62,6 +68,9 @@ export function RegimeSettingsSection({
         fiscalYearStartMonth: Number(fiscalStartMonth) || 1,
         nonCashVatThreshold: nonCashThreshold,
         enforceMakerChecker,
+        settlementTolerancePercent: Number(tolerance.percent) || 0,
+        settlementToleranceAmount: tolerance.amount,
+        settlementInvoiceCap: tolerance.invoiceCap,
         nonInvoiceMediumThreshold: nonInvoiceMedium,
         nonInvoiceLargeThreshold: nonInvoiceLarge,
         defaultCashAccountCode: defaultCashCode.trim() || '1111',
@@ -152,6 +161,8 @@ export function RegimeSettingsSection({
             <CurrencyInput label="Ngưỡng chứng từ nội bộ Mức TB (VNĐ)" value={nonInvoiceMedium} onChange={setNonInvoiceMedium} fullWidth />
             <CurrencyInput label="Ngưỡng chứng từ nội bộ Mức Lớn (VNĐ)" value={nonInvoiceLarge} onChange={setNonInvoiceLarge} fullWidth />
           </div>
+
+          <SettlementToleranceFields value={tolerance} onChange={setTolerance} />
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
