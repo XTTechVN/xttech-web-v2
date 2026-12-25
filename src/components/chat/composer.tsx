@@ -5,6 +5,7 @@ import { AtSign, Ellipsis, ImagePlus, Mic, Paperclip, SendHorizontal, SquareSlas
 import { AnimatePresence, motion } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/utils/cn';
+import { tapFeedback } from '@/utils/native-keyboard';
 import { NativeMedia } from '@/utils/native-media';
 import type { ChatItemKind, ChatItemRef, ChatMention, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
 import { ContextBar, ItemChip, ProjectChip, replyBarProps } from './composer-bars';
@@ -157,6 +158,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
   const send = async () => {
     const value = text.trim();
     if (!hasContent || sending || disabled) return;
+    tapFeedback();
     // Ô nhập đang có con trỏ (bàn phím đang mở) thì giữ nguyên như vậy suốt lúc gửi; không thì không tự mở bàn phím sau khi gửi
     const keepFocus = document.activeElement === inputRef.current;
     setSending(true);
@@ -212,6 +214,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
 
   const sendVoice = async () => {
     if (!onSendVoice || sending) return;
+    tapFeedback();
     const result = await voice.finish();
     if (!result) return;
     setSending(true);
@@ -310,7 +313,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
 
   return (
     // Điện thoại chừa đáy rộng hơn để ô nhập không sát mép dưới / thanh home; đang gõ (bàn phím mở) hoặc đang mở bảng tính năng thì bỏ
-    <div ref={rootRef} className={cn('relative flex-none bg-white px-3 pb-[max(1.75rem,env(safe-area-inset-bottom))] md:rounded-b-block md:pb-[max(0.5rem,env(safe-area-inset-bottom))]', (!hasToolbar || voice.recording) && 'pt-2', (typing || panelOpen) && !voice.recording && 'max-md:pb-0')}>
+    <div ref={rootRef} className={cn('relative flex-none bg-white px-3 transition-[padding] duration-200 pb-[max(1.75rem,env(safe-area-inset-bottom))] md:rounded-b-block md:pb-[max(0.5rem,env(safe-area-inset-bottom))]', (!hasToolbar || voice.recording) && 'pt-2', (typing || panelOpen) && !voice.recording && 'max-md:pb-0')}>
       {editing ? (
         <ContextBar label="Đang sửa tin nhắn" onClose={editing.onCancel} closeLabel="Hủy sửa" />
       ) : (

@@ -2,6 +2,14 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-25 (Chat trên iPhone: bàn phím mượt, rung khi gửi)
+Cần build iOS mới (plugin `NativeKeyboard`) và deploy web; thiếu một trong hai thì chat chạy như cũ. Chưa thử trên iPhone thật.
+### Added
+- Bấm gửi tin (chữ, tệp, ghi âm) thì máy rung nhẹ như gõ phím, cả iPhone và Android.
+### Fixed
+- Chạm ô nhập trong chat: màn hình không còn vọt lên rồi tụt xuống, khung chat co lại cùng nhịp bàn phím.
+- Ẩn thanh mũi tên / dấu tích thừa phía trên bàn phím trong màn chat. Các form khác giữ nguyên thanh này.
+
 ## [Unreleased] - 2026-12-25 (iPhone chọn được loa ngoài / loa trong / tai nghe khi gọi)
 Phải deploy web thì mới có tác dụng; bản build iOS chỉ gỡ phần Swift cũ. Chưa thử trên iPhone thật.
 ### Fixed
