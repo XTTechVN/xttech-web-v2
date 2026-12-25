@@ -18,6 +18,8 @@ import type {
   AccountUpdate,
   ArApAgingQueryParams,
   ArApAgingReport,
+  PayablesDueQueryParams,
+  PayablesDueReport,
   AutoPostingTemplate,
   AutoPostingTemplateCreate,
   AutoPostingTemplateQueryParams,
@@ -99,6 +101,7 @@ import type {
   TaxInvoice,
   TaxInvoiceCreate,
   TaxInvoiceDirection,
+  TaxInvoiceDueDatePayload,
   TaxInvoiceQueryParams,
   TaxInvoiceUpdate,
   TaxInvoiceWarningSummary,
@@ -471,6 +474,17 @@ export const updateTaxInvoice = async (
   return response.data;
 };
 
+export const updateTaxInvoiceDueDate = async (
+  invoiceId: number,
+  data: TaxInvoiceDueDatePayload,
+): Promise<TaxInvoice> => {
+  const response = await api.put<TaxInvoice>(
+    `${FINANCE_BASE}/tax-invoices/${invoiceId}/due-date`,
+    data,
+  );
+  return response.data;
+};
+
 export const deleteTaxInvoice = async (invoiceId: number): Promise<void> => {
   await api.delete(`${FINANCE_BASE}/tax-invoices/${invoiceId}`);
 };
@@ -510,6 +524,14 @@ export const importSourceQueueItem = async (
     data,
   );
   return response.data;
+};
+
+/** reason null là bỏ đánh dấu "đã ghi tay" */
+export const setAcceptanceRevenueSkip = async (
+  acceptanceId: number,
+  reason: string | null,
+): Promise<void> => {
+  await api.put(`${FINANCE_BASE}/source-queue/acceptances/${acceptanceId}/skip`, { reason });
 };
 
 /** Xem trước kết chuyển với số mặc định (giá vốn, thuế TNDN theo gợi ý của hệ thống) */
@@ -673,6 +695,16 @@ export const getArApAgingReport = async (
 ): Promise<ArApAgingReport> => {
   const response = await api.get<ArApAgingReport>(
     `${FINANCE_BASE}/reports/ar-ap-aging`,
+    { params },
+  );
+  return response.data;
+};
+
+export const getPayablesDueReport = async (
+  params: PayablesDueQueryParams,
+): Promise<PayablesDueReport> => {
+  const response = await api.get<PayablesDueReport>(
+    `${FINANCE_BASE}/reports/payables-due`,
     { params },
   );
   return response.data;

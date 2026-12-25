@@ -15,6 +15,7 @@ import type {
   VoucherType,
 } from '@/types';
 import { formatCurrency, showErrorToast } from '@/utils';
+import { AcceptanceImportForm } from './acceptance-import-form';
 import {
   resolveBankGlAccountId,
   resolveCashAccountId,
@@ -227,7 +228,20 @@ export function SourceQueueImportDrawer({ item, onClose, submitting, ...rest }: 
         description={item ? `${item.sourceCode} • ${item.title}` : undefined}
         onClose={handleClose}
       />
-      {item && <SourceQueueImportForm key={`${item.sourceType}-${item.sourceId}`} item={item} submitting={submitting} onClose={handleClose} {...rest} />}
+      {item &&
+        (item.sourceType === 'project_acceptance' ? (
+          <AcceptanceImportForm
+            key={`${item.sourceType}-${item.sourceId}`}
+            item={item}
+            accounts={rest.accounts}
+            canAutoPost={rest.canAutoPost ?? false}
+            submitting={submitting}
+            onClose={handleClose}
+            onConfirmImport={rest.onConfirmImport}
+          />
+        ) : (
+          <SourceQueueImportForm key={`${item.sourceType}-${item.sourceId}`} item={item} submitting={submitting} onClose={handleClose} {...rest} />
+        ))}
     </Drawer>
   );
 }

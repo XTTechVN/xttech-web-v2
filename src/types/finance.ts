@@ -66,7 +66,8 @@ export type SourceQueueType =
   | 'project_payment'
   | 'warehouse_receipt'
   | 'glass_order'
-  | 'payroll';
+  | 'payroll'
+  | 'project_acceptance';
 
 export type FinancePageKey =
   | 'overview'
@@ -535,9 +536,17 @@ export interface TaxInvoice {
   taxPeriodMonth: number;
   taxPeriodYear: number;
   status: TaxInvoiceStatus | string;
+  /** Hạn đặt tay; null là theo mặc định (ngày hóa đơn + số ngày được nợ) */
+  dueDate: string | null;
+  /** Hạn đang áp dụng; null khi chưa có hạn hoặc hóa đơn đầu ra */
+  effectiveDueDate: string | null;
   createdAt: string;
   updatedAt: string;
   deletedAt?: string | null;
+}
+
+export interface TaxInvoiceDueDatePayload {
+  dueDate: string | null;
 }
 
 export interface TaxInvoiceCreate {
@@ -613,6 +622,8 @@ export interface TaxInvoiceQueryParams {
   status?: string;
   partnerTaxCode?: string;
   voucherId?: number;
+  /** true: chỉ hóa đơn chưa gắn chứng từ */
+  unlinked?: boolean;
   fromDate?: string;
   toDate?: string;
   offset?: number;
@@ -815,6 +826,8 @@ export interface VoucherQueryParams {
   employeeId?: string;
   partnerType?: PartnerType;
   sourceType?: SourceQueueType | string;
+  /** Chỉ chứng từ chưa có hóa đơn đầu ra nào trỏ tới */
+  missingInvoice?: boolean;
   fromDate?: string;
   toDate?: string;
   offset?: number;
@@ -935,11 +948,34 @@ export interface SourceQueueItem {
   supplierClaimInvoiceNumber?: string | null;
   existingVoucherId?: number | null;
   existingVoucherNo?: string | null;
+  // Chỉ nguồn biên bản nghiệm thu có giá trị; nguồn khác trả null
+  suggestedRevenueAmount: number | null;
+  suggestedVatAmount: number | null;
+  vatPercent: number | null;
+  contractAmountBeforeVat: number | null;
+  existingRevenueAmount: number | null;
+  existingVatAmount: number | null;
+  doorCount: number | null;
+  blockedCode: AcceptanceBlockedCode | null;
+  blockedMessage: string | null;
+  skippedAt: string | null;
+  skipReason: string | null;
+  warnings: string[];
 }
+
+export type AcceptanceBlockedCode =
+  | 'NO_SIGNED_CONTRACT'
+  | 'HAS_APPENDIX'
+  | 'DOOR_NOT_IN_CONTRACT'
+  | 'NO_PASSED_DOOR'
+  | 'CONTRACT_QUOTATION_MISMATCH'
+  | 'ACCEPTANCE_NO_CUSTOMER';
 
 export interface SourceQueueQueryParams {
   sourceType?: SourceQueueType | string;
   includeImported?: boolean;
+  /** true: chỉ liệt kê biên bản đã đánh dấu ghi tay */
+  skippedOnly?: boolean;
   fromDate?: string;
   toDate?: string;
   search?: string;
@@ -963,6 +999,9 @@ export interface SourceQueueImportPayload {
   postingDate?: string;
   description?: string;
   autoPost?: boolean;
+  /** Cùng có hoặc cùng không, chỉ cho nguồn biên bản nghiệm thu */
+  revenueAmount?: number;
+  vatAmount?: number;
 }
 
 /** Các bước kết chuyển cuối kỳ, theo thứ tự hạch toán */
@@ -997,7 +1036,8 @@ export type ClosingCheckCode =
   | 'NEXT_YEAR_ROLLOVER_EXISTS'
   | 'CIT_OVER_ACCRUED'
   | 'GLASS_ORDER_UNPRICED'
-  | 'INVENTORY_GL_MISMATCH';
+  | 'INVENTORY_GL_MISMATCH'
+  | 'ACCEPTANCE_REVENUE_UNBOOKED';
 
 /** Tab đích khi bấm "Đi tới" ở một mục kiểm tra (khớp tab con của Tổng hợp & khóa sổ) */
 export type ClosingCheckTarget =
@@ -1522,6 +1562,33 @@ export interface ArApAgingItem {
   overdue31To60: number;
   overdue61To90: number;
   overdueOver90: number;
+  /** Phải trả chưa có hạn; phải thu luôn 0 */
+  noDueAmount: number;
+}
+
+export interface PayablesDueQueryParams {
+  asOfDate?: string;
+  weeks?: number;
+  supplierId?: number;
+}
+
+export interface PayablesDueItem {
+  supplierId: number;
+  supplierName: string;
+  invoiceId: number | null;
+  invoiceNumber: string | null;
+  voucherId: number | null;
+  voucherNo: string | null;
+  dueDate: string;
+  daysOverdue: number;
+  amount: number;
+}
+
+export interface PayablesDueReport {
+  asOfDate: string;
+  overdueAmount: number;
+  noDueAmount: number;
+  items: PayablesDueItem[];
 }
 
 export interface ArApAgingReport {

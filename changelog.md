@@ -11,6 +11,15 @@ Deploy BE trước FE.
 ### Removed
 - Lời gọi `lead-registrations` ở web và các file `register-success-view.tsx`, `actions/lead`, `config/lead.ts`, type request/response của lead.
 
+## [Unreleased] - 2026-12-25 (Hạn thanh toán và doanh thu nghiệm thu)
+Đợt 5a, 5b. Deploy BE trước FE.
+### Added
+- Công nợ phải trả: cột "Chưa có hạn", mục "Sắp đến hạn trả" theo tuần. Hóa đơn đầu vào có cột "Hạn thanh toán" và nút "Đổi hạn"; form nhà cung cấp có ô "Số ngày được nợ".
+- Hàng chờ hạch toán: biên bản nghiệm thu với ngăn nhập doanh thu và thuế, nút "Bỏ qua, đã ghi tay", bộ lọc "Đã bỏ qua", danh sách nghiệm thu chưa gắn hóa đơn.
+- Lịch sử cước: người chỉ có quyền xem cũng mở được; hủy cước báo đúng lý do.
+### Changed
+- Công nợ phải trả chia cột theo hạn thay vì ngày ghi sổ. Bảng tuổi nợ có dạng thẻ trên điện thoại.
+
 ## [Unreleased] - 2026-12-25 (Cước chở hàng cộng vào giá hàng, gỡ chứng từ thuế còn giữ)
 Đợt 4b-3 và 4b-4 phần (c). Deploy BE trước FE.
 ### Added

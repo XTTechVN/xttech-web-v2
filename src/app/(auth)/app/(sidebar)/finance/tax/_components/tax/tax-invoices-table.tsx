@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Edit3, GitCompareArrows, ListChecks, Trash2 } from 'lucide-react';
+import { CalendarClock, Edit3, GitCompareArrows, ListChecks, Trash2 } from 'lucide-react';
 import { Button, DataTable, IconAction, type Column, type RowSelection } from '@/components-remake';
 import { MONEY_COL } from '@/components/finance/shared';
 import { usePageTransition } from '@/contexts';
 import { useCan } from '@/hooks';
 import type { TaxInvoice } from '@/types';
 import { formatCurrency } from '@/utils';
+import { DueDateText } from './tax-invoice-due';
 import { DeductibleTag, DirectionTag, SettlementTag, StatusTag, VatRateTag, VoucherLink } from './tax-invoice-tags';
 
 interface TaxInvoicesTableProps {
@@ -16,6 +17,7 @@ interface TaxInvoicesTableProps {
   onDelete: (invoice: TaxInvoice) => void;
   onOpenVoucherDetail: (voucherId: number) => void;
   onOpenLines: (invoice: TaxInvoice) => void;
+  onChangeDueDate: (invoice: TaxInvoice) => void;
   selection?: RowSelection<TaxInvoice>;
 }
 
@@ -25,6 +27,7 @@ export function TaxInvoicesTable({
   onDelete,
   onOpenVoucherDetail,
   onOpenLines,
+  onChangeDueDate,
   selection,
 }: TaxInvoicesTableProps) {
   const { can } = useCan();
@@ -103,6 +106,26 @@ export function TaxInvoicesTable({
       render: (inv) => <span className="font-bold text-slate-900">{formatCurrency(inv.totalAmount)}</span>,
     },
     {
+      key: 'due',
+      header: 'Hạn thanh toán',
+      colClassName: 'w-[9%]',
+      className: 'px-2',
+      render: (inv) => (
+        <div className="flex flex-col items-start" onClick={(e) => e.stopPropagation()}>
+          <DueDateText invoice={inv} />
+          {canUpdate && inv.direction === 'input' && (
+            <button
+              type="button"
+              onClick={() => onChangeDueDate(inv)}
+              className="cursor-pointer text-xs font-medium text-primary underline"
+            >
+              Đổi hạn
+            </button>
+          )}
+        </div>
+      ),
+    },
+    {
       key: 'voucher',
       header: 'Chứng từ',
       colClassName: 'w-[9%]',
@@ -167,7 +190,7 @@ export function TaxInvoicesTable({
       rowKey={(inv) => inv.id}
       selection={selection}
       columns={columns}
-      tableClassName="min-w-[92rem]"
+      tableClassName="min-w-[102rem]"
       card={(inv) => (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-start justify-between gap-2">
@@ -188,6 +211,14 @@ export function TaxInvoicesTable({
           <div className="text-xs text-slate-500">
             MST: {inv.partnerTaxCode} • {inv.invoiceDate.slice(0, 10)}
           </div>
+          {inv.direction === 'input' && (
+            <div className="flex items-start justify-between gap-2 text-xs">
+              <span className="text-slate-500">Hạn thanh toán</span>
+              <span className="text-right">
+                <DueDateText invoice={inv} />
+              </span>
+            </div>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-1.5">
             <span className="flex items-center gap-1.5 text-xs text-slate-500">
               <VatRateTag invoice={inv} />
@@ -207,6 +238,11 @@ export function TaxInvoicesTable({
           {inv.direction === 'input' && (
             <Button variant="outline" icon={<ListChecks size={16} />} onClick={() => onOpenLines(inv)}>
               Dòng hàng
+            </Button>
+          )}
+          {canUpdate && inv.direction === 'input' && (
+            <Button variant="outline" icon={<CalendarClock size={16} />} onClick={() => onChangeDueDate(inv)}>
+              Đổi hạn
             </Button>
           )}
           {canUpdate && (

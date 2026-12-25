@@ -2,6 +2,7 @@ import * as XLSX from 'xlsx';
 import { PARTNER_TYPE_MAP } from '@/config/finance';
 import type { ArApAgingReport } from '@/types';
 import { downloadOrShareBlob } from '@/utils/file';
+import { AGING_BUCKETS } from './debts.constants';
 
 const XLSX_MIME =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -11,6 +12,8 @@ export async function exportArApAgingExcel(report: ArApAgingReport): Promise<voi
     report.kind === 'receivable'
       ? 'BÁO CÁO TUỔI NỢ PHẢI THU KHÁCH HÀNG (TK 131)'
       : 'BÁO CÁO TUỔI NỢ PHẢI TRẢ NHÀ CUNG CẤP (TK 331)';
+
+  const buckets = AGING_BUCKETS[report.kind];
 
   const rows: Array<Array<string | number>> = [
     [title],
@@ -25,11 +28,7 @@ export async function exportArApAgingExcel(report: ArApAgingReport): Promise<voi
       'Tổng phát sinh Nợ',
       'Tổng phát sinh Có',
       'Số dư công nợ',
-      'Trong hạn',
-      'Quá hạn 1-30 ngày',
-      'Quá hạn 31-60 ngày',
-      'Quá hạn 61-90 ngày',
-      'Quá hạn > 90 ngày',
+      ...buckets.map((b) => b.excelHeader),
     ],
   ];
 
@@ -43,11 +42,7 @@ export async function exportArApAgingExcel(report: ArApAgingReport): Promise<voi
       item.totalDebit,
       item.totalCredit,
       item.netBalance,
-      item.currentAmount,
-      item.overdue1To30,
-      item.overdue31To60,
-      item.overdue61To90,
-      item.overdueOver90,
+      ...buckets.map((b) => item[b.key]),
     ]);
   });
 
@@ -60,29 +55,11 @@ export async function exportArApAgingExcel(report: ArApAgingReport): Promise<voi
     report.items.reduce((sum, i) => sum + i.totalDebit, 0),
     report.items.reduce((sum, i) => sum + i.totalCredit, 0),
     report.totalBalance,
-    report.items.reduce((sum, i) => sum + i.currentAmount, 0),
-    report.items.reduce((sum, i) => sum + i.overdue1To30, 0),
-    report.items.reduce((sum, i) => sum + i.overdue31To60, 0),
-    report.items.reduce((sum, i) => sum + i.overdue61To90, 0),
-    report.items.reduce((sum, i) => sum + i.overdueOver90, 0),
+    ...buckets.map((b) => report.items.reduce((sum, i) => sum + i[b.key], 0)),
   ]);
 
   const ws = XLSX.utils.aoa_to_sheet(rows);
-  ws['!cols'] = [
-    { wch: 6 },
-    { wch: 14 },
-    { wch: 16 },
-    { wch: 30 },
-    { wch: 15 },
-    { wch: 18 },
-    { wch: 18 },
-    { wch: 18 },
-    { wch: 18 },
-    { wch: 18 },
-    { wch: 18 },
-    { wch: 18 },
-    { wch: 18 },
-  ];
+  ws['!cols'] = [6, 14, 16, 30, 15, 18, 18, 18, ...buckets.map(() => 18)].map((wch) => ({ wch }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, report.kind === 'receivable' ? 'Cong_No_131' : 'Cong_No_331');
 

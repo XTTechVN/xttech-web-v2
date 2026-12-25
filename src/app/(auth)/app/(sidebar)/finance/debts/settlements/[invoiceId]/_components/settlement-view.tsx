@@ -171,10 +171,10 @@ export function SettlementView({ invoiceId }: { invoiceId: number }) {
               </>
             ) : (
               <>
-              {canStartFreight && (
+              {(canStartFreight || workspace.hasFreightHistory) && (
                 <div>
                   <Button variant="outline" icon={<Truck size={16} />} onClick={() => switchView(() => setFreightMode(true))}>
-                    Đây là hóa đơn cước chở hàng
+                    {canStartFreight ? 'Đây là hóa đơn cước chở hàng' : 'Xem các lần ghi cước'}
                   </Button>
                 </div>
               )}

@@ -4,12 +4,14 @@ import React, { useMemo } from 'react';
 import { CheckCircle2, Eye, Loader2, SlidersHorizontal, Zap } from 'lucide-react';
 import { Button, DataTable, IconAction, Tag, type Column } from '@/components-remake';
 import { MONEY_COL } from '@/components/finance/shared';
-import { FINANCE_BADGE_TONE_MAP, SOURCE_TYPE_MAP, VOUCHER_TYPE_MAP } from '@/config/finance';
+import { FINANCE_BADGE_TONE_MAP, VOUCHER_TYPE_MAP } from '@/config/finance';
 import { useCan } from '@/hooks';
-import type { Account, SourceQueueItem, SourceQueueType } from '@/types';
+import type { Account, SourceQueueItem } from '@/types';
 import { formatCurrency } from '@/utils';
 import { cn } from '@/utils/cn';
 import { SUGGESTED_INVOICE_BADGE_MAP } from './debts.constants';
+import { AcceptanceCardActions, AcceptanceRowActions } from './source-queue-acceptance-actions';
+import { AcceptanceNote, SourceTag, SupplierPendingNote } from './source-queue-row-parts';
 
 interface SourceQueueTableProps {
   items: SourceQueueItem[];
@@ -18,30 +20,15 @@ interface SourceQueueTableProps {
   onOpenVoucherDetail: (voucherId: number) => void;
   onConfigureItem: (item: SourceQueueItem) => void;
   onQuickImport: (item: SourceQueueItem) => void;
+  onSkipItem: (item: SourceQueueItem) => void;
+  onUnskipItem: (item: SourceQueueItem) => void;
 }
 
 const keyOf = (item: SourceQueueItem) => `${item.sourceType}-${item.sourceId}`;
-
-function SourceTag({ item }: { item: SourceQueueItem }) {
-  const meta = SOURCE_TYPE_MAP[item.sourceType as SourceQueueType];
-  return (
-    <Tag tone={FINANCE_BADGE_TONE_MAP[meta?.variant || 'default']}>
-      {meta?.shortLabel || item.sourceType}
-    </Tag>
-  );
-}
-
-/** Nhắc đối chiếu khi nhà cung cấp còn hóa đơn treo chờ hàng */
-function SupplierPendingNote({ item }: { item: SourceQueueItem }) {
-  if (item.alreadyImported || !item.supplierPendingInvoiceAmount) return null;
-  return (
-    <div className="mt-0.5 text-xs font-medium text-amber-700">
-      {item.supplierClaimInvoiceNumber
-        ? `Nhà cung cấp này còn nợ hàng giao thiếu của hóa đơn số ${item.supplierClaimInvoiceNumber}, phiếu này có phải hàng giao bù không?`
-        : 'Nhà cung cấp còn hóa đơn chờ hàng, hãy đối chiếu ngay sau khi ghi sổ.'}
-    </div>
-  );
-}
+const isAcceptance = (item: SourceQueueItem) => item.sourceType === 'project_acceptance';
+// Biên bản bị chặn chưa có số gợi ý: không hiện 0 đồng
+const amountText = (item: SourceQueueItem) =>
+  isAcceptance(item) && item.blockedCode ? 'Chưa tính' : formatCurrency(item.amount);
 
 export function SourceQueueTable({
   items,
@@ -50,8 +37,12 @@ export function SourceQueueTable({
   onOpenVoucherDetail,
   onConfigureItem,
   onQuickImport,
+  onSkipItem,
+  onUnskipItem,
 }: SourceQueueTableProps) {
-  const canCreate = useCan().can('finance_voucher:create');
+  const { can } = useCan();
+  const canCreate = can('finance_voucher:create');
+  const canSkip = can('finance_voucher:update');
   const accountCodeById = useMemo(
     () => new Map(accounts.map((acc) => [acc.id, acc.accountCode])),
     [accounts],
@@ -77,7 +68,9 @@ export function SourceQueueTable({
           <span className="font-mono text-xs font-semibold text-primary">{`Nợ ${debitCode} / Có ${creditCode}`}</span>
         )}
         {item.suggestedCreditAccountId == null && <Tag tone="amber">Cần chọn TK Có</Tag>}
-        <Tag tone={FINANCE_BADGE_TONE_MAP[invoiceMeta.variant]}>{invoiceMeta.label}</Tag>
+        {!isAcceptance(item) && (
+          <Tag tone={FINANCE_BADGE_TONE_MAP[invoiceMeta.variant]}>{invoiceMeta.label}</Tag>
+        )}
       </div>
     );
   };
@@ -92,9 +85,21 @@ export function SourceQueueTable({
         <CheckCircle2 size={14} />
         {item.existingVoucherNo || `CT #${item.existingVoucherId}`}
       </button>
+    ) : item.skippedAt ? (
+      <Tag>Đã bỏ qua</Tag>
     ) : (
       <Tag tone="amber">Chờ kiểm duyệt</Tag>
     );
+
+  const acceptanceActions = (item: SourceQueueItem) => ({
+    item,
+    busy: importingKey === keyOf(item),
+    canCreate,
+    canSkip,
+    onConfigure: onConfigureItem,
+    onSkip: onSkipItem,
+    onUnskip: onUnskipItem,
+  });
 
   const contentOf = (item: SourceQueueItem) => (
     <>
@@ -107,6 +112,7 @@ export function SourceQueueTable({
         </div>
       )}
       <SupplierPendingNote item={item} />
+      <AcceptanceNote item={item} />
     </>
   );
 
@@ -167,7 +173,7 @@ export function SourceQueueTable({
       header: 'Giá trị (VNĐ)',
       colClassName: 'w-[12%]',
       className: cn(MONEY_COL, 'align-top'),
-      render: (item) => <span className="font-bold text-slate-900">{formatCurrency(item.amount)}</span>,
+      render: (item) => <span className="font-bold text-slate-900">{amountText(item)}</span>,
     },
     {
       key: 'status',
@@ -190,6 +196,9 @@ export function SourceQueueTable({
               </IconAction>
             </div>
           );
+        }
+        if (isAcceptance(item)) {
+          return <AcceptanceRowActions {...acceptanceActions(item)} />;
         }
         if (!canCreate) return null;
         const busy = importingKey === keyOf(item);
@@ -226,7 +235,7 @@ export function SourceQueueTable({
               <SourceTag item={item} />
               <span className="font-mono font-bold text-slate-900">{item.sourceCode}</span>
             </div>
-            <span className="font-mono font-bold tabular-nums text-primary">{formatCurrency(item.amount)}</span>
+            <span className="font-mono font-bold tabular-nums text-primary">{amountText(item)}</span>
           </div>
           <span className="font-mono text-xs text-slate-500">{item.sourceDate.slice(0, 10)}</span>
           <div>{contentOf(item)}</div>
@@ -242,6 +251,9 @@ export function SourceQueueTable({
               Xem chứng từ
             </Button>
           );
+        }
+        if (isAcceptance(item)) {
+          return <AcceptanceCardActions {...acceptanceActions(item)} />;
         }
         if (!canCreate) return null;
         return (

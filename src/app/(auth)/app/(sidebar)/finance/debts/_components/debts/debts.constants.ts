@@ -67,3 +67,47 @@ export const SETTLEMENT_LIST_TABS: { value: SettlementListKey; label: string }[]
   { value: 'draft', label: 'Chờ ghi sổ' },
   { value: 'posted', label: 'Đã xong' },
 ];
+
+export type AgingAmountKey =
+  | 'currentAmount'
+  | 'overdue1To30'
+  | 'overdue31To60'
+  | 'overdue61To90'
+  | 'overdueOver90'
+  | 'noDueAmount';
+
+export interface AgingBucket {
+  key: AgingAmountKey;
+  header: string;
+  excelHeader: string;
+  tone: string;
+}
+
+/** Cột tuổi nợ: phải thu tính theo ngày ghi sổ, phải trả tính theo hạn và thêm "Chưa có hạn" */
+export const AGING_BUCKETS: Record<'receivable' | 'payable', AgingBucket[]> = {
+  receivable: [
+    { key: 'currentAmount', header: 'Trong hạn', excelHeader: 'Trong hạn', tone: '' },
+    { key: 'overdue1To30', header: '1-30 ngày', excelHeader: 'Quá hạn 1-30 ngày', tone: 'text-amber-700' },
+    { key: 'overdue31To60', header: '31-60 ngày', excelHeader: 'Quá hạn 31-60 ngày', tone: 'text-orange-700' },
+    { key: 'overdue61To90', header: '61-90 ngày', excelHeader: 'Quá hạn 61-90 ngày', tone: 'text-rose-600' },
+    { key: 'overdueOver90', header: '> 90 ngày', excelHeader: 'Quá hạn > 90 ngày', tone: 'font-semibold text-rose-700' },
+  ],
+  payable: [
+    { key: 'currentAmount', header: 'Trong hạn', excelHeader: 'Trong hạn', tone: '' },
+    { key: 'overdue1To30', header: 'Quá hạn 1-30', excelHeader: 'Quá hạn 1-30', tone: 'text-amber-700' },
+    { key: 'overdue31To60', header: '31-60', excelHeader: '31-60', tone: 'text-orange-700' },
+    { key: 'overdue61To90', header: '61-90', excelHeader: '61-90', tone: 'text-rose-600' },
+    { key: 'overdueOver90', header: 'Trên 90', excelHeader: 'Trên 90', tone: 'font-semibold text-rose-700' },
+    { key: 'noDueAmount', header: 'Chưa có hạn', excelHeader: 'Chưa có hạn', tone: 'text-slate-500' },
+  ],
+};
+
+export const PAYABLE_AGING_NOTES = [
+  'Tiền đã trả được trừ vào khoản đến hạn trước (ước tính, không phải ghép từng hóa đơn).',
+  'Khoản chưa có hạn không được tính vào quá hạn, nhưng có thể đã trễ. Hãy khai số ngày được nợ để kiểm tra.',
+];
+
+export const PAYABLE_WEEK_OPTIONS: Array<{ value: string; label: string }> = [2, 4, 8, 12].map((n) => ({
+  value: String(n),
+  label: `${n} tuần tới`,
+}));

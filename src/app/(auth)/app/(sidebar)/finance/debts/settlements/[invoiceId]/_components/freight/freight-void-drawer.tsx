@@ -10,7 +10,8 @@ import { getSettlementIssueText, SETTLEMENT_NOTE_MIN_REASON } from '@/config/fin
 import type { PurchaseFreight } from '@/types';
 import { getErrorCode, showErrorToast, showSuccessToast } from '@/utils';
 import { EntryList } from '../settlement-entries';
-import { freightErrorText, useReloadFreight } from './use-freight-actions';
+import { settlementErrorText } from '../use-settlement-actions';
+import { useReloadFreight } from './use-freight-actions';
 
 const TITLE = 'Hủy ghi cước';
 
@@ -33,8 +34,13 @@ function VoidForm({ record, onClose }: { record: PurchaseFreight; onClose: () =>
       await reload();
     },
     onError: (e) => {
-      showErrorToast(freightErrorText(e, 'Không thể hủy'));
+      showErrorToast(settlementErrorText(e, 'Không thể hủy'));
       if (getErrorCode(e) === 'SETTLEMENT_CHANGED') void preview.refetch();
+      // Người khác đã hủy: bản ghi trên màn đã cũ
+      if (getErrorCode(e) === 'WRONG_STATE') {
+        onClose();
+        void reload();
+      }
     },
   });
   const data = preview.data;
