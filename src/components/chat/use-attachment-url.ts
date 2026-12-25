@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
-import { cacheAttachment, getCachedAttachment } from '@/utils/chat-blob-cache';
+import { attachmentCacheGeneration, cacheAttachment, getCachedAttachment } from '@/utils/chat-blob-cache';
 import { decryptFile } from '@/utils/chat-crypto';
 import { saveBlobToDevice } from '@/utils/save-file';
 import type { ChatFileMeta } from '@/types';
@@ -15,9 +15,10 @@ export interface AttachmentRef {
 export const openAttachment = async ({ attachmentId, file, load }: AttachmentRef): Promise<Blob> => {
   const cached = getCachedAttachment(attachmentId);
   if (cached) return cached;
+  const startedAt = attachmentCacheGeneration();
   const plain = await decryptFile(await load(attachmentId), file.key, file.iv);
   const blob = new Blob([plain], { type: file.mime || 'application/octet-stream' });
-  cacheAttachment(attachmentId, blob);
+  cacheAttachment(attachmentId, blob, startedAt);
   return blob;
 };
 

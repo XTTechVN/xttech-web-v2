@@ -15,6 +15,7 @@ import {
   updateChatMessage,
 } from '@/actions/chat';
 import { Image as AntdImage } from 'antd';
+import { useShallow } from 'zustand/react/shallow';
 import { Avatar } from '@/components';
 import { AnimatePresence } from 'motion/react';
 import { Button, IconAction, TabState } from '@/components-remake';
@@ -33,7 +34,7 @@ import { voicePeaks } from '@/utils/chat-voice';
 import { fileErrorText } from '@/utils/chat-file';
 import { sendUploadedFile, uploadFile } from '@/utils/chat-send-file';
 import type { OutboxInput } from '@/utils/chat-outbox';
-import { queueChatMessages, useChatOutboxStore } from '@/stores/useChatOutboxStore';
+import { confirmQueuedMessage, queueChatMessages, useChatOutboxStore } from '@/stores/useChatOutboxStore';
 import { useKeepScrollOnResize } from './use-keep-scroll-on-resize';
 import { MessageConfirm } from './message-confirm';
 import type { ChatConversationView, ChatItemKind, ChatMention, ChatLinkPreview, ChatMessageView, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
@@ -205,15 +206,28 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
         .reverse(),
     [messagesQuery.data],
   );
-  // Tin đang gửi nền. Tin thật về trước (WebSocket hoặc phản hồi) thì ẩn bản chờ: tệp so theo mã tệp, chữ so với tin cuối của mình
-  const outbox = useChatOutboxStore((s) => s.items);
-  const pending = useMemo(() => {
-    const mine = outbox.filter((i) => i.conversationId === conversation.id);
-    if (!mine.length) return mine;
-    const arrived = new Set(messages.map((m) => m.attachmentId));
-    const lastText = [...messages].reverse().find((m) => m.senderId === meId)?.text;
-    return mine.filter((i) => (i.attachmentId !== null ? !arrived.has(i.attachmentId) : !(i.kind === 'text' && i.state === 'sending' && i.label === lastText)));
-  }, [outbox, messages, conversation.id, meId]);
+  // Tin đang gửi nền của cuộc này. Tin thật đã về (WebSocket hoặc phản hồi) thì ẩn bản chờ
+  const outbox = useChatOutboxStore(useShallow((s) => s.items.filter((i) => i.conversationId === conversation.id)));
+  const arrived = useMemo(() => {
+    const found = new Map<number, ChatMessageView>();
+    for (const i of outbox) {
+      const { attachmentId, sentAfter } = i;
+      if (attachmentId === null && sentAfter === null) continue;
+      const message = messages.find((m) =>
+        attachmentId !== null ? m.attachmentId === attachmentId : i.kind === 'text' && sentAfter !== null && m.id > sentAfter && m.senderId === meId && m.text === i.label,
+      );
+      if (message) found.set(i.localId, message);
+    }
+    return found;
+  }, [outbox, messages, meId]);
+  const pending = outbox.filter((i) => !arrived.has(i.localId));
+  // Phản hồi bị đứt nhưng tin đã tới máy chủ: gỡ khỏi hàng gửi để không kẹt và không gửi lại thành hai tin
+  useEffect(() => {
+    for (const i of outbox) {
+      const message = arrived.get(i.localId);
+      if (message && (i.state === 'error' || i.state === 'waiting')) confirmQueuedMessage(i.localId, message);
+    }
+  }, [outbox, arrived]);
   const isEmptyChat = !messagesQuery.isLoading && !messagesQuery.isError && messages.length === 0 && pending.length === 0;
   const lastId = messages[messages.length - 1]?.id ?? 0;
   // Mốc tin lúc mở cuộc trò chuyện: chỉ tin có id lớn hơn mốc (tin mới đến) mới nảy ra; tin cũ và tin tải thêm thì không

@@ -11,7 +11,7 @@ import queryClient from '@/utils/query';
 import { useChatKeysStore } from '@/stores/useChatKeysStore';
 import type { ChatConversationView, ChatMessageView } from '@/types';
 
-export const useChatOutboxStore = create<{ items: OutboxItem[] }>()(() => ({ items: [] }));
+export const useChatOutboxStore = create<{ items: OutboxItem[]; progress: Record<number, number> }>()(() => ({ items: [], progress: {} }));
 
 // Người gửi và cuộc trò chuyện lúc bấm Gửi; khi tạo tin thì ưu tiên bản mới nhất trong bộ nhớ đệm (khóa có thể đã đổi)
 let senderId = '';
@@ -35,7 +35,7 @@ const outbox = createOutbox<ChatMessageView>({
   },
   findSent: async (conversationId, attachmentId) => {
     const conversation = conversationOf(conversationId);
-    const found = (await getChatMessages(conversationId)).items.find((m) => m.attachmentId === attachmentId);
+    const found = (await getChatMessages(conversationId, undefined, 50, true)).items.find((m) => m.attachmentId === attachmentId);
     if (!found) return null;
     const message = await toMessageView(conversation, found);
     applyMessage(queryClient, conversation, message, senderId, true);
@@ -43,7 +43,9 @@ const outbox = createOutbox<ChatMessageView>({
   },
   isAttachmentRejected: (error) => chatErrorCode(error) === 'CHAT_ATTACHMENT_INVALID',
   errorText: (error, kind) => (kind === 'text' ? 'Gửi lỗi, thử lại sau.' : fileErrorText(chatErrorCode(error))),
-  onChange: (items) => useChatOutboxStore.setState({ items }),
+  lastMessageId: (conversationId) => conversationOf(conversationId).lastMessage?.id ?? 0,
+  onChange: (items) => useChatOutboxStore.setState(items.length ? { items } : { items, progress: {} }),
+  onProgress: (localId, percent) => useChatOutboxStore.setState(({ progress }) => ({ progress: { ...progress, [localId]: percent } })),
 });
 
 // Đang gửi dở mà đóng hoặc tải lại trang thì trình duyệt hỏi lại
@@ -71,3 +73,4 @@ export const queueChatMessages = (conversation: ChatConversationView, meId: stri
 
 export const removeQueuedMessage = outbox.remove;
 export const retryQueuedMessage = outbox.retry;
+export const confirmQueuedMessage = outbox.confirm;

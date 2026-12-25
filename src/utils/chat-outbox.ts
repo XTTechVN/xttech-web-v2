@@ -12,7 +12,6 @@ export interface OutboxItem {
   conversationId: number;
   kind: OutboxKind;
   state: OutboxState;
-  percent: number;
   error: string;
   /** false: không đọc được tệp từ máy, chỉ bỏ được */
   retryable: boolean;
@@ -21,6 +20,8 @@ export interface OutboxItem {
   previewUrl: string | null;
   /** Có sau khi tải xong; dùng để nhận ra tin thật đã về */
   attachmentId: number | null;
+  /** Mã tin mới nhất của cuộc trò chuyện ngay trước lần tạo tin đầu tiên; tin của mình có mã lớn hơn và cùng chữ chính là tin này */
+  sentAfter: number | null;
 }
 
 export interface OutboxUpload {
@@ -47,13 +48,27 @@ export interface OutboxDeps<M> {
   /** Máy chủ không nhận tệp đã tải nữa (đã bị dọn): lần sau phải tải lại */
   isAttachmentRejected: (error: unknown) => boolean;
   errorText: (error: unknown, kind: OutboxKind) => string;
+  /** Mã tin mới nhất đang biết của cuộc trò chuyện */
+  lastMessageId: (conversationId: number) => number;
   onChange: (items: OutboxItem[]) => void;
+  /** Tách khỏi `onChange` để mỗi nhịp tải lên không vẽ lại cả khung chat */
+  onProgress: (localId: number, percent: number) => void;
+  /** Quá thời gian này mà chưa tạo được tin thì báo lỗi, không để kẹt các tin sau */
+  postTimeoutMs?: number;
 }
 
 const MAX_PARALLEL = 2;
 const HEAVY_BYTES = 20 * 1024 * 1024;
 /** Giữ bong bóng chờ thêm một nhịp để tin thật kịp vẽ (nơi vẽ tự ẩn bản trùng) */
 const LINGER_MS = 120;
+
+const withTimeout = <T>(work: Promise<T>, ms: number): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('timeout')), ms);
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+};
 
 interface Job<M> {
   item: OutboxItem;
@@ -68,6 +83,7 @@ interface Job<M> {
 export function createOutbox<M>(deps: OutboxDeps<M>) {
   let jobs: Job<M>[] = [];
   let nextId = 1;
+  const postTimeoutMs = deps.postTimeoutMs ?? 30_000;
   const posting = new Set<number>();
 
   const emit = () => deps.onChange(jobs.map((j) => j.item));
@@ -85,18 +101,20 @@ export function createOutbox<M>(deps: OutboxDeps<M>) {
     revoke(job);
     emit();
   };
-  const fail = (job: Job<M>, error: unknown) => patch(job, { state: 'error', percent: 0, error: deps.errorText(error, job.item.kind) });
+  const fail = (job: Job<M>, error: unknown) => patch(job, { state: 'error', error: deps.errorText(error, job.item.kind) });
 
   const upload = async (job: Job<M>, file: File) => {
     if (job.input.kind === 'text') return;
     const controller = new AbortController();
     job.controller = controller;
-    patch(job, { state: 'uploading', percent: 0 });
+    deps.onProgress(job.item.localId, 0);
+    patch(job, { state: 'uploading' });
     try {
-      const uploaded = await job.input.upload(file, { signal: controller.signal, onProgress: (percent) => !controller.signal.aborted && patch(job, { percent }) });
+      const uploaded = await job.input.upload(file, { signal: controller.signal, onProgress: (percent) => !controller.signal.aborted && deps.onProgress(job.item.localId, percent) });
       if (controller.signal.aborted) return;
       job.uploaded = uploaded;
-      patch(job, { state: 'waiting', percent: 100, attachmentId: uploaded.attachmentId });
+      deps.onProgress(job.item.localId, 100);
+      patch(job, { state: 'waiting', attachmentId: uploaded.attachmentId });
     } catch (error) {
       if (!controller.signal.aborted) fail(job, error);
     } finally {
@@ -105,26 +123,36 @@ export function createOutbox<M>(deps: OutboxDeps<M>) {
     }
   };
 
+  const finish = (job: Job<M>, message: M) => {
+    if (job.done) return;
+    job.done = true;
+    setTimeout(() => detach(job), LINGER_MS);
+    job.input.onSent?.(message);
+  };
+
   const post = async (job: Job<M>) => {
     const { conversationId } = job.item;
+    const attachmentId = job.uploaded?.attachmentId ?? null;
+    const postedBefore = job.posted;
+    const findSent = async () => (postedBefore && attachmentId !== null ? withTimeout(deps.findSent(conversationId, attachmentId), postTimeoutMs) : null);
     posting.add(conversationId);
     patch(job, { state: 'sending' });
     try {
-      const attachmentId = job.uploaded?.attachmentId ?? null;
-      const known = job.posted && attachmentId !== null ? await deps.findSent(conversationId, attachmentId) : null;
-      let message = known;
+      let message = await findSent();
       if (!message) {
         const text = job.uploaded ? job.uploaded.text : job.input.kind === 'text' ? await job.input.body() : '';
         if (!jobs.includes(job)) return; // đã đăng xuất hoặc khóa chat trong lúc chờ
+        if (!job.posted) patch(job, { sentAfter: deps.lastMessageId(conversationId) });
         job.posted = true;
-        message = await deps.post(conversationId, text, attachmentId);
+        message = await withTimeout(deps.post(conversationId, text, attachmentId), postTimeoutMs);
       }
-      job.done = true;
-      setTimeout(() => detach(job), LINGER_MS);
-      job.input.onSent?.(message);
+      finish(job, message);
     } catch (error) {
       if (job.done) return;
       if (deps.isAttachmentRejected(error)) {
+        // Lần gửi trước có thể vừa tới nơi: tìm lại lần nữa trước khi coi là tệp đã bị dọn
+        const late = await findSent().catch(() => null);
+        if (late) return finish(job, late);
         job.uploaded = null;
         job.posted = false;
         patch(job, { attachmentId: null });
@@ -169,12 +197,12 @@ export function createOutbox<M>(deps: OutboxDeps<M>) {
         conversationId: input.conversationId,
         kind: input.kind,
         state: 'waiting',
-        percent: 0,
         error: '',
         retryable: true,
         label: input.label,
         previewUrl: input.kind === 'text' ? null : input.previewUrl,
         attachmentId: null,
+        sentAfter: null,
       },
     }));
     jobs = [...jobs, ...added];
@@ -206,9 +234,17 @@ export function createOutbox<M>(deps: OutboxDeps<M>) {
     pump();
   };
 
+  /** Tin thật đã về (WebSocket) dù phản hồi bị lỗi: coi như gửi xong */
+  const confirm = (localId: number, message: M) => {
+    const job = jobs.find((j) => j.item.localId === localId);
+    if (!job || (job.item.state !== 'error' && job.item.state !== 'waiting')) return;
+    finish(job, message);
+    pump();
+  };
+
   const retry = (localId: number) => {
     const job = jobs.find((j) => j.item.localId === localId);
-    if (!job || job.item.state !== 'error' || !job.item.retryable) return;
+    if (!job || job.done || job.item.state !== 'error' || !job.item.retryable) return;
     jobs = [...jobs.filter((j) => j !== job), job];
     patch(job, { state: 'waiting', error: '' });
     pump();
@@ -224,5 +260,5 @@ export function createOutbox<M>(deps: OutboxDeps<M>) {
     if (old.length) emit();
   };
 
-  return { enqueue, remove, retry, clear };
+  return { enqueue, remove, retry, confirm, clear };
 }

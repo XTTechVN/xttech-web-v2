@@ -12,6 +12,9 @@ Deploy web là có tác dụng. Phần app tự thu nhỏ ảnh cần build iOS/
 - Ảnh chọn bằng nút Ảnh được nén (cạnh dài 2560px); nút Tệp giữ nguyên ảnh gốc.
 - Tải lên tối đa 2 tệp cùng lúc, tin vẫn đúng thứ tự đã chọn. Ảnh vừa gửi hoặc đã mở không phải tải lại.
 - Phòng khách: ảnh cũng được nén, còn lại gửi như cũ.
+### Fixed
+- Hàng gửi: phản hồi bị đứt mà tin đã tới nơi thì không gửi lại thành hai tin; máy chủ treo quá 30 giây thì báo lỗi, không kẹt các tin sau.
+- Ảnh đã giải mã không được ghi lại vào bộ nhớ sau khi khóa chat. iPhone thu nhỏ tối đa 2 ảnh cùng lúc.
 
 ## [Unreleased] - 2026-12-25 (Chat trên iPhone: bàn phím mượt, rung khi gửi)
 Cần build iOS mới (plugin `NativeKeyboard`) và deploy web; thiếu một trong hai thì chat chạy như cũ. Chưa thử trên iPhone thật.

@@ -1,17 +1,18 @@
 'use client';
 
 import { FileText, Play, RotateCcw, X } from 'lucide-react';
-import { removeQueuedMessage, retryQueuedMessage } from '@/stores/useChatOutboxStore';
+import { removeQueuedMessage, retryQueuedMessage, useChatOutboxStore } from '@/stores/useChatOutboxStore';
 import type { OutboxItem } from '@/utils/chat-outbox';
 import { cn } from '@/utils/cn';
 
-const statusOf = ({ state, percent }: OutboxItem): string => (state === 'uploading' ? `Đang gửi ${percent}%` : state === 'sending' ? 'Đang gửi…' : 'Đang chờ gửi');
+const statusOf = (state: OutboxItem['state'], percent: number): string => (state === 'uploading' ? `Đang gửi ${percent}%` : state === 'sending' ? 'Đang gửi…' : 'Đang chờ gửi');
 
 const OVERLAY_BTN = 'absolute right-1 top-1 inline-flex size-8 items-center justify-center rounded-full bg-slate-900/60 text-white active:bg-slate-900/80 md:hover:bg-slate-900/80';
 
 /** Tin của mình đang gửi nền, vẽ sau tin cuối cùng: hủy được khi chưa tạo tin, lỗi thì gửi lại hoặc bỏ */
 export function PendingMessage({ item }: { item: OutboxItem }) {
-  const { localId, kind, state, label, previewUrl, percent, error, retryable } = item;
+  const { localId, kind, state, label, previewUrl, error, retryable } = item;
+  const percent = useChatOutboxStore((s) => s.progress[localId] ?? 0);
   const failed = state === 'error';
   const cancel = !failed && state !== 'sending' && (
     <button type="button" onClick={() => removeQueuedMessage(localId)} aria-label={`Hủy gửi ${label}`} className={cn(OVERLAY_BTN, kind === 'text' || kind === 'file' ? 'static flex-none bg-transparent text-slate-500 md:hover:bg-slate-900/10' : '')}>
@@ -60,7 +61,7 @@ export function PendingMessage({ item }: { item: OutboxItem }) {
           </button>
         </div>
       ) : (
-        <p className="mt-0.5 pr-1 text-xs tabular-nums text-slate-500">{statusOf(item)}</p>
+        <p className="mt-0.5 pr-1 text-xs tabular-nums text-slate-500">{statusOf(state, percent)}</p>
       )}
     </div>
   );

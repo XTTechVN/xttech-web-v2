@@ -35,6 +35,14 @@ public class NativeMediaPlugin: CAPPlugin, CAPBridgedPlugin {
     private static let maxPage = 120
     private static let maxChunk = 2 * 1024 * 1024
 
+    /// Thu nhỏ tối đa 2 ảnh cùng lúc: chọn nhanh nhiều ảnh lớn dễ hết bộ nhớ, mà một ảnh iCloud tải chậm cũng không chặn hết
+    private static let resizeQueue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 2
+        queue.qualityOfService = .userInitiated
+        return queue
+    }()
+
     private static let exportDir: URL = {
         FileManager.default.temporaryDirectory.appendingPathComponent("xt-media", isDirectory: true)
     }()
@@ -268,11 +276,15 @@ public class NativeMediaPlugin: CAPPlugin, CAPBridgedPlugin {
         options.version = .current
         options.deliveryMode = .highQualityFormat
         options.resizeMode = .exact
-        // highQualityFormat chỉ gọi lại một lần, ở luồng chính; nén JPEG đưa sang luồng nền
-        PHImageManager.default().requestImage(for: asset, targetSize: target, contentMode: .aspectFit, options: options) { image, _ in
-            DispatchQueue.global(qos: .userInitiated).async {
+        options.isSynchronous = true
+        NativeMediaPlugin.resizeQueue.addOperation {
+            autoreleasepool {
+                var jpeg: Data?
+                PHImageManager.default().requestImage(for: asset, targetSize: target, contentMode: .aspectFit, options: options) { image, _ in
+                    jpeg = image?.jpegData(compressionQuality: 0.82)
+                }
                 let url = NativeMediaPlugin.exportDir.appendingPathComponent(UUID().uuidString).appendingPathExtension("jpg")
-                guard let jpeg = image?.jpegData(compressionQuality: 0.82), (try? jpeg.write(to: url)) != nil else {
+                guard let data = jpeg, (try? data.write(to: url)) != nil else {
                     self.exportImage(asset, call: call, original: original, baseName: baseName)
                     return
                 }

@@ -7,6 +7,10 @@ const MAX_ITEM_BYTES = 20 * 1024 * 1024;
 
 const blobs = new Map<number, Blob>();
 let total = 0;
+// Tăng mỗi lần xóa: tệp bắt đầu tải trước lúc khóa chat mà xong sau thì không được ghi lại vào bộ nhớ
+let generation = 0;
+
+export const attachmentCacheGeneration = (): number => generation;
 
 const drop = (attachmentId: number) => {
   total -= blobs.get(attachmentId)?.size ?? 0;
@@ -22,7 +26,9 @@ export const getCachedAttachment = (attachmentId: number): Blob | undefined => {
   return blob;
 };
 
-export const cacheAttachment = (attachmentId: number, blob: Blob): void => {
+/** `startedAt`: `attachmentCacheGeneration()` lấy trước khi bắt đầu tải */
+export const cacheAttachment = (attachmentId: number, blob: Blob, startedAt: number): void => {
+  if (startedAt !== generation) return;
   drop(attachmentId);
   if (blob.size > MAX_ITEM_BYTES) return;
   blobs.set(attachmentId, blob);
@@ -36,4 +42,5 @@ export const cacheAttachment = (attachmentId: number, blob: Blob): void => {
 export const clearAttachmentCache = (): void => {
   blobs.clear();
   total = 0;
+  generation += 1;
 };
