@@ -22,6 +22,7 @@ import { AccessoryList } from './_components/accessory-list';
 import { CategoryFormDrawer } from './_components/category-form-drawer';
 import { UndeclaredPricingNotice } from './_components/undeclared-pricing-notice';
 import { useUndeclaredAccessories } from './_components/use-undeclared-accessories';
+import { refreshDeleteImpact } from './_components/use-delete-impact';
 import { AccessoryExcelDrawer } from './_components/modals/accessory-excel-drawer';
 import { ReplaceDrawer, ReplaceHistoryDrawer } from './_components/replace';
 
@@ -96,7 +97,11 @@ export default function AccessoriesTab() {
   const bulk = useCatalogBulkDelete({
     rows,
     canDelete: can('catalog:delete'),
-    remove: (ids) => bulkDeleteAccessories({ ids }),
+    remove: (ids) =>
+      bulkDeleteAccessories({ ids }).catch((e: unknown) => {
+        refreshDeleteImpact();
+        throw e;
+      }),
     onDeleted: refreshAccessories,
     noun: 'phụ kiện',
   });
@@ -105,10 +110,13 @@ export default function AccessoriesTab() {
     mutationFn: (id: number) => deleteAccessory(id),
     onSuccess: () => {
       refreshAccessories();
-      toast.success('Đã xóa phụ kiện và các combo liên quan');
+      toast.success('Đã xóa phụ kiện');
       setDeleting(null);
     },
-    onError: (e) => showErrorToast(e, 'Không thể xóa phụ kiện'),
+    onError: (e) => {
+      refreshDeleteImpact();
+      showErrorToast(e, 'Không thể xóa phụ kiện');
+    },
   });
   const removeCategory = useMutation({
     mutationFn: (id: number) => deleteAccessoryCategory(id),
@@ -312,6 +320,11 @@ export default function AccessoriesTab() {
         pending={remove.isPending}
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && remove.mutate(deleting.id)}
+        canReplace={canReplace}
+        onReplace={(a) => {
+          setDeleting(null);
+          setReplacing(a);
+        }}
       />
       <AccessoryBulkConfirm bulk={bulk} brandName={brandName} />
       <ConfirmDelete
