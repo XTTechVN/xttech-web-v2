@@ -1,5 +1,6 @@
 // Khóa riêng đã mở của tin nhắn nội bộ (chỉ trong bộ nhớ; bản lưu lâu dài nằm ở IndexedDB, xem utils/chat-key-storage)
 import { create } from 'zustand';
+import { clearAttachmentCache } from '@/utils/chat-blob-cache';
 import { clearUnlockedChatKey } from '@/utils/chat-key-storage';
 import { unwrapConversationKey } from '@/utils/chat-crypto';
 
@@ -23,6 +24,7 @@ const useChatKeysStore = create<ChatKeysState>()((set) => ({
   },
   lock: () => {
     convKeyCache.clear();
+    clearAttachmentCache();
     set({ privateKey: null, publicKey: null });
   },
 }));

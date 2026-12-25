@@ -2,6 +2,17 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-25 (Gửi ảnh trong chat nhanh hơn)
+Deploy web là có tác dụng. Phần app tự thu nhỏ ảnh cần build iOS/Android mới; app cũ vẫn chạy, web tự nén. Chưa thử trên máy thật.
+### Added
+- Bấm gửi ảnh/tệp là ô soạn trống ngay, tin hiện trong khung chat kèm phần trăm; hủy được, lỗi thì "Gửi lại" hoặc "Bỏ". Đổi cuộc trò chuyện vẫn gửi tiếp. Trên web, đóng tab lúc đang gửi thì trình duyệt hỏi lại.
+- App: thu nhỏ ảnh ngay trên máy trước khi đọc vào chat (`prepareAsset` nhận `maxSide`). Android đổi HEIC sang JPEG.
+### Changed
+- Chạm ảnh trong bảng chọn là hiện ngay ở dải xem trước, tệp đọc ở nền.
+- Ảnh chọn bằng nút Ảnh được nén (cạnh dài 2560px); nút Tệp giữ nguyên ảnh gốc.
+- Tải lên tối đa 2 tệp cùng lúc, tin vẫn đúng thứ tự đã chọn. Ảnh vừa gửi hoặc đã mở không phải tải lại.
+- Phòng khách: ảnh cũng được nén, còn lại gửi như cũ.
+
 ## [Unreleased] - 2026-12-25 (Chat trên iPhone: bàn phím mượt, rung khi gửi)
 Cần build iOS mới (plugin `NativeKeyboard`) và deploy web; thiếu một trong hai thì chat chạy như cũ. Chưa thử trên iPhone thật.
 ### Added

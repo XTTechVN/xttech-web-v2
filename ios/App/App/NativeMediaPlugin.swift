@@ -10,6 +10,7 @@ import UIKit
  *
  * Không tải tệp qua URL (WebView của app chạy từ máy chủ từ xa): thumbnail trả dạng data URL nhỏ, còn tệp gốc được xuất ra
  * thư mục tạm rồi đọc từng khúc base64 (prepareAsset -> readChunk -> releaseAsset) để video lớn không nằm trọn trong một lần gọi.
+ * Có `maxSide` thì ảnh được thu nhỏ và nén JPEG ngay ở đây (khỏi chuyển cả ảnh gốc qua cầu nối); GIF và ảnh trong suốt giữ nguyên.
  * Ảnh HEIC/HEIF đổi sang JPEG; video xuất MP4 (H.264) để mọi thiết bị xem được.
  */
 @objc(NativeMediaPlugin)
@@ -215,14 +216,15 @@ public class NativeMediaPlugin: CAPPlugin, CAPBridgedPlugin {
         URL(fileURLWithPath: path).standardizedFileURL.path.hasPrefix(NativeMediaPlugin.exportDir.standardizedFileURL.path + "/")
     }
 
-    private func finishPrepare(_ call: CAPPluginCall, url: URL, name: String) {
+    private func finishPrepare(_ call: CAPPluginCall, url: URL, name: String, resized: Bool = false) {
         let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
         let size = (attributes?[.size] as? NSNumber)?.intValue ?? 0
         call.resolve([
             "handle": url.path,
             "name": name,
             "mimeType": NativeMediaPlugin.mimeType(forExtension: url.pathExtension),
-            "size": size
+            "size": size,
+            "resized": resized
         ])
     }
 
@@ -244,7 +246,38 @@ public class NativeMediaPlugin: CAPPlugin, CAPBridgedPlugin {
         if asset.mediaType == .video {
             exportVideo(asset, call: call, baseName: baseName)
         } else {
-            exportImage(asset, call: call, original: original, baseName: baseName)
+            let maxSide = call.getInt("maxSide", 0)
+            // GIF có thể động, PNG/WebP có thể trong suốt, JPEG đã đủ nhỏ thì khỏi nén lại: để nguyên, web tự xử lý
+            let ext = (original as NSString).pathExtension.lowercased()
+            let smallJpeg = ["jpg", "jpeg"].contains(ext) && max(asset.pixelWidth, asset.pixelHeight) <= maxSide
+            if maxSide > 0 && !smallJpeg && !["gif", "png", "webp"].contains(ext) {
+                exportResizedImage(asset, maxSide: maxSide, call: call, original: original, baseName: baseName)
+            } else {
+                exportImage(asset, call: call, original: original, baseName: baseName)
+            }
+        }
+    }
+
+    /// Thu nhỏ bằng PhotoKit (đã áp hướng xoay và chỉnh sửa của người dùng), xuất JPEG. Lỗi thì lùi về ảnh gốc
+    private func exportResizedImage(_ asset: PHAsset, maxSide: Int, call: CAPPluginCall, original: String, baseName: String) {
+        let longest = max(asset.pixelWidth, asset.pixelHeight)
+        let scale = longest > maxSide ? CGFloat(maxSide) / CGFloat(longest) : 1
+        let target = CGSize(width: CGFloat(asset.pixelWidth) * scale, height: CGFloat(asset.pixelHeight) * scale)
+        let options = PHImageRequestOptions()
+        options.isNetworkAccessAllowed = true
+        options.version = .current
+        options.deliveryMode = .highQualityFormat
+        options.resizeMode = .exact
+        // highQualityFormat chỉ gọi lại một lần, ở luồng chính; nén JPEG đưa sang luồng nền
+        PHImageManager.default().requestImage(for: asset, targetSize: target, contentMode: .aspectFit, options: options) { image, _ in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let url = NativeMediaPlugin.exportDir.appendingPathComponent(UUID().uuidString).appendingPathExtension("jpg")
+                guard let jpeg = image?.jpegData(compressionQuality: 0.82), (try? jpeg.write(to: url)) != nil else {
+                    self.exportImage(asset, call: call, original: original, baseName: baseName)
+                    return
+                }
+                self.finishPrepare(call, url: url, name: baseName + ".jpg", resized: true)
+            }
         }
     }
 

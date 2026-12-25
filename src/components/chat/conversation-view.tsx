@@ -13,7 +13,6 @@ import {
   getChatLinkPreview,
   sendChatMessage,
   updateChatMessage,
-  uploadChatAttachment,
 } from '@/actions/chat';
 import { Image as AntdImage } from 'antd';
 import { Avatar } from '@/components';
@@ -28,12 +27,13 @@ import { copyText } from '@/utils/copy-text';
 import { showSuccessToast } from '@/utils/error';
 import { CHAT_ITEM_KINDS, CHAT_ITEM_ORDER, searchChatItems } from '@/utils/chat-items';
 import { hrefOf, shrinkPreviewImage } from '@/utils/chat-link';
-import { replyRefOf, richMessageText, withRich } from '@/utils/chat-rich';
+import { itemLabel, projectLabel, replyRefOf, richMessageText, withRich } from '@/utils/chat-rich';
 import type { VoiceResult } from '@/components/chat/voice-recorder';
 import { voicePeaks } from '@/utils/chat-voice';
-import { encryptFile } from '@/utils/chat-crypto';
-import { fileErrorText, fileMessageText, isVideoMime, withFile } from '@/utils/chat-file';
-import { videoMeta } from '@/utils/chat-video';
+import { fileErrorText } from '@/utils/chat-file';
+import { sendUploadedFile, uploadFile } from '@/utils/chat-send-file';
+import type { OutboxInput } from '@/utils/chat-outbox';
+import { queueChatMessages, useChatOutboxStore } from '@/stores/useChatOutboxStore';
 import { useKeepScrollOnResize } from './use-keep-scroll-on-resize';
 import { MessageConfirm } from './message-confirm';
 import type { ChatConversationView, ChatItemKind, ChatMention, ChatLinkPreview, ChatMessageView, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
@@ -48,7 +48,9 @@ import { avatarOf, memberCountOf, titleOf } from '@/utils/chat-conversation';
 import { endsRun, GAP_MS, JOIN_MS, stampLabel } from '@/utils/chat-format';
 import { ApexConsent } from './apex-consent';
 import { Composer } from './composer';
+import type { Staged } from './composer-staged';
 import { MessageBubble } from './message-bubble';
+import { PendingMessage } from './pending-message';
 import { SelectionBar } from './selection-bar';
 import { useApex } from './use-apex';
 import { MessagesSkeleton } from './messages-skeleton';
@@ -203,7 +205,16 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
         .reverse(),
     [messagesQuery.data],
   );
-  const isEmptyChat = !messagesQuery.isLoading && !messagesQuery.isError && messages.length === 0;
+  // Tin đang gửi nền. Tin thật về trước (WebSocket hoặc phản hồi) thì ẩn bản chờ: tệp so theo mã tệp, chữ so với tin cuối của mình
+  const outbox = useChatOutboxStore((s) => s.items);
+  const pending = useMemo(() => {
+    const mine = outbox.filter((i) => i.conversationId === conversation.id);
+    if (!mine.length) return mine;
+    const arrived = new Set(messages.map((m) => m.attachmentId));
+    const lastText = [...messages].reverse().find((m) => m.senderId === meId)?.text;
+    return mine.filter((i) => (i.attachmentId !== null ? !arrived.has(i.attachmentId) : !(i.kind === 'text' && i.state === 'sending' && i.label === lastText)));
+  }, [outbox, messages, conversation.id, meId]);
+  const isEmptyChat = !messagesQuery.isLoading && !messagesQuery.isError && messages.length === 0 && pending.length === 0;
   const lastId = messages[messages.length - 1]?.id ?? 0;
   // Mốc tin lúc mở cuộc trò chuyện: chỉ tin có id lớn hơn mốc (tin mới đến) mới nảy ra; tin cũ và tin tải thêm thì không
   const [baseId, setBaseId] = useState<number | null>(null);
@@ -224,6 +235,12 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
     contentRef.current?.animate([{ transform: `translateY(${moved}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy khi tin cuối đổi
   }, [lastId]);
+
+  // Tin chờ mới xếp vào cuối: đang ở đáy thì giữ ở đáy
+  useLayoutEffect(() => {
+    const el = listRef.current;
+    if (el && stickRef.current) el.scrollTop = el.scrollHeight;
+  }, [pending.length]);
 
   // Ảnh giải mã xong mới có chiều cao thật: đang ở đáy thì giữ ở đáy (sự kiện load không nổi bọt, nghe ở pha bắt)
   useEffect(() => {
@@ -293,37 +310,61 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
     onError: () => setSendError('Gửi lỗi, bấm Gửi để thử lại'),
   });
 
-  // Tệp: mã hóa ở máy bằng khóa riêng của tệp -> tải bản mã lên -> gửi tin (đã mã hóa) chứa tên, loại và khóa của tệp
-  const sendFile = async (
-    file: File,
-    { onProgress, signal }: { onProgress: (percent: number) => void; signal: AbortSignal },
-    extra?: { duration?: number; peaks?: number[]; poster?: string },
-  ) => {
+  // Tin thoại là một tệp âm thanh đã ghi (mã hóa ở máy, tải bản mã lên), gửi ngay chứ không qua hàng đợi
+  const sendVoice = async (voice: VoiceResult) => {
+    const ext = voice.mime.includes('mp4') ? 'm4a' : voice.mime.includes('ogg') ? 'ogg' : 'webm';
+    const file = new File([voice.blob], `thoai-${Date.now()}.${ext}`, { type: voice.mime });
     setSendError('');
     try {
-      const { blob, key, iv } = await encryptFile(await file.arrayBuffer());
-      signal.throwIfAborted();
-      const uploaded = await uploadChatAttachment(conversation.id, blob, { onProgress, signal });
-      const meta = isVideoMime(file.type) ? { ...(await videoMeta(file)), ...extra } : extra;
-      const text = fileMessageText({ name: file.name.slice(0, 200), mime: file.type, size: file.size, key, iv, ...meta }, replyTo ?? undefined);
-      const saved = await sendChatMessage(conversation.id, { ...(await encryptForSend(conversation, meId, text)), attachmentId: uploaded.id });
-      onSent(withFile(saved, text));
+      const uploaded = await uploadFile(
+        conversation.id,
+        file,
+        { onProgress: () => undefined, signal: new AbortController().signal },
+        { reply: replyTo ?? undefined, meta: { duration: voice.seconds, peaks: await voicePeaks(voice.blob) } },
+      );
+      onSent(await sendUploadedFile(conversation, meId, uploaded));
     } catch (error) {
-      if (signal.aborted) return; // người dùng bấm hủy; tệp đã lên mà chưa gửi sẽ được job dọn
       setSendError(fileErrorText(chatErrorCode(error)));
       throw error;
     }
   };
 
-  // Tin thoại là một tệp âm thanh đã ghi, đi qua đúng đường gửi tệp (mã hóa ở máy, tải bản mã lên)
-  const sendVoice = async (voice: VoiceResult) => {
-    const ext = voice.mime.includes('mp4') ? 'm4a' : voice.mime.includes('ogg') ? 'ogg' : 'webm';
-    await sendFile(
-      new File([voice.blob], `thoai-${Date.now()}.${ext}`, { type: voice.mime }),
-      { onProgress: () => undefined, signal: new AbortController().signal },
-      { duration: voice.seconds, peaks: await voicePeaks(voice.blob) },
-    );
-  };
+  // Ảnh/tệp và chữ đi kèm: xếp vào hàng gửi nền rồi trả ô soạn ngay. Chữ gọi APEX vẫn hỏi đồng ý trước khi nhận
+  const queueFiles = (files: Staged[], text: string, rich: ChatRich, preview: Promise<ChatLinkPreview | undefined>): Promise<void> =>
+    new Promise((accept, reject) => {
+      const reply = replyTo ?? undefined;
+      const inputs = files.map<OutboxInput<ChatMessageView>>((f) => ({
+        conversationId: conversation.id,
+        kind: f.kind,
+        label: f.name,
+        ready: f.ready,
+        previewUrl: f.url,
+        upload: (file, options) => uploadFile(conversation.id, file, options, { reply }),
+      }));
+      const submit = (all: OutboxInput<ChatMessageView>[]) => {
+        setSendError('');
+        setReplyTo(null);
+        stickRef.current = true;
+        setAtBottom(true);
+        queueChatMessages(conversation, meId, all);
+        accept();
+      };
+      if (!text && !rich.project && !rich.item) return submit(inputs);
+      const sendText = (value: string, extra: ChatRich) =>
+        new Promise<ChatMessageView>((onDone) =>
+          submit([
+            ...inputs,
+            {
+              conversationId: conversation.id,
+              kind: 'text',
+              label: value || (extra.project ? projectLabel(extra.project) : extra.item ? itemLabel(extra.item) : ''),
+              body: async () => richMessageText(value, { ...extra, reply, preview: await preview }),
+              onSent: onDone,
+            },
+          ]),
+        );
+      apex.wrapSend(sendText)(text, rich).catch(reject);
+    });
 
   // Cuộn tới một tin và làm đậm bong bóng cho dễ thấy (tin gốc của trích dẫn, kết quả tìm kiếm). Tin ở trang cũ chưa tải thì tải dần tới khi có
   const jumpTo = async (messageId: number) => {
@@ -672,7 +713,8 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
                       mine={message.senderId === meId}
                       meId={meId}
                       joined={joined}
-                      animateIn={baseId !== null && message.id > baseId}
+                      // Tin vừa thay cho bản chờ thì hiện tại chỗ, không nảy ra lần nữa
+                      animateIn={baseId !== null && message.id > baseId && !(message.attachmentId && outbox.some((i) => i.attachmentId === message.attachmentId))}
                       senderName={
                         isGroup && message.senderId !== meId
                           ? (senderNames.get(message.senderId) ?? (message.senderId.startsWith('g:') ? 'Khách đã thu hồi' : 'Người dùng'))
@@ -701,6 +743,9 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
                 );
               })}
             </AntdImage.PreviewGroup>
+            {pending.map((item) => (
+              <PendingMessage key={item.localId} item={item} />
+            ))}
             </div>
           </TabState>
         </div>
@@ -744,7 +789,7 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
           return send.mutateAsync({ text, rich });
         })}
         apex={apex.enabled}
-        onAttach={canSend && readable ? sendFile : undefined}
+        onQueue={canSend && readable ? queueFiles : undefined}
         onSendVoice={canSend && readable ? sendVoice : undefined}
         replyTo={replyTo}
         onCancelReply={() => setReplyTo(null)}
