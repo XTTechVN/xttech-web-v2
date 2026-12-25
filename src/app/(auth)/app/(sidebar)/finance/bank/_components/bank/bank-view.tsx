@@ -12,6 +12,7 @@ import { JetpayBankingBanner } from './jetpay-banking-banner';
 import { JetpayPreviewDrawer } from './jetpay-preview-drawer';
 import { BankVouchersPanel } from './bank-vouchers-panel';
 import { BankLedgerPanel } from './bank-ledger-panel';
+import { StatementPanel } from './statement';
 
 export interface BankViewProps {
   onCreateVoucher: (options?: {
@@ -91,7 +92,9 @@ export function BankView({
         className="px-0"
       />
 
-      {subTab === 'vouchers' ? (
+      {subTab === 'statement' ? (
+        <StatementPanel banks={banks} selectedBankId={selectedBankId} onSelectBankId={setSelectedBankId} />
+      ) : subTab === 'vouchers' ? (
         <BankVouchersPanel
           banks={banks}
           selectedBankId={selectedBankId}

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Scale } from 'lucide-react';
+import { FileSpreadsheet, Scale } from 'lucide-react';
 import { Alert } from '@/components';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, TabState } from '@/components-remake';
 import {
@@ -30,6 +30,7 @@ import { formatCurrency, getErrorMessage, showErrorToast, showSuccessToast } fro
 import { printAccountingVoucher } from '@/utils/finance';
 import { GL_VOUCHER_FILTER_GROUPS } from './closing.constants';
 import { JournalVouchersTable } from './journal-vouchers-table';
+import { PayrollImportDrawer } from './payroll-import-drawer';
 
 interface JournalVouchersSectionProps {
   refreshSignal?: number;
@@ -56,6 +57,7 @@ export function JournalVouchersSection({
   const fromDate = dateRange.fromDate || undefined;
   const toDate = dateRange.toDate || undefined;
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [payrollOpen, setPayrollOpen] = useState(false);
   const [deletingVoucher, setDeletingVoucher] = useState<VoucherSummary | null>(null);
   const [unpostingVoucher, setUnpostingVoucher] = useState<VoucherSummary | null>(null);
 
@@ -214,6 +216,11 @@ export function JournalVouchersSection({
             onVoucherChanged?.();
           }}
         />
+        {can('finance_voucher:create') && (
+          <Button variant="outline" iconOnly="mobile" icon={<FileSpreadsheet size={16} />} onClick={() => setPayrollOpen(true)}>
+            Nhập bảng lương
+          </Button>
+        )}
         {(can('finance_setting:manage') || can('finance_voucher:post')) && (
           <Button variant="outline" iconOnly="mobile" icon={<Scale size={16} />} onClick={onOpenOpeningBalance}>
             Số dư đầu kỳ
@@ -255,6 +262,16 @@ export function JournalVouchersSection({
       >
         Bạn có chắc muốn xóa chứng từ <strong>{deletingVoucher?.voucherNo || ''}</strong>?
       </ConfirmDelete>
+
+      <PayrollImportDrawer
+        isOpen={payrollOpen}
+        onClose={() => setPayrollOpen(false)}
+        onCreated={(voucherId) => {
+          void refetch();
+          onVoucherChanged?.();
+          onOpenVoucherDetail(voucherId);
+        }}
+      />
 
       <UnpostVoucherDrawer
         isOpen={Boolean(unpostingVoucher)}

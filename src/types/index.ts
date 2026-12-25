@@ -127,6 +127,7 @@ export * from './finance-overhead';
 
 
 export * from './finance-excel-io';
+export * from './finance-payroll';
 export * from './pricing';
 
 // Chat (tin nhắn nội bộ)
@@ -146,3 +147,4 @@ export * from './notification';
 // Chia sẻ hồ sơ kỹ thuật
 export * from './technical-sheet-share';
 export * from './upload';
+export * from './finance-bank-statement';

@@ -28,6 +28,7 @@ import {
   createEmptyDraftLine,
   createInitialAccountantHeader,
   createInitialWorkshopState,
+  createPrefillLine,
   DEFAULT_NON_CASH_VAT_THRESHOLD,
   mapVoucherLinesToDraft,
   resolveTemplateDescription,
@@ -35,6 +36,7 @@ import {
   type AccountantHeaderState,
   type VoucherDraftLine,
   type VoucherEditorMode,
+  type VoucherPrefill,
   type WorkshopFormState,
 } from '@/components/finance/voucher-editor';
 import { serializeVoucherDraft, type VoucherDraft } from './voucher-draft-snapshot';
@@ -45,6 +47,8 @@ export interface UseVoucherFormParams {
   defaultVoucherType: VoucherType;
   defaultBankAccountId: number | null;
   defaultHasValidInvoice: boolean;
+  /** Điền sẵn cho chứng từ mới; bỏ qua khi đang sửa */
+  prefill?: VoucherPrefill | null;
   /** Đóng ngay sau khi lưu thành công */
   onClose: () => void;
   onSuccess?: (voucher: VoucherDetail) => void;
@@ -57,6 +61,7 @@ export function useVoucherForm({
   defaultVoucherType,
   defaultBankAccountId,
   defaultHasValidInvoice,
+  prefill = null,
   onClose,
   onSuccess,
 }: UseVoucherFormParams) {
@@ -80,15 +85,17 @@ export function useVoucherForm({
   const [header, setHeader] = useState<AccountantHeaderState>(() =>
     createInitialAccountantHeader({
       initialData,
+      prefill,
       defaultVoucherType,
       defaultBankAccountId,
       defaultHasValidInvoice,
       today,
     }),
   );
-  const [lines, setLines] = useState<VoucherDraftLine[]>(() =>
-    initialData?.lines?.length ? mapVoucherLinesToDraft(initialData.lines) : [createEmptyDraftLine()],
-  );
+  const [lines, setLines] = useState<VoucherDraftLine[]>(() => {
+    if (initialData?.lines?.length) return mapVoucherLinesToDraft(initialData.lines);
+    return [!initialData && prefill ? createPrefillLine(prefill) : createEmptyDraftLine()];
+  });
   const [linkedInvoices, setLinkedInvoices] = useState<TaxInvoice[]>(() => initialData?.taxInvoices || []);
   const [existingAttachments, setExistingAttachments] = useState<VoucherAttachment[]>(() => initialData?.attachments || []);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);

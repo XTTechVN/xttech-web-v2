@@ -1980,6 +1980,8 @@ export interface StatutoryIndicatorItem {
   code: string;
   label: string;
   value: number;
+  /** Phần phần mềm tự cộng (ví dụ [37] từ hóa đơn trả hàng); `value` đã gồm số này */
+  autoValue?: number;
   sourceKind: 'auto_computed' | 'manual_input';
   editable: boolean;
   hasDrilldown: boolean;

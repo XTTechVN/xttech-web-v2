@@ -1,7 +1,7 @@
 // --- Hóa đơn đầu vào điều chỉnh giá, thuế ---
 import type { SettlementEntry, SettlementIssue } from './finance-settlement';
 
-export type AdjustmentReason = 'price_tax' | 'discount' | 'missing_goods' | 'info_only';
+export type AdjustmentReason = 'price_tax' | 'discount' | 'missing_goods' | 'info_only' | 'returned_goods';
 export type PurchaseAdjustmentStatus = 'draft' | 'posted' | 'voided';
 
 export interface PurchaseAdjustmentLineInput {
@@ -67,6 +67,22 @@ export interface PurchaseAdjustmentDetail extends PurchaseAdjustment {
   lines: PurchaseAdjustmentLineInput[];
 }
 
+/** Hóa đơn gốc có hàng trả mà chưa ghi đủ hóa đơn giảm thuế */
+export interface PendingReturnTax {
+  originalInvoiceId: number;
+  invoiceSeries: string | null;
+  invoiceNumber: string;
+  invoiceDate: string;
+  supplierId: number | null;
+  supplierName: string | null;
+  returnCodes: string[];
+  returnedAmount: number;
+  returnedVatAmount: number;
+  recordedVatAmount: number;
+  remainingVatAmount: number;
+  unpostedInvoiceNumbers: string[];
+}
+
 export interface AdjustmentWorkspaceLine {
   lineId: number;
   lineNo: number;
@@ -80,6 +96,9 @@ export interface AdjustmentWorkspaceLine {
   unsupportedMessage: string | null;
   /** Tiền hàng còn thiếu; chỉ có số khi lý do là giảm tiền cho hàng không giao */
   missingAmount: number | null;
+  /** Tiền hàng, thuế của hàng đã trả (lũy kế), chỉ để tham khảo */
+  returnedAmount: number;
+  returnedVatAmount: number;
 }
 
 export interface AdjustmentWorkspace {

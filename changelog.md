@@ -10,6 +10,17 @@ Cần build iOS mới (plugin `NativeKeyboard`) và deploy web; thiếu một tr
 - Chạm ô nhập trong chat: màn hình không còn vọt lên rồi tụt xuống, khung chat co lại cùng nhịp bàn phím.
 - Ẩn thanh mũi tên / dấu tích thừa phía trên bàn phím trong màn chat. Các form khác giữ nguyên thanh này.
 
+## [Unreleased] - 2026-12-25 (Thuế hàng trả, đối chiếu sao kê, bảng lương: đợt 4b-1b, 5c, 5d)
+Deploy BE trước FE.
+### Added
+- Ngân hàng: tab "Đối chiếu sao kê" (nhập tệp, chọn cột, ghép chứng từ, lập chứng từ điền sẵn, bảng chênh).
+- Tổng hợp & khóa sổ: nút "Nhập bảng lương".
+- Công nợ phải trả: mục "Hàng trả chờ hóa đơn giảm thuế"; hóa đơn điều chỉnh có lý do "Trả lại hàng".
+- `VoucherFormDrawer` nhận `prefill` tùy chọn.
+### Changed
+- Tờ khai: chỉ tiêu [37] tách phần tự động và phần nhập tay.
+- Form hóa đơn ở màn Thuế mặc định thuế suất 10% (trước là 8%).
+
 ## [Unreleased] - 2026-12-25 (iPhone chọn được loa ngoài / loa trong / tai nghe khi gọi)
 Phải deploy web thì mới có tác dụng; bản build iOS chỉ gỡ phần Swift cũ. Chưa thử trên iPhone thật.
 ### Fixed
