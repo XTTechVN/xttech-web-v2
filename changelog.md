@@ -2,6 +2,15 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-25 (Form đăng ký ở trang công khai tạo luôn tài khoản doanh nghiệp)
+Deploy BE trước FE.
+### Changed
+- Form đăng ký trên trang chủ, trang giới thiệu, popup, trang tin tức và form tư vấn tạo doanh nghiệp kèm tài khoản quản trị; thêm mã doanh nghiệp, tên đăng nhập, mật khẩu; tên doanh nghiệp và email thành bắt buộc.
+- Đăng ký xong (kể cả trang `/register`) hiện mã doanh nghiệp, tên đăng nhập, mật khẩu kèm nút sao chép. Mật khẩu chỉ giữ trong state.
+- Popup đăng ký không tự mở khi khách đang điền form hoặc vừa tạo tài khoản; ở màn thành công bấm nền, Esc, Back không đóng popup.
+### Removed
+- Lời gọi `lead-registrations` ở web và các file `register-success-view.tsx`, `actions/lead`, `config/lead.ts`, type request/response của lead.
+
 ## [Unreleased] - 2026-12-25 (Cước chở hàng cộng vào giá hàng, gỡ chứng từ thuế còn giữ)
 Đợt 4b-3 và 4b-4 phần (c). Deploy BE trước FE.
 ### Added

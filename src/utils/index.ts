@@ -37,3 +37,4 @@ export * from './concurrency';
 export * from './project-doors';
 export * from './profile-pricing';
 export * from './einvoice-xml';
+export * from './organization-register';

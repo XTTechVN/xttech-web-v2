@@ -13,10 +13,11 @@ interface TextFieldProps {
   placeholder: string;
   value: string;
   onChange: (value: string) => void;
+  onBlur?: () => void;
   error?: string;
 }
 
-export function ConsultationTextField({ type = 'text', placeholder, value, onChange, error }: TextFieldProps) {
+export function ConsultationTextField({ type = 'text', placeholder, value, onChange, onBlur, error }: TextFieldProps) {
   return (
     <div className="space-y-1">
       <input
@@ -24,6 +25,7 @@ export function ConsultationTextField({ type = 'text', placeholder, value, onCha
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
         className={cn(
           FIELD_BASE,
           'placeholder:text-slate-400 text-slate-900',
