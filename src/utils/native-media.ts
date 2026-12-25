@@ -5,6 +5,9 @@ import type { MediaAlbums, MediaAsset, MediaPage, MediaPermission, NativeMediaPl
 // và nơi gọi dùng lại <input type="file">.
 const plugin = registerPlugin<NativeMediaPlugin>('NativeMedia');
 
+/** Cạnh dài tối đa của ảnh gửi trong chat, khớp mặc định của `compressImage` */
+const IMAGE_MAX_SIDE = 2560;
+
 /** 1MB mỗi khúc: sau base64 khoảng 1,4MB, đủ nhỏ cho một lần gọi cầu nối */
 const CHUNK_BYTES = 1024 * 1024;
 
@@ -61,11 +64,11 @@ export const NativeMedia = {
     return plugin.getAssets({ albumId, offset, limit });
   },
 
-  /** Đọc tệp gốc của một ảnh/video thành `File` (đọc từng khúc để video lớn không nằm trọn trong một lần gọi). Lỗi: ném MediaReadError */
-  async readFile(asset: MediaAsset): Promise<File> {
+  /** Đọc một ảnh/video thành `File`; ảnh được app thu nhỏ sẵn nếu bản app hỗ trợ (`resized`) (đọc từng khúc để video lớn không nằm trọn trong một lần gọi). Lỗi: ném MediaReadError */
+  async readFile(asset: MediaAsset): Promise<{ file: File; resized: boolean }> {
     let handle: string | null = null;
     try {
-      const prepared = await plugin.prepareAsset({ id: asset.id });
+      const prepared = await plugin.prepareAsset({ id: asset.id, ...(asset.kind === 'image' ? { maxSide: IMAGE_MAX_SIDE } : {}) });
       handle = prepared.handle;
       const parts: Blob[] = [];
       let offset = 0;
@@ -77,7 +80,7 @@ export const NativeMedia = {
         if (chunk.length < CHUNK_BYTES) break;
       }
       if (offset === 0) throw new MediaReadError('Tệp rỗng');
-      return new File(parts, prepared.name, { type: prepared.mimeType });
+      return { file: new File(parts, prepared.name, { type: prepared.mimeType }), resized: prepared.resized === true };
     } catch (e) {
       throw e instanceof MediaReadError ? e : new MediaReadError('Không đọc được ảnh hoặc video đã chọn.');
     } finally {

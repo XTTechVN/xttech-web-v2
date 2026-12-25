@@ -29,6 +29,8 @@
   --st-expired: #888888;
   --st-expired-bg: #222222;
 
+  --curtain-lead-raw: #e7f9fc; /* Lớp mở đường của màn che vào hệ thống */
+
   /* Màu nhấn & nền gradient trang chủ công khai (hero) */
   --hero-accent-raw: linear-gradient(135deg, #0097b2 0%, #4eb622 100%);
   --hero-accent-hover-raw: linear-gradient(135deg, #00849c 0%, #43a31c 100%);
@@ -44,6 +46,7 @@
   --color-primary: var(--color-primary-raw);
   --color-secondary: var(--color-secondary-raw);
 
+  --color-curtain-lead: var(--curtain-lead-raw);
   --color-hero-accent: var(--hero-accent-solid);
   --color-hero-accent-hover: #00849c;
   --color-hero-ink: var(--hero-ink-raw);

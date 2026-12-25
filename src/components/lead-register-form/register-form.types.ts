@@ -1,13 +1,3 @@
-export interface RegisterFormState {
-  fullName: string;
-  phone: string;
-  email: string;
-  companyName: string;
-  note: string;
-}
-
-export type RegisterFormErrors = Partial<Record<keyof RegisterFormState, string>>;
-
 export interface CountdownSnapshot {
   days: number;
   hours: number;
@@ -20,15 +10,10 @@ export interface RegisterInlineFormProps {
   onBack: () => void;
   variant?: 'inline' | 'modal' | 'compact';
   isOpen?: boolean;
+  /** Gọi khi đã tạo xong tài khoản. */
   onSuccess?: () => void;
+  /** Báo khi form đang gửi hoặc đang hiện tài khoản vừa tạo. */
+  onLockChange?: (locked: boolean) => void;
 }
 
 export type HeroRegisterInlineFormProps = RegisterInlineFormProps;
-
-export const INITIAL_REGISTER_FORM: RegisterFormState = {
-  fullName: '',
-  phone: '',
-  email: '',
-  companyName: '',
-  note: '',
-};

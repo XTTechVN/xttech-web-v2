@@ -7,11 +7,15 @@ import { Download } from 'lucide-react';
 import { Alert } from '@/components';
 import { Button, DateTimeField, SearchField, TabState, Tag } from '@/components-remake';
 import { getArApAgingReport } from '@/actions';
+import { useCan } from '@/hooks';
 import type { ArApAgingItem } from '@/types';
 import { formatCurrency, getErrorMessage } from '@/utils';
 import { exportArApAgingExcel } from './ar-ap-export';
+import { DebtConfirmationDrawer } from './debt-confirmation-drawer';
+import { PAYABLE_AGING_NOTES } from './debts.constants';
 import { PartnerAgingTable } from './partner-aging-table';
 import { PartnerLedgerPanel } from './partner-ledger-panel';
+import { PayablesDueSection } from './payables-due-section';
 
 interface PartnerAgingSectionProps {
   kind: 'receivable' | 'payable';
@@ -24,6 +28,8 @@ export function PartnerAgingSection({
   refreshSignal = 0,
   onOpenVoucherDetail,
 }: PartnerAgingSectionProps) {
+  const { can } = useCan();
+  const [confirmPartner, setConfirmPartner] = useState<ArApAgingItem | null>(null);
   const [search, setSearch] = useState('');
   const [asOfDate, setAsOfDate] = useState<string>(() => dayjs().format('YYYY-MM-DD'));
   const [selectedPartner, setSelectedPartner] = useState<ArApAgingItem | null>(null);
@@ -39,6 +45,11 @@ export function PartnerAgingSection({
   });
 
   const items = report?.items || [];
+  const confirmPartnerType = kind === 'payable' ? 'supplier' : 'customer';
+  const getConfirmAction = (partner: ArApAgingItem) =>
+    can('finance:read') && partner.partnerType === confirmPartnerType
+      ? () => setConfirmPartner(partner)
+      : undefined;
   const title =
     kind === 'receivable' ? 'Phải thu Khách hàng (TK 131)' : 'Phải trả Nhà cung cấp (TK 331)';
 
@@ -71,6 +82,14 @@ export function PartnerAgingSection({
         <Tag>100% Sổ Tài chính</Tag>
       </div>
 
+      {kind === 'payable' && (
+        <ul className="space-y-0.5 text-xs text-slate-500">
+          {PAYABLE_AGING_NOTES.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      )}
+
       {isError && (
         <Alert variant="danger" title="Không thể tải báo cáo tuổi nợ">
           {getErrorMessage(error)}
@@ -84,8 +103,26 @@ export function PartnerAgingSection({
         empty={items.length === 0}
         emptyText={`Chưa có số dư công nợ ${kind === 'receivable' ? 'phải thu 131' : 'phải trả 331'} tại ngày ${asOfDate}.`}
       >
-        <PartnerAgingTable items={items} onSelectPartner={setSelectedPartner} />
+        <PartnerAgingTable kind={kind} items={items} onSelectPartner={setSelectedPartner} getConfirmAction={getConfirmAction} />
       </TabState>
+
+      {kind === 'payable' && (
+        <PayablesDueSection
+          asOfDate={asOfDate}
+          refreshSignal={refreshSignal}
+          onOpenVoucherDetail={onOpenVoucherDetail}
+        />
+      )}
+
+      {confirmPartner && (
+        <DebtConfirmationDrawer
+          key={confirmPartner.partnerId}
+          kind={kind}
+          partnerId={confirmPartner.partnerId}
+          partnerName={confirmPartner.partnerName}
+          onClose={() => setConfirmPartner(null)}
+        />
+      )}
 
       {selectedPartner && (
         <PartnerLedgerPanel

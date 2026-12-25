@@ -45,6 +45,7 @@ export const RECEIPT_REASON_MAP: Record<string, string> = {
   scrap: 'Thanh lý phế liệu',
   supplier_return: 'Trả hàng nhà cung cấp',
   issue_return: 'Nhập lại từ phiếu xuất',
+  value_adjustment: 'Điều chỉnh giá trị theo hóa đơn',
 };
 
 export const RETURN_BLOCKED_REASON_MAP: Record<ReturnBlockedReason, string> = {
@@ -174,3 +175,7 @@ export const FRAME_SHAPE_LABEL_MAP: Record<string, string> = {
   circle: 'Hình tròn',
   ellipse: 'Hình elip',
 };
+
+/** Câu nhắc khi phiếu trả NCC có thuế: thuế chỉ ghi giảm khi có hóa đơn trả hàng */
+export const returnVatNotice = (amount: string) =>
+  `Thuế GTGT của hàng trả ${amount} được ghi giảm khi kế toán ghi hóa đơn trả hàng của nhà cung cấp. Xem mục Hàng trả chờ hóa đơn ở Công nợ.`;

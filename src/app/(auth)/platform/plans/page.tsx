@@ -8,19 +8,21 @@ import { Button, PageHeading, SearchField, Tabs, Tag } from '@/components-remake
 import { TabState } from '@/components-remake/tab-state';
 import { DataTable, type Column } from '@/components-remake/data-table';
 import { useDebounce } from '@/hooks';
-import { createPricingPlan, getPricingModules, getPricingPlans, updatePricingPlan } from '@/actions';
+import { createPricingPlan, getPlatformOrganizations, getPricingModules, getPricingPlans, updatePricingPlan } from '@/actions';
 import type { PricingPlan, PricingPlanInput } from '@/types';
 import { ListState } from '../_components/states';
+import { StatCards } from '../_components/charts/stat-cards';
+import { orgStats } from '../_utils/org-stats';
 import { NEW_PLAN, capOf, limitText, priceOf, priceText } from './_components/plan-data';
 import { PlanDrawer } from './_components/plan-drawer';
 import { AddonsTab } from './_components/addons-tab';
 import { TrialSettings } from './_components/trial-settings';
-import { SubscriptionsTab } from './_components/subscriptions-tab';
+import { PriceListTab } from './_components/price-list-tab';
 
 const TABS = [
   { value: 'plans', label: 'Gói combo' },
-  { value: 'addons', label: 'Gói lẻ' },
-  { value: 'orgs', label: 'Doanh nghiệp đang dùng' },
+  { value: 'addons', label: 'Mua thêm' },
+  { value: 'price-list', label: 'Bảng giá chuẩn' },
 ] as const;
 
 const StatusTag = ({ p }: { p: PricingPlan }) => <Tag tone={p.active ? 'green' : 'slate'}>{p.active ? 'Đang bán' : 'Ngừng bán'}</Tag>;
@@ -34,6 +36,9 @@ export default function PlatformPlansPage() {
   const term = useDebounce(search.trim().toLowerCase(), 300);
   const [tab, setTab] = useState<(typeof TABS)[number]['value']>('plans');
   const plansQ = useQuery({ queryKey: ['pricing', 'plans'], queryFn: getPricingPlans });
+  const orgsQ = useQuery({ queryKey: ['platform-orgs'], queryFn: getPlatformOrganizations });
+  const [now] = useState(() => Date.now());
+  const stats = orgsQ.data ? orgStats(orgsQ.data, now) : null;
   const modulesQ = useQuery({ queryKey: ['pricing', 'modules'], queryFn: getPricingModules });
   const plans = plansQ.data ?? [];
   const shown = term ? plans.filter((p) => [p.name, p.code, p.description].some((t) => t.toLowerCase().includes(term))) : plans;
@@ -76,7 +81,20 @@ export default function PlatformPlansPage() {
 
   return (
     <div className="p-4 md:p-6">
-      <PageHeading title="Gói dịch vụ" description="Bảng giá XT Tech: gói combo, gói lẻ và gói của từng doanh nghiệp." />
+      <PageHeading eyebrow="Doanh thu" title="Gói dịch vụ" description="Bảng giá XT Tech: gói combo, mục mua thêm và giá mua lẻ. Đổi gói cho doanh nghiệp ở mục Doanh nghiệp." />
+
+      {stats && plansQ.data && (
+        <div className="mb-4">
+          <StatCards
+            items={[
+              { label: 'Gói combo đang bán', value: plans.filter((p) => p.active).length, unit: 'gói' },
+              { label: 'Đang trả phí', value: stats.paid, unit: 'doanh nghiệp' },
+              { label: 'Đang dùng thử', value: stats.trial, unit: 'doanh nghiệp' },
+              { label: 'Sắp hết hạn', value: stats.expiring.length, unit: 'trong 30 ngày' },
+            ]}
+          />
+        </div>
+      )}
 
       <Tabs tabs={[...TABS]} value={tab} onChange={setTab} label="Quản lý gói" className="mb-4 !px-0" />
 
@@ -91,8 +109,8 @@ export default function PlatformPlansPage() {
           </div>
         </div>
       )}
-      {tab === 'orgs' && <SubscriptionsTab plans={plans} />}
       {tab === 'addons' && <AddonsTab />}
+      {tab === 'price-list' && <PriceListTab plans={plans} loading={plansQ.isLoading} error={plansQ.isError} onRetry={() => plansQ.refetch()} />}
       {tab === 'plans' &&
         (plansQ.isLoading ? (
           <ListState kind="loading" />

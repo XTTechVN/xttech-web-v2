@@ -314,6 +314,12 @@ export function ProjectFloorsPositions({ projectId }: ProjectFloorsPositionsProp
         templateDoorName={studioTemplateDoorName}
         onOpenTemplatePicker={isStudioSketchMode ? undefined : handleOpenReplaceTemplatePicker}
         onCustomSave={handleStudioCustomSave}
+        apexContext={{
+          projectId,
+          positionId: editingStudioPosition?.id ?? null,
+          revision: editingStudioPosition?.revision ?? null,
+          glassId: editingStudioPosition?.glassId ?? null,
+        }}
         historyContent={
           editingStudioPosition && can('project_door_position:read') ? (
             <PositionHistoryTimeline

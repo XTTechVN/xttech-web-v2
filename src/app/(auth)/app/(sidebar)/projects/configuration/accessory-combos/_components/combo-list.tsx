@@ -3,7 +3,7 @@
 import { CatalogOriginTags } from '@/components/catalog';
 import { DataTable, Tag, type Column, type TagTone } from '@/components-remake';
 import { getDoorTypeConfig, type AccessoryCombo } from '@/types';
-import { formatCurrency } from '@/utils';
+import { formatCurrency, getComboTotalPrice } from '@/utils';
 
 export const APPLY_FOR: Record<string, { label: string; tone: TagTone }> = {
   khung: { label: 'Khung', tone: 'slate' },
@@ -53,7 +53,7 @@ const COLUMNS: Column<AccessoryCombo>[] = [
     key: 'price',
     header: 'Tổng giá',
     className: 'w-36 whitespace-nowrap text-right tabular-nums',
-    render: (c) => formatCurrency(c.totalComboPrice || 0),
+    render: (c) => formatCurrency(getComboTotalPrice(c.comboItems)),
   },
   {
     key: 'doors',
@@ -95,7 +95,7 @@ export function ComboList({ rows, onOpen }: Props) {
             {c.isDefault && <Tag tone="amber">Mặc định</Tag>}
           </p>
           <p className="text-xs text-slate-500">
-            {count(c)} · {formatCurrency(c.totalComboPrice || 0)}
+            {count(c)} · {formatCurrency(getComboTotalPrice(c.comboItems))}
           </p>
         </div>
       )}

@@ -7,9 +7,21 @@ import { getAssistantConversation } from '@/actions/assistant';
 import { AssistantRequestError, streamAssistantMessage } from '@/actions/assistant/stream';
 import { APEX_DOOR_TOOL_NAMES, ASSISTANT_ERROR_MAP } from '@/config/assistant';
 import { useGuideStore } from '@/stores/useGuideStore';
-import { applyStreamEvent, assistantErrorMessage, placeDoorBatch, toChatEntry } from '@/utils/assistant';
+import { applyStreamEvent, assistantErrorMessage, placeDoorBatch, placeDoorEdit, toChatEntry, toDoorEdit } from '@/utils/assistant';
 import { invalidateProjectDoorData, projectIdFromPath } from '@/utils/project-doors';
-import type { ApexBatchUndoResult, AssistantAttachment, AssistantChatEntry, AssistantFeedback, AssistantThinkingLevel } from '@/types';
+import { applyStudioDesign, studioContextFor } from '@/utils/studio-apex';
+import type {
+  ApexBatchUndoResult,
+  ApexEditUndoResult,
+  AssistantAttachment,
+  AssistantChatEntry,
+  AssistantDraft,
+  AssistantFeedback,
+  AssistantPendingDrawing,
+  AssistantProjectRef,
+  AssistantStudioDesignEntry,
+  AssistantThinkingLevel,
+} from '@/types';
 import { useAssistantDrafts } from './use-assistant-drafts';
 import { ASSISTANT_STATUS_KEY } from './use-assistant-status';
 import { useCan } from './use-can';
@@ -24,6 +36,25 @@ interface Turn {
   attachments: AssistantAttachment[];
   /** Dự án đang mở lúc gửi: gửi lại vẫn vào đúng dự án đó */
   projectId?: number;
+  pendingDrawing?: AssistantPendingDrawing;
+  continueDraftId?: string;
+}
+
+/** Phần thêm của một tin do giao diện tự gửi (đọc bản vẽ, tạo cửa tiếp) */
+export interface AssistantSendExtra {
+  projectId?: number;
+  pendingDrawing?: AssistantPendingDrawing;
+  continueDraftId?: string;
+  /** Mã tin cố định để gửi lại không nhân đôi */
+  clientMessageId?: string;
+}
+
+export type AssistantSend = (content: string, attachments?: AssistantAttachment[], extra?: AssistantSendExtra) => Promise<void>;
+
+interface ChatOptions {
+  /** Máy chủ đã xác định dự án và câu trả lời đã xong */
+  onProject?: (project: AssistantProjectRef) => void;
+  onDraftConfirmed?: (draft: AssistantDraft) => void;
 }
 
 interface TurnOutcome {
@@ -32,7 +63,7 @@ interface TurnOutcome {
   error: string;
 }
 
-const replyPlaceholder = ({ content, clientMessageId, replyKey, attachments, projectId }: Turn): AssistantChatEntry => ({
+const replyPlaceholder = ({ replyKey, ...retry }: Turn): AssistantChatEntry => ({
   key: replyKey,
   role: 'assistant',
   content: '',
@@ -42,11 +73,16 @@ const replyPlaceholder = ({ content, clientMessageId, replyKey, attachments, pro
   tours: [],
   choices: [],
   doorBatches: [],
-  retry: { content, clientMessageId, attachments, projectId },
+  doorEdits: [],
+  retry,
 });
 
 /** `thinkingLevel`: mức người dùng đã chọn, áp dụng cho cả tin gửi mới lẫn gửi lại */
-export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
+export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel, options?: ChatOptions) {
+  const optionsRef = useRef(options);
+  useEffect(() => {
+    optionsRef.current = options;
+  });
   const queryClient = useQueryClient();
   const pathname = usePathname();
   const { can } = useCan();
@@ -62,7 +98,8 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
   // Tin gửi hỏng trước khi server nhận: gửi lại đúng nội dung thì giữ clientMessageId để không nhân đôi
   const unsentRef = useRef<{ content: string; conversationId: string | null; clientMessageId: string; files: string; projectId?: number } | null>(null);
 
-  const { draftActions, runDraftAction, refreshDrafts } = useAssistantDrafts(conversationRef, setEntries);
+  const onDraftConfirmed = useCallback((draft: AssistantDraft) => optionsRef.current?.onDraftConfirmed?.(draft), []);
+  const { draftActions, runDraftAction, refreshDrafts } = useAssistantDrafts(conversationRef, setEntries, onDraftConfirmed);
 
   const switchConversation = useCallback((id: string | null) => {
     conversationRef.current = id;
@@ -88,9 +125,13 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
       let accepted = false;
       let finished = false;
       let hasDraft = false;
-      let createdDoorsProject: number | undefined;
+      let touchedDoorsProject: number | undefined;
+      let turnProject = turn.projectId;
+      let resolved: AssistantProjectRef | undefined;
       let error = '';
       const isCurrent = () => controllerRef.current === controller;
+      const ticket = loadRef.current;
+      const isCurrentConversation = () => ticket === loadRef.current;
       const patchReply = (patch: (entry: AssistantChatEntry) => AssistantChatEntry) =>
         setEntries((list) => list.map((e) => (e.key === turn.replyKey ? patch(e) : e)));
 
@@ -104,7 +145,14 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
             conversationId: conversationRef.current,
             content: turn.content,
             clientMessageId: turn.clientMessageId,
-            context: { path: pathname.slice(0, 200), guide, projectId: turn.projectId },
+            context: {
+              path: pathname.slice(0, 200),
+              guide,
+              projectId: turn.projectId,
+              pendingDrawing: turn.pendingDrawing,
+              continueDraftId: turn.continueDraftId,
+              studio: studioContextFor(turn.projectId), // chụp lúc gửi, gửi lại thì chụp bản mới
+            },
             attachmentIds: turn.attachments.map((a) => a.id),
             thinkingLevel,
           },
@@ -121,12 +169,33 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
               }
               if (event.event === 'done' || event.event === 'error') finished = true;
               if (event.event === 'draft') hasDraft = true;
-              // Công cụ đã chạy thì dữ liệu dự án có thể đã đổi, kể cả khi mất sự kiện `doors` sau đó
-              if (event.event === 'tool' && APEX_DOOR_TOOL_NAMES.includes(event.data.name)) createdDoorsProject = turn.projectId;
+              // Công cụ đã chạy thì dữ liệu dự án có thể đã đổi, kể cả khi mất sự kiện `doors`, `doors_edited` sau đó
+              if (event.event === 'tool' && APEX_DOOR_TOOL_NAMES.includes(event.data.name)) touchedDoorsProject = turnProject;
+              if (event.event === 'project') {
+                resolved = event.data;
+                turnProject = event.data.projectId;
+                return;
+              }
+              if (event.event === 'studio_design') {
+                const studio = applyStudioDesign(event.data);
+                patchReply((entry) => ({
+                  ...entry,
+                  studioDesigns: [...(entry.studioDesigns ?? []).filter((item) => item.design.designId !== studio.design.designId), studio],
+                }));
+                return;
+              }
               if (event.event === 'doors') {
                 invalidateProjectDoorData(event.data.projectId);
                 if (canSyncPreview) void startPositionPreviewSync(event.data.projectId);
                 setEntries((list) => placeDoorBatch(list, turn.replyKey, event.data));
+                return;
+              }
+              if (event.event === 'doors_edited') {
+                const edit = toDoorEdit(event.data);
+                if (!edit) return;
+                invalidateProjectDoorData(edit.projectId);
+                if (canSyncPreview) void startPositionPreviewSync(edit.projectId);
+                setEntries((list) => placeDoorEdit(list, turn.replyKey, edit));
                 return;
               }
               patchReply((entry) => applyStreamEvent(entry, event));
@@ -142,7 +211,7 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
       }
 
       const aborted = controller.signal.aborted;
-      if (createdDoorsProject) invalidateProjectDoorData(createdDoorsProject);
+      if (touchedDoorsProject) invalidateProjectDoorData(touchedDoorsProject);
       if (isCurrent()) {
         controllerRef.current = null;
         setStreaming(false);
@@ -155,14 +224,15 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
       }
       void queryClient.invalidateQueries({ queryKey: [ASSISTANT_STATUS_KEY] });
       void queryClient.invalidateQueries({ queryKey: [ASSISTANT_CONVERSATIONS_KEY] });
+      if (resolved && finished && !aborted && isCurrentConversation()) optionsRef.current?.onProject?.(resolved);
       return { accepted, aborted, error };
     },
     [canSyncPreview, pathname, queryClient, refreshDrafts, switchConversation, thinkingLevel],
   );
 
   /** Xong khi server đã nhận tin; ném lỗi khi chưa nhận để ô nhập giữ nguyên nội dung */
-  const send = useCallback(
-    (content: string, attachments: AssistantAttachment[] = []) =>
+  const send = useCallback<AssistantSend>(
+    (content, attachments = [], extra = {}) =>
       new Promise<void>((resolve, reject) => {
         if (controllerRef.current) {
           setSendError('Trợ lý đang trả lời, hãy chờ xong hoặc bấm Dừng trả lời.');
@@ -171,14 +241,15 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
         }
         const previous = unsentRef.current;
         const files = attachments.map((a) => a.id).join(',');
-        const projectId = projectIdFromPath(pathname);
+        const projectId = extra.projectId ?? projectIdFromPath(pathname);
         const reuse = previous && previous.content === content && previous.files === files && previous.projectId === projectId && previous.conversationId === conversationRef.current;
-        const clientMessageId = reuse ? previous.clientMessageId : crypto.randomUUID();
+        const clientMessageId = extra.clientMessageId ?? (reuse ? previous.clientMessageId : crypto.randomUUID());
         unsentRef.current = null;
-        const turn: Turn = { content, clientMessageId, replyKey: `a-${clientMessageId}`, attachments, projectId };
+        const { pendingDrawing, continueDraftId } = extra;
+        const turn: Turn = { content, clientMessageId, replyKey: `a-${clientMessageId}`, attachments, projectId, pendingDrawing, continueDraftId };
         const userKey = `u-${clientMessageId}`;
         const startedIn = conversationRef.current;
-        setEntries((list) => [...list, { key: userKey, role: 'user', content, status: 'ok', drafts: [], tables: [], tours: [], choices: [], doorBatches: [], attachments }, replyPlaceholder(turn)]);
+        setEntries((list) => [...list, { key: userKey, role: 'user', content, status: 'ok', drafts: [], tables: [], tours: [], choices: [], doorBatches: [], doorEdits: [], attachments }, replyPlaceholder(turn)]);
 
         void runTurn(turn, resolve).then((outcome) => {
           if (outcome.accepted) return;
@@ -199,8 +270,8 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
       setEntries((list) =>
         list.flatMap((e) => {
           if (e.key !== failed.key) return [e];
-          // Tin hỏng đã có thẻ nháp, bảng, thẻ chỉ dẫn hoặc loạt cửa thì giữ lại, câu trả lời mới nằm ngay sau
-          return e.drafts.length || e.tables.length || e.tours.length || e.doorBatches.length ? [{ ...e, retry: undefined }, next] : [next];
+          // Tin hỏng đã có thẻ nháp, bảng, thẻ chỉ dẫn, thẻ đính kèm, loạt cửa hoặc lần sửa cửa thì giữ lại, câu trả lời mới nằm ngay sau
+          return e.drafts.length || e.tables.length || e.tours.length || e.doorBatches.length || e.doorEdits.length || e.studioDesigns?.length || e.cards?.length ? [{ ...e, retry: undefined }, next] : [next];
         }),
       );
       void runTurn(turn, () => undefined);
@@ -257,6 +328,30 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
     [],
   );
 
+  const setEditUndone = useCallback(
+    (editId: string, undo: ApexEditUndoResult) =>
+      setEntries((list) =>
+        list.map((e) =>
+          e.doorEdits.some((edit) => edit.editId === editId)
+            ? { ...e, doorEdits: e.doorEdits.map((edit) => (edit.editId === editId ? { ...edit, undo } : edit)) }
+            : e,
+        ),
+      ),
+    [],
+  );
+
+  const setStudioDesign = useCallback(
+    (next: AssistantStudioDesignEntry) =>
+      setEntries((list) =>
+        list.map((e) =>
+          e.studioDesigns?.some((item) => item.design.designId === next.design.designId)
+            ? { ...e, studioDesigns: e.studioDesigns.map((item) => (item.design.designId === next.design.designId ? next : item)) }
+            : e,
+        ),
+      ),
+    [],
+  );
+
   return {
     conversationId,
     entries,
@@ -273,5 +368,7 @@ export function useAssistantChat(thinkingLevel?: AssistantThinkingLevel) {
     runDraftAction,
     setFeedback,
     setBatchUndone,
+    setEditUndone,
+    setStudioDesign,
   };
 }

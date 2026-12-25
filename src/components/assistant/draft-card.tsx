@@ -13,6 +13,8 @@ import {
   ASSISTANT_WARNING_MAP,
   DANGER_WARNING_CODES,
 } from '@/config/assistant';
+import { APEX_CONTINUATION_NOTE, APEX_CONTINUE_LABEL } from '@/config/assistant';
+import { wasContinued } from '@/utils/apex-continuation';
 import { cn } from '@/utils/cn';
 import { formatCountdown, safeAppPath } from '@/utils/assistant';
 import { withHighlight } from '@/utils/highlight-row';
@@ -25,6 +27,8 @@ interface Props {
   action?: AssistantDraftActionState;
   onAction: (draftId: string, action: AssistantDraftAction) => void;
   onNavigate: () => void;
+  /** Gửi việc làm tiếp của thẻ tạo dự án (chỉ khi chưa gửi) */
+  onContinue?: (draft: AssistantDraft) => void;
 }
 
 /** Số giây còn lại của bản nháp; chỉ chạy đồng hồ khi nháp còn chờ */
@@ -38,7 +42,7 @@ function useSecondsLeft(expiresAt: string, active: boolean) {
   return Math.max(0, Math.floor((Date.parse(expiresAt) - now) / 1000));
 }
 
-export function DraftCard({ draft, action, onAction, onNavigate }: Props) {
+export function DraftCard({ draft, action, onAction, onNavigate, onContinue }: Props) {
   const secondsLeft = useSecondsLeft(draft.expiresAt, draft.status === 'pending');
   const status = draft.status === 'pending' && secondsLeft === 0 ? 'expired' : draft.status;
   const kind = ASSISTANT_DRAFT_KIND_MAP[draft.kind] ?? ASSISTANT_DRAFT_FALLBACK;
@@ -71,6 +75,8 @@ export function DraftCard({ draft, action, onAction, onNavigate }: Props) {
           ))}
         </ul>
       )}
+
+      {draft.continuation && status === 'pending' && <p className="mt-3 text-xs text-slate-600">{APEX_CONTINUATION_NOTE[draft.continuation]}</p>}
 
       {errorText && (
         <p role="alert" className="mt-3 text-sm text-red-600">
@@ -111,6 +117,14 @@ export function DraftCard({ draft, action, onAction, onNavigate }: Props) {
             Kiểm tra lại
           </Button>
           <Button disabled>{confirmLabel}</Button>
+        </div>
+      )}
+
+      {status === 'confirmed' && draft.continuation && onContinue && !wasContinued(draft.id) && (
+        <div className="mt-2 flex justify-end">
+          <Button variant="outline" onClick={() => onContinue(draft)}>
+            {APEX_CONTINUE_LABEL[draft.continuation]}
+          </Button>
         </div>
       )}
 

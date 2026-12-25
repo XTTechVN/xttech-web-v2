@@ -14,6 +14,7 @@ export interface AssistantDraftActionState {
 export function useAssistantDrafts(
   conversationRef: RefObject<string | null>,
   setEntries: Dispatch<SetStateAction<AssistantChatEntry[]>>,
+  onConfirmed?: (draft: AssistantDraft) => void,
 ) {
   const [draftActions, setDraftActions] = useState<Record<string, AssistantDraftActionState>>({});
 
@@ -37,24 +38,28 @@ export function useAssistantDrafts(
     async (draftId: string, action: AssistantDraftAction) => {
       setAction(draftId, { pending: action, error: '' });
       try {
+        let done: AssistantDraft | undefined;
         if (action === 'refresh') {
-          await refreshDrafts();
+          done = (await refreshDrafts()).find((d) => d.id === draftId);
         } else {
-          const view = await (action === 'confirm' ? confirmAssistantDraft : cancelAssistantDraft)(draftId);
-          applyDrafts([view]);
-          if (view.status === 'confirmed') invalidateAssistantWorkData();
+          done = await (action === 'confirm' ? confirmAssistantDraft : cancelAssistantDraft)(draftId);
+          applyDrafts([done]);
+          if (done.status === 'confirmed') invalidateAssistantWorkData();
         }
         setAction(draftId, { pending: null, error: '' });
+        if (done?.status === 'confirmed') onConfirmed?.(done);
       } catch (error) {
         const message = assistantErrorMessage(error, 'Không thực hiện được, hãy thử lại.');
         // Server không trả thẻ khi lỗi: tải lại để lấy trạng thái thật
         const drafts = await refreshDrafts().catch(() => []);
-        const confirmed = drafts.find((d) => d.id === draftId)?.status === 'confirmed';
+        const found = drafts.find((d) => d.id === draftId);
+        const confirmed = found?.status === 'confirmed';
         if (confirmed) invalidateAssistantWorkData();
         setAction(draftId, { pending: null, error: confirmed ? '' : message });
+        if (found && confirmed) onConfirmed?.(found);
       }
     },
-    [setAction, refreshDrafts, applyDrafts],
+    [setAction, refreshDrafts, applyDrafts, onConfirmed],
   );
 
   return { draftActions, runDraftAction, refreshDrafts };

@@ -23,7 +23,7 @@ import { cogsKey, getClosingErrorMessage, useClosingPreview, type CogsOverrides 
 interface ClosingWizardSectionProps {
   onOpenVoucherDetail: (voucherId: number) => void;
   onClosingExecuted?: () => void;
-  onNavigateTab?: (tab: ClosingCheckTarget) => void;
+  onNavigateTab?: (tab: ClosingCheckTarget, period: { year: number; month: number }) => void;
 }
 
 type ConfirmMode = 'run' | 'rerun';
@@ -227,7 +227,7 @@ export function ClosingWizardSection({
         >
           {preview && (
             <div className="space-y-4">
-              <ClosingChecklist checks={preview.checks} onNavigateTab={onNavigateTab} />
+              <ClosingChecklist checks={preview.checks} onNavigateTab={(tab) => onNavigateTab?.(tab, { year, month })} />
               <ClosingCogsTable
                 candidates={previewState.candidates}
                 overrides={cogsOverrides}

@@ -198,6 +198,7 @@ export function AccountantVoucherForm({
           lines={lines}
           lookups={lookups}
           voucherType={header.voucherType}
+          headerBankAccountId={header.bankAccountId}
           disabled={disabled}
           onChangeLines={handleLinesChange}
           onApplyTemplate={onApplyTemplate}

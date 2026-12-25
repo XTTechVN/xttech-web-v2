@@ -19,7 +19,6 @@ export const DEFAULT_VALUES: AccessoryComboCreate = {
   description: '',
   brandId: null,
   comboItems: [],
-  totalComboPrice: 0,
   isDefault: false,
   isActive: true,
 };
@@ -159,13 +158,10 @@ export function buildAccessoryOptions(
 
 export function buildComboSubmitPayload(
   data: AccessoryComboCreate,
-  suggestedTotal: number,
   accessories: Accessory[],
   combo?: AccessoryCombo | null,
   brandId?: number | null,
 ): AccessoryComboCreate {
-  let finalPrice = Number(data.totalComboPrice);
-  if ((!finalPrice || finalPrice <= 0) && suggestedTotal > 0) finalPrice = suggestedTotal;
   const cleanedItems = (data.comboItems || [])
     .filter((item) => Number(item.accessoryId) > 0)
     .map((item) => {
@@ -185,7 +181,6 @@ export function buildComboSubmitPayload(
 
   return {
     ...data,
-    totalComboPrice: finalPrice,
     comboItems: cleanedItems,
     doorTypeId: data.doorTypeId ? Number(data.doorTypeId) : null,
     doorTypes: Array.isArray(data.doorTypes) ? data.doorTypes.filter(Boolean) : [],

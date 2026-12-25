@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Lock, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { createProject, getBrandColors, getBrands, getCustomers, getDoorSeriesList, updateProject } from '@/actions';
 import { Input, Textarea } from '@/components';
@@ -31,6 +31,7 @@ const day = (v?: string | null) => (v ? v.slice(0, 10) : '');
 // Thêm hoặc sửa dự án. Khách hàng, mã và trạng thái chỉ chọn khi tạo (sửa giữ nguyên).
 export function ProjectForm({ initial, onDone, onPendingChange }: Props) {
   const { can } = useCan();
+  const isInfoLocked = !!initial?.isInfoLocked;
   const [name, setName] = useState(initial?.name ?? '');
   const [code, setCode] = useState('');
   const [customerId, setCustomerId] = useState('');
@@ -115,12 +116,20 @@ export function ProjectForm({ initial, onDone, onPendingChange }: Props) {
   return (
     <>
       <form id={PROJECT_FORM_ID} onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        {isInfoLocked && (
+          <p id="project-info-locked" className="flex items-start gap-2 rounded-control bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">
+            <Lock size={14} className="mt-0.5 flex-none text-primary" aria-hidden="true" />
+            Dự án đã lập báo giá nên không thể sửa tên dự án, khách hàng và địa chỉ.
+          </p>
+        )}
         <Input
           label="Tên dự án *"
           placeholder="Tên dự án"
           fullWidth
           value={name}
           error={errors.name}
+          disabled={isInfoLocked}
+          aria-describedby={isInfoLocked ? 'project-info-locked' : undefined}
           onChange={(e) => {
             setName(e.target.value);
             touch('name');
@@ -173,6 +182,8 @@ export function ProjectForm({ initial, onDone, onPendingChange }: Props) {
           placeholder="Số nhà, đường, quận, thành phố"
           fullWidth
           value={address}
+          disabled={isInfoLocked}
+          aria-describedby={isInfoLocked ? 'project-info-locked' : undefined}
           onChange={(e) => setAddress(e.target.value)}
         />
 

@@ -1,3 +1,5 @@
+import type { LeadSource } from './lead';
+
 export type Scope = 'own' | 'dept' | 'org';
 export type Effect = 'allow' | 'deny';
 
@@ -70,4 +72,41 @@ export interface InvitationCreated {
   invitation: Invitation;
   inviteLink: string;
   emailSent: boolean;
+}
+
+// Đăng ký doanh nghiệp (công khai)
+export interface OrganizationRegisterValues {
+  name: string;
+  code: string;
+  adminFullName: string;
+  adminPhoneNumber: string;
+  adminEmail: string;
+  adminUsername: string;
+  adminPassword: string;
+}
+
+export type OrganizationRegisterErrors = Partial<Record<keyof OrganizationRegisterValues, string>>;
+
+/** Thông tin kèm theo của form CTA, dùng cho mail báo khách đăng ký mới. */
+export interface OrganizationRegisterExtra {
+  leadSource: LeadSource;
+  region?: string;
+  jobTitle?: string;
+  note?: string;
+}
+
+export interface OrganizationRegisterRequest extends OrganizationRegisterValues, Partial<OrganizationRegisterExtra> {
+  pageUrl?: string;
+}
+
+export interface OrganizationRegisterResponse {
+  id: number;
+  code: string;
+  name: string;
+}
+
+export interface CreatedAccount {
+  code: string;
+  username: string;
+  password: string;
 }

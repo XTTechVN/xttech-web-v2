@@ -36,6 +36,7 @@ function Summary({ data }: { data: MySubscription }) {
     ['Ngày đăng ký', date(s.startedAt)],
     ['Hết hạn', expiry],
   ];
+  if (s.moduleKeys.length) rows.unshift(['Phân hệ mua lẻ', s.moduleKeys.map((k) => moduleShortName(k)).join(', ')]);
   return (
     <Block
       id="sub-plan"
@@ -66,11 +67,11 @@ function Addons({ data }: { data: MySubscription }) {
   return (
     <Block
       id="sub-addons"
-      title="Gói lẻ"
+      title="Mua thêm"
       aside={data.addons.length > 0 && <span className="text-xs tabular-nums text-slate-500">{money(total)} / tháng</span>}
     >
       {data.addons.length === 0 ? (
-        <p className="border-t border-slate-100 px-4 py-6 text-center text-sm text-slate-500">Chưa mua gói lẻ nào.</p>
+        <p className="border-t border-slate-100 px-4 py-6 text-center text-sm text-slate-500">Chưa mua thêm gì.</p>
       ) : (
         <ul className="divide-y divide-slate-100 border-t border-slate-100">
           {data.addons.map((a) => (
@@ -100,7 +101,7 @@ const Page = () => {
 
   return (
     <div className="p-4 font-body md:p-6 [&_h1]:font-heading [&_h2]:font-heading [&_h3]:font-heading">
-      <PageHeading title="Gói dịch vụ" description="Gói đăng ký của doanh nghiệp, hạn mức còn lại và các gói lẻ đã mua." />
+      <PageHeading title="Gói dịch vụ" description="Gói đăng ký của doanh nghiệp, hạn mức còn lại và phần đã mua thêm." />
       {q.isError && (
         <p role="alert" className="rounded-block border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {getErrorMessage(q.error, 'Không tải được gói dịch vụ.')}

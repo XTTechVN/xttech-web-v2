@@ -1,3 +1,4 @@
+import type { EvidenceMediaItem } from './cutting-plan';
 import type { ProfilePricingMode } from './profile';
 
 import { ArchConfig, FrameShape, GlassGrilleConfig } from '@/components/door-studio/studio-types';
@@ -7,7 +8,7 @@ export type SupplierType = 'aluminum' | 'accessory' | 'glass' | 'consumable' | '
 
 export type WarehouseItemType = 'profile' | 'accessory' | 'consumable';
 
-export type WarehouseUnit = 'bar' | 'set' | 'pcs' | 'meter' | 'box' | 'bottle';
+export type WarehouseUnit = 'bar' | 'set' | 'pcs' | 'meter' | 'box' | 'bottle' | 'jar';
 
 export type ReceiptType = 'import' | 'export';
 
@@ -19,7 +20,8 @@ export type ReceiptReason =
   | 'adjustment'
   | 'scrap'
   | 'supplier_return'
-  | 'issue_return';
+  | 'issue_return'
+  | 'value_adjustment';
 
 export type ImportReceiptReason = 'purchase' | 'offcut_return' | 'adjustment' | 'issue_return';
 export type ExportReceiptReason = 'production_issue' | 'rework_issue' | 'adjustment' | 'scrap' | 'supplier_return';
@@ -53,6 +55,8 @@ export interface WarehouseSupplier {
   address?: string | null;
   taxCode?: string | null;
   bankAccount?: string | null;
+  /** Số ngày được nợ (0..365); null là chưa khai */
+  paymentTermDays: number | null;
   isActive: boolean;
   createdAt: string;
 }
@@ -65,6 +69,7 @@ export interface WarehouseSupplierCreatePayload {
   address?: string;
   taxCode?: string;
   bankAccount?: string;
+  paymentTermDays?: number | null;
   isActive?: boolean;
 }
 
@@ -197,6 +202,16 @@ export interface WarehouseOffcutCreatePayload {
 /** Cách nhập đơn giá dòng phiếu: theo đơn vị (cây, cái...) hoặc theo kg nhôm */
 export type ReceiptPriceInputMode = 'per_unit' | 'per_kg';
 
+export interface SettledReturnSource {
+  taxInvoiceId: number;
+  invoiceSeries: string | null;
+  invoiceNumber: string;
+  invoiceDate: string;
+  returnableQuantity: number;
+  unitPrice: number;
+  vatUnitAmount: number;
+}
+
 export interface WarehouseReceiptItem {
   id: number;
   receiptId: number;
@@ -220,6 +235,14 @@ export interface WarehouseReceiptItem {
   /** Đang nằm trong phiếu trả chờ duyệt */
   pendingReturnQuantity: number;
   returnableQuantity: number;
+  /** Phiếu nhập gốc: phần còn trả được chưa gắn hóa đơn */
+  unmatchedReturnableQuantity: number;
+  /** Phiếu nhập gốc: phần còn trả được theo từng hóa đơn đã đối chiếu */
+  settledReturnSources: SettledReturnSource[];
+  /** Dòng phiếu trả: số hóa đơn gốc */
+  originalInvoiceNumber: string | null;
+  /** Dòng phiếu trả: thuế GTGT của hàng trả */
+  returnVatAmount: number;
   /** Dòng của phiếu xuất không được nhập lại kho */
   returnBlockedReason: ReturnBlockedReason | null;
   /** Chỉ có trên phiếu nhập gốc trả hàng được */
@@ -331,10 +354,16 @@ export interface WarehouseReceipt {
   productionOrderId?: number | null;
   supplierId?: number | null;
   totalAmount: number;
+  /** Tổng thuế GTGT của hàng trả, 0 nếu không có */
+  returnVatAmount: number;
+  /** Phiếu nhập: nhà cung cấp còn hóa đơn chưa đối chiếu xong */
+  hasUnsettledInvoice: boolean;
   status: ReceiptStatus;
   createdById?: string | null;
   approvedById?: string | null;
   approvedAt?: string | null;
+  /** YYYY-MM-DD, chỉ phiếu nhập */
+  receivedDate: string | null;
   note?: string | null;
   totalItemsCount: number;
   createdAt: string;
@@ -357,6 +386,8 @@ export interface WarehouseReceiptCreatePayload {
   /** Khách hàng / người nhận gõ tay trên phiếu xuất không gắn dự án */
   customerName?: string;
   note?: string;
+  /** YYYY-MM-DD, chỉ phiếu nhập, không sau hôm nay */
+  receivedDate?: string | null;
   approveImmediately?: boolean;
   items: WarehouseReceiptItemCreatePayload[];
 }
@@ -364,7 +395,8 @@ export interface WarehouseReceiptCreatePayload {
 /** Dùng chung cho trả hàng NCC và nhập lại kho từ phiếu xuất */
 export interface ReceiptReturnCreatePayload {
   reason: string;
-  lines: Array<{ sourceLineId: number; quantity: number }>;
+  /** taxInvoiceId chỉ dùng khi trả NCC theo hóa đơn; duy nhất theo cặp (sourceLineId, taxInvoiceId) */
+  lines: Array<{ sourceLineId: number; taxInvoiceId?: number | null; quantity: number }>;
 }
 
 // Shortage Check
@@ -452,10 +484,34 @@ export interface GlassOrder {
   deliveryEvidenceMedia?: Array<Record<string, any>> | null;
   note?: string | null;
   createdAt: string;
+  /** Gợi ý theo đơn giá, không tự ghi vào tổng tiền */
+  referenceAmount?: number | null;
+  canEditPurchaseInfo?: boolean;
   items?: GlassOrderItem[];
   positions?: GlassOrderPositionVisual[];
   supplierName?: string | null;
   projectName?: string | null;
+}
+
+export interface GlassOrderSendPayload {
+  /** null: giữ nguyên */
+  supplierId: number | null;
+  expectedDate: string | null;
+}
+
+export interface GlassOrderReceivePayload {
+  actualDeliveryDate: string;
+  deliveryEvidenceMedia?: EvidenceMediaItem[];
+  note?: string;
+  /** null: giữ nguyên */
+  supplierId: number | null;
+  /** Tổng chưa thuế cả đơn; null: giữ nguyên */
+  totalAmount: number | null;
+}
+
+export interface GlassOrderPurchaseInfoPayload {
+  supplierId: number | null;
+  totalAmount: number;
 }
 
 // Dòng của danh sách đơn đặt kính xuyên dự án (GET /api/v1/glass-orders)
@@ -530,6 +586,8 @@ export interface WarehouseItemHistoryRow {
   occurredAt: string;
   /** Có dấu: dương là nhập, âm là xuất */
   quantity: number;
+  /** Chỉ có giá trị với dòng điều chỉnh giá trị theo hóa đơn */
+  adjustmentAmount?: number | null;
   /** null với phiếu chờ duyệt */
   balanceAfter: number | null;
   /** Số thanh nhôm thừa dùng, không đổi tồn */

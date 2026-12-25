@@ -1,10 +1,8 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Check, ExternalLink, Zap, Layers } from 'lucide-react';
-import { formatVnd, savePercent, type PricingPlan as Plan, type PricingSectionData } from '../_constants/pricing.constants';
-
-type BillingCycle = 'month' | 'year';
+import { CYCLE_MONTHS, formatVnd, savePercent, type Cycle, type PricingPlan as Plan, type PricingSectionData } from '../_constants/pricing.constants';
 
 interface PriceView {
   price: string;
@@ -13,60 +11,37 @@ interface PriceView {
   note: string | null;
 }
 
-const CYCLE_OPTIONS: { id: BillingCycle; label: string }[] = [
-  { id: 'month', label: 'Theo tháng' },
-  { id: 'year', label: 'Theo năm' },
+const CYCLE_OPTIONS: { id: Cycle; label: string; unit: string }[] = [
+  { id: 'm', label: 'Theo tháng', unit: '/tháng' },
+  { id: 'y1', label: '1 năm', unit: '/năm' },
+  { id: 'y2', label: '2 năm', unit: '/2 năm' },
+  { id: 'y3', label: '3 năm', unit: '/3 năm' },
 ];
+const unitOf = (cycle: Cycle) => CYCLE_OPTIONS.find((o) => o.id === cycle)!.unit;
 
 /* Tính nội dung giá hiển thị theo kỳ thanh toán */
-const getPriceView = (plan: Plan, cycle: BillingCycle): PriceView => {
-  // Gói miễn phí
-  if (plan.yearly === null && plan.monthly === null) {
-    return { price: 'Miễn phí', unit: null, note: plan.priceSubText };
-  }
+const getPriceView = (plan: Plan, cycle: Cycle): PriceView => {
+  const total = plan.prices[cycle];
+  if (!total) return { price: 'Miễn phí', unit: null, note: plan.priceSubText };
+  if (cycle === 'm') return { price: formatVnd(total), unit: '/tháng', note: `Thanh toán ${formatVnd(total)}/tháng` };
 
-  const yearly = plan.yearly as number;
-
-  if (cycle === 'month') {
-    // Gói chỉ bán theo năm: hiện giá quy đổi /tháng + ghi chú
-    if (plan.yearlyOnly || plan.monthly === null) {
-      return {
-        price: formatVnd(yearly / 12),
-        unit: '/tháng',
-        note: `Chỉ thanh toán theo năm (${formatVnd(yearly)}/năm)`,
-      };
-    }
-    return {
-      price: formatVnd(plan.monthly),
-      unit: '/tháng',
-      note: `Thanh toán ${formatVnd(plan.monthly)}/tháng`,
-    };
-  }
-
-  const perMonth = `~${formatVnd(yearly / 12)}/tháng`;
-  const percent = !plan.yearlyOnly && plan.monthly !== null ? savePercent(plan.monthly, yearly) : 0;
-  return {
-    price: formatVnd(yearly),
-    unit: '/năm',
-    // chỉ hiện "Tiết kiệm" khi thực sự rẻ hơn trả tháng
-    note: percent > 0 ? `${perMonth} · Tiết kiệm ${percent}%` : perMonth,
-  };
+  const months = CYCLE_MONTHS[cycle];
+  const perMonth = `~${formatVnd(total / months)}/tháng`;
+  const percent = savePercent(plan.prices.m, total, months);
+  // chỉ hiện "Tiết kiệm" khi thực sự rẻ hơn trả tháng
+  return { price: formatVnd(total), unit: unitOf(cycle), note: percent > 0 ? `${perMonth} · Tiết kiệm ${percent}%` : perMonth };
 };
 
-/* % tiết kiệm lớn nhất, để hiện trên nút "Theo năm" */
-const getMaxSave = (plans: Plan[]) =>
-  Math.max(
-    0,
-    ...plans
-      .filter((p) => !p.yearlyOnly && p.monthly !== null && p.yearly !== null)
-      .map((p) => savePercent(p.monthly as number, p.yearly as number)),
-  );
+/* % tiết kiệm lớn nhất của một kỳ, để hiện trên nút chọn kỳ */
+const getMaxSave = (plans: Plan[], cycle: Cycle) =>
+  cycle === 'm' ? 0 : Math.max(0, ...plans.filter((p) => p.prices[cycle] > 0).map((p) => savePercent(p.prices.m, p.prices[cycle], CYCLE_MONTHS[cycle])));
 
 /* ---------- Công tắc Theo tháng / Theo năm ---------- */
-const CycleToggle = ({ value, onChange, maxSave }: { value: BillingCycle; onChange: (v: BillingCycle) => void; maxSave: number }) => (
-  <div role="tablist" aria-label="Chu kỳ thanh toán" className="inline-flex items-center gap-1 rounded-full bg-primary/5 p-1">
+const CycleToggle = ({ value, onChange, plans }: { value: Cycle; onChange: (v: Cycle) => void; plans: Plan[] }) => (
+  <div role="tablist" aria-label="Chu kỳ thanh toán" className="inline-flex flex-wrap items-center gap-1 rounded-3xl bg-primary/5 p-1">
     {CYCLE_OPTIONS.map((opt) => {
       const isActive = value === opt.id;
+      const maxSave = getMaxSave(plans, opt.id);
       return (
         <button
           key={opt.id}
@@ -74,12 +49,12 @@ const CycleToggle = ({ value, onChange, maxSave }: { value: BillingCycle; onChan
           role="tab"
           aria-selected={isActive}
           onClick={() => onChange(opt.id)}
-          className={`flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
+          className={`flex cursor-pointer items-center gap-1.5 rounded-full whitespace-nowrap px-3 py-1.5 text-xs font-bold transition-all sm:px-4 ${
             isActive ? 'bg-primary text-white shadow-sm' : 'text-gray-600 hover:text-primary'
           }`}
         >
           {opt.label}
-          {opt.id === 'year' && maxSave > 0 && (
+          {maxSave > 0 && (
             <span className="rounded-full px-1.5 py-0.5 text-[10px] font-extrabold text-white bg-gradient-to-r from-[var(--hero-accent-from)] to-[var(--hero-accent-to)]">
               -{maxSave}%
             </span>
@@ -91,8 +66,10 @@ const CycleToggle = ({ value, onChange, maxSave }: { value: BillingCycle; onChan
 );
 
 /* ---------- Thẻ một gói ---------- */
-const PlanCard = ({ plan, cycle }: { plan: Plan; cycle: BillingCycle }) => {
+const PlanCard = ({ plan, cycle }: { plan: Plan; cycle: Cycle }) => {
   const view = getPriceView(plan, cycle);
+  const tax = plan.taxes[cycle];
+  const highlights = tax ? [...plan.highlights, { bold: 'Kế toán có thuế', rest: `+${formatVnd(tax)}${unitOf(cycle)}` }] : plan.highlights;
 
   return (
     <div
@@ -126,7 +103,7 @@ const PlanCard = ({ plan, cycle }: { plan: Plan; cycle: BillingCycle }) => {
       </button>
 
       <ul className="mt-6 flex-1 space-y-3.5 border-t border-primary/10 pt-5 transition-colors duration-300 group-hover:border-white/20">
-        {plan.highlights.map((h) => (
+        {highlights.map((h) => (
           <li key={h.bold} className="flex gap-2.5 text-sm leading-snug">
             <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary transition-colors duration-300 group-hover:text-[var(--hero-accent-to)]" strokeWidth={3} />
             <span className="text-gray-500 transition-colors duration-300 group-hover:text-white/80">
@@ -140,11 +117,53 @@ const PlanCard = ({ plan, cycle }: { plan: Plan; cycle: BillingCycle }) => {
   );
 };
 
+/* ---------- Mua lẻ theo phân hệ ---------- */
+const RetailTable = ({ retail, cycle }: { retail: PricingSectionData['retail']; cycle: Cycle }) => {
+  const [tier, setTier] = useState(retail.tiers[0]?.code ?? '');
+
+  return (
+    <div className="rounded-3xl border border-primary/10 bg-white p-6 shadow-sm">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h3 className="text-lg font-bold">Mua lẻ theo phân hệ</h3>
+          <p className="text-xs text-gray-500">Phân hệ không mua vẫn dùng ở mức gói Cu</p>
+        </div>
+        <div role="group" aria-label="Hạng mua lẻ" className="inline-flex w-fit items-center gap-1 rounded-full bg-primary/5 p-1">
+          {retail.tiers.map((t) => (
+            <button
+              key={t.code}
+              type="button"
+              aria-pressed={tier === t.code}
+              onClick={() => setTier(t.code)}
+              className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
+                tier === t.code ? 'bg-primary text-white shadow-sm' : 'text-gray-600 hover:text-primary'
+              }`}
+            >
+              Hạng {t.name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <ul className="mt-4 grid grid-cols-[minmax(0,1fr)] border-t border-primary/10 md:grid-cols-2 md:gap-x-10">
+        {retail.rows.map((row) => {
+          const price = row.prices[tier]?.[cycle];
+          return (
+            <li key={row.name} className="flex items-center justify-between gap-3 border-b border-primary/5 py-3 text-sm">
+              <span className="min-w-0 text-gray-700">{row.name}</span>
+              <span className="shrink-0 font-bold text-primary">{price == null ? 'Tặng kèm' : formatVnd(price)}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {retail.gifts.length > 0 && <p className="mt-3 text-xs text-gray-500">Tặng kèm khi mua: {retail.gifts.join(', ')}.</p>}
+    </div>
+  );
+};
+
 /* ---------- Section bảng giá theo ngành (Nhôm / Xây dựng / Kinh doanh) ---------- */
 const PlanPricingSection = ({ data }: { data: PricingSectionData }) => {
-  const { header, plans, addOns, footerNote } = data;
-  const [cycle, setCycle] = useState<BillingCycle>('year');
-  const maxSave = useMemo(() => getMaxSave(plans), [plans]);
+  const { header, plans, addOns, footerNote, retail } = data;
+  const [cycle, setCycle] = useState<Cycle>('y1');
 
   return (
     <div className="w-full bg-white px-4 py-6 font-sans text-gray-900 sm:px-8 lg:px-16 xl:px-24">
@@ -168,7 +187,7 @@ const PlanPricingSection = ({ data }: { data: PricingSectionData }) => {
 
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-medium text-gray-500 md:justify-end md:gap-4">
             <div className="flex items-center gap-1.5">{header.resetNote}</div>
-            <CycleToggle value={cycle} onChange={setCycle} maxSave={maxSave} />
+            <CycleToggle value={cycle} onChange={setCycle} plans={plans} />
           </div>
         </div>
 
@@ -185,7 +204,7 @@ const PlanPricingSection = ({ data }: { data: PricingSectionData }) => {
           <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-primary/10 bg-white px-4 py-3 shadow-sm sm:rounded-full sm:px-5">
             <div className="mr-1 flex items-center gap-1.5 text-xs font-bold text-gray-800">
               <Zap className="h-3.5 w-3.5 fill-primary text-primary" />
-              <span>Hết lưu lượng? Mua thêm lẻ</span>
+              <span>Hết hạn mức? Mua thêm</span>
             </div>
             {addOns.map((addOn) => (
               <div key={addOn.text} className="flex items-center gap-1 rounded-full bg-primary/5 px-3 py-1.5 text-xs font-medium text-gray-700">
@@ -196,6 +215,8 @@ const PlanPricingSection = ({ data }: { data: PricingSectionData }) => {
           </div>
           <p className="text-center text-[11px] text-gray-500">{footerNote}</p>
         </div>
+
+        <RetailTable retail={retail} cycle={cycle} />
       </div>
     </div>
   );

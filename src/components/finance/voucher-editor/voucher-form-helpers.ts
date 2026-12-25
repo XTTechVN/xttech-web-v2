@@ -17,7 +17,9 @@ import {
   isBankGlCode,
   isArchFix6ExemptPair,
   isProjectOrOperatingCostCode,
+  isSameAccountViolation,
   isVatInputGlCode,
+  SAME_ACCOUNT_MESSAGE,
   toVoucherLineInput,
   type VoucherDraftLine,
   type VoucherEditorMode,
@@ -286,6 +288,9 @@ export function buildVoucherSubmitPayload(params: {
           'Chưa có Hệ thống Tài khoản (1111/642). Vui lòng bấm Khởi tạo dữ liệu mẫu ở trang Thiết lập.',
       };
     }
+    if (isSameAccountViolation(built, lookups.accounts, null)) {
+      return { error: SAME_ACCOUNT_MESSAGE };
+    }
     const descriptionText =
       workshopState.description.trim() || tpl?.name || 'Giao dịch tiền mặt (TK 1111)';
 
@@ -317,6 +322,9 @@ export function buildVoucherSubmitPayload(params: {
     )
   ) {
     return { error: 'Mỗi dòng hạch toán phải đủ TK Nợ, TK Có, Diễn giải và Số tiền > 0.' };
+  }
+  if (mappedLines.some((l) => isSameAccountViolation(l, lookups.accounts, header.bankAccountId))) {
+    return { error: SAME_ACCOUNT_MESSAGE };
   }
   const desc = header.description.trim();
   if (!desc) {
@@ -392,8 +400,34 @@ export function createInitialWorkshopState(params: {
   };
 }
 
+/** Dữ liệu điền sẵn cho chứng từ ngân hàng mới (vd lập từ dòng sao kê) */
+export interface VoucherPrefill {
+  voucherType: 'bank_receipt' | 'bank_payment';
+  bankAccountId: number;
+  /** Tài khoản 112 của tài khoản ngân hàng */
+  bankGlAccountId: number;
+  /** YYYY-MM-DD, dùng cho cả ngày chứng từ và ngày ghi sổ */
+  date: string;
+  amount: number;
+  description: string;
+  contactName: string;
+}
+
+export function createPrefillLine(prefill: VoucherPrefill): VoucherDraftLine {
+  const isReceipt = prefill.voucherType === 'bank_receipt';
+  return createEmptyDraftLine({
+    description: prefill.description,
+    amount: prefill.amount,
+    debitAccountId: isReceipt ? prefill.bankGlAccountId : 0,
+    creditAccountId: isReceipt ? 0 : prefill.bankGlAccountId,
+    debitBankAccountId: isReceipt ? prefill.bankAccountId : null,
+    creditBankAccountId: isReceipt ? null : prefill.bankAccountId,
+  });
+}
+
 export function createInitialAccountantHeader(params: {
   initialData: VoucherDetail | null;
+  prefill?: VoucherPrefill | null;
   defaultVoucherType: VoucherType;
   defaultBankAccountId: number | null;
   defaultHasValidInvoice: boolean;
@@ -406,6 +440,26 @@ export function createInitialAccountantHeader(params: {
     defaultHasValidInvoice,
     today,
   } = params;
+  const prefill = initialData ? null : params.prefill;
+  if (prefill) {
+    return {
+      voucherType: prefill.voucherType,
+      voucherDate: prefill.date,
+      postingDate: prefill.date,
+      hasValidInvoice: defaultHasValidInvoice,
+      bankAccountId: prefill.bankAccountId,
+      autoPostingTemplateId: null,
+      partnerType: 'other',
+      customerId: null,
+      supplierId: null,
+      employeeId: null,
+      contactName: prefill.contactName,
+      contactAddress: '',
+      projectId: null,
+      departmentId: null,
+      description: prefill.description,
+    };
+  }
   return {
     voucherType: initialData?.voucherType || defaultVoucherType,
     voucherDate: initialData?.voucherDate || today,

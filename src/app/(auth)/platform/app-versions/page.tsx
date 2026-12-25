@@ -131,6 +131,7 @@ export default function PlatformAppVersionsPage() {
     <div className="flex flex-col gap-3 p-4 md:gap-4 md:p-6">
       <PageHeading
         className="mb-0"
+        eyebrow="Ứng dụng"
         title="Phiên bản ứng dụng"
         description={
           latest.data && total > 0

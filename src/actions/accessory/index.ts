@@ -7,6 +7,7 @@ import type {
   AccessoryAssignDoors,
   AccessoryAssignMaterials,
   AccessoryCreate,
+  AccessoryDeleteImpact,
   AccessoryQueryParams,
   AccessoryUnassignDoors,
   AccessoryUnassignMaterials,
@@ -107,6 +108,16 @@ export const updateAccessory = async (
     return response.data;
   } catch (error: unknown) {
     console.warn('API error updateAccessory', error);
+    throw error;
+  }
+};
+
+export const getAccessoryDeleteImpact = async (payload: BulkDeleteRequest): Promise<AccessoryDeleteImpact> => {
+  try {
+    const response = await api.post<AccessoryDeleteImpact>('/api/v1/accessories/delete-impact', payload);
+    return response.data;
+  } catch (error: unknown) {
+    console.warn('API error getAccessoryDeleteImpact', error);
     throw error;
   }
 };

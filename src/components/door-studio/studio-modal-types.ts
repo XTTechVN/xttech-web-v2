@@ -17,6 +17,8 @@ export interface DoorStudioModalSaveData {
   type: string;
   doorSeriesId?: number | null;
   colorId?: number | null;
+  /** Chỉ có khi APEX đổi kính bản đang vẽ */
+  glassId?: number | null;
   width: number;
   height: number;
   /** Ghi chú của bộ cửa (ô "Quy cách kỹ thuật / Ghi chú"), đã cắt khoảng trắng */
@@ -25,7 +27,17 @@ export interface DoorStudioModalSaveData {
   imageB64?: string;
 }
 
+/** Studio của trang dự án: cho APEX đọc và sửa bản đang vẽ. Bỏ trống ở trang mẫu cửa, danh mục */
+export interface StudioApexContext {
+  projectId: number;
+  /** null: cửa chưa lưu */
+  positionId: number | null;
+  revision: number | null;
+  glassId: number | null;
+}
+
 export interface DoorStudioModalProps {
+  apexContext?: StudioApexContext;
   isOpen: boolean;
   /** Đang tải dữ liệu cửa: chỉ hiện khung chờ, Studio chưa nạp gì */
   isLoading?: boolean;

@@ -1,5 +1,5 @@
 // APEX: khớp 1:1 với `app/schemas/assistant/*` của backend
-import type { ApexBatchUndoResult } from './project';
+import type { ApexBatchUndoResult, ApexEditUndoResult } from './project';
 
 export type AssistantCapabilityKey =
   | 'find_employees'
@@ -108,7 +108,8 @@ export type AssistantCapabilityKey =
   | 'draft_add_document_version'
   | 'get_subscription'
   | 'create_project_doors'
-  | 'create_project_doors_from_drawing';
+  | 'create_project_doors_from_drawing'
+  | 'edit_project_doors';
 
 export interface AssistantCapability {
   key: AssistantCapabilityKey;
@@ -215,6 +216,7 @@ export type AssistantDraftWarningCode =
   | 'sets_inactive'
   | 'same_project_name'
   | 'sets_customer_active'
+  | 'locks_project_info'
   | 'default_pricing'
   | 'no_evidence_photo'
   | 'closes_production_order'
@@ -300,6 +302,8 @@ export interface AssistantDraftField {
   enumDomain: AssistantEnumDomain | null;
 }
 
+export type AssistantDraftContinuation = 'create_doors' | 'read_drawing';
+
 export interface AssistantDraft {
   id: string;
   kind: AssistantDraftKind;
@@ -310,6 +314,8 @@ export interface AssistantDraft {
   result: { resourceType: 'leave_request' | 'staff_task' | 'attendance_request' | 'suggestion' | 'customer' | 'quotation' | 'door_position' | 'warranty_visit' | 'glass_order' | 'document' | 'supplier' | 'project' | 'warehouse_receipt' | 'voucher' | 'tax_invoice' | 'payment_transaction' | 'contract'; resourceId: string; path: string } | null;
   error: { code: string; message: string } | null;
   _can: { confirm: boolean; cancel: boolean };
+  /** Việc APEX làm tiếp sau khi xác nhận thẻ tạo dự án; máy chủ cũ chưa có trường này */
+  continuation?: AssistantDraftContinuation | null;
 }
 
 export type AssistantTableKind = 'pending_quotations' | 'project_quotations' | 'project_contracts' | 'project_payments' | 'stock_items' | 'warehouse_receipts' | 'catalog_materials' | 'finance_overview' | 'cashflow' | 'ledger_debts' | 'project_profit' | 'vat_summary' | 'documents' | 'document_rules' | 'subscription_usage' | 'employee_profile' | 'customer_profile' | 'customer_care_log' | 'project_profile' | 'supplier_profile' | 'vouchers';
@@ -385,6 +391,8 @@ export interface AssistantMessage {
   choices: string[];
   attachments: AssistantAttachment[];
   feedback: AssistantFeedback | null;
+  /** Các lần sửa cửa của tin này; máy chủ cũ chưa có trường này */
+  doorsEdited?: AssistantDoorEdit[] | null;
   createdAt: string;
 }
 
@@ -406,10 +414,72 @@ export interface AssistantMessageCreate {
   clientMessageId: string;
   /** `guide`: kịch bản đang chạy và bước hiện tại (từ 0) */
   /** `projectId`: dự án đang mở trên màn hình; không có thì APEX không tạo được cửa */
-  context: { path: string | null; guide?: { id: string; step: number }; projectId?: number };
+  context: {
+    path: string | null;
+    guide?: { id: string; step: number };
+    projectId?: number;
+    /** Bản vẽ đang giữ ở máy, chờ biết dự án */
+    pendingDrawing?: AssistantPendingDrawing;
+    /** Thẻ tạo dự án vừa xác nhận, còn cửa cần tạo tiếp */
+    continueDraftId?: string;
+    /** Bản đang vẽ trong Studio (chưa lưu) */
+    studio?: AssistantStudioContext;
+  };
   attachmentIds: string[];
   /** Bỏ trống khi người dùng chưa chọn: máy chủ dùng mức mặc định */
   thinkingLevel?: AssistantThinkingLevel;
+}
+
+export interface AssistantPendingDrawing {
+  /** Tối đa 200 ký tự */
+  fileName: string;
+  numPages: number | null;
+}
+
+export interface AssistantStudioContext {
+  stamp: string;
+  positionId: number | null;
+  revision: number | null;
+  width: number;
+  height: number;
+  doorType: string | null;
+  doorSeriesId: number | null;
+  colorId: number | null;
+  glassId: number | null;
+  systemConfig: Record<string, unknown>;
+}
+
+/** Sự kiện `studio_design`: thiết kế cho bản đang vẽ, máy chủ không ghi cơ sở dữ liệu */
+export interface AssistantStudioDesign {
+  designId: string;
+  stamp: string;
+  positionId: number | null;
+  width: number;
+  height: number;
+  doorType: string | null;
+  doorSeriesId: number | null;
+  colorId: number | null;
+  glassId: number | null;
+  systemConfig: Record<string, unknown>;
+  changes: string[];
+  warnings: string[];
+}
+
+export type AssistantStudioDesignStatus = 'applied' | 'mismatch' | 'closed' | 'rejected' | 'undone' | 'discarded';
+
+/** Bản trên màn hình của một thiết kế nhận từ APEX */
+export interface AssistantStudioDesignEntry {
+  design: AssistantStudioDesign;
+  status: AssistantStudioDesignStatus;
+  message?: string;
+}
+
+/** Sự kiện `project`: máy chủ đã xác định dự án cho tin này */
+export interface AssistantProjectRef {
+  projectId: number;
+  code: string;
+  name: string;
+  readDrawing: boolean;
 }
 
 /** Một tin chữ của cuộc trò chuyện đã giải mã ở máy người gọi, gửi kèm lượt `@APEX` */
@@ -456,7 +526,7 @@ export interface AssistantCreatedDoor {
   needsReview: boolean;
 }
 
-export type AssistantDoorSkipReason = 'wood' | 'no_template' | 'unsupported_shape' | 'unreadable';
+export type AssistantDoorSkipReason = 'wood' | 'no_template' | 'unsupported_shape' | 'unreadable' | 'size_missing';
 
 /** Cửa có trên bản vẽ nhưng không được tạo */
 export interface AssistantSkippedDoor {
@@ -476,6 +546,45 @@ export interface AssistantDoorBatch {
 
 /** Bản trên màn hình: `undo` có sau khi người dùng bấm hoàn tác ở thẻ này */
 export type AssistantDoorBatchEntry = AssistantDoorBatch & { undo?: ApexBatchUndoResult };
+
+export type DoorEditSkipReason =
+  | 'not_found'
+  | 'locked'
+  | 'conflict'
+  | 'invalid_design'
+  | 'unsupported'
+  | 'needs_confirm'
+  | 'no_change';
+
+export interface AssistantEditedDoor {
+  id: number;
+  code: string;
+  width: number;
+  height: number;
+  bomOk: boolean;
+  /** Mô tả ngắn từng thay đổi, máy chủ viết sẵn tiếng Việt */
+  changes: string[];
+}
+
+export interface AssistantEditSkippedDoor {
+  code: string;
+  reason: DoorEditSkipReason;
+  message: string | null;
+}
+
+/** Một lần APEX sửa thẳng cửa đã lưu (sự kiện `doors_edited`) */
+export interface AssistantDoorEdit {
+  editId: string;
+  projectId: number;
+  projectCode: string;
+  projectName: string;
+  canUndo: boolean;
+  edited: AssistantEditedDoor[];
+  skipped: AssistantEditSkippedDoor[];
+}
+
+/** Bản trên màn hình: `undo` có sau khi người dùng bấm hoàn tác ở thẻ này */
+export type AssistantDoorEditEntry = AssistantDoorEdit & { undo?: ApexEditUndoResult };
 
 // POST /assistant/drawing-reads: đọc một ảnh của bản vẽ (cả trang hoặc ảnh cắt một cửa)
 export type AssistantDrawingKind = 'overview' | 'detail';
@@ -566,9 +675,13 @@ export type AssistantStreamEvent =
   | { event: 'tool'; data: { callId: string; name: string; status: AssistantToolStatus } }
   | { event: 'draft'; data: { draft: AssistantDraft } }
   | { event: 'table'; data: { table: AssistantTable } }
+  | { event: 'card'; data: { card: AssistantCard } }
   | { event: 'tour'; data: { tour: AssistantTour } }
   | { event: 'choices'; data: { options: string[] } }
   | { event: 'doors'; data: AssistantDoorBatch }
+  | { event: 'doors_edited'; data: AssistantDoorEdit }
+  | { event: 'project'; data: AssistantProjectRef }
+  | { event: 'studio_design'; data: AssistantStudioDesign }
   | { event: 'done'; data: { messageId: number; finishReason: AssistantFinishReason } }
   | { event: 'error'; data: { code: string; message: string; retryable: boolean; retryAfterSeconds: number | null } };
 
@@ -580,10 +693,16 @@ export interface AssistantChatEntry {
   status: AssistantMessageStatus;
   drafts: AssistantDraft[];
   tables: AssistantTable[];
+  /** Thẻ đính kèm chờ người gọi xem trước: chỉ có trong luồng đang chạy, không lưu */
+  cards?: AssistantCard[];
   tours: AssistantTour[];
   choices: string[];
   /** Chỉ có trong luồng đang chạy: lịch sử trò chuyện không trả lại thẻ loạt cửa */
   doorBatches: AssistantDoorBatchEntry[];
+  /** Các lần sửa cửa đã lưu */
+  doorEdits: AssistantDoorEditEntry[];
+  /** Thiết kế cho cửa đang mở trong Studio: chỉ có trong luồng đang chạy */
+  studioDesigns?: AssistantStudioDesignEntry[];
   /** Tệp đính kèm của tin người dùng */
   attachments?: AssistantAttachment[];
   /** Mã tin trả lời trên máy chủ, dùng để chấm đúng/sai */
@@ -592,8 +711,80 @@ export interface AssistantChatEntry {
   /** Tin mở lại từ lịch sử từng có bảng số liệu */
   hasTable?: boolean;
   /** Chỉ có ở tin trả lời được gửi trong phiên này: dùng để thử lại đúng tin đó */
-  retry?: { content: string; clientMessageId: string; attachments: AssistantAttachment[]; projectId?: number };
+  retry?: {
+    content: string;
+    clientMessageId: string;
+    attachments: AssistantAttachment[];
+    projectId?: number;
+    pendingDrawing?: AssistantPendingDrawing;
+    continueDraftId?: string;
+  };
   finishReason?: AssistantFinishReason;
   errorMessage?: string;
   runningTool?: string | null;
 }
+
+export interface AssistantAttendanceItem {
+  /** `YYYY-MM-DD` */
+  workDate: string;
+  shiftName: string | null;
+  /** `HH:MM:SS` */
+  checkIn: string | null;
+  checkOut: string | null;
+  status: string;
+  lateMinutes: number;
+  earlyLeaveMinutes: number;
+  totalHours: number;
+}
+
+/** Bản ghi trong thẻ (mã tiếng Anh, ngày `YYYY-MM-DD`); đính kèm tay cũng dựng thẻ từ đúng các trường này */
+export interface AssistantLeaveRecord {
+  id: number | string;
+  /** null: đơn của người khác, không tiết lộ loại nghỉ */
+  leaveType: string | null;
+  startDate: string;
+  endDate: string;
+  totalDays: number | null;
+  status: string;
+  employeeName?: string;
+}
+
+export interface AssistantComplaintRecord {
+  id: number | string;
+  requestType: string;
+  workDate: string;
+  status: string;
+  employeeName?: string;
+}
+
+export interface AssistantDocumentRecord {
+  id: number | string;
+  title: string;
+  code: string | null;
+}
+
+export interface AssistantCustomerRecord {
+  id: number | string;
+  name: string;
+  phone: string | null;
+  address: string | null;
+  type: string;
+}
+
+/** Thẻ đính kèm do máy chủ dựng từ dữ liệu công cụ (model không soạn): người gọi xem trước rồi mới gửi */
+export type AssistantCard =
+  | { id: string; kind: 'project'; project: { id: number; code: string; name: string; status: string } }
+  | {
+      id: string;
+      kind: 'attendance_list';
+      employeeName: string;
+      fromDate: string;
+      toDate: string;
+      /** Tổng số bản ghi; lớn hơn `items.length` khi máy chủ đã cắt bớt */
+      total: number;
+      items: AssistantAttendanceItem[];
+    }
+  | { id: string; kind: 'leave'; leave: AssistantLeaveRecord }
+  | { id: string; kind: 'complaint'; complaint: AssistantComplaintRecord }
+  | { id: string; kind: 'document'; document: AssistantDocumentRecord }
+  | { id: string; kind: 'customer'; customer: AssistantCustomerRecord };

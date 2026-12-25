@@ -11,11 +11,15 @@ import {
 
 // Danh mục dùng chung giữa các trang tài chính: mỗi trang chỉ gọi thứ mình cần
 
-export function useFinanceSetting() {
-  const { data = null } = useQuery({
+export function useFinanceSettingQuery() {
+  return useQuery({
     queryKey: ['finance', 'settings'],
     queryFn: getFinanceSetting,
   });
+}
+
+export function useFinanceSetting() {
+  const { data = null } = useFinanceSettingQuery();
   return data;
 }
 

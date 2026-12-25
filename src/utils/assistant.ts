@@ -8,6 +8,8 @@ import type {
   AssistantChatEntry,
   AssistantDoorBatch,
   AssistantDoorBatchEntry,
+  AssistantDoorEdit,
+  AssistantDoorEditEntry,
   AssistantDraft,
   AssistantDraftField,
   AssistantMessage,
@@ -24,6 +26,7 @@ export const toChatEntry = (message: AssistantMessage): AssistantChatEntry => ({
   tours: message.tours,
   choices: message.choices ?? [], // máy chủ cũ chưa có trường này
   doorBatches: [],
+  doorEdits: (message.doorsEdited ?? []).flatMap((raw) => toDoorEdit(raw) ?? []),
   hasTable: message.hasTable,
   attachments: message.attachments,
   messageId: message.id,
@@ -43,6 +46,8 @@ export function applyStreamEvent(entry: AssistantChatEntry, { event, data }: Ass
       return { ...entry, drafts: upsertById(entry.drafts, data.draft) };
     case 'table':
       return { ...entry, tables: upsertById(entry.tables, data.table) };
+    case 'card':
+      return { ...entry, cards: upsertById(entry.cards ?? [], data.card) };
     case 'tour':
       return { ...entry, tours: upsertById(entry.tours, data.tour) };
     case 'choices':
@@ -54,6 +59,31 @@ export function applyStreamEvent(entry: AssistantChatEntry, { event, data }: Ass
     default:
       return entry;
   }
+}
+
+/** Bù trường thiếu của lần sửa cửa; thiếu định danh thì bỏ qua, không làm vỡ khung chat */
+export function toDoorEdit(raw: Partial<AssistantDoorEdit> | null | undefined): AssistantDoorEdit | null {
+  if (!raw?.editId || typeof raw.projectId !== 'number') return null;
+  return {
+    editId: raw.editId,
+    projectId: raw.projectId,
+    projectCode: raw.projectCode ?? '',
+    projectName: raw.projectName ?? '',
+    canUndo: raw.canUndo === true,
+    edited: (raw.edited ?? []).map((door) => ({ ...door, changes: door.changes ?? [] })),
+    skipped: raw.skipped ?? [],
+  };
+}
+
+/** Như `placeDoorBatch` cho sự kiện `doors_edited` */
+export function placeDoorEdit(entries: AssistantChatEntry[], replyKey: string, edit: AssistantDoorEdit): AssistantChatEntry[] {
+  const isSame = (item: AssistantDoorEditEntry) => item.editId === edit.editId;
+  const undo = entries.flatMap((entry) => entry.doorEdits).find((item) => isSame(item) && item.undo)?.undo;
+  return entries.map((entry) => {
+    const others = entry.doorEdits.filter((item) => !isSame(item));
+    if (entry.key === replyKey) return { ...entry, doorEdits: [...others, { ...edit, undo }] };
+    return others.length === entry.doorEdits.length ? entry : { ...entry, doorEdits: others };
+  });
 }
 
 /**

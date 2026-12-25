@@ -262,6 +262,8 @@ function MessageBubbleView({
           'flex max-w-[85%] flex-col md:max-w-[70%]',
           mine ? 'items-end' : 'items-start',
           !mine && avatar && 'max-w-[calc(85%-2.5rem)] md:max-w-[70%]',
+          // Tin có thẻ đính kèm được rộng hơn tin chữ, để thẻ không bị bóp ở cột chat hẹp
+          (attached || (apexReply && !!message.apexRich?.cardCount)) && 'max-w-[calc(100%-2.5rem)] md:max-w-[calc(100%-2.5rem)]',
           hasMenu && 'max-md:select-none max-md:[-webkit-touch-callout:none]',
           replyAction && 'max-md:touch-pan-y',
         )}

@@ -7,24 +7,29 @@ import { Avatar } from '@/components';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, SearchField } from '@/components-remake';
 import { applyMessage } from '@/utils/chat-cache';
 import { avatarOf, titleOf } from '@/utils/chat-conversation';
-import { forwardMessage } from '@/utils/chat-forward';
+import { forwardMessage, type ForwardableMessage } from '@/utils/chat-forward';
 import { fold } from '@/utils/chat-rich';
 import { cn } from '@/utils/cn';
 import { getFileUrl } from '@/utils/string';
-import type { ChatConversationView, ChatMessageView } from '@/types';
+import type { ChatConversationView } from '@/types';
 
 interface Props {
   /** Các tin cần chuyển tiếp, cũ trước; null = đóng */
-  messages: ChatMessageView[] | null;
+  messages: ForwardableMessage[] | null;
   conversations: ChatConversationView[];
   meId: string;
   onClose: () => void;
   /** Đã gửi hết tới mọi nơi được chọn */
   onDone?: () => void;
+  title?: string;
+  /** Cảnh báo người ở nơi nhận sẽ thấy gì */
+  notice?: string;
+  /** Có thì hiện thay danh sách (đang tải, chưa mở khóa chat); cùng một ngăn kéo nên lịch sử Back không lệch */
+  gate?: React.ReactNode;
 }
 
 /** Chọn một hoặc nhiều cuộc trò chuyện để chuyển tiếp tin. Phòng khách và cuộc không đọc được (đã đặt lại mã) không có trong danh sách */
-export function ForwardDrawer({ messages, conversations, meId, onClose, onDone }: Props) {
+export function ForwardDrawer({ messages, conversations, meId, onClose, onDone, title = 'Chuyển tiếp tin nhắn', notice, gate }: Props) {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set());
@@ -81,15 +86,17 @@ export function ForwardDrawer({ messages, conversations, meId, onClose, onDone }
       return onClose();
     }
     setPicked(failed); // giữ lại các cuộc lỗi để bấm gửi lại
-    setError(`Không chuyển tiếp được tới ${failed.size} cuộc trò chuyện. Bấm để thử lại.`);
+    setError(`Không gửi được tới ${failed.size} cuộc trò chuyện. Bấm để thử lại.`);
   };
 
   return (
-    <Drawer isOpen={!!messages} onClose={close} label="Chuyển tiếp tin nhắn">
-      <DrawerHeader compact title="Chuyển tiếp tin nhắn" onClose={close} />
+    <Drawer isOpen={!!messages} onClose={close} label={title}>
+      <DrawerHeader compact title={title} onClose={close} />
       <DrawerBody>
+        {gate ?? (
         <div className="flex flex-col gap-3 pt-3">
           <p className="line-clamp-2 rounded-control bg-slate-100 px-3 py-2 text-sm text-slate-600 [overflow-wrap:anywhere]">{messages?.length === 1 ? messages[0].text : `${messages?.length ?? 0} tin nhắn`}</p>
+          {notice && <p className="text-xs text-slate-500">{notice}</p>}
           <SearchField value={search} onChange={setSearch} placeholder="Tìm cuộc trò chuyện" label="Tìm cuộc trò chuyện" className="md:max-w-none" />
           <ul className="flex flex-col">
             {options.map((c) => {
@@ -108,8 +115,9 @@ export function ForwardDrawer({ messages, conversations, meId, onClose, onDone }
             {options.length === 0 && <li className="py-6 text-center text-sm text-slate-500">Không có cuộc trò chuyện phù hợp</li>}
           </ul>
         </div>
+        )}
       </DrawerBody>
-      <DrawerFooter>
+      {!gate && <DrawerFooter>
         {error && (
           <p role="alert" className="mb-2 text-sm text-red-600">
             {error}
@@ -118,7 +126,7 @@ export function ForwardDrawer({ messages, conversations, meId, onClose, onDone }
         <Button className="w-full" disabled={picked.size === 0} loading={busy} onClick={submit}>
           {picked.size > 0 ? `Gửi tới ${picked.size} cuộc trò chuyện` : 'Chọn nơi gửi'}
         </Button>
-      </DrawerFooter>
+      </DrawerFooter>}
     </Drawer>
   );
 }

@@ -27,7 +27,7 @@ export function ReceiptPriceCell({ row, index, kgSpec, returnMode, onPatch }: Pr
     <>
       <label className="block">
         <span className="mb-1 block text-xs font-medium text-slate-500 lg:sr-only">
-          {perKg ? 'Đơn giá (đ/kg)' : 'Đơn giá (đ)'}
+          {perKg ? 'Đơn giá chưa VAT (đ/kg)' : 'Đơn giá chưa VAT (đ)'}
           <span className="sr-only"> dòng {index}</span>
         </span>
         <Input

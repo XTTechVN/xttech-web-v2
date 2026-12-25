@@ -41,10 +41,9 @@ export function TaxDeclarationTable({
       </thead>
       <tbody className={LEDGER_CLASS.body}>
         {indicators.map((ind) => {
-          const effectiveVal =
-            ind.editable && manualOverrides[ind.code] !== undefined
-              ? manualOverrides[ind.code]
-              : ind.value;
+          const autoValue = ind.autoValue ?? 0;
+          // Ô nhập chỉ chứa phần nhập tay, để tính lại không cộng hai lần phần tự động
+          const inputVal = manualOverrides[ind.code] ?? ind.value - autoValue;
           return (
             <tr
               key={`${ind.section || ''}-${ind.code}`}
@@ -71,14 +70,14 @@ export function TaxDeclarationTable({
                 )}
               </td>
               <td className={cn(td, 'text-center')}>
-                <Tag tone={ind.sourceKind === 'manual_input' ? 'amber' : 'blue'}>
-                  {ind.sourceKind === 'manual_input' ? 'Nhập tay' : 'Tự động tính'}
+                <Tag tone={autoValue > 0 || ind.sourceKind !== 'manual_input' ? 'blue' : 'amber'}>
+                  {autoValue > 0 ? 'Tự động + nhập tay' : ind.sourceKind === 'manual_input' ? 'Nhập tay' : 'Tự động tính'}
                 </Tag>
               </td>
               <td className={cn(td, 'text-right')}>
                 {ind.editable && !isLockedFiled ? (
                   <CurrencyInput
-                    value={effectiveVal || ''}
+                    value={inputVal || ''}
                     className="h-8 text-xs font-mono tabular-nums text-right"
                     onChange={(val) => onChangeOverride(ind.code, val)}
                   />
@@ -94,6 +93,11 @@ export function TaxDeclarationTable({
                   <span className="font-mono font-semibold tabular-nums text-slate-900">
                     {formatCurrency(ind.value)}
                   </span>
+                )}
+                {autoValue > 0 && (
+                  <div className="mt-1 text-xs font-normal tabular-nums text-slate-500">
+                    Từ hóa đơn trả hàng: {formatCurrency(autoValue)}. Tổng [{ind.code}]: {formatCurrency(ind.value)}
+                  </div>
                 )}
               </td>
               <td className={cn(td, 'text-center')}>

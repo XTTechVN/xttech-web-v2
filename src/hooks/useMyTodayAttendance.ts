@@ -40,7 +40,11 @@ export function useMyTodayAttendance() {
         !item.checkOut,
     ) ?? null;
 
+  // Đã có lượt vào ca nào hôm nay chưa (kể cả lượt đã tan ca)
+  const hasCheckedInToday = (data?.items ?? []).some((item) => item.workDate === todayStr && Boolean(item.checkIn));
+
   return {
+    hasCheckedInToday,
     openAttendance,
     isWorkingShift: Boolean(openAttendance),
     isLoading,

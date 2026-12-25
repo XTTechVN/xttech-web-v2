@@ -229,3 +229,24 @@ export interface AccessoryAssignMaterials {
 export interface AccessoryUnassignMaterials {
   materialIds: number[];
 }
+
+/** Combo đang chứa phụ kiện, chặn việc xóa phụ kiện đó */
+export interface AccessoryDeleteImpactCombo {
+  id: number;
+  code: string;
+  name: string;
+  brandName: string | null;
+  isActive: boolean;
+}
+
+export interface AccessoryDeleteImpactItem {
+  accessoryId: number;
+  accessoryCode: string | null;
+  accessoryName: string;
+  combos: AccessoryDeleteImpactCombo[];
+}
+
+/** Chỉ gồm phụ kiện bị vướng; `items` rỗng = xóa được */
+export interface AccessoryDeleteImpact {
+  items: AccessoryDeleteImpactItem[];
+}

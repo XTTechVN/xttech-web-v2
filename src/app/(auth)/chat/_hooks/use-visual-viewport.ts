@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { NativeKeyboard } from '@/utils/native-keyboard';
 
 type Box = { height: number; top: number } | null;
 
@@ -7,13 +8,14 @@ type Box = { height: number; top: number } | null;
  * nên phải đo `visualViewport` rồi tự co khung chat lại để thanh tên, tin nhắn và ô nhập đều còn trong tầm nhìn.
  * Trả null khi không có bàn phím (hoặc trình duyệt không hỗ trợ) để khung quay về 100dvh, tránh kẹt kích thước cũ
  * sau khi tắt bàn phím.
+ * App iPhone có plugin bàn phím thì không đo ở đây (xem `useNativeKeyboard`).
  */
 export function useVisualViewport(): Box {
   const [box, setBox] = useState<Box>(null);
 
   useEffect(() => {
     const vv = window.visualViewport;
-    if (!vv) return;
+    if (!vv || NativeKeyboard.isSupported()) return;
     let frame = 0;
     const measure = () => {
       frame = 0;

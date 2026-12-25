@@ -2,7 +2,10 @@
 
 import React, { useState } from 'react';
 import { Lock } from 'lucide-react';
-import { Input } from '@/components';
+import { Input, Textarea } from '@/components';
+import { periodMonths, UnmatchedPurchasesPanel, useUnmatchedConfirm } from '@/components/finance/period-lock';
+import { SETTLEMENT_NOTE_MIN_REASON } from '@/config/finance-settlement';
+import type { StatutoryFilingMarkFiledRequest, StatutoryPeriodType } from '@/types';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components-remake';
 
 export interface MarkFiledDrawerProps {
@@ -10,9 +13,14 @@ export interface MarkFiledDrawerProps {
   filingId: number | null;
   /** Tên mẫu biểu hiển thị trên tiêu đề */
   formCode?: string;
+  /** Kỳ của hồ sơ, để kiểm hàng chưa đối chiếu trước khi khóa */
+  taxYear: number;
+  periodType: StatutoryPeriodType;
+  periodIndex: number;
   loading: boolean;
   onClose: () => void;
-  onConfirm: (filingId: number, taxFilingRef: string) => Promise<void> | void;
+  /** Trả true khi đánh dấu thành công */
+  onConfirm: (filingId: number, payload: StatutoryFilingMarkFiledRequest) => Promise<boolean>;
 }
 
 const TITLE = 'Đánh dấu Đã nộp & Khóa kỳ';
@@ -20,16 +28,24 @@ const TITLE = 'Đánh dấu Đã nộp & Khóa kỳ';
 function MarkFiledBody({
   filingId,
   formCode,
+  taxYear,
+  periodType,
+  periodIndex,
   loading,
   onClose,
   onConfirm,
 }: Omit<MarkFiledDrawerProps, 'filingId'> & { filingId: number }) {
   const [taxFilingRef, setTaxFilingRef] = useState('');
 
+  const [note, setNote] = useState('');
+  const check = useUnmatchedConfirm(taxYear, periodMonths(periodType, periodIndex), note, 'file');
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await onConfirm(filingId, taxFilingRef.trim());
-    onClose();
+    if (!check.ready) return;
+    const done = await onConfirm(filingId, { taxFilingRef: taxFilingRef.trim() || null, note: note.trim() || null, ...check.payload });
+    if (done) onClose();
+    else await check.refetch();
   };
 
   return (
@@ -40,6 +56,17 @@ function MarkFiledBody({
             <p className="text-sm text-slate-600">
               Tờ khai: <span className="font-mono font-semibold text-slate-900">{formCode}</span>
             </p>
+          )}
+          <UnmatchedPurchasesPanel check={check} onClose={onClose} />
+          {check.noteRequired && (
+            <Textarea
+              label={`Ghi chú xác nhận (tối thiểu ${SETTLEMENT_NOTE_MIN_REASON} ký tự) *`}
+              rows={2}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              disabled={loading}
+              fullWidth
+            />
           )}
           <Input
             label="Mã giao dịch nộp thuế / Số tiếp nhận CQT (tùy chọn)"
@@ -56,7 +83,7 @@ function MarkFiledBody({
           <Button variant="outline" onClick={onClose} disabled={loading}>
             Hủy
           </Button>
-          <Button type="submit" loading={loading} icon={<Lock size={16} />} className="flex-1 md:flex-none">
+          <Button type="submit" loading={loading} disabled={!check.ready} icon={<Lock size={16} />} className="flex-1 md:flex-none">
             Xác nhận Đã nộp & Khóa kỳ
           </Button>
         </div>
@@ -69,7 +96,7 @@ export function MarkFiledDrawer({ filingId, onClose, ...props }: MarkFiledDrawer
   return (
     <Drawer isOpen={filingId !== null} onClose={onClose} label={TITLE}>
       <DrawerHeader compact title={TITLE} onClose={onClose} />
-      {filingId !== null && <MarkFiledBody filingId={filingId} onClose={onClose} {...props} />}
+      {filingId !== null && <MarkFiledBody key={filingId} filingId={filingId} onClose={onClose} {...props} />}
     </Drawer>
   );
 }

@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { ArrowRightCircle } from 'lucide-react';
-import { Checkbox, Textarea } from '@/components';
+import { Alert, Checkbox, Textarea } from '@/components';
 import { Button, DateTimeField, Drawer, DrawerBody, DrawerFooter, DrawerHeader, Select, Tag } from '@/components-remake';
 import { FINANCE_BADGE_TONE_MAP, SOURCE_TYPE_MAP, VOUCHER_TYPE_OPTIONS } from '@/config/finance';
 import type {
@@ -15,6 +15,7 @@ import type {
   VoucherType,
 } from '@/types';
 import { formatCurrency, showErrorToast } from '@/utils';
+import { AcceptanceImportForm } from './acceptance-import-form';
 import {
   resolveBankGlAccountId,
   resolveCashAccountId,
@@ -171,6 +172,12 @@ function SourceQueueImportForm({
             />
           )}
 
+          {!creditAccountId && (
+            <Alert variant="warning" title="Cần chọn TK Có">
+              Hệ thống chưa xác định được TK Có cho phiếu này. Vui lòng chọn TK Có trước khi Import.
+            </Alert>
+          )}
+
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Select label="TK Nợ" value={debitAccountId} onChange={setDebitAccountId} options={[{ value: '', label: '-- Chọn tài khoản --' }, ...postableAccountOptions]} searchable />
             <Select label="TK Có" value={creditAccountId} onChange={setCreditAccountId} options={[{ value: '', label: '-- Chọn tài khoản --' }, ...postableAccountOptions]} searchable />
@@ -221,7 +228,20 @@ export function SourceQueueImportDrawer({ item, onClose, submitting, ...rest }: 
         description={item ? `${item.sourceCode} • ${item.title}` : undefined}
         onClose={handleClose}
       />
-      {item && <SourceQueueImportForm key={`${item.sourceType}-${item.sourceId}`} item={item} submitting={submitting} onClose={handleClose} {...rest} />}
+      {item &&
+        (item.sourceType === 'project_acceptance' ? (
+          <AcceptanceImportForm
+            key={`${item.sourceType}-${item.sourceId}`}
+            item={item}
+            accounts={rest.accounts}
+            canAutoPost={rest.canAutoPost ?? false}
+            submitting={submitting}
+            onClose={handleClose}
+            onConfirmImport={rest.onConfirmImport}
+          />
+        ) : (
+          <SourceQueueImportForm key={`${item.sourceType}-${item.sourceId}`} item={item} submitting={submitting} onClose={handleClose} {...rest} />
+        ))}
     </Drawer>
   );
 }

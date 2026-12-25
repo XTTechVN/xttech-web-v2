@@ -84,6 +84,7 @@ export const brandSummaryToResult = (
     warningFlags: summary.warningFlags,
     isLoss: summary.isLoss,
     brandSummaries: [],
+    isDetailLocked: whole.isDetailLocked,
     missingColorPriceDoorsCount: missingDoors.length,
     missingColorPriceDoors: missingDoors,
   };

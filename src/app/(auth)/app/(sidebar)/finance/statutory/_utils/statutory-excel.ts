@@ -135,7 +135,11 @@ function buildBctcSheet(
       ind.code,
       ind.label,
       ind.value,
-      ind.sourceKind === 'manual_input' ? 'Nhập tay' : 'Tự động từ sổ sách',
+      (ind.autoValue ?? 0) > 0
+        ? 'Tự động + nhập tay'
+        : ind.sourceKind === 'manual_input'
+          ? 'Nhập tay'
+          : 'Tự động từ sổ sách',
       ind.note || ind.formulaNote || '',
     ]);
   }

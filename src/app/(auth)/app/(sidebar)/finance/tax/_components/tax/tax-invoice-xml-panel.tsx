@@ -5,10 +5,10 @@ import { AlertTriangle, CheckCircle2, FileCode2, Upload } from 'lucide-react';
 import { Alert } from '@/components';
 import { Button, Tag } from '@/components-remake';
 import { parseTaxInvoiceXml } from '@/actions';
-import { LEDGER_CLASS, LedgerTable } from '@/components/finance/shared';
-import { VAT_RATE_MAP } from '@/config/finance';
+import { useCan } from '@/hooks';
+import { InvoiceLinesPreview, useSupplierName, VatBreakdownTable } from '@/components/finance/tax-invoice';
 import type { ParsedEinvoiceXml, TaxInvoiceDirection } from '@/types';
-import { cn, formatCurrency, showErrorToast, showSuccessToast } from '@/utils';
+import { showErrorToast, showSuccessToast } from '@/utils';
 
 interface TaxInvoiceXmlPanelProps {
   direction: TaxInvoiceDirection;
@@ -21,9 +21,11 @@ export function TaxInvoiceXmlPanel({
   parsedXml,
   onParsed,
 }: TaxInvoiceXmlPanelProps) {
+  // Đọc XML là một bước tạo chứng từ: cần quyền finance_voucher:create
+  const canParseXml = useCan().can('finance_voucher:create');
   const inputRef = useRef<HTMLInputElement>(null);
   const [parsing, setParsing] = useState(false);
-  const { th, td, num } = LEDGER_CLASS;
+  const supplierName = useSupplierName(parsedXml?.suggestedSupplierId ?? null);
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
@@ -42,6 +44,8 @@ export function TaxInvoiceXmlPanel({
       setParsing(false);
     }
   };
+
+  if (!canParseXml) return null;
 
   return (
     <div className="space-y-3 rounded-block border border-dashed border-primary/40 bg-primary/5 p-3.5">
@@ -84,8 +88,8 @@ export function TaxInvoiceXmlPanel({
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
               {parsedXml.isDuplicate && <Tag tone="red">Trùng hóa đơn đã tồn tại</Tag>}
-              {parsedXml.suggestedCustomerId && <Tag tone="green">{`Khớp KH #${parsedXml.suggestedCustomerId}`}</Tag>}
-              {parsedXml.suggestedSupplierId && <Tag tone="blue">{`Khớp NCC #${parsedXml.suggestedSupplierId}`}</Tag>}
+              {parsedXml.suggestedCustomerId && <Tag tone="green">Đã khớp khách hàng</Tag>}
+              {parsedXml.suggestedSupplierId && <Tag tone="blue">{supplierName ? `Khớp NCC ${supplierName}` : 'Đã khớp nhà cung cấp'}</Tag>}
             </div>
           </div>
 
@@ -99,28 +103,8 @@ export function TaxInvoiceXmlPanel({
             </Alert>
           )}
 
-          {parsedXml.vatBreakdown.length > 0 && (
-            <LedgerTable caption="Đa thuế suất đọc từ XML hóa đơn" cols={['w-[28%]', 'w-[24%]', 'w-[24%]', 'w-[24%]']} tableClassName="min-w-[36rem]">
-              <thead className={LEDGER_CLASS.head}>
-                <tr>
-                  <th scope="col" className={th}>Nhóm thuế suất</th>
-                  <th scope="col" className={cn(th, 'text-right')}>Tiền chưa thuế</th>
-                  <th scope="col" className={cn(th, 'text-right')}>Thuế GTGT</th>
-                  <th scope="col" className={cn(th, 'text-right')}>Thành tiền</th>
-                </tr>
-              </thead>
-              <tbody className={LEDGER_CLASS.body}>
-                {parsedXml.vatBreakdown.map((b, idx) => (
-                  <tr key={idx} className={LEDGER_CLASS.row}>
-                    <td className={td}>{b.itemName || VAT_RATE_MAP[b.vatRate]?.shortLabel || b.vatRate}</td>
-                    <td className={cn(td, num)}>{formatCurrency(b.taxableAmount)}</td>
-                    <td className={cn(td, num)}>{formatCurrency(b.vatAmount)}</td>
-                    <td className={cn(td, num, 'font-semibold')}>{formatCurrency(b.totalAmount)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </LedgerTable>
-          )}
+          <VatBreakdownTable items={parsedXml.vatBreakdown} />
+          <InvoiceLinesPreview lines={parsedXml.lines} />
         </div>
       )}
     </div>

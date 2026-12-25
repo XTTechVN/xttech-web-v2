@@ -4,11 +4,12 @@ import type { FilterGroup } from '@/components-remake';
 import type { VoucherType } from '@/types';
 import { VOUCHER_STATUS_OPTIONS, VOUCHER_TYPE_MAP } from '@/config/finance';
 
-export type BankSubTabKey = 'vouchers' | 'ledger';
+export type BankSubTabKey = 'vouchers' | 'ledger' | 'statement';
 
 export const BANK_SUB_TABS: Array<{ value: BankSubTabKey; label: string }> = [
   { value: 'vouchers', label: 'Báo Có / Ủy nhiệm chi' },
   { value: 'ledger', label: 'Sổ Tiền Gửi Ngân Hàng' },
+  { value: 'statement', label: 'Đối chiếu sao kê' },
 ];
 
 const BANK_TYPE_FILTER_OPTIONS: Array<{ value: VoucherType; label: string }> = [

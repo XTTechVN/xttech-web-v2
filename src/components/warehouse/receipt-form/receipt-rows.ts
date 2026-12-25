@@ -28,6 +28,19 @@ export interface FormRow {
   library?: LibraryLink;
 }
 
+/** Dữ liệu điền sẵn khi lập phiếu nhập từ nguồn khác (hóa đơn mua) */
+export interface ReceiptPrefill {
+  supplierId: number | null;
+  note: string;
+  rows: FormRow[];
+  /** Tên NCC trên hóa đơn, dùng khi không xem được danh mục NCC */
+  supplierName: string | null;
+  /** Tiền hàng chưa thuế của hóa đơn, để so với tổng phiếu */
+  invoiceGoodsAmount: number;
+  /** Điều người lập phiếu cần biết trước khi lưu */
+  notices: string[];
+}
+
 let seq = 0;
 export const newRow = (patch?: Partial<FormRow>): FormRow => ({
   id: `row-${Date.now()}-${seq++}`,

@@ -97,7 +97,7 @@ export const ASSISTANT_TABLE_MAP: Record<AssistantTableKind, string> = {
 };
 
 export const ASSISTANT_TABLE_FALLBACK = 'Bảng số liệu';
-export const ASSISTANT_TABLE_GONE = 'Bảng số liệu không được lưu, hãy hỏi lại.';
+export const ASSISTANT_TABLE_GONE = 'Bảng và thẻ đính kèm không được lưu, hãy hỏi lại.';
 
 /** Loại phiếu mà bản giao diện này chưa biết (backend mới hơn): vẫn hiện được thẻ để xem và xác nhận */
 export const ASSISTANT_DRAFT_FALLBACK: AssistantDraftLabels = {
@@ -151,6 +151,7 @@ export const ASSISTANT_WARNING_MAP: Record<AssistantDraftWarningCode, string> = 
   same_project_name: 'Khách này đã có dự án trùng tên, hãy kiểm tra trước khi tạo.',
   default_pricing: 'Giá tính theo cấu hình mặc định của màn Báo giá (nhân công, chi phí quản lý, lãi, VAT). Muốn chỉnh giá hãy mở màn Báo giá sau khi lập.',
   sets_customer_active: 'Tạo dự án sẽ chuyển khách này sang trạng thái Đang hợp tác.',
+  locks_project_info: 'Mỗi lần lập hoặc cập nhật báo giá được tính 1 lần lưu. Sau khi lập báo giá sẽ không sửa được tên dự án, khách hàng và địa chỉ của dự án.',
   ...financeWarnings,
 };
 
@@ -184,6 +185,13 @@ export const ASSISTANT_FIELD_LABEL: Record<string, string> = {
 /** Nhãn riêng theo loại thẻ, thắng nhãn chung `ASSISTANT_FIELD_LABEL` */
 export const ASSISTANT_FIELD_LABEL_BY_KIND: Partial<Record<AssistantDraftKind, Record<string, string>>> = {
   ...financeFieldsByKind,
+  // `customer`: khách có sẵn; `newCustomer`: khách sẽ được tạo cùng dự án
+  'project.create': {
+    customer: 'Khách đã có',
+    newCustomer: 'Khách mới (sẽ tạo)',
+    customerAddress: 'Địa chỉ khách',
+    doorCount: 'Số cửa tạo tiếp',
+  },
 };
 
 /** Nhãn riêng theo loại bảng số liệu, thắng nhãn chung `ASSISTANT_FIELD_LABEL` */

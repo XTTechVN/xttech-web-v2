@@ -28,7 +28,7 @@ export default function PlatformOrganizationLayout({ children, params }: { child
 
   return (
     <div className="flex flex-col gap-3 p-4 md:gap-4 md:p-6">
-      <Link href="/platform" className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-slate-600 active:text-slate-900">
+      <Link href="/platform/organizations" className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-slate-600 active:text-slate-900">
         <ArrowLeft size={16} aria-hidden="true" />
         Tất cả doanh nghiệp
       </Link>

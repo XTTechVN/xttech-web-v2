@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import {
   getProjectFloors,
   createProjectFloor,
@@ -32,7 +33,7 @@ import type {
 import { usePositionPreviewSync } from '@/hooks';
 import queryClient from '@/utils/query';
 import { invalidateProjectDoorData } from '@/utils/project-doors';
-import { groupPositions, showErrorToast } from '@/utils';
+import { getErrorMessage, groupPositions, showErrorToast } from '@/utils';
 import {
   generateNextPositionCode,
   type PositionDrawInitPayload,
@@ -378,6 +379,9 @@ export function useProjectPositions(projectId: number) {
     if (editingStudioPosition) {
       const isOutsourced = editingStudioPosition.fulfillmentType === 'outsourced';
       await updateProjectPosition(projectId, editingStudioPosition.id, {
+        // Người khác đã sửa cửa này từ lúc mở: máy chủ trả 409, Studio giữ nguyên phần đang vẽ
+        revision: editingStudioPosition.revision,
+        glassId: isOutsourced ? undefined : (saveData.glassId ?? undefined),
         code: saveData.code.trim() || editingStudioPosition.code,
         width: saveData.width,
         height: saveData.height,
@@ -399,6 +403,9 @@ export function useProjectPositions(projectId: number) {
             : 'cad'
           : undefined,
         systemConfig: saveData.systemConfig,
+      }).catch((err) => {
+        if (!isAxiosError(err) || err.response?.status !== 409) throw err;
+        throw new Error(`${getErrorMessage(err)} Chưa lưu được, bản đang vẽ vẫn còn: ghi lại phần cần giữ rồi đóng và mở lại cửa.`);
       });
       invalidatePositionsAndProject();
       void syncPositionPreviews();

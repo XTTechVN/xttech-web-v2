@@ -1,72 +1,24 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Edit3, Eye, Trash2 } from 'lucide-react';
-import { Button, DataTable, IconAction, Tag, type Column, type RowSelection } from '@/components-remake';
-import {
-  FINANCE_BADGE_TONE_MAP,
-  TAX_INVOICE_DIRECTION_MAP,
-  VAT_RATE_MAP,
-} from '@/config/finance';
+import { CalendarClock, Edit3, GitCompareArrows, ListChecks, Trash2 } from 'lucide-react';
+import { Button, DataTable, IconAction, type Column, type RowSelection } from '@/components-remake';
 import { MONEY_COL } from '@/components/finance/shared';
+import { usePageTransition } from '@/contexts';
 import { useCan } from '@/hooks';
-import type { TaxInvoice, TaxInvoiceStatus } from '@/types';
+import type { TaxInvoice } from '@/types';
 import { formatCurrency } from '@/utils';
-import { INVOICE_DEDUCTIBLE_BADGE_MAP, INVOICE_STATUS_MAP } from './tax.constants';
+import { DueDateText } from './tax-invoice-due';
+import { DeductibleTag, DirectionTag, SettlementTag, StatusTag, VatRateTag, VoucherLink } from './tax-invoice-tags';
 
 interface TaxInvoicesTableProps {
   invoices: TaxInvoice[];
   onEdit: (invoice: TaxInvoice) => void;
   onDelete: (invoice: TaxInvoice) => void;
   onOpenVoucherDetail: (voucherId: number) => void;
+  onOpenLines: (invoice: TaxInvoice) => void;
+  onChangeDueDate: (invoice: TaxInvoice) => void;
   selection?: RowSelection<TaxInvoice>;
-}
-
-function DirectionTag({ invoice }: { invoice: TaxInvoice }) {
-  const meta = TAX_INVOICE_DIRECTION_MAP[invoice.direction];
-  return (
-    <Tag tone={meta ? FINANCE_BADGE_TONE_MAP[meta.variant] : 'slate'}>
-      {meta?.shortLabel || invoice.direction}
-    </Tag>
-  );
-}
-
-function DeductibleTag({ invoice }: { invoice: TaxInvoice }) {
-  const meta = INVOICE_DEDUCTIBLE_BADGE_MAP[invoice.isTaxDeductible ? 'true' : 'false'];
-  return <Tag tone={FINANCE_BADGE_TONE_MAP[meta.variant]}>{meta.shortLabel}</Tag>;
-}
-
-function StatusTag({ invoice }: { invoice: TaxInvoice }) {
-  const meta = INVOICE_STATUS_MAP[invoice.status as TaxInvoiceStatus];
-  return <Tag tone={meta ? FINANCE_BADGE_TONE_MAP[meta.variant] : 'slate'}>{meta?.label || invoice.status}</Tag>;
-}
-
-function VatRateTag({ invoice }: { invoice: TaxInvoice }) {
-  const meta = VAT_RATE_MAP[invoice.vatRate];
-  return <Tag tone={meta ? FINANCE_BADGE_TONE_MAP[meta.variant] : 'slate'}>{meta?.shortLabel || invoice.vatRate}</Tag>;
-}
-
-function VoucherLink({
-  invoice,
-  emptyText,
-  onOpen,
-}: {
-  invoice: TaxInvoice;
-  emptyText: string;
-  onOpen: (voucherId: number) => void;
-}) {
-  const voucherId = invoice.voucherId;
-  if (!voucherId) return <span className="text-xs text-slate-400">{emptyText}</span>;
-  return (
-    <button
-      type="button"
-      onClick={() => onOpen(voucherId)}
-      className="inline-flex cursor-pointer items-center gap-1 font-mono text-xs font-semibold text-primary hover:underline"
-    >
-      <Eye size={12} />
-      {invoice.voucherNo || `#${voucherId}`}
-    </button>
-  );
 }
 
 export function TaxInvoicesTable({
@@ -74,9 +26,15 @@ export function TaxInvoicesTable({
   onEdit,
   onDelete,
   onOpenVoucherDetail,
+  onOpenLines,
+  onChangeDueDate,
   selection,
 }: TaxInvoicesTableProps) {
   const { can } = useCan();
+  const { navigateTo } = usePageTransition();
+  // Chỉ hóa đơn đầu vào có trạng thái đối chiếu mới đối chiếu được
+  const canSettle = (inv: TaxInvoice) => inv.direction === 'input' && inv.settlementStatus !== null;
+  const settle = (inv: TaxInvoice) => navigateTo(`/app/finance/debts/settlements/${inv.id}`);
   const canUpdate = can('finance_voucher:update');
   const canDelete = can('finance_voucher:delete');
   const totals = useMemo(
@@ -148,11 +106,38 @@ export function TaxInvoicesTable({
       render: (inv) => <span className="font-bold text-slate-900">{formatCurrency(inv.totalAmount)}</span>,
     },
     {
+      key: 'due',
+      header: 'Hạn thanh toán',
+      colClassName: 'w-[9%]',
+      className: 'px-2',
+      render: (inv) => (
+        <div className="flex flex-col items-start" onClick={(e) => e.stopPropagation()}>
+          <DueDateText invoice={inv} />
+          {canUpdate && inv.direction === 'input' && (
+            <button
+              type="button"
+              onClick={() => onChangeDueDate(inv)}
+              className="cursor-pointer text-xs font-medium text-primary underline"
+            >
+              Đổi hạn
+            </button>
+          )}
+        </div>
+      ),
+    },
+    {
       key: 'voucher',
       header: 'Chứng từ',
       colClassName: 'w-[9%]',
       className: 'whitespace-nowrap px-2',
       render: (inv) => <VoucherLink invoice={inv} emptyText="Chưa gắn" onOpen={onOpenVoucherDetail} />,
+    },
+    {
+      key: 'settlement',
+      header: 'Đối chiếu',
+      colClassName: 'w-[9%]',
+      className: 'px-2',
+      render: (inv) => <SettlementTag invoice={inv} />,
     },
     {
       key: 'status',
@@ -169,10 +154,20 @@ export function TaxInvoicesTable({
     {
       key: 'actions',
       header: 'Thao tác',
-      colClassName: 'w-[8%]',
+      colClassName: 'w-[11%]',
       className: 'px-2 text-right',
       render: (inv) => (
         <div className="ml-auto flex w-max justify-end" onClick={(e) => e.stopPropagation()}>
+          {canSettle(inv) && (
+            <IconAction label="Đối chiếu" onClick={() => settle(inv)}>
+              <GitCompareArrows size={16} />
+            </IconAction>
+          )}
+          {inv.direction === 'input' && (
+            <IconAction label="Dòng hàng & ghép mã" onClick={() => onOpenLines(inv)}>
+              <ListChecks size={16} />
+            </IconAction>
+          )}
           {canUpdate && (
             <IconAction label="Sửa" onClick={() => onEdit(inv)}>
               <Edit3 size={16} />
@@ -195,7 +190,7 @@ export function TaxInvoicesTable({
       rowKey={(inv) => inv.id}
       selection={selection}
       columns={columns}
-      tableClassName="min-w-[84rem]"
+      tableClassName="min-w-[102rem]"
       card={(inv) => (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-start justify-between gap-2">
@@ -203,6 +198,7 @@ export function TaxInvoicesTable({
               <DirectionTag invoice={inv} />
               <DeductibleTag invoice={inv} />
               <StatusTag invoice={inv} />
+              {inv.settlementStatus && <SettlementTag invoice={inv} />}
             </div>
             <span className="font-mono text-sm font-bold tabular-nums text-primary">
               {formatCurrency(inv.totalAmount)}
@@ -215,6 +211,14 @@ export function TaxInvoicesTable({
           <div className="text-xs text-slate-500">
             MST: {inv.partnerTaxCode} • {inv.invoiceDate.slice(0, 10)}
           </div>
+          {inv.direction === 'input' && (
+            <div className="flex items-start justify-between gap-2 text-xs">
+              <span className="text-slate-500">Hạn thanh toán</span>
+              <span className="text-right">
+                <DueDateText invoice={inv} />
+              </span>
+            </div>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-1.5">
             <span className="flex items-center gap-1.5 text-xs text-slate-500">
               <VatRateTag invoice={inv} />
@@ -224,24 +228,35 @@ export function TaxInvoicesTable({
           </div>
         </div>
       )}
-      cardActions={
-        canUpdate || canDelete
-          ? (inv) => (
-              <>
-                {canUpdate && (
-                  <Button variant="outline" icon={<Edit3 size={16} />} onClick={() => onEdit(inv)}>
-                    Sửa
-                  </Button>
-                )}
-                {canDelete && (
-                  <Button variant="danger" icon={<Trash2 size={16} />} onClick={() => onDelete(inv)}>
-                    Xóa
-                  </Button>
-                )}
-              </>
-            )
-          : undefined
-      }
+      cardActions={(inv) => (
+        <>
+          {canSettle(inv) && (
+            <Button variant="outline" icon={<GitCompareArrows size={16} />} onClick={() => settle(inv)}>
+              Đối chiếu
+            </Button>
+          )}
+          {inv.direction === 'input' && (
+            <Button variant="outline" icon={<ListChecks size={16} />} onClick={() => onOpenLines(inv)}>
+              Dòng hàng
+            </Button>
+          )}
+          {canUpdate && inv.direction === 'input' && (
+            <Button variant="outline" icon={<CalendarClock size={16} />} onClick={() => onChangeDueDate(inv)}>
+              Đổi hạn
+            </Button>
+          )}
+          {canUpdate && (
+            <Button variant="outline" icon={<Edit3 size={16} />} onClick={() => onEdit(inv)}>
+              Sửa
+            </Button>
+          )}
+          {canDelete && (
+            <Button variant="danger" icon={<Trash2 size={16} />} onClick={() => onDelete(inv)}>
+              Xóa
+            </Button>
+          )}
+        </>
+      )}
       footer={{
         cells: {
           partner: <div className="text-right">TỔNG CỘNG ({invoices.length} hóa đơn)</div>,

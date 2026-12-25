@@ -6,6 +6,9 @@ import { fileMessageText, withFile } from '@/utils/chat-file';
 import { itemLabel, projectLabel, richMessageText, withRich } from '@/utils/chat-rich';
 import type { ChatConversationView, ChatMessageView } from '@/types';
 
+/** Phần của một tin mà việc chuyển tiếp cần; thẻ APEX chưa gửi cũng dựng được dạng này */
+export type ForwardableMessage = Pick<ChatMessageView, 'id' | 'text' | 'file' | 'attachmentId' | 'project' | 'item' | 'preview'>;
+
 /** Tin có chuyển tiếp được không: chưa thu hồi, đọc được, không phải bản ghi cuộc gọi */
 export const canForward = (message: ChatMessageView): boolean => !message.recalledAt && message.text !== null && !message.call;
 
@@ -14,7 +17,7 @@ export const canForward = (message: ChatMessageView): boolean => !message.recall
  * Tin chữ/dự án gửi lại nội dung (bỏ trích dẫn và tag của cuộc cũ). Tệp được tải về, mã hóa bằng khóa tệp mới rồi tải lên cuộc đích
  * (tệp đã gắn với tin cũ nên không dùng lại được).
  */
-export async function forwardMessage(message: ChatMessageView, target: ChatConversationView, meId: string): Promise<ChatMessageView> {
+export async function forwardMessage(message: ForwardableMessage, target: ChatConversationView, meId: string): Promise<ChatMessageView> {
   if (message.file && message.attachmentId) {
     const blob = await openAttachment({ attachmentId: message.attachmentId, file: message.file, load: getChatAttachment });
     const { blob: cipher, key, iv } = await encryptFile(await blob.arrayBuffer());

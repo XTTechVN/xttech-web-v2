@@ -7,10 +7,11 @@ import { ASSISTANT_STATUS_KEY, useAssistantStatus } from '@/hooks/use-assistant-
 import { useCan } from '@/hooks/use-can';
 import { useApexCallStore } from '@/stores/useApexCallStore';
 import { hasApexToken } from '@/utils/chat-apex';
+import { cardSendKey, richOfCard } from '@/utils/chat-cards';
 import { applyMessage } from '@/utils/chat-cache';
 import { encryptForSend } from '@/utils/chat-decrypt';
 import { richMessageText, withRich } from '@/utils/chat-rich';
-import type { ChatConversationView, ChatMessageView, ChatRich } from '@/types';
+import type { AssistantCard, ChatConversationView, ChatMessageView, ChatRich } from '@/types';
 
 /** Những gì bong bóng tin cần để hiện tin gọi và câu trả lời APEX */
 export interface ApexBubbleContext {
@@ -19,6 +20,9 @@ export interface ApexBubbleContext {
   callerName: (callerId: string) => string;
   /** Gọi lại bằng một tin gọi mới cùng nội dung; không có khi người xem không gọi được APEX ở cuộc này */
   onRecall?: (message: ChatMessageView) => void;
+  isGroup: boolean;
+  /** Gửi thẻ xem trước thành một tin của người gọi; không có khi không được nhắn ở cuộc này */
+  onSendCard?: (replyMessageId: number, card: AssistantCard) => void;
 }
 
 interface Options {
@@ -95,6 +99,23 @@ export function useApex({ conversation, meId, canSend, readable, onNotice }: Opt
     }
   };
 
+  const sendCard = async (replyMessageId: number, card: AssistantCard) => {
+    const { sentCards, setCardState } = useApexCallStore.getState();
+    const key = cardSendKey(replyMessageId, card.id);
+    if (sentCards[key]) return;
+    setCardState(key, 'sending');
+    try {
+      // Chữ rỗng như khi đính kèm tay: khung chat tự lấy nhãn của thẻ để xem trước
+      const full = richMessageText('', richOfCard(card));
+      const saved = await sendChatMessage(conversation.id, await encryptForSend(conversation, meId, full));
+      applyMessage(queryClient, conversation, withRich({ ...saved, text: full }), meId, true);
+      setCardState(key, 'sent');
+    } catch {
+      setCardState(key, null);
+      onNotice('Gửi thẻ lỗi, bấm gửi để thử lại.');
+    }
+  };
+
   const accept = () => {
     try {
       localStorage.setItem(consentKey, '1');
@@ -105,7 +126,14 @@ export function useApex({ conversation, meId, canSend, readable, onNotice }: Opt
     onNotice('Đã đồng ý. Bấm Gửi để gọi APEX.');
   };
 
-  const bubble: ApexBubbleContext = { meId, callerName, onRecall: enabled ? (message) => void recall(message) : undefined };
+  const canPost = can('chat:create') && canSend && readable && conversation.kind !== 'guest';
+  const bubble: ApexBubbleContext = {
+    meId,
+    callerName,
+    onRecall: enabled ? (message) => void recall(message) : undefined,
+    isGroup: conversation.kind === 'group',
+    onSendCard: canPost ? (replyMessageId, card) => void sendCard(replyMessageId, card) : undefined,
+  };
 
   return {
     enabled,

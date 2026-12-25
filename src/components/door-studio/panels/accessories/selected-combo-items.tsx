@@ -50,7 +50,7 @@ export const SelectedComboItems: React.FC<SelectedComboItemsProps> = ({
           <th className="px-2 py-1 font-semibold">Phụ kiện</th>
           <th className="px-2 py-1 font-semibold text-right w-16">SL gốc</th>
           <th className="px-2 py-1 font-semibold text-right w-32">Số lượng</th>
-          <th className="px-2 py-1 font-semibold text-right w-24" title="Đơn giá đã phân bổ từ giá combo">
+          <th className="px-2 py-1 font-semibold text-right w-24" title="Đơn giá nhập hiện tại">
             Đơn giá
           </th>
           <th className="px-2 py-1 font-semibold text-right w-24">Thành tiền</th>

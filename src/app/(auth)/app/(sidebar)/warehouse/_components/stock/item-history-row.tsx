@@ -1,6 +1,7 @@
 import { Tag } from '@/components-remake';
 import { RECEIPT_REASON_MAP, RECEIPT_TYPE_MAP } from '@/config';
 import type { WarehouseItemHistoryRow } from '@/types';
+import { formatCurrency } from '@/utils';
 import { cn } from '@/utils/cn';
 import { RECEIPT_STATUS, fmtDateTime, num } from '../format';
 
@@ -41,12 +42,18 @@ export function ItemHistoryRow({ row, unit, onOpen }: Props) {
           {people.length > 0 && <span className="text-xs text-slate-500">{people.join(' · ')}</span>}
         </span>
         <span className="flex flex-none flex-col items-end gap-1 tabular-nums">
+          {row.receiptReason === 'value_adjustment' ? (
+            <span className="text-sm font-semibold text-slate-900">
+              {row.adjustmentAmount == null ? '–' : `${row.adjustmentAmount > 0 ? '+' : ''}${formatCurrency(row.adjustmentAmount)}`}
+            </span>
+          ) : (
           <span
             className={cn('text-sm font-semibold', row.quantity > 0 ? 'text-emerald-600' : row.quantity < 0 ? 'text-red-600' : 'text-slate-500')}
           >
             {row.quantity > 0 && '+'}
             {num(row.quantity)} {unit}
           </span>
+          )}
           {row.balanceAfter != null && <span className="text-xs text-slate-500">Tồn sau: {num(row.balanceAfter)}</span>}
         </span>
       </button>

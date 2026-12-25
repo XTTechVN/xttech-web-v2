@@ -7,6 +7,7 @@ import { Modal } from '@/components';
 import { Button } from '@/components-remake';
 import type { ReceiptType, WarehouseItem, WarehouseReceiptItemCreatePayload, WarehouseSupplier } from '@/types';
 import { ReceiptForm, type ReceiptFormHandle } from '../receipt-form/receipt-form';
+import type { ReceiptPrefill } from '../receipt-form/receipt-rows';
 import { RECEIPT_FORM_ID } from '../receipt-form/receipt.constants';
 import { exportReceiptToExcel, printReceiptDocument, type ReceiptDocument } from '../utils/receipt-export';
 
@@ -16,13 +17,14 @@ interface Props {
   items: WarehouseItem[];
   suppliers: WarehouseSupplier[];
   initialItems?: WarehouseReceiptItemCreatePayload[];
+  prefill?: ReceiptPrefill;
   /** Danh sách vật tư / NCC còn đang tải: chưa dựng form (form lấy giá trị đầu từ dữ liệu này) */
   loading?: boolean;
   onSuccess?: () => void;
 }
 
 // Modal rộng lập phiếu kho: lưu chờ duyệt, hoặc tạo và duyệt ngay. Bấm ra nền không đóng để khỏi mất phiếu đang nhập.
-export default function ReceiptFormModal({ isOpen, onClose, items, suppliers, initialItems, loading, onSuccess }: Props) {
+export default function ReceiptFormModal({ isOpen, onClose, items, suppliers, initialItems, prefill, loading, onSuccess }: Props) {
   const [pending, setPending] = useState(false);
   const [type, setType] = useState<ReceiptType>('import');
   const [wasOpen, setWasOpen] = useState(isOpen);
@@ -108,6 +110,7 @@ export default function ReceiptFormModal({ isOpen, onClose, items, suppliers, in
           items={items}
           suppliers={suppliers}
           initialItems={initialItems}
+          prefill={prefill}
           approveRef={approveRef}
           onSaved={onSuccess}
           onDone={onClose}

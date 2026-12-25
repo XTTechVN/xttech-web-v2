@@ -7,7 +7,9 @@ import {
   DRAWING_PRIVACY_HINT,
   DRAWING_RANGE_FROM_LABEL,
   DRAWING_RANGE_TO_LABEL,
+  DRAWING_NEEDS_PROJECT_HINT,
   DRAWING_TOGGLE_LABEL,
+  DRAWING_WAITING_NOTE,
   drawingReadSkippedLabel,
   drawingReadSkippedQueued,
   drawingRangeHint,
@@ -62,6 +64,9 @@ export function DrawingCard({ drawing }: { drawing: ReturnType<typeof useDrawing
           )}
 
           {candidate.on && !candidate.checking && <p className="text-xs text-slate-500">{DRAWING_PRIVACY_HINT}</p>}
+          {candidate.on && !candidate.checking && drawing.outsideProject && (
+            <p className="text-xs text-amber-800">{candidate.waiting ? DRAWING_WAITING_NOTE : DRAWING_NEEDS_PROJECT_HINT}</p>
+          )}
           {needsRange && range && candidate?.numPages && (
             <div className="flex flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2 text-xs">

@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import Script from 'next/script';
 import { AppUpdateModal } from '@/components';
 import { AppToaster } from '@/components/app-toaster';
+import { SlideCurtainTransition } from '@/components/slide-curtain';
 import { BASE_SITE_URL, FB_PIXEL_ID, PAGE_SEO_META, SEO_CONFIG, SEO_KEYWORDS, isProductionIndexingAllowed } from '@/config';
 import { QueryProvider } from '@/contexts';
 
@@ -167,6 +168,7 @@ export default function RootLayout({
           {children}
           <AppToaster />
           <AppUpdateModal />
+          <SlideCurtainTransition />
         </QueryProvider>
       </body>
     </html>

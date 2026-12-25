@@ -10,6 +10,9 @@ import { cn } from '@/utils/cn';
 import type { VoucherLineKind } from '@/types';
 import {
   isBankGlCode,
+  isSameAccountViolation,
+  lineUsesStockAccount,
+  SAME_ACCOUNT_MESSAGE,
   type VoucherDraftLine,
   type VoucherMasterLookups,
 } from './voucher-editor.constants';
@@ -20,6 +23,7 @@ export interface AccountantLineRowProps {
   line: VoucherDraftLine;
   index: number;
   lookups: VoucherMasterLookups;
+  headerBankAccountId: number | null;
   canDelete: boolean;
   disabled?: boolean;
   onUpdate: (tempId: string, patch: Partial<VoucherDraftLine>) => void;
@@ -31,24 +35,26 @@ export function AccountantLineRow({
   line,
   index,
   lookups,
+  headerBankAccountId,
   canDelete,
   disabled = false,
   onUpdate,
   onDuplicate,
   onRemove,
 }: AccountantLineRowProps) {
-  const [showDimensions, setShowDimensions] = useState(
-    Boolean(
-      line.projectId ||
-        line.departmentId ||
-        line.costItemId ||
-        line.customerId ||
-        line.supplierId ||
-        line.employeeId ||
-        line.warehouseItemId ||
-        line.cashflowCode ||
-        line.maturityTerm,
-    ),
+  // null = người dùng chưa bấm: tự mở khi dòng dùng tài khoản kho
+  const [toggled, setToggled] = useState<boolean | null>(() =>
+    line.projectId ||
+    line.departmentId ||
+    line.costItemId ||
+    line.customerId ||
+    line.supplierId ||
+    line.employeeId ||
+    line.warehouseItemId ||
+    line.cashflowCode ||
+    line.maturityTerm
+      ? true
+      : null,
   );
 
   const accountOptions = useMemo(
@@ -74,6 +80,8 @@ export function AccountantLineRow({
   );
 
   const taxBadge = getTaxDeductibleBadge(line.isTaxDeductible);
+  const usesStock = lineUsesStockAccount(line, lookups.accounts);
+  const showDimensions = toggled ?? usesStock;
 
   return (
     <div className="space-y-2.5 rounded-block border border-slate-200/80 bg-white p-3">
@@ -110,7 +118,7 @@ export function AccountantLineRow({
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => setShowDimensions((prev) => !prev)}
+            onClick={() => setToggled(!showDimensions)}
             aria-expanded={showDimensions}
             className={cn(
               'inline-flex h-11 cursor-pointer items-center gap-1 rounded-control px-2 text-xs font-medium transition-colors md:h-9',
@@ -197,6 +205,12 @@ export function AccountantLineRow({
         </div>
       </div>
 
+      {isSameAccountViolation(line, lookups.accounts, headerBankAccountId) && (
+        <p role="alert" className="text-xs font-medium text-red-600">
+          {SAME_ACCOUNT_MESSAGE}
+        </p>
+      )}
+
       <AccountantLineFunds
         line={line}
         activeBanks={activeBanks}
@@ -211,6 +225,7 @@ export function AccountantLineRow({
           line={line}
           lookups={lookups}
           disabled={disabled}
+          stockFirst={usesStock}
           onUpdate={onUpdate}
         />
       )}

@@ -33,16 +33,17 @@ interface ConfirmProps {
   bulk: CatalogBulkDelete;
   /** Hãng đang xem (nếu có) để nêu trong xác nhận */
   brandName?: string;
-  /** Cảnh báo thêm, vd combo bị xóa theo */
-  extra?: React.ReactNode;
+  /** Đang kiểm tra trước khi xóa: chưa cho xác nhận */
+  checking?: boolean;
 }
 
-export function BulkDeleteConfirm({ bulk, brandName, extra }: ConfirmProps) {
+export function BulkDeleteConfirm({ bulk, brandName, checking }: ConfirmProps) {
   return (
     <ConfirmDelete
       isOpen={bulk.isConfirmOpen}
       title={`Xác nhận xóa hàng loạt ${bulk.noun}`}
       pending={bulk.pending}
+      confirmLoading={checking}
       onClose={() => bulk.setIsConfirmOpen(false)}
       onConfirm={bulk.confirm}
     >
@@ -54,7 +55,7 @@ export function BulkDeleteConfirm({ bulk, brandName, extra }: ConfirmProps) {
             của hãng <strong className="font-semibold text-slate-900 [overflow-wrap:anywhere]">{brandName}</strong>
           </>
         ) : null}
-        .{extra && <span className="mt-2 block rounded-control bg-red-50 p-2 text-xs text-red-700">{extra}</span>}
+        .{checking && <span className="mt-2 block text-xs italic">Đang kiểm tra combo...</span>}
       </>
     </ConfirmDelete>
   );

@@ -37,22 +37,22 @@ export function OrgAddons({
 
   if (addons.isLoading || current.isLoading)
     return (
-      <DrawerSection title="Gói lẻ">
+      <DrawerSection title="Mua thêm">
         <p className="text-sm text-slate-500">Đang tải…</p>
       </DrawerSection>
     );
   if (addons.isError || current.isError)
     return (
-      <DrawerSection title="Gói lẻ">
-        <p className="text-sm text-red-700">Không tải được gói lẻ.</p>
+      <DrawerSection title="Mua thêm">
+        <p className="text-sm text-red-700">Không tải được phần mua thêm.</p>
       </DrawerSection>
     );
   if (all.length === 0) return null;
 
   return (
-    <DrawerSection title="Gói lẻ">
+    <DrawerSection title="Mua thêm">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-slate-600">{bought.length > 0 ? `${bought.length} gói đang mua` : 'Chưa mua gói lẻ nào'}</p>
+        <p className="text-sm text-slate-600">{bought.length > 0 ? `${bought.length} mục đang mua` : 'Chưa mua thêm gì'}</p>
         {available.length > 0 && (
           <Button variant="outline" icon={<Plus size={16} aria-hidden="true" />} iconOnly="mobile" onClick={() => setPicking(true)}>
             Thêm
@@ -97,15 +97,15 @@ export function OrgAddons({
       )}
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-slate-600">
-          Tổng gói lẻ: <span className="font-medium tabular-nums text-slate-900">{priceText(monthly)}</span> / tháng
+          Tổng mua thêm: <span className="font-medium tabular-nums text-slate-900">{priceText(monthly)}</span> / tháng
         </p>
       </div>
 
-      <SideDrawer isOpen={picking} onClose={() => setPicking(false)} label="Chọn gói lẻ">
-        <DrawerHeader compact title="Chọn gói lẻ" onClose={() => setPicking(false)} />
+      <SideDrawer isOpen={picking} onClose={() => setPicking(false)} label="Chọn mục mua thêm">
+        <DrawerHeader compact title="Chọn mục mua thêm" onClose={() => setPicking(false)} />
         <DrawerBody>
           <ul className="flex w-full flex-col gap-2 py-4 md:w-96">
-            {available.length === 0 && <li className="text-sm text-slate-500">Đã chọn hết các gói lẻ đang bán.</li>}
+            {available.length === 0 && <li className="text-sm text-slate-500">Đã chọn hết các mục mua thêm đang bán.</li>}
             {available.map((a) => (
               <li key={a.id} className="flex items-center gap-3 rounded-block border border-slate-200 p-3">
                 <div className="min-w-0 flex-1">

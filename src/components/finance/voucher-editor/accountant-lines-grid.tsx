@@ -1,15 +1,19 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Plus, Sparkles } from 'lucide-react';
+import { getAllWarehouseItems } from '@/actions/warehouse';
 // Giữ `Select` cũ trong lưới dòng chứng từ: bản mới không đổi giá trị bằng phím mũi tên và mất tiêu điểm sau khi chọn
 import { Select } from '@/components';
 import { Button } from '@/components-remake';
+import { useCan } from '@/hooks';
 import { formatCurrency } from '@/utils/currency';
 import type { AutoPostingTemplate, VoucherType } from '@/types';
 import {
   computeDraftTotals,
   createEmptyDraftLine,
+  lineUsesStockAccount,
   nextTempLineId,
   type VoucherDraftLine,
   type VoucherMasterLookups,
@@ -20,6 +24,7 @@ export interface AccountantLinesGridProps {
   lines: VoucherDraftLine[];
   lookups: VoucherMasterLookups;
   voucherType: VoucherType;
+  headerBankAccountId: number | null;
   disabled?: boolean;
   onChangeLines: (nextLines: VoucherDraftLine[]) => void;
   onApplyTemplate: (template: AutoPostingTemplate) => void;
@@ -29,6 +34,7 @@ export function AccountantLinesGrid({
   lines,
   lookups,
   voucherType,
+  headerBankAccountId,
   disabled = false,
   onChangeLines,
   onApplyTemplate,
@@ -47,6 +53,19 @@ export function AccountantLinesGrid({
   }, [activeTemplates, voucherType]);
 
   const totals = useMemo(() => computeDraftTotals(lines), [lines]);
+
+  // Danh sách mặc định chỉ có 200 vật tư đầu; có dòng tài khoản kho thì tải đủ
+  const { can } = useCan();
+  const { data: allItems } = useQuery({
+    queryKey: ['finance', 'lookups', 'warehouse-items', 'all'],
+    queryFn: getAllWarehouseItems,
+    enabled: can('warehouse_item:read') && lines.some((l) => lineUsesStockAccount(l, lookups.accounts)),
+    staleTime: 60_000,
+  });
+  const rowLookups = useMemo(
+    () => (allItems ? { ...lookups, warehouseItems: allItems.items } : lookups),
+    [lookups, allItems],
+  );
 
   const handleUpdateLine = (tempId: string, patch: Partial<VoucherDraftLine>) => {
     onChangeLines(lines.map((l) => (l.tempId === tempId ? { ...l, ...patch } : l)));
@@ -109,7 +128,8 @@ export function AccountantLinesGrid({
             key={line.tempId}
             line={line}
             index={idx}
-            lookups={lookups}
+            lookups={rowLookups}
+            headerBankAccountId={headerBankAccountId}
             canDelete={lines.length > 1}
             disabled={disabled}
             onUpdate={handleUpdateLine}

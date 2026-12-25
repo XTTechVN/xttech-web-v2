@@ -1,3 +1,4 @@
+import { getChatConversations } from '@/actions/chat';
 import { getConversationKey, useChatKeysStore } from '@/stores/useChatKeysStore';
 import { loadUnlockedChatKey } from '@/utils/chat-key-storage';
 import { decryptText, encryptText } from '@/utils/chat-crypto';
@@ -51,4 +52,11 @@ export const restoreChatKey = async (userId: string): Promise<void> => {
   if (keys.privateKey || !userId) return;
   const saved = await loadUnlockedChatKey(userId);
   if (saved) keys.setUnlocked(saved.privateKey, saved.publicKey);
+};
+
+/** Ngoài trang /chat: danh sách cuộc trò chuyện đã giải mã, mới nhất trước; chưa mở khóa được thì xem trước trống */
+export const loadConversations = async (userId: string): Promise<ChatConversationView[]> => {
+  await restoreChatKey(userId);
+  const list = await Promise.all((await getChatConversations()).map(toConversationView));
+  return list.sort((a, b) => (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''));
 };

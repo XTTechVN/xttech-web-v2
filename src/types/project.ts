@@ -60,6 +60,10 @@ export interface Project {
   totalPositions: number;
   totalAreaM2: number;
   totalAluminumKg: number;
+  /** Số lần đã lưu báo giá (lập mới, cập nhật, đồng bộ) */
+  quotationSaveCount: number;
+  /** Đã lập báo giá: không đổi được tên dự án, khách hàng, địa chỉ */
+  isInfoLocked: boolean;
   customer?: Pick<Customer, 'id' | 'name' | 'phone'> | null;
   createdAt: string;
   updatedAt: string;
@@ -353,6 +357,14 @@ export type ApexBatchSkipReason = 'edited' | 'status_changed' | 'in_contract' | 
 export interface ApexBatchUndoResult {
   deletedCodes: string[];
   skipped: Array<{ code: string; reason: ApexBatchSkipReason }>;
+}
+
+export type ApexEditUndoSkipReason = 'edited' | 'locked' | 'deleted' | 'snapshot_missing';
+
+export interface ApexEditUndoResult {
+  restoredCount: number;
+  restoredCodes: string[];
+  skipped: Array<{ code: string; reason: ApexEditUndoSkipReason }>;
 }
 
 export interface ApexBatchReviewResult {

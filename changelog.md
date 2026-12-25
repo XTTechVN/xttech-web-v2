@@ -2,6 +2,265 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-25 (Gửi ảnh trong chat nhanh hơn)
+Deploy web là có tác dụng. Phần app tự thu nhỏ ảnh cần build iOS/Android mới; app cũ vẫn chạy, web tự nén. Chưa thử trên máy thật.
+### Added
+- Bấm gửi ảnh/tệp là ô soạn trống ngay, tin hiện trong khung chat kèm phần trăm; hủy được, lỗi thì "Gửi lại" hoặc "Bỏ". Đổi cuộc trò chuyện vẫn gửi tiếp. Trên web, đóng tab lúc đang gửi thì trình duyệt hỏi lại.
+- App: thu nhỏ ảnh ngay trên máy trước khi đọc vào chat (`prepareAsset` nhận `maxSide`). Android đổi HEIC sang JPEG.
+### Changed
+- Chạm ảnh trong bảng chọn là hiện ngay ở dải xem trước, tệp đọc ở nền.
+- Ảnh chọn bằng nút Ảnh được nén (cạnh dài 2560px); nút Tệp giữ nguyên ảnh gốc.
+- Tải lên tối đa 2 tệp cùng lúc, tin vẫn đúng thứ tự đã chọn. Ảnh vừa gửi hoặc đã mở không phải tải lại.
+- Phòng khách: ảnh cũng được nén, còn lại gửi như cũ.
+### Fixed
+- Hàng gửi: phản hồi bị đứt mà tin đã tới nơi thì không gửi lại thành hai tin; máy chủ treo quá 30 giây thì báo lỗi, không kẹt các tin sau.
+- Ảnh đã giải mã không được ghi lại vào bộ nhớ sau khi khóa chat. iPhone thu nhỏ tối đa 2 ảnh cùng lúc.
+
+## [Unreleased] - 2026-12-25 (Chat trên iPhone: bàn phím mượt, rung khi gửi)
+Cần build iOS mới (plugin `NativeKeyboard`) và deploy web; thiếu một trong hai thì chat chạy như cũ. Chưa thử trên iPhone thật.
+### Added
+- Bấm gửi tin (chữ, tệp, ghi âm) thì máy rung nhẹ như gõ phím, cả iPhone và Android.
+### Fixed
+- Chạm ô nhập trong chat: màn hình không còn vọt lên rồi tụt xuống, khung chat co lại cùng nhịp bàn phím.
+- Ẩn thanh mũi tên / dấu tích thừa phía trên bàn phím trong màn chat. Các form khác giữ nguyên thanh này.
+
+## [Unreleased] - 2026-12-25 (Thuế hàng trả, đối chiếu sao kê, bảng lương: đợt 4b-1b, 5c, 5d)
+Deploy BE trước FE.
+### Added
+- Ngân hàng: tab "Đối chiếu sao kê" (nhập tệp, chọn cột, ghép chứng từ, lập chứng từ điền sẵn, bảng chênh).
+- Tổng hợp & khóa sổ: nút "Nhập bảng lương".
+- Công nợ phải trả: mục "Hàng trả chờ hóa đơn giảm thuế"; hóa đơn điều chỉnh có lý do "Trả lại hàng".
+- `VoucherFormDrawer` nhận `prefill` tùy chọn.
+### Changed
+- Tờ khai: chỉ tiêu [37] tách phần tự động và phần nhập tay.
+- Form hóa đơn ở màn Thuế mặc định thuế suất 10% (trước là 8%).
+
+## [Unreleased] - 2026-12-25 (iPhone chọn được loa ngoài / loa trong / tai nghe khi gọi)
+Phải deploy web thì mới có tác dụng; bản build iOS chỉ gỡ phần Swift cũ. Chưa thử trên iPhone thật.
+### Fixed
+- Nút loa trên iPhone (iOS 26 trở lên) chọn loa qua WebKit thay vì audio session của app, vốn không điều khiển được tiếng cuộc gọi. Bấm nút hiện danh sách thiết bị.
+### Changed
+- iPhone không cho trang web chọn loa (dưới iOS 26): ẩn nút loa, tiếng vẫn ra loa ngoài hoặc tai nghe do iOS tự chọn.
+### Removed
+- Phần đổi audio session để chọn loa trong `NativeCallPlugin.swift`; các hàm vẫn giữ tên để bản JS cũ không lỗi.
+
+## [Unreleased] - 2026-12-25 (Bỏ giá gói của combo phụ kiện)
+Deploy FE trước, BE ngay sau đó.
+### Changed
+- Giá combo phụ kiện luôn bằng tổng giá nhập hiện tại × số lượng của các món (Door Studio, danh sách và chi tiết combo, form combo).
+- Câu thông báo ở màn thay thế phụ kiện nói rõ giá combo tự tính theo các món.
+### Removed
+- Ô nhập "Giá gói", cảnh báo lệch giá, nút "Lấy giá này"; giá trọn gói và tổng trước/sau ở màn thay thế; các trường `totalComboPrice`, `oldTotalComboPrice`, `beforeTotal`, `afterTotal`.
+
+## [Unreleased] - 2026-12-25 (Form đăng ký ở trang công khai tạo luôn tài khoản doanh nghiệp)
+Deploy BE trước FE.
+### Changed
+- Form đăng ký trên trang chủ, trang giới thiệu, popup, trang tin tức và form tư vấn tạo doanh nghiệp kèm tài khoản quản trị; thêm mã doanh nghiệp, tên đăng nhập, mật khẩu; tên doanh nghiệp và email thành bắt buộc.
+- Đăng ký xong (kể cả trang `/register`) hiện mã doanh nghiệp, tên đăng nhập, mật khẩu kèm nút sao chép. Mật khẩu chỉ giữ trong state.
+- Popup đăng ký không tự mở khi khách đang điền form hoặc vừa tạo tài khoản; ở màn thành công bấm nền, Esc, Back không đóng popup.
+### Removed
+- Lời gọi `lead-registrations` ở web và các file `register-success-view.tsx`, `actions/lead`, `config/lead.ts`, type request/response của lead.
+
+## [Unreleased] - 2026-12-25 (Hạn thanh toán và doanh thu nghiệm thu)
+Đợt 5a, 5b. Deploy BE trước FE.
+### Added
+- Công nợ phải trả: cột "Chưa có hạn", mục "Sắp đến hạn trả" theo tuần. Hóa đơn đầu vào có cột "Hạn thanh toán" và nút "Đổi hạn"; form nhà cung cấp có ô "Số ngày được nợ".
+- Hàng chờ hạch toán: biên bản nghiệm thu với ngăn nhập doanh thu và thuế, nút "Bỏ qua, đã ghi tay", bộ lọc "Đã bỏ qua", danh sách nghiệm thu chưa gắn hóa đơn.
+- Lịch sử cước: người chỉ có quyền xem cũng mở được; hủy cước báo đúng lý do.
+### Changed
+- Công nợ phải trả chia cột theo hạn thay vì ngày ghi sổ. Bảng tuổi nợ có dạng thẻ trên điện thoại.
+
+## [Unreleased] - 2026-12-25 (Cước chở hàng cộng vào giá hàng, gỡ chứng từ thuế còn giữ)
+Đợt 4b-3 và 4b-4 phần (c). Deploy BE trước FE.
+### Added
+- Màn đối chiếu hóa đơn có nút "Đây là hóa đơn cước chở hàng": chọn phiếu nhập được chở, chia theo giá trị, khối lượng hoặc nhập tay, xem trước, lưu nháp, ghi sổ, hủy, lịch sử.
+- Lịch sử đối chiếu: nút "Gỡ chứng từ thuế" cho lần đã hủy còn giữ thuế (cần quyền hủy ghi sổ).
+
+## [Unreleased] - 2026-12-25 (Biên bản đối chiếu công nợ)
+Đợt 4b-4 phần (b). Deploy BE trước FE.
+### Added
+- Công nợ phải thu, phải trả: nút "Biên bản đối chiếu" trên từng khách hàng, nhà cung cấp; xem trước theo kỳ và in / lưu PDF khổ A4 để gửi đối tác xác nhận.
+
+## [Unreleased] - 2026-12-25 (Hóa đơn giảm tiền cho hàng không giao)
+Đợt 4b-2b. Deploy BE trước FE.
+### Added
+- Lý do điều chỉnh "Giảm tiền cho hàng không giao": màn ghi điều chỉnh điền sẵn phần còn thiếu và thuế, hiện "Còn thiếu" theo dòng; màn đối chiếu chỉ cách nhập hóa đơn giảm.
+
+## [Unreleased] - 2026-12-25 (Hóa đơn đầu vào điều chỉnh giá, thuế)
+Đợt 4b-2a. Deploy BE trước FE.
+### Added
+- Form hóa đơn (cả ba đường tạo) chọn "Hóa đơn thường" hoặc "Điều chỉnh hóa đơn trước", hóa đơn gốc và lý do; hóa đơn điều chỉnh nhập được số âm, chọn kỳ kê khai. XML báo điều chỉnh không tự lưu; XML báo thay thế hiện hộp nhắc.
+- Màn ghi điều chỉnh: tiền và thuế chênh theo dòng, số còn lệch, xem trước bút toán, lưu nháp, ghi sổ, xóa nháp, hủy, lịch sử. Trang hóa đơn gốc có khối "Hóa đơn điều chỉnh đã ghi".
+- Danh sách Đối chiếu hóa đơn có hướng dẫn thu gọn và nhãn "Hóa đơn điều chỉnh".
+### Changed
+- Trạng thái hóa đơn "Thay thế" đổi nhãn thành "Bị thay thế".
+### Fixed
+- Chứng từ tay không còn tự gắn hóa đơn điều chỉnh vừa tạo; hiện thông báo vào Đối chiếu hóa đơn để ghi sổ.
+- XML không ghi liên kết thì giữ lựa chọn điều chỉnh đang có; đổi MST hoặc nhà cung cấp thì bỏ hóa đơn gốc không còn khớp. Hóa đơn gốc tìm được theo số khi có hơn 100 hóa đơn.
+- Hóa đơn "Điều chỉnh" cũ hiện đúng số âm; hóa đơn thường không đặt tay được trạng thái "Điều chỉnh".
+- Màn ghi điều chỉnh có nút "Sửa hóa đơn"; nháp còn dòng không còn trên hóa đơn gốc thì bỏ dòng đó và yêu cầu lưu lại.
+
+## [Unreleased] - 2026-12-24 (APEX sửa cửa trong Studio, hiểu dự án từ lời nhắn)
+Đợt 4 và Đợt 3, giao diện. Deploy FE trước BE.
+### Added
+- Studio của trang dự án có nút "Hỏi APEX" mở khung chat nổi. APEX đọc bản đang vẽ, áp thiết kế tại chỗ (không tự lưu), có hoàn tác; bản vẽ đã đổi trong lúc chờ thì người dùng chọn áp hoặc bỏ.
+- Nhận bản vẽ PDF ở mọi trang: tệp giữ tại máy, đọc vào dự án APEX xác định được. Thẻ tạo dự án hiện khách mới hoặc đã có, số cửa tạo tiếp; xác nhận xong APEX làm tiếp.
+### Changed
+- Lưu thiết kế cửa dự án gửi `revision`: cửa đã được người khác sửa thì báo, giữ nguyên phần đang vẽ.
+- Studio chỉ nạp cửa một lần mỗi phiên mở. Phần nạp cấu hình tách sang `door-studio/utils/studio-state.ts`.
+### Fixed
+- Bấm nút chọn dự án khi đang giữ bản vẽ PDF: bản vẽ được đọc vào đúng dự án. Thẻ dự án có nút "Đọc bản vẽ" để làm lại khi đọc lỗi, chỉ đọc tệp đang chờ dự án.
+- Tự đổi hết kính sau khi áp thiết kế APEX thì không còn lưu mã kính cũ của APEX.
+
+## [Unreleased] - 2026-12-24 (Trả hàng nhà cung cấp sau đối chiếu)
+Đợt 4b-1a. Deploy BE trước FE. Chưa phát hành PROD khi chưa có cách ghi giảm thuế GTGT của hàng trả.
+### Added
+- Trả hàng NCC được cả phần đã đối chiếu hóa đơn: mỗi vật tư tách theo "Chưa có hóa đơn" và từng hóa đơn, có đơn giá và số tối đa riêng; một phiếu chỉ lấy hàng của một hóa đơn. Hiện tiền hàng, thuế GTGT và câu nhắc thuế chưa ghi giảm.
+- Duyệt phiếu trả theo hóa đơn phải xác nhận (không hủy được sau khi duyệt). Chi tiết phiếu trả, bản in, Excel hiện số hóa đơn gốc.
+- Hủy đối chiếu bị chặn do đã trả hàng thì hiện cách sửa khi lập nhầm.
+- Phiếu nhập lý do "Điều chỉnh" chọn được nhà cung cấp (không bắt buộc).
+
+## [Unreleased] - 2026-12-24 (Chi tiết combo phụ kiện)
+### Changed
+- Ngăn chi tiết combo rộng 720px, các món hiện thành bảng: đơn vị tính tiếng Việt, số lượng, đơn giá nhập, thành tiền, dòng cộng (`combo-items-table.tsx`); điện thoại hiện danh sách gọn. Giá gói đưa lên đầu, ghi rõ chênh lệch so với tổng các món theo giá nhập hiện tại.
+- Form thêm/sửa/sao chép combo (trang danh mục và tạo nhanh trong Door Studio) chia 4 nhóm; mỗi món hiện mã, giá nhập theo đơn vị và thành tiền; tìm phụ kiện không cần dấu; ô giá gói có dấu phân cách, báo chênh lệch với tổng các món. Báo lỗi khi thiếu mã, tên; hỏi lại khi đóng form đang nhập dở (`combo-form-sections.tsx`).
+
+## [Unreleased] - 2026-12-24 (APEX sửa cửa đã lưu)
+Đợt 2a, giao diện. Deploy FE trước BE.
+### Added
+- Khung chat APEX có thẻ "Đã sửa N cửa": dự án, cỡ mới và thay đổi của từng cửa, cửa bỏ qua kèm lý do, mở dự án và hoàn tác (cần quyền sửa cửa).
+### Changed
+- Thẻ tạo cửa và thẻ sửa cửa dùng chung khung `door-result-card`.
+
+## [Unreleased] - 2026-12-24 (Đối soát kho với sổ cái)
+Đợt 4a-2. Deploy BE trước FE, liền nhau.
+### Added
+- Tài chính > Tổng hợp & Khóa sổ có tab "Đối soát kho": tổng giá trị kho và sổ cái, việc cần làm theo nguyên nhân, danh sách vật tư lệch, chi tiết phiếu và chứng từ, phiếu duyệt sau kỳ.
+- Ba màn khóa kỳ, nộp tờ khai có khối đối soát kho; tháng cuối năm tài chính còn lệch cần xử lý thì phải xác nhận kèm ghi chú.
+### Changed
+- Dòng chứng từ dùng TK 152, 153, 156 tự mở chi tiết, đưa ô Vật tư lên đầu và tải đủ danh sách vật tư.
+- Kỳ chưa kết thúc chỉ nhắc kiểm tra, không hiện thẻ đỏ "Cần xác nhận". Giá trị lệch ghi rõ là số cộng dồn, không bù trừ thừa với thiếu.
+- Bấm một nguyên nhân thì lọc và cuộn tới bảng vật tư lệch.
+
+## [Unreleased] - 2026-12-24 (Trang đăng nhập kiểu kính, chuyển cảnh Slide Curtain)
+### Added
+- Màn che 2 lớp quét ngang khi vào hệ thống (`components/slide-curtain`, `stores/useSlideCurtainStore`): `triggerTransition(onMidpoint, isReady)`, tôn trọng `prefers-reduced-motion`. `CurtainLink` dùng cho nút đăng nhập và lối vào Dashboard ở trang công khai.
+### Changed
+- `/signin`, `/register`, `/forgot-password`, `/accept-invite` dùng chung thẻ kính cắt chéo trên nền tối (nhóm route `(public)/(account)`, `components/auth-glass`), chuyển qua lại thì vách chéo quét ngang đổi bên. Ô mật khẩu ở cả bốn trang có nút hiện/ẩn. Xóa `AuthShell`. Nền là ảnh các khối kính 3D dựng sẵn (`assets/auth/glass-blocks.webp`, 224 KB).
+- Đăng nhập xong chuyển trang nội bộ thay vì tải lại cả trang, tự xóa `useMeStore` và cache React Query của phiên trước. Bỏ thông báo "Đăng nhập thành công!".
+
+## [Unreleased] - 2026-12-24 (Khóa kỳ theo thời điểm, ngày nhận hàng, cài đặt đối chiếu)
+Đợt 4a-1. Deploy BE trước FE, liền nhau.
+### Added
+- Phiếu nhập kho có ô "Ngày nhận hàng thực tế" (mặc định hôm nay); chi tiết phiếu hiện khi khác ngày duyệt.
+- Cài đặt tài chính, nhóm "Nâng cao": ngưỡng gom 632, mức lệch barem, ngưỡng cảnh báo cuối năm.
+### Changed
+- Khóa kỳ chỉ được khi tháng đã kết thúc, hoặc đúng ngày cuối tháng kèm xác nhận. Đánh dấu nộp tờ khai chỉ được khi kỳ đã kết thúc.
+
+## [Unreleased] - 2026-12-24 (APEX: đọc bản vẽ nằm ngang)
+### Fixed
+- Bản vẽ in tờ nằm ngang vào trang đứng (không khai `/Rotate`) được xoay đúng chiều theo chữ của PDF trước khi dựng ảnh và lấy tọa độ chữ (`utils/pdf/page-orientation.ts`). Trước đây model đọc ảnh nằm ngang nên đảo rộng và cao.
+- Tệp đã đọc trước bản sửa vẫn dùng bản đọc cũ lưu ở máy chủ, cần xóa bản đọc rồi đọc lại.
+
+## [Unreleased] - 2026-12-24 (Đơn kính: nhà cung cấp và giá mua)
+Đợt 3c. Deploy BE trước FE.
+### Added
+- Ngăn kéo "Gửi nhà máy" (NCC, ngày dự kiến) và "Nhận hàng" (ngày nhận, NCC, tổng tiền chưa thuế, ảnh, ghi chú).
+- Chi tiết đơn kính có NCC, tổng tiền và nút "Sửa giá mua".
+- Danh sách đơn kính có cột NCC / tiền chưa thuế, "Chưa có giá" khi bằng 0.
+### Fixed
+- Ngày nhận kính lấy theo giờ địa phương, trước 7 giờ sáng không còn lùi một ngày.
+
+## [Unreleased] - 2026-12-24 (Thanh điều hướng dưới trên điện thoại)
+### Added
+- Trang Tổng quan trên điện thoại có thanh dưới: Chấm công (mở chấm công ngay), APEX ở gờ nhô giữa, Tin nhắn.
+### Changed
+- Thẻ chào và thông tin ca trên điện thoại gộp làm một: tên, chức vụ, ngày, giờ vào, giờ ra (chạm để xem bảng công).
+- Bỏ card chấm công ở Tổng quan bản điện thoại; APEX và Tin nhắn rời thanh đầu ở màn này. Máy tính giữ nguyên.
+- Lối tắt dưới đáy là cụm nổi kính mờ, nhún khi chạm, APEX có quầng thở và xoay khi bấm, chấm cam gợn sóng, tự ẩn khi cuộn xuống.
+
+## [Unreleased] - 2026-12-23 (APEX: cửa chưa có kích thước)
+Kế hoạch: `implementation_plan_apex_d2_confirm.md`. Deploy FE trước BE.
+### Changed
+- Thẻ loạt cửa APEX đổi "Không tạo N cửa" thành "Chưa tạo N cửa".
+
+### Fixed
+- Cửa bị bỏ qua vì thiếu kích thước hiện nhãn "chưa có kích thước, cần bạn nhập".
+
+## [Unreleased] - 2026-12-24 (Tài chính Đợt 3b: đối chiếu đơn đặt kính)
+### Added
+- Trang đối chiếu hóa đơn mua chọn được đơn đặt kính (ghép nguyên đơn) bên cạnh phiếu nhập; số đã ghép, câu chữ và mã chặn hiểu cả đơn kính.
+- Đơn kính chưa có tiền hoặc chưa có nhà cung cấp: hiện công trình, m², nhãn "Chưa ghi nhà cung cấp", "Khớp m²"; sửa tiền trước thuế từng đơn, chia lại tự động, đơn giá mỗi m²; mã cảnh báo, mã chặn mới; câu nhắc khi hủy; nhãn kiểm kỳ "Đơn kính đã nhận chưa vào sổ".
+
+## [Unreleased] - 2026-12-23 (Tài chính Đợt 3a-2: đối chiếu hóa đơn mua với phiếu kho)
+Kế hoạch: `implementation_plan_purchase_settlement.md`. **Mới thử giao diện với API giả**, chưa nối BE thật. Đơn kính xem mục 3b ở trên.
+### Added
+- Công nợ có tab "Đối chiếu hóa đơn" (Chưa xong, Chờ ghi sổ, Đã xong) và trang đối chiếu từng hóa đơn: kết luận, dòng cần xử lý, đổi phiếu, thiếu hàng, ghi chú, bút toán, lưu nháp, ghi sổ, hủy có xem trước, lịch sử.
+- Bảng hóa đơn có nút "Đối chiếu". Hàng chờ nhắc khi nhà cung cấp còn hóa đơn treo.
+- Khóa kỳ và đánh dấu nộp tờ khai hiện nhà cung cấp còn hàng chưa đối chiếu; cuối quý phải xác nhận kèm ghi chú.
+- Cài đặt tài chính có 3 ô dung sai. Kho có nhãn và số tiền cho "Điều chỉnh giá trị theo hóa đơn".
+### Changed
+- Drawer dòng hàng & ghép mã chuyển sang `src/components/finance/invoice-lines/` để dùng chung.
+- Nhãn "Hàng đi đường" đổi thành "Còn chờ hàng".
+### Fixed
+- Sửa sau QA: Thiết lập kế toán không dựng form khi chưa tải được cài đặt; "Còn chờ hàng" chỉ hiện cho vòng mới nhất; hiện số đã ghép một phần và nhiều vật tư trên một dòng; xem trước hủy nêu chứng từ bị hủy theo.
+- Đánh dấu đã nộp hồ sơ ở màn BCTC & Thuế cũng cảnh báo hàng chưa đối chiếu; ô xác nhận không còn dính sang kỳ khác.
+- Sửa hóa đơn bằng XML (cả màn Thuế & hóa đơn): cùng MST thì giữ đối tác đang gắn, khác MST thì báo phải chọn lại; không báo trùng với chính hóa đơn đang sửa.
+- Nút tải XML hóa đơn chỉ hiện cho người có quyền tạo chứng từ (`finance_voucher:create`).
+- Trang đối chiếu: có lối sửa khi bảng kê thiếu hoặc lệch; lưu phiếu nhập không làm mất phần đang nhập; hỏi lại khi rời trang còn dữ liệu chưa lưu.
+- Đọc XML hiện tên nhà cung cấp thay cho mã nội bộ.
+- Màn trả hàng nhà cung cấp báo đúng khi số còn lại đã đối chiếu.
+
+## [Unreleased] - 2026-12-23 (APEX đính kèm bằng thẻ trong Tin nhắn, đợt 1)
+Kế hoạch: `implementation_plan_apex_chat_cards.md`. Deploy FE trước BE.
+### Added
+- Gọi `@APEX` để đính kèm dự án hoặc liệt kê chấm công theo khoảng ngày: thẻ xem trước chỉ người gọi thấy, bấm "Gửi vào nhóm" mới đăng. Cửa sổ trợ lý riêng xem trước rồi chọn nơi gửi.
+- Thẻ chấm công dạng danh sách, có nút "Xem tất cả".
+- Đợt 2: thẻ đơn nghỉ, khiếu nại công, tài liệu/văn bản, khách hàng.
+- Tin có thẻ rộng hơn trong khung chat hẹp; APEX không còn nhận tiêu đề thẻ đã gửi ở lượt hỏi sau.
+- Đợt 3: cửa sổ trợ lý riêng có nút "Gửi vào cuộc trò chuyện…" dưới thẻ (chọn nơi gửi, hỏi mã chat nếu chưa mở khóa, không gửi vào phòng khách).
+### Fixed
+- Đính kèm chấm công hiện giờ vào/ra `--:--` với giờ dạng `HH:MM:SS`.
+
+## [Unreleased] - 2026-12-23 (Tài chính Đợt 2: dòng hóa đơn và ghép mã hàng)
+Kế hoạch: `implementation_plan_purchase_invoice_matching.md`, mục 4. **Chưa thử trên trình duyệt.** Deploy migration, BE, rồi FE.
+### Added
+- Đọc XML hóa đơn (tab hóa đơn của chứng từ, form hóa đơn, drawer thuế) hiện bảng dòng hàng và gửi `lines` khi lưu.
+- Tài chính > Thuế & hóa đơn: drawer "Dòng hàng & ghép mã" cho hóa đơn đầu vào (cách xử lý, chọn vật tư kho kèm gợi ý, hệ số quy đổi, chi phí và dự án, "Nhớ cho lần sau", cảnh báo lệch tổng, đọc lại dòng từ XML, xem và xóa ghép mã đã nhớ).
+- "Lập phiếu nhập từ hóa đơn": mở form phiếu nhập với nhà cung cấp, ghi chú và dòng đã ghép điền sẵn.
+- Cột và bộ lọc trạng thái đối chiếu trên danh sách hóa đơn.
+### Fixed
+- Sửa hóa đơn không còn ghi đè kỳ kê khai theo ngày hóa đơn; kỳ đã lưu hiện thành ô riêng và chỉ gửi khi người dùng đổi.
+### Changed
+- Phiếu kho: nhãn đơn giá ghi rõ "chưa VAT".
+### Sửa sau QA vòng 1
+- Lập phiếu nhập từ hóa đơn: phân bổ chiết khấu, phí (`landed_cost`) vào đơn giá; hiện tổng phiếu, tiền hàng hóa đơn và số lệch; báo dòng chi phí không vào phiếu; nhà cung cấp của hóa đơn luôn hiện trong ô chọn, ngưng giao dịch hoặc NCC cửa bộ thì để trống kèm lý do; cảnh báo khi đã có phiếu cùng hóa đơn.
+- Ghép mã: dòng đã ghép từ trước chỉ nhớ lại khi người dùng đổi vật tư hoặc hệ số.
+- Drawer dòng hàng thu hẹp theo màn hình 1024-1200px; hộp xác nhận xóa ghép mã không còn nằm dưới drawer con.
+- Drawer sửa hóa đơn đầu vào có ô chọn nhà cung cấp; tab hóa đơn của chứng từ hiện bảng thuế suất đọc từ XML.
+- Ô tìm hóa đơn không bị co hẹp trên điện thoại; bảng hàng chờ vừa khung ở 1440px.
+
+## [Unreleased] - 2026-12-23 (Tài chính Đợt 1: vá rủi ro sai sổ)
+Kế hoạch: `implementation_plan_purchase_invoice_matching.md`, mục 3. **Chưa thử trên trình duyệt.** Riêng đợt này deploy FE trước BE.
+### Fixed
+- Đọc XML hóa đơn (tab hóa đơn của chứng từ, form hóa đơn, drawer thuế): bỏ các giá trị tự điền giả (`1C24T`, `00000001`, ngày hôm nay, "Đối tác", thuế suất). Tệp thiếu trường nào thì để trống, liệt kê trường thiếu và chặn lưu tới khi nhập đủ; tab hóa đơn mở form nhập tay đã điền sẵn phần đọc được. Nhập tay không có XML giữ như cũ. Logic dùng chung ở `utils/einvoice-xml.ts`.
+- Hàng chờ hạch toán: phân trang thật (trước đây chỉ lấy 100 dòng), đổi tìm kiếm/bộ lọc về trang 1, tổng tiền ghi rõ "Trang này". Dòng chưa có TK Có thì "Import Nháp" mở drawer để chọn.
+### Added
+- Chi tiết chứng từ cảnh báo khi tiền hàng lệch với hóa đơn (`invoiceGoodsMismatch`), không chặn ghi sổ.
+- Form chứng từ báo sớm TK Nợ trùng TK Có (trừ hai tài khoản ngân hàng khác nhau cùng TK 112).
+- Sửa sau QA: bảng kê một dòng thuế luôn theo thuế suất và số tiền người dùng chọn (đổi thuế suất thì bỏ chỉ tiêu tờ khai cũ của dòng), kể cả khi sửa hóa đơn đã lưu. Bảng kê nhiều dòng giữ nguyên khi số tiền không đổi; đã sửa số tiền thì không lưu bảng kê và có cảnh báo. Có dòng không đọc được thuế suất thì cảnh báo số dòng, tiền hàng và thuế suất sẽ gán trước khi lưu.
+
+## [Unreleased] - 2026-12-23 (Khóa 2 trang báo giá theo số lần lưu, khóa thông tin dự án)
+Kế hoạch: `implementation_plan_quotation_save_lock.md`. **Chưa thử trên trình duyệt.** Deploy migration, BE, rồi FE.
+### Added
+- Tab "Chi tiết từng bộ cửa" và "Hồ sơ kỹ thuật cửa" hiện màn khóa (`quotation-locked-panel.tsx`, icon khóa trên tab) khi `GET .../quotations/save-lock` trả `isDetailLocked`; không mount bảng cửa, bóc tách vật tư, hồ sơ kỹ thuật và xóa cache của hai phần này. Nút "Mở khóa" tới trang bảng giá `/pricing`.
+- Dòng "Đã dùng x/5 lần lưu báo giá" dưới nút lưu ở tab Cấu thành giá (chỉ khi gói có giới hạn và chưa khóa).
+- Thẻ "Báo giá hiện hành" hiện "Đã lưu n lần" cạnh số phiên bản (gói có giới hạn: "n/5").
+- Hộp xác nhận trước lần lập báo giá đầu tiên (`quotation-first-save-dialog.tsx`).
+- Nhãn cảnh báo trợ lý `locks_project_info`, tên hạn mức `quotation_save`.
+### Changed
+- Form sửa dự án khóa ô tên dự án và địa chỉ khi `isInfoLocked`, có dòng giải thích. Module Khách hàng không đổi.
+
 ## [Unreleased] - 2026-12-22 (Thay thế phụ kiện hàng loạt trong combo)
 Kế hoạch: `implementation_plan_accessory_replacement.md`. **Chưa thử trên trình duyệt.** Deploy BE trước, FE sau.
 ### Added
@@ -15,7 +274,7 @@ Kế hoạch: `implementation_plan_accessory_replacement.md`. **Chưa thử trê
 ### Fixed
 - iOS `NativeCallPlugin.swift`: chọn "Loa trong" đặt `mode = voiceChat` trước khi bỏ ghi đè loa ngoài (mode `videoChat`/`default` của WebView mặc định ra loa ngoài nên `override(.none)` không đưa về ốp tai); giới hạn 3 lần tự áp lại lựa chọn để không giành qua lại với WebView.
 - `use-call.ts`: iPhone gọi đi mở lại micro/camera ngay khi bên kia nghe máy, trước khi tạo kết nối (luồng mở từ lúc bắt đầu gọi có thể bị iOS tắt tiếng trong lúc phát nhạc chờ; bên nhận không gặp vì mở micro đúng lúc nghe). Nghi nguyên nhân từ code, chưa xác nhận bằng log.
-- `use-call.ts`: báo chẩn đoán `local_audio` (state/muted/enabled của micro khi tạo kết nối) và `refresh_media` lên log `call_diag`.
+- `use-call.ts`: báo chẩn đoán `local_audio` (state/muted/enabled của micro khi tạo kết nối) và `refresh_media` lên log `call_diag`.
 - `chat-call-stats.ts`: báo thêm `kbpsOut` (tốc độ gửi đi) trong log `stats`: bằng 0 khi đang gọi nghĩa là micro của mình không ra tiếng. Log PROD 22/12 cho thấy cuộc gọi `host` RTT ~10ms mà bên nhận 0 kbps suốt 20 giây tới khi mở video thì mới có tiếng, tức là micro bên gọi không gửi cho đến lúc xin camera.
 
 ## [Unreleased] - 2026-12-22 (Cuộc gọi: chọn thiết bị phát tiếng như Zalo/Messenger)
@@ -39,6 +298,10 @@ Kế hoạch: `implementation_plan_accessory_replacement.md`. **Chưa thử trê
 - `call-overlay.tsx`: chỉ chọn loa ngoài/trong khi `phase === 'active'` (trước đó cả lúc `connecting`).
 - `native-call.ts` xuất thêm `NativeCall.isIos`.
 - Nguyên nhân là suy luận từ code (TURN đã có và còn sống), chưa thử trên iPhone thật: cần build lại app iOS.
+
+## [Unreleased] - 2026-12-22 (Kho: thêm đơn vị tính "Lọ")
+### Added
+- `WarehouseUnit` thêm `'jar'`; `unit-mapping.ts` thêm nhãn `jar: 'Lọ'`, chữ "lọ"/"lo" nay map về `jar` (trước đó về `bottle`), `STANDARD_UNIT_OPTIONS` tách mục "Lọ" riêng, mục "Chai / Lọ" đổi thành "Chai". Vật tư kho cũ đơn vị `bottle` vẫn hiển thị "Chai". Chưa thử trên giao diện.
 
 ## [Unreleased] - 2026-12-22 (Excel xuất ra: sheet đóng băng thiếu vùng chọn)
 ### Fixed

@@ -1,6 +1,7 @@
 // Mở bản vẽ PDF tại trình duyệt và dựng ảnh JPEG cho từng trang hoặc từng vùng cửa (tệp không tải lên máy chủ)
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import { DRAWING_CROP_MARGIN, DRAWING_IMAGE_MAX_BYTES, DRAWING_IMAGE_MAX_SIDE } from '@/config/assistant';
+import { uprightRotation } from './page-orientation';
 import { PDF_WORKER_SRC } from './worker';
 
 /** Khổ A3 tính bằng điểm PDF, chừa sai số làm tròn */
@@ -40,9 +41,10 @@ const toJpeg = (canvas: HTMLCanvasElement, quality: number) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Không dựng được ảnh trang'))), 'image/jpeg', quality);
   });
 
-/** Ảnh cạnh tối đa `DRAWING_IMAGE_MAX_SIDE`; có `box` thì chỉ dựng vùng đó (kèm lề) ở độ nét cao */
+/** Ảnh đã xoay đúng chiều, cạnh tối đa `DRAWING_IMAGE_MAX_SIDE`; có `box` thì chỉ dựng vùng đó (kèm lề) ở độ nét cao */
 export async function renderPageJpeg(page: PDFPageProxy, box?: PageBox): Promise<Blob> {
-  const base = page.getViewport({ scale: 1 });
+  const rotation = await uprightRotation(page);
+  const base = page.getViewport({ scale: 1, rotation });
   const [x0, y0, x1, y1] = box ?? [0, 0, 1000, 1000];
   const margin = box ? DRAWING_CROP_MARGIN : 0;
   const clamp = (value: number) => Math.min(1000, Math.max(0, value)) / 1000;
@@ -60,7 +62,7 @@ export async function renderPageJpeg(page: PDFPageProxy, box?: PageBox): Promise
   try {
     await page.render({
       canvas,
-      viewport: page.getViewport({ scale }),
+      viewport: page.getViewport({ scale, rotation }),
       transform: [1, 0, 0, 1, -left * scale, -top * scale],
       background: '#ffffff',
       intent: 'print', // không chờ khung hình: vẫn chạy khi tab bị ẩn

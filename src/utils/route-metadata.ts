@@ -140,7 +140,7 @@ export const ROUTE_METADATA_MAP: Record<string, RouteMeta> = {
   },
   '/app/subscription': {
     title: 'Gói dịch vụ',
-    subtitle: 'Gói đăng ký, hạn mức và gói lẻ của doanh nghiệp',
+    subtitle: 'Gói đăng ký, hạn mức và phần mua thêm của doanh nghiệp',
     iconName: 'Package',
   },
   '/app/profile': {

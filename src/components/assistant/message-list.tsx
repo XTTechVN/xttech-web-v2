@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { TabState } from '@/components-remake';
 import type { useAssistantChat } from '@/hooks/use-assistant-chat';
-import type { AssistantCapability } from '@/types';
+import type { AssistantCapability, AssistantDraft } from '@/types';
 import { AssistantMessageItem } from './assistant-message';
 import { AssistantEmptyState } from './empty-state';
 
@@ -13,13 +13,14 @@ interface Props {
   canSend: boolean;
   onPick: (text: string) => void;
   onNavigate: () => void;
+  onContinueDraft?: (draft: AssistantDraft) => void;
 }
 
 const STICK_DISTANCE = 80;
 /** Khớp `py-3` của khung cuộn */
 const TOP_PADDING = 12;
 
-export function MessageList({ chat, capabilities, canSend, onPick, onNavigate }: Props) {
+export function MessageList({ chat, capabilities, canSend, onPick, onNavigate, onContinueDraft }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true);
@@ -85,6 +86,9 @@ export function MessageList({ chat, capabilities, canSend, onPick, onNavigate }:
                 onRetry={chat.retry}
                 onRated={chat.setFeedback}
                 onBatchUndone={chat.setBatchUndone}
+                onEditUndone={chat.setEditUndone}
+                onStudioDesign={chat.setStudioDesign}
+                onContinueDraft={onContinueDraft}
                 onNavigate={onNavigate}
                 onChoose={canSend && index === count - 1 ? onPick : undefined}
               />

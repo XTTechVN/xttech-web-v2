@@ -10,6 +10,7 @@ import type {
   MemberSecret,
   PermissionCatalogItem,
 } from '@/types';
+import type { OrganizationRegisterRequest, OrganizationRegisterResponse } from '@/types';
 
 const BASE = '/api/v1/access';
 
@@ -59,12 +60,5 @@ export const acceptInvitation = async (data: { token: string; username: string; 
 export const checkOrganizationCode = async (code: string): Promise<{ code: string; available: boolean; reason?: string | null }> =>
   (await api.get('/api/v1/auth/organizations/code-available', { params: { code } })).data;
 
-export const registerOrganization = async (data: {
-  name: string;
-  code: string;
-  adminFullName: string;
-  adminPhoneNumber: string;
-  adminEmail: string;
-  adminUsername: string;
-  adminPassword: string;
-}): Promise<{ id: number; code: string; name: string }> => (await api.post('/api/v1/auth/organizations', data)).data;
+export const registerOrganization = async (data: OrganizationRegisterRequest): Promise<OrganizationRegisterResponse> =>
+  (await api.post('/api/v1/auth/organizations', data)).data;

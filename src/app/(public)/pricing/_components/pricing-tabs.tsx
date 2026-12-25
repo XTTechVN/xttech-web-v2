@@ -2,19 +2,21 @@
 
 import React, { useState } from 'react';
 import { Layers, HardHat, Briefcase } from 'lucide-react';
-import { ALUMINUM_PRICING_DATA, BUILDER_PRICING_DATA, BUSINESS_PRICING_DATA } from '../_constants/pricing.constants';
+import { buildSection } from '../_constants/price-content';
+import { usePriceData } from '../_constants/use-price-data';
 import PlanPricingSection from './plan-pricing-section';
 
 const TABS = [
-  { id: 'aluminum', label: 'Xưởng Nhôm & Nội Thất', shortLabel: 'Nhôm & Nội Thất', icon: Layers, data: ALUMINUM_PRICING_DATA },
-  { id: 'builder', label: 'Xây dựng & Đội thợ', shortLabel: 'Xây dựng', icon: HardHat, data: BUILDER_PRICING_DATA },
-  { id: 'business', label: 'HCNS, Kế Toán, Kinh doanh', shortLabel: 'HCNS & KD', icon: Briefcase, data: BUSINESS_PRICING_DATA },
+  { id: 'aluminum', label: 'Xưởng Nhôm & Nội Thất', shortLabel: 'Nhôm & Nội Thất', icon: Layers },
+  { id: 'builder', label: 'Xây dựng & Đội thợ', shortLabel: 'Xây dựng', icon: HardHat },
+  { id: 'business', label: 'HCNS, Kế Toán, Kinh doanh', shortLabel: 'HCNS & KD', icon: Briefcase },
 ];
 
 const PricingTabs = () => {
   const [activeTab, setActiveTab] = useState('aluminum');
 
-  const activeData = TABS.find((tab) => tab.id === activeTab)?.data;
+  const { plans, list, isError, retry } = usePriceData();
+  const activeData = plans && list ? buildSection(activeTab, plans, list) : null;
 
   return (
     <div className="w-full">
@@ -50,7 +52,20 @@ const PricingTabs = () => {
       </div>
 
       {/* Active Pricing Section */}
-      <div className="transition-all duration-300">{activeData && <PlanPricingSection key={activeTab} data={activeData} />}</div>
+      <div className="transition-all duration-300">
+        {activeData ? (
+          <PlanPricingSection key={activeTab} data={activeData} />
+        ) : isError ? (
+          <div role="alert" className="flex flex-col items-center gap-3 py-16 text-sm text-gray-600">
+            Không tải được bảng giá.
+            <button type="button" onClick={retry} className="h-11 cursor-pointer rounded-full border-2 border-primary px-5 font-bold text-primary">
+              Thử lại
+            </button>
+          </div>
+        ) : (
+          <div className="mx-4 my-8 h-96 animate-pulse rounded-3xl bg-primary/5" aria-busy="true" />
+        )}
+      </div>
     </div>
   );
 };
