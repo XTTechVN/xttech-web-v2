@@ -132,7 +132,7 @@ export default function PlatformNewsPage() {
 
   return (
     <div className="flex flex-col gap-3 p-4 md:gap-4 md:p-6">
-      <PageHeading className="mb-0" title="Tin tức" description="Đăng và quản lý bài viết tin tức." />
+      <PageHeading className="mb-0" eyebrow="Nội dung" title="Tin tức" description="Đăng và quản lý bài viết tin tức." />
       <div className="flex items-center gap-2">
         <SearchField value={search} onChange={setSearch} label="Tìm bài viết" placeholder="Tiêu đề, tóm tắt, đường dẫn" />
         <div className="ml-auto flex flex-none items-center gap-2">

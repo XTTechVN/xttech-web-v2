@@ -1,5 +1,5 @@
 import api from '@/utils/api';
-import type { AuditLog, PlatformAssistant, PlatformAssistantSettings, PlatformAssistantUsage, PlatformGlobalUser, PlatformOrganization, PlatformPermission, PlatformRole, PlatformUser } from '@/types';
+import type { AuditLog, PlatformAssistant, PlatformAssistantSettings, PlatformAssistantUsage, PlatformGlobalUser, PlatformMonthStat, PlatformOrganization, PlatformPermission, PlatformRole, PlatformUser } from '@/types';
 
 const BASE = '/api/v1/platform';
 
@@ -8,6 +8,7 @@ export interface PlatformPage<T> {
   meta: { total: number; offset: number; limit: number; next: boolean };
 }
 
+export const getPlatformStats = async (): Promise<PlatformMonthStat[]> => (await api.get(`${BASE}/stats`)).data;
 export const getPlatformOrganizations = async (): Promise<PlatformOrganization[]> => (await api.get(`${BASE}/organizations`)).data;
 
 export const getPlatformOrgUsers = async (orgId: number, offset = 0, limit = 20): Promise<PlatformPage<PlatformUser>> =>

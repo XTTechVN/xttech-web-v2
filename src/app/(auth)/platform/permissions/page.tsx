@@ -15,6 +15,7 @@ export default function PlatformPermissionsPage() {
     <div className="flex flex-col gap-3 p-4 md:gap-4 md:p-6">
       <PageHeading
         className="mb-0"
+        eyebrow="Hệ thống"
         title="Danh mục quyền"
         description={q.data ? `${q.data.length} quyền trên toàn nền tảng, nhóm theo phân hệ.` : 'Toàn bộ quyền hiện có trên nền tảng.'}
       />

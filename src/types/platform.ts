@@ -1,5 +1,14 @@
 import type { AssistantFeedbackReason } from './assistant';
 
+// Số tích lũy tại cuối mỗi tháng, cũ trước
+export interface PlatformMonthStat {
+  month: string; // YYYY-MM
+  organizations: number;
+  users: number;
+  paid: number;
+  trial: number;
+}
+
 export interface PlatformOrganization {
   id: number;
   code: string;

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { PageHeading } from '@/components-remake';
 import { searchPlatformUsers } from '@/actions';
@@ -11,8 +12,8 @@ import { UserTable } from '../_components/user-table';
 
 const LIMIT = 20;
 
-export default function PlatformUsersPage() {
-  const [search, setSearch] = useState('');
+function Users({ initial }: { initial: string }) {
+  const [search, setSearch] = useState(initial);
   const term = useDebounce(search.trim(), 300);
   const q = useInfiniteQuery({
     queryKey: ['platform-users', term],
@@ -31,9 +32,23 @@ export default function PlatformUsersPage() {
 
   return (
     <div className="flex flex-col gap-3 p-4 md:gap-4 md:p-6">
-      <PageHeading className="mb-0" title="Người dùng" description="Người dùng của mọi doanh nghiệp. Chỉ đọc; mỗi lần xem đều được ghi lại." />
+      <PageHeading className="mb-0" eyebrow="Toàn nền tảng" title="Người dùng" description="Người dùng của mọi doanh nghiệp. Chỉ đọc; mỗi lần xem đều được ghi lại." />
       <SearchBox value={search} onChange={setSearch} label="Tìm người dùng" placeholder="Tên đăng nhập, họ tên, email hoặc số điện thoại" />
       {body}
     </div>
+  );
+}
+
+// Ô tìm trên thanh đầu trang đưa tới đây kèm ?search=; khoá theo từ khoá để tìm lại khi đang ở sẵn trang
+function FromUrl() {
+  const initial = useSearchParams().get('search') ?? '';
+  return <Users key={initial} initial={initial} />;
+}
+
+export default function PlatformUsersPage() {
+  return (
+    <Suspense>
+      <FromUrl />
+    </Suspense>
   );
 }

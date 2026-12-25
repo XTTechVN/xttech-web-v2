@@ -1,0 +1,51 @@
+/* Màu và chuyển động của khu Quản trị nền tảng. Chỉ dùng biến màu có sẵn trong styles/color.css. */
+.pf {
+  --pf-tint: color-mix(in srgb, var(--color-primary) 5%, white);
+  --pf-line: color-mix(in srgb, var(--color-primary) 12%, white);
+  --pf-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pf-frame {
+  background:
+    radial-gradient(70% 30% at 45% 0%, color-mix(in srgb, var(--color-hero-accent) 70%, transparent), transparent),
+    linear-gradient(170deg, var(--color-primary), var(--color-hero-bg-from) 75%);
+}
+.pf-card {
+  background: var(--pf-tint);
+  border: 1px solid var(--pf-line);
+}
+/* Hai góc lõm của mục menu đang mở, nối liền vào khung trắng */
+.pf-notch::before,
+.pf-notch::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+.pf-notch::before { bottom: 100%; background: radial-gradient(circle at 0 0, transparent 18px, white 18.5px); }
+.pf-notch::after { top: 100%; background: radial-gradient(circle at 0 100%, transparent 18px, white 18.5px); }
+
+/* Cả sidebar trượt và hiện dần từ trái sang phải */
+.pf-slide { animation: pf-from-left 0.55s var(--pf-ease) backwards; }
+.pf-label { animation: pf-from-left 0.45s var(--pf-ease) backwards; }
+.pf-fade { animation: pf-fade 0.45s ease-out backwards; }
+/* Đổi trang: nội dung hiện từ mờ sang rõ (chỉ lúc mở, không giữ transform sau đó để drawer không lệch) */
+.pf-page { animation: pf-in 0.5s var(--pf-ease) backwards; }
+.pf-stagger > * { animation: pf-in 0.6s var(--pf-ease) backwards; }
+.pf-stagger > *:nth-child(2) { animation-delay: 0.1s; }
+.pf-stagger > *:nth-child(3) { animation-delay: 0.2s; }
+.pf-stagger > *:nth-child(n + 4) { animation-delay: 0.3s; }
+.pf-draw { stroke-dasharray: 1; animation: pf-draw 1.4s ease-in-out 0.35s backwards; }
+.pf-reveal { animation: pf-fade 0.8s ease-out 1.1s backwards; }
+.pf-sweep { animation: pf-sweep 1.2s var(--pf-ease) 0.4s backwards; }
+
+@keyframes pf-from-left { from { opacity: 0; transform: translateX(-100%); } }
+@keyframes pf-in { from { opacity: 0; filter: blur(8px); transform: translateY(12px); } }
+@keyframes pf-fade { from { opacity: 0; } }
+@keyframes pf-draw { from { stroke-dashoffset: 1; } }
+@keyframes pf-sweep { from { stroke-dasharray: 0 100; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pf *, .pf *::before, .pf *::after { animation: none !important; transition: none !important; }
+}

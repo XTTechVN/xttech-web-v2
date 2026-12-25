@@ -26,9 +26,9 @@ import type { OrgSubscription, PricingCycle, PricingPlan } from '@/types';
 import { ListState, LoadMore } from '../../_components/states';
 import { OrgAddons, orgAddonsKey } from './org-addons';
 import { CYCLES, capOf, dateInput, dateText, limitText, priceOf, subTag } from './plan-data';
+import { FREE_PLAN_CODE } from '../../_constants/platform.constants';
 
 const PAGE = 20;
-const FREE_CODE = 'cu';
 
 const USAGE = [
   { key: 'users', label: 'Người dùng', limitKey: 'hr' },
@@ -73,7 +73,7 @@ function ChangeForm({
       .reduce((s, a) => s + a.quantity * (addonEdits[a.id] ?? savedAddons.data?.find((c) => c.addonId === a.id)?.quantity ?? 0), 0);
     return base + extra;
   };
-  const free = plan?.code === FREE_CODE;
+  const free = plan?.code === FREE_PLAN_CODE;
   const over = plan
     ? USAGE.filter((u) => {
         const cap = capFor(plan, u.limitKey);
