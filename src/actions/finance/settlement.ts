@@ -67,8 +67,13 @@ export const getSettlementWorkspace = async (taxInvoiceId: number): Promise<Sett
   return response.data;
 };
 
-export const getSettlementPeriodCheck = async (year: number, month: number): Promise<SettlementPeriodCheck> => {
-  const response = await api.get<SettlementPeriodCheck>(`${SETTLEMENTS}/period-check`, { params: { year, month } });
+/** `yearEndInventoryOnly`: tháng không phải cuối năm tài chính thì bỏ qua đối soát kho (tốn thời gian) */
+export const getSettlementPeriodCheck = async (
+  year: number,
+  month: number,
+  yearEndInventoryOnly = false,
+): Promise<SettlementPeriodCheck> => {
+  const response = await api.get<SettlementPeriodCheck>(`${SETTLEMENTS}/period-check`, { params: { year, month, yearEndInventoryOnly } });
   return response.data;
 };
 
@@ -103,5 +108,11 @@ export const previewVoidPurchaseSettlement = async (id: number): Promise<Settlem
 
 export const voidPurchaseSettlement = async (id: number, data: SettlementVoidRequest): Promise<PurchaseSettlement> => {
   const response = await api.post<PurchaseSettlement>(`${SETTLEMENTS}/${id}/void`, data);
+  return response.data;
+};
+
+/** Gỡ chứng từ thuế còn giữ sau khi hủy đối chiếu */
+export const releaseSettlementTaxVoucher = async (id: number, data: { reason: string }): Promise<PurchaseSettlement> => {
+  const response = await api.post<PurchaseSettlement>(`${SETTLEMENTS}/${id}/release-tax-voucher`, data);
   return response.data;
 };

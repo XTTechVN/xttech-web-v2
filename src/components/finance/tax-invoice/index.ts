@@ -6,3 +6,4 @@ export * from './tax-period-fields';
 export * from './invoice-supplier-select';
 export * from './vat-breakdown-table';
 export * from './partner-lost-alert';
+export * from './adjustment-link';

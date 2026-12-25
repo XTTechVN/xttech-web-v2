@@ -4,6 +4,7 @@ import type { BaseResponseWithPagination } from '@/components';
 import type {
   ApexBatchReviewResult,
   ApexBatchUndoResult,
+  ApexEditUndoResult,
   OutsourcedRfqExportParams,
   ProductionSheet,
   Project,
@@ -448,6 +449,12 @@ export const deleteProjectPosition = async (
 /** Xóa các cửa còn nguyên của một loạt APEX tạo; cửa đã sửa hoặc đã đi tiếp được giữ lại */
 export const undoApexBatch = async (projectId: number, batchId: string): Promise<ApexBatchUndoResult> => {
   const response = await api.post<ApexBatchUndoResult>(`/api/v1/projects/${projectId}/positions/apex-batches/${batchId}/undo`);
+  return response.data;
+};
+
+/** Trả các cửa APEX vừa sửa về thiết kế trước đó; cửa đã đổi tiếp được giữ nguyên */
+export const undoApexEdit = async (projectId: number, editId: string): Promise<ApexEditUndoResult> => {
+  const response = await api.post<ApexEditUndoResult>(`/api/v1/projects/${projectId}/positions/apex-edits/${editId}/undo`);
   return response.data;
 };
 

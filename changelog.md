@@ -2,6 +2,93 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-25 (Cước chở hàng cộng vào giá hàng, gỡ chứng từ thuế còn giữ)
+Đợt 4b-3 và 4b-4 phần (c). Deploy BE trước FE.
+### Added
+- Màn đối chiếu hóa đơn có nút "Đây là hóa đơn cước chở hàng": chọn phiếu nhập được chở, chia theo giá trị, khối lượng hoặc nhập tay, xem trước, lưu nháp, ghi sổ, hủy, lịch sử.
+- Lịch sử đối chiếu: nút "Gỡ chứng từ thuế" cho lần đã hủy còn giữ thuế (cần quyền hủy ghi sổ).
+
+## [Unreleased] - 2026-12-25 (Biên bản đối chiếu công nợ)
+Đợt 4b-4 phần (b). Deploy BE trước FE.
+### Added
+- Công nợ phải thu, phải trả: nút "Biên bản đối chiếu" trên từng khách hàng, nhà cung cấp; xem trước theo kỳ và in / lưu PDF khổ A4 để gửi đối tác xác nhận.
+
+## [Unreleased] - 2026-12-25 (Hóa đơn giảm tiền cho hàng không giao)
+Đợt 4b-2b. Deploy BE trước FE.
+### Added
+- Lý do điều chỉnh "Giảm tiền cho hàng không giao": màn ghi điều chỉnh điền sẵn phần còn thiếu và thuế, hiện "Còn thiếu" theo dòng; màn đối chiếu chỉ cách nhập hóa đơn giảm.
+
+## [Unreleased] - 2026-12-25 (Hóa đơn đầu vào điều chỉnh giá, thuế)
+Đợt 4b-2a. Deploy BE trước FE.
+### Added
+- Form hóa đơn (cả ba đường tạo) chọn "Hóa đơn thường" hoặc "Điều chỉnh hóa đơn trước", hóa đơn gốc và lý do; hóa đơn điều chỉnh nhập được số âm, chọn kỳ kê khai. XML báo điều chỉnh không tự lưu; XML báo thay thế hiện hộp nhắc.
+- Màn ghi điều chỉnh: tiền và thuế chênh theo dòng, số còn lệch, xem trước bút toán, lưu nháp, ghi sổ, xóa nháp, hủy, lịch sử. Trang hóa đơn gốc có khối "Hóa đơn điều chỉnh đã ghi".
+- Danh sách Đối chiếu hóa đơn có hướng dẫn thu gọn và nhãn "Hóa đơn điều chỉnh".
+### Changed
+- Trạng thái hóa đơn "Thay thế" đổi nhãn thành "Bị thay thế".
+### Fixed
+- Chứng từ tay không còn tự gắn hóa đơn điều chỉnh vừa tạo; hiện thông báo vào Đối chiếu hóa đơn để ghi sổ.
+- XML không ghi liên kết thì giữ lựa chọn điều chỉnh đang có; đổi MST hoặc nhà cung cấp thì bỏ hóa đơn gốc không còn khớp. Hóa đơn gốc tìm được theo số khi có hơn 100 hóa đơn.
+- Hóa đơn "Điều chỉnh" cũ hiện đúng số âm; hóa đơn thường không đặt tay được trạng thái "Điều chỉnh".
+- Màn ghi điều chỉnh có nút "Sửa hóa đơn"; nháp còn dòng không còn trên hóa đơn gốc thì bỏ dòng đó và yêu cầu lưu lại.
+
+## [Unreleased] - 2026-12-24 (APEX sửa cửa trong Studio, hiểu dự án từ lời nhắn)
+Đợt 4 và Đợt 3, giao diện. Deploy FE trước BE.
+### Added
+- Studio của trang dự án có nút "Hỏi APEX" mở khung chat nổi. APEX đọc bản đang vẽ, áp thiết kế tại chỗ (không tự lưu), có hoàn tác; bản vẽ đã đổi trong lúc chờ thì người dùng chọn áp hoặc bỏ.
+- Nhận bản vẽ PDF ở mọi trang: tệp giữ tại máy, đọc vào dự án APEX xác định được. Thẻ tạo dự án hiện khách mới hoặc đã có, số cửa tạo tiếp; xác nhận xong APEX làm tiếp.
+### Changed
+- Lưu thiết kế cửa dự án gửi `revision`: cửa đã được người khác sửa thì báo, giữ nguyên phần đang vẽ.
+- Studio chỉ nạp cửa một lần mỗi phiên mở. Phần nạp cấu hình tách sang `door-studio/utils/studio-state.ts`.
+### Fixed
+- Bấm nút chọn dự án khi đang giữ bản vẽ PDF: bản vẽ được đọc vào đúng dự án. Thẻ dự án có nút "Đọc bản vẽ" để làm lại khi đọc lỗi, chỉ đọc tệp đang chờ dự án.
+- Tự đổi hết kính sau khi áp thiết kế APEX thì không còn lưu mã kính cũ của APEX.
+
+## [Unreleased] - 2026-12-24 (Trả hàng nhà cung cấp sau đối chiếu)
+Đợt 4b-1a. Deploy BE trước FE. Chưa phát hành PROD khi chưa có cách ghi giảm thuế GTGT của hàng trả.
+### Added
+- Trả hàng NCC được cả phần đã đối chiếu hóa đơn: mỗi vật tư tách theo "Chưa có hóa đơn" và từng hóa đơn, có đơn giá và số tối đa riêng; một phiếu chỉ lấy hàng của một hóa đơn. Hiện tiền hàng, thuế GTGT và câu nhắc thuế chưa ghi giảm.
+- Duyệt phiếu trả theo hóa đơn phải xác nhận (không hủy được sau khi duyệt). Chi tiết phiếu trả, bản in, Excel hiện số hóa đơn gốc.
+- Hủy đối chiếu bị chặn do đã trả hàng thì hiện cách sửa khi lập nhầm.
+- Phiếu nhập lý do "Điều chỉnh" chọn được nhà cung cấp (không bắt buộc).
+
+## [Unreleased] - 2026-12-24 (Chi tiết combo phụ kiện)
+### Changed
+- Ngăn chi tiết combo rộng 720px, các món hiện thành bảng: đơn vị tính tiếng Việt, số lượng, đơn giá nhập, thành tiền, dòng cộng (`combo-items-table.tsx`); điện thoại hiện danh sách gọn. Giá gói đưa lên đầu, ghi rõ chênh lệch so với tổng các món theo giá nhập hiện tại.
+- Form thêm/sửa/sao chép combo (trang danh mục và tạo nhanh trong Door Studio) chia 4 nhóm; mỗi món hiện mã, giá nhập theo đơn vị và thành tiền; tìm phụ kiện không cần dấu; ô giá gói có dấu phân cách, báo chênh lệch với tổng các món. Báo lỗi khi thiếu mã, tên; hỏi lại khi đóng form đang nhập dở (`combo-form-sections.tsx`).
+
+## [Unreleased] - 2026-12-24 (APEX sửa cửa đã lưu)
+Đợt 2a, giao diện. Deploy FE trước BE.
+### Added
+- Khung chat APEX có thẻ "Đã sửa N cửa": dự án, cỡ mới và thay đổi của từng cửa, cửa bỏ qua kèm lý do, mở dự án và hoàn tác (cần quyền sửa cửa).
+### Changed
+- Thẻ tạo cửa và thẻ sửa cửa dùng chung khung `door-result-card`.
+
+## [Unreleased] - 2026-12-24 (Đối soát kho với sổ cái)
+Đợt 4a-2. Deploy BE trước FE, liền nhau.
+### Added
+- Tài chính > Tổng hợp & Khóa sổ có tab "Đối soát kho": tổng giá trị kho và sổ cái, việc cần làm theo nguyên nhân, danh sách vật tư lệch, chi tiết phiếu và chứng từ, phiếu duyệt sau kỳ.
+- Ba màn khóa kỳ, nộp tờ khai có khối đối soát kho; tháng cuối năm tài chính còn lệch cần xử lý thì phải xác nhận kèm ghi chú.
+### Changed
+- Dòng chứng từ dùng TK 152, 153, 156 tự mở chi tiết, đưa ô Vật tư lên đầu và tải đủ danh sách vật tư.
+- Kỳ chưa kết thúc chỉ nhắc kiểm tra, không hiện thẻ đỏ "Cần xác nhận". Giá trị lệch ghi rõ là số cộng dồn, không bù trừ thừa với thiếu.
+- Bấm một nguyên nhân thì lọc và cuộn tới bảng vật tư lệch.
+
+## [Unreleased] - 2026-12-24 (Trang đăng nhập kiểu kính, chuyển cảnh Slide Curtain)
+### Added
+- Màn che 2 lớp quét ngang khi vào hệ thống (`components/slide-curtain`, `stores/useSlideCurtainStore`): `triggerTransition(onMidpoint, isReady)`, tôn trọng `prefers-reduced-motion`. `CurtainLink` dùng cho nút đăng nhập và lối vào Dashboard ở trang công khai.
+### Changed
+- `/signin`, `/register`, `/forgot-password`, `/accept-invite` dùng chung thẻ kính cắt chéo trên nền tối (nhóm route `(public)/(account)`, `components/auth-glass`), chuyển qua lại thì vách chéo quét ngang đổi bên. Ô mật khẩu ở cả bốn trang có nút hiện/ẩn. Xóa `AuthShell`. Nền là ảnh các khối kính 3D dựng sẵn (`assets/auth/glass-blocks.webp`, 224 KB).
+- Đăng nhập xong chuyển trang nội bộ thay vì tải lại cả trang, tự xóa `useMeStore` và cache React Query của phiên trước. Bỏ thông báo "Đăng nhập thành công!".
+
+## [Unreleased] - 2026-12-24 (Khóa kỳ theo thời điểm, ngày nhận hàng, cài đặt đối chiếu)
+Đợt 4a-1. Deploy BE trước FE, liền nhau.
+### Added
+- Phiếu nhập kho có ô "Ngày nhận hàng thực tế" (mặc định hôm nay); chi tiết phiếu hiện khi khác ngày duyệt.
+- Cài đặt tài chính, nhóm "Nâng cao": ngưỡng gom 632, mức lệch barem, ngưỡng cảnh báo cuối năm.
+### Changed
+- Khóa kỳ chỉ được khi tháng đã kết thúc, hoặc đúng ngày cuối tháng kèm xác nhận. Đánh dấu nộp tờ khai chỉ được khi kỳ đã kết thúc.
+
 ## [Unreleased] - 2026-12-24 (APEX: đọc bản vẽ nằm ngang)
 ### Fixed
 - Bản vẽ in tờ nằm ngang vào trang đứng (không khai `/Rotate`) được xoay đúng chiều theo chữ của PDF trước khi dựng ảnh và lấy tọa độ chữ (`utils/pdf/page-orientation.ts`). Trước đây model đọc ảnh nằm ngang nên đảo rộng và cao.

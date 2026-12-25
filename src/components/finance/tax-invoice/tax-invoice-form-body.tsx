@@ -3,7 +3,7 @@
 import React, { useContext, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Upload } from 'lucide-react';
-import { Alert, Checkbox, CurrencyInput, Input } from '@/components';
+import { Alert, Checkbox, Input } from '@/components';
 import {
   Button,
   DateTimeField,
@@ -39,6 +39,18 @@ import {
   createInitialTaxInvoiceState,
   type TaxInvoiceFormState,
 } from './tax-invoice.constants';
+import {
+  AdjustmentLinkFields,
+  adjustmentError,
+  adjustmentPayload,
+  currentTaxPeriod,
+  dropStaleOriginal,
+  initialAdjustmentLink,
+  isAdjusting,
+  linkFromXml,
+  MoneyField,
+  readXmlRelation,
+} from './adjustment-link';
 import { InvoiceLinesPreview } from './invoice-lines-preview';
 import { InvoiceSupplierSelect } from './invoice-supplier-select';
 import { PartnerLostAlert } from './partner-lost-alert';
@@ -84,8 +96,15 @@ export function TaxInvoiceFormBody({
     }),
   );
 
-  const patchForm = (patch: Partial<TaxInvoiceFormState>) =>
+  const [link, setLink] = useState(() => initialAdjustmentLink(initialData, prefillXml));
+  const adjusting = isAdjusting(link, form.direction);
+  const signedAmounts = adjusting || initialData?.status === 'adjusted'; // bản cũ chưa liên kết vẫn mang số âm
+  const period = form.taxPeriodMonth ? { month: form.taxPeriodMonth, year: form.taxPeriodYear } : currentTaxPeriod();
+
+  const patchForm = (patch: Partial<TaxInvoiceFormState>) => {
     setForm((prev) => ({ ...prev, ...patch }));
+    setLink((prev) => dropStaleOriginal(prev, form, { ...form, ...patch }, initialData));
+  };
 
   const { data: customersRes } = useQuery({
     queryKey: ['finance', 'lookups', 'customers'],
@@ -121,6 +140,7 @@ export function TaxInvoiceFormBody({
     try {
       const parsed = await parseTaxInvoiceXml(file, form.direction);
       setForm((prev) => applyXmlToForm(prev, parsed, initialData));
+      setLink((prev) => linkFromXml(dropStaleOriginal(prev, form, applyXmlToForm(form, parsed, initialData), initialData), parsed, initialData));
       showSuccessToast(`Đã tự điền từ XML hóa đơn ${parsed.invoiceNumber}`);
     } catch (err) {
       showErrorToast(err, 'Không thể đọc tệp XML');
@@ -135,6 +155,11 @@ export function TaxInvoiceFormBody({
     const { vatRate } = form;
     if (missing.length > 0 || !vatRate) {
       showErrorToast(`Vui lòng nhập đủ: ${missing.join(', ')}.`);
+      return;
+    }
+    const linkError = adjustmentError(link, form.direction);
+    if (linkError) {
+      showErrorToast(linkError);
       return;
     }
     setSubmitting(true);
@@ -160,14 +185,18 @@ export function TaxInvoiceFormBody({
         isTaxDeductible: form.isTaxDeductible,
         xmlFileUrl: form.xmlFileUrl,
         xmlRawMeta: form.xmlRawMeta,
-        ...(form.lines?.length ? { lines: form.lines } : {}),
+        // Hóa đơn điều chỉnh không gửi dòng hàng
+        ...(form.lines?.length && !adjusting ? { lines: form.lines } : {}),
+        ...adjustmentPayload(link, form.direction, !initialData),
       };
       // Sửa: chỉ gửi kỳ khi người dùng đổi; tạo mới: theo ngày hóa đơn
       const periodPatch = initialData
         ? form.taxPeriodMonth !== initialData.taxPeriodMonth || form.taxPeriodYear !== initialData.taxPeriodYear
           ? { taxPeriodMonth: form.taxPeriodMonth, taxPeriodYear: form.taxPeriodYear }
           : {}
-        : Number.isNaN(d.getTime())
+        : adjusting
+          ? { taxPeriodMonth: period.month, taxPeriodYear: period.year }
+          : Number.isNaN(d.getTime())
           ? {}
           : { taxPeriodMonth: d.getMonth() + 1, taxPeriodYear: d.getFullYear() };
       const saved = initialData
@@ -237,14 +266,23 @@ export function TaxInvoiceFormBody({
       </div>
       <Input label="Tên đơn vị *" fullWidth value={form.partnerName} onChange={(e) => patchForm({ partnerName: e.target.value })} />
       <Input label="Địa chỉ" fullWidth value={form.partnerAddress} onChange={(e) => patchForm({ partnerAddress: e.target.value })} />
+      <AdjustmentLinkFields
+        direction={form.direction}
+        value={link}
+        onChange={setLink}
+        partnerTaxCode={form.partnerTaxCode}
+        supplierId={form.supplierId}
+        editing={initialData}
+        xmlRelation={readXmlRelation(form.xmlRawMeta)}
+      />
       <div className="grid grid-cols-2 gap-3">
-        <CurrencyInput label="Chưa thuế *" fullWidth value={form.taxableAmount || ''} className="font-mono tabular-nums text-right" onChange={(v) => recomputeAmounts(v, form.vatRate)} />
+        <MoneyField signed={signedAmounts} label="Chưa thuế *" value={form.taxableAmount} className="font-mono tabular-nums text-right" onChange={(v) => recomputeAmounts(v, form.vatRate)} />
         <Select label="Thuế suất *" side value={form.vatRate} placeholder="Chọn thuế suất" options={VAT_RATE_OPTIONS} onChange={(v) => (form.vatRate || !form.xmlWarnings ? recomputeAmounts(form.taxableAmount, v as VatRate) : patchForm({ vatRate: v as VatRate }))} />
-        <CurrencyInput label="Tiền VAT" fullWidth value={form.vatAmount || ''} className="font-mono tabular-nums text-right" onChange={(v) => patchForm({ vatAmount: v, totalAmount: form.taxableAmount + v })} />
-        <CurrencyInput label="Tổng tiền" fullWidth value={form.totalAmount || ''} className="font-mono tabular-nums text-right font-bold text-primary" onChange={(v) => patchForm({ totalAmount: v })} />
+        <MoneyField signed={signedAmounts} label="Tiền VAT" value={form.vatAmount} className="font-mono tabular-nums text-right" onChange={(v) => patchForm({ vatAmount: v, totalAmount: form.taxableAmount + v })} />
+        <MoneyField signed={signedAmounts} label="Tổng tiền" value={form.totalAmount} className="font-mono tabular-nums text-right font-bold text-primary" onChange={(v) => patchForm({ totalAmount: v })} />
       </div>
-      {initialData && (
-        <TaxPeriodFields month={form.taxPeriodMonth} year={form.taxPeriodYear} onChange={(p) => patchForm({ taxPeriodMonth: p.month, taxPeriodYear: p.year })} />
+      {(initialData || adjusting) && (
+        <TaxPeriodFields month={period.month} year={period.year} onChange={(p) => patchForm({ taxPeriodMonth: p.month, taxPeriodYear: p.year })} />
       )}
       <InvoiceLinesPreview lines={form.lines} />
       <VatBreakdownWarnings breakdown={breakdown} vatRate={form.vatRate} />

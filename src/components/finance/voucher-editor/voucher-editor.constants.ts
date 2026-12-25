@@ -210,6 +210,12 @@ export function inferLineTaxDeductible(params: {
   return hasValidInvoice;
 }
 
+/** Tài khoản hàng tồn kho: dòng dùng các tài khoản này nên gắn vật tư để đối soát kho */
+export const isStockGlCode = (code: string | null | undefined) => ['152', '153', '156'].some((p) => code?.startsWith(p));
+
+export const lineUsesStockAccount = (line: VoucherDraftLine, accounts: Account[]) =>
+  accounts.some((a) => (a.id === line.debitAccountId || a.id === line.creditAccountId) && isStockGlCode(a.accountCode));
+
 let lineCounter = 0;
 export const nextTempLineId = (): string => {
   lineCounter += 1;

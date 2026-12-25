@@ -46,6 +46,8 @@ export function ReceiptItems({ receiptType, items, loading, error, onRetry }: Pr
         {it.inputPriceMode === 'per_kg' && (
           <Tag tone="blue">{it.inputUnitPrice != null ? `Nhập theo kg · ${money(it.inputUnitPrice)}/kg` : 'Nhập theo kg'}</Tag>
         )}
+        {it.originalInvoiceNumber && <Tag tone="blue">{`HĐ gốc ${it.originalInvoiceNumber}`}</Tag>}
+        {it.returnVatAmount > 0 && <Tag tone="slate">{`Thuế ${money(it.returnVatAmount)}`}</Tag>}
         {!!it.offcutLengthMm && <Tag tone="violet">{`Nhôm thừa ${it.offcutLengthMm} mm`}</Tag>}
         {it.returnedQuantity > 0 && <Tag tone="orange">{`${returnedLabel} ${num(it.returnedQuantity)}`}</Tag>}
         {it.pendingReturnQuantity > 0 && <Tag tone="amber">{`${pendingLabel} ${num(it.pendingReturnQuantity)}`}</Tag>}

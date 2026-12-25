@@ -17,7 +17,9 @@ const PART_LABEL: Record<SettlementEntry['voucherPart'], string> = {
 const day = (value: string | null) => (value ? dayjs(value).format('DD/MM/YYYY') : null);
 
 /** Danh sách bút toán, nhóm theo chứng từ */
-export function EntryList({ preview }: { preview: SettlementPreview }) {
+type EntrySource = Pick<SettlementPreview, 'entries' | 'invoicePostingDate' | 'goodsPostingDate'>;
+
+export function EntryList({ preview }: { preview: EntrySource }) {
   const parts = (Object.keys(PART_LABEL) as SettlementEntry['voucherPart'][]).filter((p) => preview.entries.some((e) => e.voucherPart === p));
   if (parts.length === 0) return <p className="text-sm text-slate-500">Không có bút toán.</p>;
   const dates = { invoice: day(preview.invoicePostingDate), goods: day(preview.goodsPostingDate), reversal: null };
@@ -55,7 +57,7 @@ export function EntryList({ preview }: { preview: SettlementPreview }) {
   );
 }
 
-export function SettlementEntries({ preview }: { preview: SettlementPreview | undefined }) {
+export function SettlementEntries({ preview }: { preview: (EntrySource & Pick<SettlementPreview, 'stockVariance' | 'consumedVariance'>) | undefined }) {
   const [open, setOpen] = useState(false);
   if (!preview) return null;
   return (
@@ -77,7 +79,7 @@ export function SettlementEntries({ preview }: { preview: SettlementPreview | un
               <dd className="font-semibold tabular-nums">{formatCurrency(preview.stockVariance)}</dd>
             </div>
             <div className="flex gap-2">
-              <dt className="text-slate-500">Vào công trình đã dùng</dt>
+              <dt className="text-slate-500">Phần hàng đã xuất dùng</dt>
               <dd className="font-semibold tabular-nums">{formatCurrency(preview.consumedVariance)}</dd>
             </div>
           </dl>

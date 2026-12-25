@@ -1,3 +1,5 @@
+import type { AdjustmentReason, PurchaseAdjustment } from './finance-adjustment';
+
 export type LineType = 'goods' | 'promotion' | 'discount' | 'note';
 export type Disposition = 'stock' | 'landed_cost' | 'expense' | 'ignore';
 export type SettlementStatus = 'unmatched' | 'in_transit' | 'settled';
@@ -267,7 +269,12 @@ export interface SettlementWorkspace {
     totalAmount: number;
     isTaxDeductible: boolean;
     settlementStatus: SettlementStatus | null;
+    /** Khác null: đây là hóa đơn điều chỉnh, ghi ở màn điều chỉnh */
+    adjustmentReason: AdjustmentReason | null;
+    relatedInvoiceId: number | null;
   };
+  /** Các lần điều chỉnh của hóa đơn gốc này, mới trước */
+  adjustments: PurchaseAdjustment[];
   lines: SettlementInvoiceLine[];
   candidates: SettlementCandidate[];
   candidatesTruncated: boolean;
@@ -291,11 +298,25 @@ export interface UnmatchedPurchaseSupplier {
   receiptCodes: string[];
 }
 
+/** Vị trí của hôm nay so với cuối kỳ: đã qua, đúng ngày cuối, chưa tới */
+export type PeriodLockTiming = 'ended' | 'last_day' | 'not_ended';
+
 export interface SettlementPeriodCheck {
   year: number;
   month: number;
   confirmationRequired: boolean;
   suppliers: UnmatchedPurchaseSupplier[];
+  lockTiming: PeriodLockTiming;
+  /** Tháng cuối năm tài chính còn lệch kho cần xử lý: khóa phải xác nhận kèm ghi chú */
+  inventoryConfirmationRequired: boolean;
+  /** null khi hỏi kèm `yearEndInventoryOnly` cho tháng không phải cuối năm tài chính */
+  inventory: {
+    differenceCount: number;
+    absoluteDifference: number;
+    actionRequiredCount: number;
+    unpricedOpeningCount: number;
+    lateReceiptCount: number;
+  } | null;
 }
 
 export interface SettlementQueryParams {

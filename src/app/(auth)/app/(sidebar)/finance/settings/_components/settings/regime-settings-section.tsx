@@ -53,6 +53,9 @@ export function RegimeSettingsSection({
     percent: String(setting?.settlementTolerancePercent ?? 2),
     amount: setting?.settlementToleranceAmount ?? 100_000,
     invoiceCap: setting?.settlementInvoiceCap ?? 5_000_000,
+    lumpThreshold: setting?.settlementLumpThreshold ?? 500_000,
+    weightPercent: String(setting?.settlementWeightPercent ?? 5),
+    yearEndThreshold: setting?.settlementYearEndThreshold ?? 20_000_000,
   });
   const [saving, setSaving] = useState(false);
   const [seeding, setSeeding] = useState(false);
@@ -61,6 +64,10 @@ export function RegimeSettingsSection({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!tolerance.percent.trim() || !tolerance.weightPercent.trim()) {
+      showErrorToast(null, 'Nhập đủ dung sai (%) và mức lệch so với barem (%)');
+      return;
+    }
     setSaving(true);
     try {
       await updateFinanceSetting({
@@ -71,6 +78,9 @@ export function RegimeSettingsSection({
         settlementTolerancePercent: Number(tolerance.percent) || 0,
         settlementToleranceAmount: tolerance.amount,
         settlementInvoiceCap: tolerance.invoiceCap,
+        settlementLumpThreshold: tolerance.lumpThreshold,
+        settlementWeightPercent: Number(tolerance.weightPercent) || 0,
+        settlementYearEndThreshold: tolerance.yearEndThreshold,
         nonInvoiceMediumThreshold: nonInvoiceMedium,
         nonInvoiceLargeThreshold: nonInvoiceLarge,
         defaultCashAccountCode: defaultCashCode.trim() || '1111',

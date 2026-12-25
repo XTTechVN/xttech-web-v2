@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Select } from '@/components-remake';
 import { VAT_RETURN_INDICATOR_OPTIONS } from '@/config/finance';
 import type { Account } from '@/types';
@@ -16,6 +16,9 @@ interface Props {
 }
 
 export function TaxInvoiceAccountFields({ accounts, vatAccountId, onVatAccountChange, indicator, onIndicatorChange, status, onStatusChange }: Props) {
+  // "Điều chỉnh" chỉ đặt được qua loại hóa đơn; bản cũ đang ở trạng thái này thì vẫn hiện
+  const [savedStatus] = useState(status);
+  const statusOptions = INVOICE_STATUS_OPTIONS.filter((o) => o.value !== 'adjusted' || savedStatus === 'adjusted');
   const vatAccountOptions = useMemo(
     () => [
       { value: '', label: 'Tự động theo TK thuế mặc định (1331 / 33311)' },
@@ -31,7 +34,7 @@ export function TaxInvoiceAccountFields({ accounts, vatAccountId, onVatAccountCh
       <Select label="Tài khoản thuế GTGT" side value={vatAccountId} onChange={onVatAccountChange} options={vatAccountOptions} />
       <Select label="Chỉ tiêu tờ khai GTGT (TT89/2026)" side value={indicator} onChange={onIndicatorChange} options={VAT_RETURN_INDICATOR_OPTIONS} />
       {onStatusChange && (
-        <Select label="Trạng thái hóa đơn" side value={status} onChange={onStatusChange} options={INVOICE_STATUS_OPTIONS} />
+        <Select label="Trạng thái hóa đơn" side value={status} onChange={onStatusChange} options={statusOptions} />
       )}
     </div>
   );

@@ -175,3 +175,7 @@ export const FRAME_SHAPE_LABEL_MAP: Record<string, string> = {
   circle: 'Hình tròn',
   ellipse: 'Hình elip',
 };
+
+/** Câu nhắc khi phiếu trả NCC có thuế: chưa ghi giảm trên sổ */
+export const returnVatNotice = (amount: string) =>
+  `Thuế GTGT của hàng trả ${amount} chưa được ghi giảm trên sổ. Công nợ nhà cung cấp đang cao hơn đúng bằng số này cho tới khi kế toán xử lý hóa đơn trả hàng.`;

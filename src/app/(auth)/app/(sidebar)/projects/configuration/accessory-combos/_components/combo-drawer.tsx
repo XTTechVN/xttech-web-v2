@@ -5,6 +5,7 @@ import { CatalogOriginTags, RestoreToDefault, isItemCustomized } from '@/compone
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
 import { getDoorTypeConfig, type AccessoryCombo } from '@/types';
 import { formatCurrency } from '@/utils';
+import { ComboItemsTable, sumItems } from './combo-items-table';
 import { OPENING_TYPE, applyOf } from './combo-list';
 
 interface Props {
@@ -20,11 +21,26 @@ interface Props {
   onToggleDefault: (c: AccessoryCombo) => void;
 }
 
+// Giá gói nhập riêng nên có thể khác tổng các món theo giá nhập hiện tại: hiện cả hai để dễ đối chiếu
+function PriceSummary({ combo: c }: { combo: AccessoryCombo }) {
+  const price = c.totalComboPrice || 0;
+  const diff = Math.round(price - sumItems(c.comboItems ?? []));
+  return (
+    <div className="mb-5 rounded-block bg-slate-50 px-4 py-3">
+      <p className="text-xs font-medium text-slate-500">Giá gói</p>
+      <p className="mt-0.5 font-heading text-xl font-semibold tabular-nums text-slate-900">{formatCurrency(price)}</p>
+      <p className={`mt-1 text-xs ${diff ? 'text-amber-700' : 'text-slate-500'}`}>
+        {diff ? `${diff > 0 ? 'Cao' : 'Thấp'} hơn tổng các món ${formatCurrency(Math.abs(diff))}` : 'Bằng tổng các món theo giá nhập hiện tại'}
+      </p>
+    </div>
+  );
+}
+
 // Xem nhanh một gói combo; Sửa/Sao chép mở drawer form riêng
 export function ComboDrawer({ combo: c, canCreate, canEdit, canDelete, togglingDefault, onClose, onCopy, onEdit, onDelete, onToggleDefault }: Props) {
   const doorTypes = c?.doorTypes?.filter(Boolean) ?? [];
   return (
-    <Drawer isOpen={!!c} onClose={onClose} label="Chi tiết gói combo">
+    <Drawer isOpen={!!c} onClose={onClose} label="Chi tiết gói combo" width={720}>
       {c && (
         <>
           <DrawerHeader
@@ -73,34 +89,20 @@ export function ComboDrawer({ combo: c, canCreate, canEdit, canDelete, togglingD
                 {c.isDefault && <Tag tone="amber">Mặc định</Tag>}
                 {c.isActive ? <Tag tone="green">Hoạt động</Tag> : <Tag>Tạm ngưng</Tag>}
               </p>
+              <PriceSummary combo={c} />
               <DrawerSection title="Thông tin">
-                <InfoRow label="Hãng">{c.brand?.name || '–'}</InfoRow>
-                {c.applyFor === 'huong_mo' && (
-                  <InfoRow label="Kiểu mở">{(c.openingType && OPENING_TYPE[c.openingType]) || c.openingType || '–'}</InfoRow>
-                )}
-                <InfoRow label="Số cánh mỗi bộ">{c.sashesPerSet ?? 'Chưa khai'}</InfoRow>
-                <InfoRow label="Loại cửa">{doorTypes.length ? doorTypes.map((d) => getDoorTypeConfig(d).label).join(', ') : '–'}</InfoRow>
-                <InfoRow label="Tổng giá">{formatCurrency(c.totalComboPrice || 0)}</InfoRow>
+                <div className="grid gap-3 md:grid-cols-2 md:gap-x-6">
+                  <InfoRow label="Hãng">{c.brand?.name || '–'}</InfoRow>
+                  {c.applyFor === 'huong_mo' && (
+                    <InfoRow label="Kiểu mở">{(c.openingType && OPENING_TYPE[c.openingType]) || c.openingType || '–'}</InfoRow>
+                  )}
+                  <InfoRow label="Số cánh mỗi bộ">{c.sashesPerSet ?? 'Chưa khai'}</InfoRow>
+                  <InfoRow label="Loại cửa">{doorTypes.length ? doorTypes.map((d) => getDoorTypeConfig(d).label).join(', ') : '–'}</InfoRow>
+                </div>
                 <InfoRow label="Mô tả">{c.description || '–'}</InfoRow>
               </DrawerSection>
               <DrawerSection title={`Các món (${c.comboItems?.length ?? 0})`}>
-                {(c.comboItems ?? []).length === 0 ? (
-                  <p className="text-sm text-slate-500">Chưa có món nào.</p>
-                ) : (
-                  <ul className="divide-y divide-slate-100">
-                    {c.comboItems.map((it, i) => (
-                      <li key={i} className="flex items-start justify-between gap-3 py-2">
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-slate-900 [overflow-wrap:anywhere]">{it.accessoryName || '–'}</p>
-                          <p className="mt-0.5 text-xs text-slate-500">{[it.accessoryCode, it.category, it.note].filter(Boolean).join(' · ')}</p>
-                        </div>
-                        <span className="flex-none whitespace-nowrap text-sm tabular-nums text-slate-700">
-                          ×{it.quantity} {it.unit || ''}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <ComboItemsTable items={c.comboItems ?? []} />
               </DrawerSection>
             </div>
           </DrawerBody>

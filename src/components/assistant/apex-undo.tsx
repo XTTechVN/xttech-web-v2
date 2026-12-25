@@ -3,10 +3,16 @@
 import { useState } from 'react';
 import { Undo2 } from 'lucide-react';
 import { Button, ConfirmDelete } from '@/components-remake';
-import { APEX_BATCH_SKIP_REASON_MAP, APEX_UNDO_LABEL } from '@/config/assistant';
-import { useUndoApexBatch } from '@/hooks/use-apex-batch';
+import {
+  APEX_BATCH_SKIP_REASON_MAP,
+  APEX_EDIT_UNDO_SKIP_REASON_MAP,
+  APEX_UNDO_LABEL,
+  APEX_UNDO_PERMISSION_EDIT,
+  APEX_UNKNOWN_SKIP_REASON,
+} from '@/config/assistant';
+import { useUndoApexBatch, useUndoApexEdit } from '@/hooks/use-apex-batch';
 import { useCan } from '@/hooks/use-can';
-import type { ApexBatchUndoResult } from '@/types';
+import type { ApexBatchUndoResult, ApexEditUndoResult } from '@/types';
 
 interface ButtonProps {
   projectId: number;
@@ -57,6 +63,50 @@ export function ApexUndoSummary({ result }: { result: ApexBatchUndoResult }) {
           {result.skipped.map((door) => (
             <li key={door.code}>
               Giữ lại {door.code}: {APEX_BATCH_SKIP_REASON_MAP[door.reason] ?? door.reason}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+interface EditButtonProps {
+  projectId: number;
+  editId: string;
+  onDone: (editId: string, result: ApexEditUndoResult) => void;
+}
+
+/** Nút hoàn tác một lần sửa: chỉ khôi phục, không xóa gì; ẩn khi không có quyền sửa cửa */
+export function ApexEditUndoButton({ projectId, editId, onDone }: EditButtonProps) {
+  const { can } = useCan();
+  const undo = useUndoApexEdit(projectId, onDone);
+  if (!can(APEX_UNDO_PERMISSION_EDIT)) return null;
+
+  return (
+    // `loading` khóa nút nên không gửi được hai lần
+    <Button variant="outline" icon={<Undo2 size={14} />} loading={undo.isPending} onClick={() => undo.mutate(editId)}>
+      {APEX_UNDO_LABEL}
+    </Button>
+  );
+}
+
+/** Kết quả hoàn tác lần sửa: cửa đã khôi phục và cửa giữ nguyên kèm lý do */
+export function ApexEditUndoSummary({ result }: { result: ApexEditUndoResult }) {
+  const restored = result.restoredCodes ?? [];
+  const skipped = result.skipped ?? [];
+  return (
+    <div role="status" className="flex flex-col gap-1 text-sm text-slate-700">
+      <p className="[overflow-wrap:anywhere]">
+        {result.restoredCount
+          ? `Đã hoàn tác ${result.restoredCount} cửa: ${restored.join(', ')}. Nếu lần sửa đã tách cửa khỏi nhóm thì nhóm không được ghép lại.`
+          : 'Không hoàn tác được cửa nào.'}
+      </p>
+      {skipped.length > 0 && (
+        <ul className="flex max-h-40 flex-col gap-0.5 overflow-y-auto text-amber-800">
+          {skipped.map((door, index) => (
+            <li key={`${door.code}-${index}`}>
+              Giữ nguyên {door.code}: {APEX_EDIT_UNDO_SKIP_REASON_MAP[door.reason] ?? APEX_UNKNOWN_SKIP_REASON}
             </li>
           ))}
         </ul>

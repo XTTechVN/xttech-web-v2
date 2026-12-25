@@ -9,11 +9,21 @@ import { useCan } from '@/hooks/use-can';
 import { useApexCallStore } from '@/stores/useApexCallStore';
 import { ASSISTANT_FINISH_NOTE, ASSISTANT_MESSAGE_STATUS_NOTE, ASSISTANT_TABLE_GONE } from '@/config/assistant';
 import type { AssistantDraftAction, AssistantDraftActionState } from '@/hooks/use-assistant-drafts';
-import type { ApexBatchUndoResult, AssistantCard, AssistantChatEntry, AssistantFeedback } from '@/types';
+import type {
+  ApexBatchUndoResult,
+  ApexEditUndoResult,
+  AssistantCard,
+  AssistantChatEntry,
+  AssistantDraft,
+  AssistantFeedback,
+  AssistantStudioDesignEntry,
+} from '@/types';
 import { AssistantMarkdown } from './assistant-markdown';
 import { MessageAttachments } from './attachment-view';
 import { DoorBatchCard } from './door-batch-card';
+import { DoorEditCard } from './door-edit-card';
 import { DraftCard } from './draft-card';
+import { StudioDesignCard } from './studio-design-card';
 import { TourCard } from './guide';
 import { MessageFeedback } from './message-feedback';
 import { ResultTable } from './result-table';
@@ -28,12 +38,15 @@ interface Props {
   onRetry: (entry: AssistantChatEntry) => void;
   onRated: (key: string, feedback: AssistantFeedback) => void;
   onBatchUndone: (batchId: string, result: ApexBatchUndoResult) => void;
+  onEditUndone: (editId: string, result: ApexEditUndoResult) => void;
   onNavigate: () => void;
+  onStudioDesign: (entry: AssistantStudioDesignEntry) => void;
+  onContinueDraft?: (draft: AssistantDraft) => void;
   /** Chỉ truyền cho tin cuối khi người dùng gửi được: không có thì không hiện chip chọn nhanh */
   onChoose?: (text: string) => void;
 }
 
-export function AssistantMessageItem({ entry, isStreaming, draftActions, onDraftAction, onRetry, onRated, onBatchUndone, onNavigate, onChoose }: Props) {
+export function AssistantMessageItem({ entry, isStreaming, draftActions, onDraftAction, onRetry, onRated, onBatchUndone, onEditUndone, onNavigate, onStudioDesign, onContinueDraft, onChoose }: Props) {
   const { can } = useCan();
   const [sending, setSending] = useState<AssistantCard | null>(null);
   // Giữ ở store: đóng cửa sổ trợ lý rồi mở lại vẫn còn "Đã gửi"
@@ -105,9 +118,19 @@ export function AssistantMessageItem({ entry, isStreaming, draftActions, onDraft
           <DoorBatchCard batch={batch} onUndone={onBatchUndone} onNavigate={onNavigate} />
         </div>
       ))}
+      {entry.doorEdits.map((edit) => (
+        <div key={edit.editId} className="w-full">
+          <DoorEditCard edit={edit} onUndone={onEditUndone} onNavigate={onNavigate} />
+        </div>
+      ))}
+      {entry.studioDesigns?.map((item) => (
+        <div key={item.design.designId} className="w-full">
+          <StudioDesignCard entry={item} onChange={onStudioDesign} />
+        </div>
+      ))}
       {entry.drafts.map((draft) => (
         <div key={draft.id} className="w-full">
-          <DraftCard draft={draft} action={draftActions[draft.id]} onAction={onDraftAction} onNavigate={onNavigate} />
+          <DraftCard draft={draft} action={draftActions[draft.id]} onAction={onDraftAction} onNavigate={onNavigate} onContinue={onContinueDraft} />
         </div>
       ))}
       {onChoose && !isStreaming && entry.status === 'ok' && entry.choices.length > 0 && (

@@ -11,6 +11,7 @@ import {
 } from '@/components/finance/voucher-editor';
 import { TaxInvoiceFormDrawer } from '@/components/finance/tax-invoice';
 import type { ParsedEinvoiceXml } from '@/types';
+import { showSuccessToast } from '@/utils/error';
 import { useVoucherForm, type UseVoucherFormParams } from './use-voucher-form';
 
 export interface VoucherFormBodyProps extends UseVoucherFormParams {
@@ -120,6 +121,15 @@ export function VoucherFormBody({ onCancel, onDirtyChange, ...params }: VoucherF
         prefillXml={invoiceModalState.prefill}
         defaultDirection={header.voucherType === 'cash_receipt' || header.voucherType === 'bank_receipt' ? 'output' : 'input'}
         onSuccess={(created) => {
+          // Hóa đơn điều chỉnh ghi sổ ở màn đối chiếu, gắn vào chứng từ tay sẽ ghi hai lần
+          if (created.adjustmentReason) {
+            showSuccessToast(
+              created.adjustmentReason === 'info_only'
+                ? 'Đã lưu hóa đơn điều chỉnh, không cần ghi sổ.'
+                : 'Đã lưu hóa đơn điều chỉnh. Vào Công nợ > Đối chiếu hóa đơn để ghi sổ.',
+            );
+            return;
+          }
           form.linkInvoice(created);
           if (created.vatAmount > 0) form.handleGenerateVatLine(created);
         }}

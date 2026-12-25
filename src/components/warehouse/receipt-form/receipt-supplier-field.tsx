@@ -8,18 +8,21 @@ interface Props {
   value: string;
   suppliers: WarehouseSupplier[];
   error?: string;
+  /** Phiếu nhập điều chỉnh: nhà cung cấp không bắt buộc */
+  optional?: boolean;
   onChange: (supplierId: string) => void;
   onAdd: () => void;
 }
 
 // Ô chọn nhà cung cấp của phiếu kho, kèm nút thêm nhanh
-export function ReceiptSupplierField({ value, suppliers, error, onChange, onAdd }: Props) {
+export function ReceiptSupplierField({ value, suppliers, error, optional, onChange, onAdd }: Props) {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
           <Select
-            label="Nhà cung cấp *"
+            label={optional ? 'Nhà cung cấp (không bắt buộc)' : 'Nhà cung cấp *'}
+            clearLabel={optional ? 'Không chọn' : undefined}
             value={value}
             options={suppliers
               .filter((s) => s.supplierType !== 'door_set' && s.isActive)

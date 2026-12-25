@@ -359,6 +359,14 @@ export interface ApexBatchUndoResult {
   skipped: Array<{ code: string; reason: ApexBatchSkipReason }>;
 }
 
+export type ApexEditUndoSkipReason = 'edited' | 'locked' | 'deleted' | 'snapshot_missing';
+
+export interface ApexEditUndoResult {
+  restoredCount: number;
+  restoredCodes: string[];
+  skipped: Array<{ code: string; reason: ApexEditUndoSkipReason }>;
+}
+
 export interface ApexBatchReviewResult {
   updatedCount: number;
 }

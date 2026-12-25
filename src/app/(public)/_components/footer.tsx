@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { CurtainLink } from '@/components/slide-curtain';
 import { usePathname } from 'next/navigation';
 import { ArrowUpRight, Phone } from 'lucide-react';
 import { RegisterModal, XTLogo } from '@/components';
@@ -92,28 +93,32 @@ export const Footer = () => {
           <div className="flex flex-col gap-3.5 lg:col-span-2 lg:pl-2">
             <h3 className="font-semibold text-white text-lg">Giải pháp</h3>
             <ul className="flex flex-col space-y-2.5 text-sm">
-              {FOOTER_SOLUTION_LINKS.map((item) => (
-                <li key={item.label}>
-                  {item.external ? (
-                    <a
-                      href={item.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-white transition-all hover:translate-x-0.5 hover:text-teal-200"
-                    >
-                      {item.label} <ArrowUpRight className="h-3.5 w-3.5 text-teal-300/80" />
-                    </a>
-                  ) : (
-                    <Link
-                      href={item.href}
-                      onClick={(e) => handleFooterLinkClick(e, item.href)}
-                      className="inline-block text-white transition-all hover:translate-x-0.5 hover:text-teal-200"
-                    >
-                      {item.label}
-                    </Link>
-                  )}
-                </li>
-              ))}
+              {FOOTER_SOLUTION_LINKS.map((item) => {
+                // Vào trang đăng nhập thì có màn che, các link khác chuyển trang bình thường
+                const ItemLink = item.href === '/signin' ? CurtainLink : Link;
+                return (
+                  <li key={item.label}>
+                    {item.external ? (
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-white transition-all hover:translate-x-0.5 hover:text-teal-200"
+                      >
+                        {item.label} <ArrowUpRight className="h-3.5 w-3.5 text-teal-300/80" />
+                      </a>
+                    ) : (
+                      <ItemLink
+                        href={item.href}
+                        onClick={(e) => handleFooterLinkClick(e, item.href)}
+                        className="inline-block text-white transition-all hover:translate-x-0.5 hover:text-teal-200"
+                      >
+                        {item.label}
+                      </ItemLink>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </div>
 

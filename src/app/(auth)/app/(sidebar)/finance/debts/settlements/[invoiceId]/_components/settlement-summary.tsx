@@ -44,6 +44,9 @@ export function SettlementSummary({ workspace, views, preview, stale, invalid }:
             ? 'Đang tranh chấp với nhà cung cấp, chưa trả phần này: '
             : 'Phần hàng còn chờ từ lần đối chiếu trước: '}
           <strong className="tabular-nums">{formatCurrency(workspace.pendingAmount)}</strong>
+          <span className="mt-1 block text-xs text-slate-600">
+            Nhà cung cấp gửi hóa đơn giảm tiền cho phần này? Nhập ở Tài chính &gt; Thuế, chọn &quot;Điều chỉnh hóa đơn trước&quot;.
+          </span>
         </p>
       )}
       {preview && preview.blockers.length > 0 && (

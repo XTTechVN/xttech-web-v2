@@ -1,16 +1,20 @@
 'use client';
 
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import dayjs from 'dayjs';
 import { FileSpreadsheet, Printer } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { approveWarehouseReceipt, getWarehouseReceiptDetail } from '@/actions';
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, TabState, Tag } from '@/components-remake';
-import { RECEIPT_REASON_MAP } from '@/config';
+import { Alert } from '@/components';
+import { RECEIPT_REASON_MAP, returnVatNotice } from '@/config';
 import type { WarehouseReceipt } from '@/types';
 import { showErrorToast } from '@/utils';
 import { exportReceiptToExcel, printReceiptDocument } from '@/components/warehouse/utils/receipt-export';
 import { ZeroCostNotice } from '@/components/warehouse/zero-cost-notice';
 import { RECEIPT_STATUS, fmtDateTime, getReturnStatusTag, money, refreshWarehouse } from '../format';
+import { ApproveReturnConfirm } from './approve-return-confirm';
 import { ReceiptFooter } from './receipt-footer';
 import { ReceiptItems } from './receipt-items';
 import type { ProfilePriceSuggestState } from './profile-price-suggest';
@@ -59,13 +63,19 @@ export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel,
       // Còn vật tư chưa có giá vốn thì giữ drawer mở để đọc cảnh báo
       if (!approved.zeroCostWarnings?.length) onClose();
     },
+    onSettled: () => setConfirming(false),
     onError: (e) => showErrorToast(e, 'Không thể duyệt phiếu kho'),
   });
 
   const returnStatus = r ? getReturnStatusTag(r) : undefined;
-  const canApprove = r?.status === 'draft' && r._can?.approve;
+  // Chờ tải chi tiết mới cho duyệt: cần các dòng để biết phiếu trả có gắn hóa đơn không
+  const canApprove = !!detail.data && r?.status === 'draft' && r._can?.approve;
+  const invoicedLines = r?.receiptReason === 'supplier_return' ? (r.items ?? []).filter((it) => it.originalInvoiceNumber) : [];
+  const [confirming, setConfirming] = useState(false);
   const canCancel = !!onCancel && r?.status === 'draft' && r._can?.cancel;
   const canReturn = !!onReturn && r?._can?.return;
+  // Ngày nhận hàng chỉ đáng chú ý khi khác ngày duyệt (ngày ghi kho)
+  const receivedDate = r?.receivedDate && !(r.approvedAt && dayjs(r.approvedAt).isSame(r.receivedDate, 'day')) ? r.receivedDate : null;
 
   return (
     <Drawer isOpen={receiptId != null} onClose={onClose} label="Chi tiết phiếu kho" width={920}>
@@ -117,8 +127,14 @@ export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel,
                   <InfoRow label="Tổng giá trị">
                     <strong className="font-semibold tabular-nums">{money(r.totalAmount)}</strong>
                   </InfoRow>
+                  {r.returnVatAmount > 0 && (
+                    <InfoRow label="Thuế GTGT hàng trả">
+                      <span className="tabular-nums">{money(r.returnVatAmount)}</span>
+                    </InfoRow>
+                  )}
                   <InfoRow label="Ngày lập">{fmtDateTime(r.createdAt)}</InfoRow>
                   {r.approvedAt && <InfoRow label="Ngày duyệt">{fmtDateTime(r.approvedAt)}</InfoRow>}
+                  {receivedDate && <InfoRow label="Ngày nhận hàng">{dayjs(receivedDate).format('DD/MM/YYYY')}</InfoRow>}
                   {r.note && (
                     <InfoRow label="Ghi chú" className="md:col-span-2">
                       {r.note}
@@ -126,6 +142,11 @@ export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel,
                   )}
                 </div>
               </DrawerSection>
+              {r.returnVatAmount > 0 && r.status !== 'cancelled' && (
+                <Alert variant="warning" className="mb-4">
+                  {returnVatNotice(money(r.returnVatAmount))}
+                </Alert>
+              )}
               <ReceiptRelations receipt={r} onOpen={onOpenReceipt} />
               <ReceiptItems
                 receiptType={r.receiptType}
@@ -140,7 +161,7 @@ export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel,
             <ReceiptFooter
               status={r.status}
               approving={approve.isPending}
-              onApprove={canApprove ? () => approve.mutate(r.id) : undefined}
+              onApprove={canApprove ? () => (invoicedLines.length ? setConfirming(true) : approve.mutate(r.id)) : undefined}
               onCancel={canCancel ? () => onCancel?.(r) : undefined}
               onReturn={canReturn ? () => onReturn?.(r) : undefined}
               returnLabel={r.receiptType === 'export' ? 'Nhập lại kho' : 'Trả hàng'}
@@ -148,6 +169,13 @@ export function ReceiptDrawer({ receiptId, initial, readOnly, onClose, onCancel,
           )}
         </>
       )}
+      <ApproveReturnConfirm
+        isOpen={confirming}
+        lines={invoicedLines}
+        pending={approve.isPending}
+        onClose={() => setConfirming(false)}
+        onConfirm={() => r && approve.mutate(r.id)}
+      />
     </Drawer>
   );
 }

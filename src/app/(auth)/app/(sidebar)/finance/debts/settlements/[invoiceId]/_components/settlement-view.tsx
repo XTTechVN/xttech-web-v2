@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import dayjs from 'dayjs';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Truck } from 'lucide-react';
 import { getTaxInvoice } from '@/actions/finance';
 import { Alert } from '@/components';
 import { Button, ConfirmDiscard, TabState, Tag } from '@/components-remake';
@@ -14,6 +14,8 @@ import { useCan } from '@/hooks';
 import { useFinanceAccounts, useSettlementWorkspace } from '@/hooks/finance';
 import type { SettlementWorkspace } from '@/types';
 import { formatCurrency } from '@/utils';
+import { AdjustmentView, PostedAdjustments } from './adjustment';
+import { FreightView } from './freight';
 import { SettlementEditor } from './settlement-editor';
 import { SettlementFooter } from './settlement-footer';
 import { initialForm, toInput } from './settlement-form';
@@ -81,6 +83,13 @@ function Blocked({ workspace, code, onOpenLines, onEditInvoice }: BlockedProps) 
         {settled
           ? `Hóa đơn đã đối chiếu xong.${canVoid ? ' Muốn sửa thì hủy lần đối chiếu mới nhất ở phần lịch sử.' : ''}`
           : getSettlementIssueText(code)}
+        {code === 'ORIGINAL_INVOICE_REQUIRED' && (
+          <div className="mt-2">
+            <Button variant="outline" onClick={onEditInvoice}>
+              Sửa hóa đơn
+            </Button>
+          </div>
+        )}
       </Alert>
       )}
       {workspace.draft && (
@@ -101,7 +110,9 @@ function Blocked({ workspace, code, onOpenLines, onEditInvoice }: BlockedProps) 
 }
 
 export function SettlementView({ invoiceId }: { invoiceId: number }) {
-  const { dirtyRef, leave, confirmProps } = useLeaveConfirm();
+  const { dirtyRef, leave, switchView, confirmProps } = useLeaveConfirm();
+  const { can } = useCan();
+  const [freightMode, setFreightMode] = useState(false);
   const accounts = useFinanceAccounts();
   const reload = useReloadSettlement();
   const query = useSettlementWorkspace(invoiceId);
@@ -115,6 +126,10 @@ export function SettlementView({ invoiceId }: { invoiceId: number }) {
     gcTime: 0,
   });
   const workspace = query.data;
+  const freightBlocked = workspace?.blockedCode === 'INVOICE_IS_FREIGHT';
+  // Chỉ mời ghi cước khi hóa đơn chưa đi đường đối chiếu hàng
+  const canStartFreight =
+    can('finance_voucher:create') && workspace && !workspace.draft && workspace.history.length === 0 && workspace.adjustments.length === 0;
 
   const closeMapping = () => {
     setMapping(false);
@@ -131,7 +146,9 @@ export function SettlementView({ invoiceId }: { invoiceId: number }) {
         </Button>
       </div>
       <TabState loading={query.isLoading} error={query.isError && !workspace} onRetry={() => query.refetch()} empty={false} emptyText="">
-        {workspace && (
+          {workspace?.invoice.adjustmentReason ? (
+            <AdjustmentView invoiceId={invoiceId} dirtyRef={dirtyRef} onLeave={leave} />
+          ) : workspace && (
           <>
             <Header invoice={workspace.invoice} />
             {mapping && invoice.isError && (
@@ -141,22 +158,45 @@ export function SettlementView({ invoiceId }: { invoiceId: number }) {
                 </Button>
               </Alert>
             )}
-            {workspace.blockedCode ? (
-              <Blocked
-                workspace={workspace}
-                code={workspace.blockedCode}
-                dirtyRef={dirtyRef}
-                onOpenLines={() => setMapping(true)}
-                onEditInvoice={() => leave(`/app/finance/tax?search=${encodeURIComponent(workspace.invoice.invoiceNumber)}`)}
-              />
+            {freightMode || freightBlocked ? (
+              <>
+                {!freightBlocked && (
+                  <div>
+                    <Button variant="outline" onClick={() => switchView(() => setFreightMode(false))}>
+                      Quay lại đối chiếu hàng
+                    </Button>
+                  </div>
+                )}
+                <FreightView invoiceId={invoiceId} dirtyRef={dirtyRef} />
+              </>
             ) : (
-              <SettlementEditor
-                // Dựng lại khi nháp hoặc lịch sử đổi (đã lưu, ghi sổ, hủy); tải lại danh sách phiếu thì giữ phần đang nhập
-                key={`${workspace.draft?.id ?? 'new'}-${workspace.draft?.updatedAt ?? ''}-${workspace.history[0]?.id ?? ''}-${workspace.history[0]?.status ?? ''}`}
-                workspace={workspace}
-                onMap={() => setMapping(true)}
-                dirtyRef={dirtyRef}
-              />
+              <>
+              {canStartFreight && (
+                <div>
+                  <Button variant="outline" icon={<Truck size={16} />} onClick={() => switchView(() => setFreightMode(true))}>
+                    Đây là hóa đơn cước chở hàng
+                  </Button>
+                </div>
+              )}
+              {workspace.blockedCode ? (
+                <Blocked
+                  workspace={workspace}
+                  code={workspace.blockedCode}
+                  dirtyRef={dirtyRef}
+                  onOpenLines={() => setMapping(true)}
+                  onEditInvoice={() => leave(`/app/finance/tax?search=${encodeURIComponent(workspace.invoice.invoiceNumber)}`)}
+                />
+              ) : (
+                <SettlementEditor
+                  // Dựng lại khi nháp hoặc lịch sử đổi (đã lưu, ghi sổ, hủy); tải lại danh sách phiếu thì giữ phần đang nhập
+                  key={`${workspace.draft?.id ?? 'new'}-${workspace.draft?.updatedAt ?? ''}-${workspace.history[0]?.id ?? ''}-${workspace.history[0]?.status ?? ''}`}
+                  workspace={workspace}
+                  onMap={() => setMapping(true)}
+                  dirtyRef={dirtyRef}
+                />
+              )}
+              <PostedAdjustments adjustments={workspace.adjustments} onOpen={(id) => leave(`/app/finance/debts/settlements/${id}`)} />
+              </>
             )}
             <SettlementHistory history={workspace.history} />
           </>

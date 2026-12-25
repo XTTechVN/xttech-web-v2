@@ -2,10 +2,12 @@
 
 import React from 'react';
 import { Tabs } from '@/components-remake';
+import { reconciliationHref } from '@/config/finance-reconciliation';
 import { useFinanceSubTab } from '@/hooks/finance';
 import { ClosingWizardSection } from './closing-wizard-section';
 import { GL_SUBTABS } from './closing.constants';
 import { FixedAssetDepreciationPanel } from './fixed-asset-depreciation-panel';
+import { InventoryReconciliationSection } from './inventory-reconciliation';
 import { JournalVouchersSection } from './journal-vouchers-section';
 import { OverheadAllocationPanel } from './overhead-allocation-panel';
 import { PeriodLocksSection } from './period-locks-section';
@@ -65,7 +67,18 @@ export function ClosingView({
         <ClosingWizardSection
           onOpenVoucherDetail={onOpenVoucherDetail}
           onClosingExecuted={onVoucherChanged}
-          onNavigateTab={setSubTab}
+          onNavigateTab={(tab, { year, month }) => {
+            // Đối soát phải mở đúng tháng đang kết chuyển
+            if (tab === 'inventory_reconciliation') window.history.replaceState(null, '', reconciliationHref(year, month));
+            else setSubTab(tab);
+          }}
+        />
+      )}
+
+      {subTab === 'inventory_reconciliation' && (
+        <InventoryReconciliationSection
+          refreshSignal={refreshSignal}
+          onOpenVoucherDetail={onOpenVoucherDetail}
         />
       )}
 

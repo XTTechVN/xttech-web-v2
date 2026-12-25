@@ -5,8 +5,9 @@ import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { createSupplierReturn, getWarehouseReceiptDetail } from '@/actions';
-import { Input, Modal } from '@/components';
+import { Alert, Input, Modal } from '@/components';
 import { Button, TabState } from '@/components-remake';
+import { returnVatNotice } from '@/config';
 import type { WarehouseReceipt } from '@/types';
 import { showErrorToast } from '@/utils';
 import { cn } from '@/utils/cn';
@@ -23,7 +24,7 @@ interface Props {
 
 interface FormState {
   receiptId: number | null;
-  quantities: Record<number, string>;
+  quantities: Record<string, string>;
   reason: string;
   submitted: boolean;
 }
@@ -72,7 +73,7 @@ export function SupplierReturnModal({ receiptId, onClose, onCreated }: Props) {
 
   const receipt: WarehouseReceipt | undefined = detail.data;
   const items = receipt?.items ?? [];
-  const { lines, errors, total } = checkReturnLines(items, state.quantities, 'supplier');
+  const { lines, errors, total, vat, invoice } = checkReturnLines(items, state.quantities, 'supplier');
   const text = state.reason.trim();
   const reasonError = text.length < 3 || text.length > 500 ? 'Lý do trả hàng từ 3 đến 500 ký tự' : '';
   const hasLineError = Object.keys(errors).length > 0;
@@ -110,10 +111,18 @@ export function SupplierReturnModal({ receiptId, onClose, onCreated }: Props) {
       bodyClassName="flex flex-col gap-4"
       footer={
         <div className="flex w-full flex-col gap-2 md:flex-row md:items-center md:justify-between">
-          <p className="flex items-baseline justify-between gap-2 text-sm text-slate-500 md:justify-start">
-            <span>Tổng giá trị trả</span>
-            <strong className="font-heading text-lg font-semibold tabular-nums text-slate-900">{money(total)}</strong>
-          </p>
+          <div className="flex flex-col gap-x-5 md:flex-row md:items-baseline">
+            <p className="flex items-baseline justify-between gap-2 text-sm text-slate-500">
+              <span>Tiền hàng trả</span>
+              <strong className="font-heading text-lg font-semibold tabular-nums text-slate-900">{money(total)}</strong>
+            </p>
+            {vat > 0 && (
+              <p className="flex items-baseline justify-between gap-2 text-sm text-slate-500">
+                <span>Thuế GTGT</span>
+                <strong className="font-semibold tabular-nums text-slate-900">{money(vat)}</strong>
+              </p>
+            )}
+          </div>
           <div className="grid w-full grid-cols-2 gap-2 md:flex md:w-auto md:justify-end">
             <Button variant="outline" disabled={save.isPending} onClick={onClose}>
               Đóng
@@ -162,6 +171,15 @@ export function SupplierReturnModal({ receiptId, onClose, onCreated }: Props) {
             />
           </div>
 
+          <div className="text-xs text-slate-500">
+            {receipt?.hasUnsettledInvoice && (
+              <p className="font-medium text-amber-700">
+                Nhà cung cấp còn hóa đơn chưa đối chiếu. Nên đối chiếu trước rồi trả theo hóa đơn.
+              </p>
+            )}
+            <p>Nhà cung cấp chỉ giảm giá, không nhận hàng về thì không lập phiếu trả.</p>
+          </div>
+
           <section className="flex flex-col gap-2 lg:min-h-0 lg:flex-1" aria-label="Danh sách vật tư trả">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="font-heading text-sm font-semibold text-slate-900">Danh sách vật tư ({items.length})</h4>
@@ -193,9 +211,10 @@ export function SupplierReturnModal({ receiptId, onClose, onCreated }: Props) {
                     <SupplierReturnLine
                       key={it.id}
                       item={it}
-                      value={state.quantities[it.id] ?? ''}
-                      error={errors[it.id]}
-                      onChange={(v) => setState((s) => ({ ...s, quantities: { ...s.quantities, [it.id]: v } }))}
+                      values={state.quantities}
+                      errors={errors}
+                      invoice={invoice}
+                      onChange={(key, v) => setState((s) => ({ ...s, quantities: { ...s.quantities, [key]: v } }))}
                     />
                   ))}
                 </tbody>
@@ -208,6 +227,8 @@ export function SupplierReturnModal({ receiptId, onClose, onCreated }: Props) {
               </p>
             )}
           </section>
+
+          {vat > 0 && <Alert variant="warning">{returnVatNotice(money(vat))}</Alert>}
         </form>
       </TabState>
     </Modal>

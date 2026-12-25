@@ -3,7 +3,9 @@
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Modal } from '@/components';
+import { StudioApexButton } from '@/components/assistant/studio-apex-button';
 import { useDoorStudioState } from './hooks/useDoorStudioState';
+import { useStudioBridgeHost } from './hooks/use-studio-bridge-host';
 import { useStudioDirty } from './hooks/use-studio-dirty';
 import { AccessoriesTabView } from './panels/accessories-tab-view';
 import { ConfigTabView } from './panels/config/config-tab-view';
@@ -39,6 +41,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
   onOpenTemplatePicker,
   onSaveSuccess,
   onCustomSave,
+  apexContext,
 }) => {
   const isReady = isOpen && !isLoading;
   const state = useDoorStudioState({
@@ -72,6 +75,19 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
     state.comboSettings.settings,
     state.selectedAccessories,
   ]);
+  const noteStudioInteraction = useStudioBridgeHost({
+    isReady,
+    apexContext,
+    sketchMode,
+    door,
+    defaultBrandId,
+    state,
+    markInteraction,
+  });
+  const handleInteraction = () => {
+    noteStudioInteraction();
+    markInteraction();
+  };
   const tabBanner = warningTabs?.includes(state.activeMainTab) ? renderTabBanner?.(isDirty) : null;
   const [couplingNodeId, setCouplingNodeId] = useState<string | null>(null);
 
@@ -143,6 +159,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
           }
           sketchMode={sketchMode}
           warningTabs={warningTabs}
+          actions={apexContext && !sketchMode ? <StudioApexButton /> : undefined}
         />
       }
       footer={
@@ -155,7 +172,7 @@ export const DoorStudioModal: React.FC<DoorStudioModalProps> = ({
         />
       }
     >
-      <div className="contents" onPointerDownCapture={markInteraction} onKeyDownCapture={markInteraction}>
+      <div className="contents" onPointerDownCapture={handleInteraction} onKeyDownCapture={handleInteraction}>
         {state.activeMainTab === 'info' && (
           <div className="flex-1 h-full overflow-y-auto">
             <InfoTabView
