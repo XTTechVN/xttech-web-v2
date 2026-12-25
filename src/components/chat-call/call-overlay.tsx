@@ -125,7 +125,7 @@ export function CallOverlay({
   const dragged = useDragPosition(box, mini);
   const canMinimize = phase === 'outgoing' || phase === 'connecting' || phase === 'active';
   const [outputMenu, setOutputMenu] = useState(false);
-  const audioOut = useAudioOutput(phase === 'active'); // chỉ chọn loa khi đã nối: đổi route giữa lúc WebRTC đang dựng audio session dễ gây mất tiếng trên iOS
+  const audioOut = useAudioOutput(phase === 'active', call.callId, remoteStream); // chỉ chọn loa khi đã nối: đổi route giữa lúc WebRTC đang dựng audio session dễ gây mất tiếng trên iOS
   const showVideo = video && phase === 'active' && !mini;
   const miniVideo = video && phase === 'active' && mini;
   // Chỉ lúc đang xem hình người kia mới nền tối; còn lại (đổ chuông, gọi thoại, kết nối) nền trắng

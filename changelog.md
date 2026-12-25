@@ -2,6 +2,15 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-25 (iPhone chọn được loa ngoài / loa trong / tai nghe khi gọi)
+Phải deploy web thì mới có tác dụng; bản build iOS chỉ gỡ phần Swift cũ. Chưa thử trên iPhone thật.
+### Fixed
+- Nút loa trên iPhone (iOS 26 trở lên) chọn loa qua WebKit thay vì audio session của app, vốn không điều khiển được tiếng cuộc gọi. Bấm nút hiện danh sách thiết bị.
+### Changed
+- iPhone không cho trang web chọn loa (dưới iOS 26): ẩn nút loa, tiếng vẫn ra loa ngoài hoặc tai nghe do iOS tự chọn.
+### Removed
+- Phần đổi audio session để chọn loa trong `NativeCallPlugin.swift`; các hàm vẫn giữ tên để bản JS cũ không lỗi.
+
 ## [Unreleased] - 2026-12-25 (Cước chở hàng cộng vào giá hàng, gỡ chứng từ thuế còn giữ)
 Đợt 4b-3 và 4b-4 phần (c). Deploy BE trước FE.
 ### Added
