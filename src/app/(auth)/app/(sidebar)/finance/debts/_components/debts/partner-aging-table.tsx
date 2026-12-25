@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, FileCheck } from 'lucide-react';
 import { Button } from '@/components-remake';
 import { LEDGER_CLASS, LedgerTable } from '@/components/finance/shared';
 import type { ArApAgingItem } from '@/types';
@@ -11,6 +11,8 @@ import { cn } from '@/utils/cn';
 interface PartnerAgingTableProps {
   items: ArApAgingItem[];
   onSelectPartner: (partner: ArApAgingItem) => void;
+  /** Trả `undefined` thì dòng đó không có nút biên bản đối chiếu */
+  getConfirmAction?: (partner: ArApAgingItem) => (() => void) | undefined;
 }
 
 const NUM_TH = cn(LEDGER_CLASS.th, LEDGER_CLASS.num);
@@ -22,6 +24,7 @@ const COLS = ['', 'w-[10%]', 'w-[10%]', 'w-[10%]', 'w-[9%]', 'w-[9%]', 'w-[9%]',
 export function PartnerAgingTable({
   items,
   onSelectPartner,
+  getConfirmAction,
 }: PartnerAgingTableProps) {
   const totals = useMemo(
     () =>
@@ -58,7 +61,9 @@ export function PartnerAgingTable({
         </tr>
       </thead>
       <tbody className={LEDGER_CLASS.body}>
-        {items.map((item) => (
+        {items.map((item) => {
+          const onConfirm = getConfirmAction?.(item);
+          return (
           <tr key={`${item.partnerType}-${item.partnerId}`} className={LEDGER_CLASS.row}>
             <td className={cn(LEDGER_CLASS.td, 'min-w-44')}>
               <div className="font-semibold text-slate-900">{item.partnerName}</div>
@@ -79,9 +84,15 @@ export function PartnerAgingTable({
               <Button variant="ghost" icon={<BookOpen size={16} />} onClick={() => onSelectPartner(item)}>
                 Chi tiết
               </Button>
+              {onConfirm && (
+                <Button variant="ghost" icon={<FileCheck size={16} />} onClick={onConfirm}>
+                  Biên bản đối chiếu
+                </Button>
+              )}
             </td>
           </tr>
-        ))}
+          );
+        })}
       </tbody>
       <tfoot className={LEDGER_CLASS.foot}>
         <tr>

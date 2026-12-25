@@ -1,6 +1,10 @@
 import api from '@/utils/api';
 
 export * from './settlement';
+export * from './reconciliation';
+export * from './adjustment';
+export * from './debt-confirmation';
+export * from './freight';
 import {
   downloadOrShareBlob,
   getFilenameFromContentDisposition,

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import dayjs from 'dayjs';
 import { ListChecks, Save } from 'lucide-react';
-import { Alert, Checkbox, CurrencyInput, Input } from '@/components';
+import { Alert, Checkbox, Input } from '@/components';
 import {
   Button,
   DateTimeField,
@@ -12,7 +12,7 @@ import {
   Select,
 } from '@/components-remake';
 import { createTaxInvoice, updateTaxInvoice } from '@/actions';
-import { VAT_RATE_MAP, VAT_RATE_OPTIONS } from '@/config/finance';
+import { VAT_RATE_MAP } from '@/config/finance';
 import type {
   Account,
   ParsedEinvoiceXml,
@@ -23,7 +23,16 @@ import type {
   WarehouseSupplier,
 } from '@/types';
 import {
+  AdjustmentLinkFields,
+  adjustmentError,
+  adjustmentPayload,
+  currentTaxPeriod,
+  dropStaleOriginal,
+  initialAdjustmentLink,
   InvoiceSupplierSelect,
+  isAdjusting,
+  linkFromXml,
+  readXmlRelation,
   isOtherDuplicate,
   losesPartner,
   PartnerLostAlert,
@@ -42,6 +51,7 @@ import {
 } from '@/utils';
 import { TAX_DIRECTION_OPTIONS } from './tax.constants';
 import { TaxInvoiceAccountFields } from './tax-invoice-account-fields';
+import { TaxInvoiceAmountFields } from './tax-invoice-amount-fields';
 import { TaxInvoiceXmlPanel } from './tax-invoice-xml-panel';
 
 interface TaxInvoiceDrawerFormProps {
@@ -87,6 +97,9 @@ export function TaxInvoiceDrawerForm({
   const [matchedSupplierId, setMatchedSupplierId] = useState<number | null>(invoice?.supplierId ?? null);
   const [period, setPeriod] = useState({ month: invoice?.taxPeriodMonth ?? 0, year: invoice?.taxPeriodYear ?? 0 });
   const [saving, setSaving] = useState(false);
+  const [link, setLink] = useState(() => initialAdjustmentLink(invoice));
+  const adjusting = isAdjusting(link, direction);
+  const shownPeriod = period.month ? period : currentTaxPeriod();
 
   const missingXmlFields = parsedXml
     ? getMissingInvoiceFields({
@@ -144,11 +157,19 @@ export function TaxInvoiceDrawerForm({
     );
     setMatchedCustomerId(partner.customerId);
     setMatchedSupplierId(partner.supplierId);
+    const next = { partnerTaxCode: fields.partnerTaxCode, supplierId: partner.supplierId };
+    setLink((prev) =>
+      linkFromXml(dropStaleOriginal(prev, { partnerTaxCode, supplierId: matchedSupplierId }, next, invoice), data, invoice),
+    );
   };
+
+  const changePartner = (next: { partnerTaxCode: string; supplierId: number | null }) =>
+    setLink((prev) => dropStaleOriginal(prev, { partnerTaxCode, supplierId: matchedSupplierId }, next, invoice));
 
   // Chỉ điền tên, MST khi đang trống; số tiền đã sửa tay giữ nguyên
   const selectSupplier = (supplier: WarehouseSupplier | null) => {
     setMatchedSupplierId(supplier?.id ?? null);
+    changePartner({ partnerTaxCode: partnerTaxCode || supplier?.taxCode || '', supplierId: supplier?.id ?? null });
     if (!supplier) return;
     setPartnerName((current) => current || supplier.name);
     setPartnerTaxCode((current) => current || supplier.taxCode || '');
@@ -166,6 +187,11 @@ export function TaxInvoiceDrawerForm({
     });
     if (missing.length > 0 || !vatRate) {
       showErrorToast(`Vui lòng nhập đủ: ${missing.join(', ')}`);
+      return;
+    }
+    const linkError = adjustmentError(link, direction);
+    if (linkError) {
+      showErrorToast(linkError);
       return;
     }
     const parsedDate = dayjs(invoiceDate);
@@ -192,19 +218,23 @@ export function TaxInvoiceDrawerForm({
         isTaxDeductible,
         xmlFileUrl: parsedXml?.xmlFileUrl ?? invoice?.xmlFileUrl ?? null,
         xmlRawMeta: parsedXml?.xmlRawMeta ?? invoice?.xmlRawMeta ?? null,
-        ...(parsedXml?.lines?.length ? { lines: parsedXml.lines } : {}),
+        // Hóa đơn điều chỉnh không gửi dòng hàng
+        ...(parsedXml?.lines?.length && !adjusting ? { lines: parsedXml.lines } : {}),
       };
+      const linkPayload = adjustmentPayload(link, direction, !invoice);
       if (invoice) {
         // Chỉ gửi kỳ kê khai khi người dùng đổi, để hóa đơn khai trễ không nhảy về kỳ cũ
         const isPeriodChanged = period.month !== invoice.taxPeriodMonth || period.year !== invoice.taxPeriodYear;
         await updateTaxInvoice(invoice.id, {
           ...payload,
           status: status as TaxInvoiceStatus,
+          ...linkPayload,
           ...(isPeriodChanged ? { taxPeriodMonth: period.month, taxPeriodYear: period.year } : {}),
         });
         showSuccessToast(`Đã cập nhật hóa đơn ${series}-${number}`);
       } else {
-        await createTaxInvoice({ ...payload, taxPeriodMonth: parsedDate.month() + 1, taxPeriodYear: parsedDate.year() });
+        const createPeriod = adjusting ? shownPeriod : { month: parsedDate.month() + 1, year: parsedDate.year() };
+        await createTaxInvoice({ ...payload, ...linkPayload, taxPeriodMonth: createPeriod.month, taxPeriodYear: createPeriod.year });
         showSuccessToast(`Đã lưu hóa đơn điện tử ${series}-${number}`);
       }
       await onSaved();
@@ -220,7 +250,7 @@ export function TaxInvoiceDrawerForm({
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
       <DrawerBody>
         <div className="space-y-4 pt-4">
-          {invoice?.direction === 'input' && (
+          {invoice?.direction === 'input' && !invoice.adjustmentReason && (
             <Button variant="outline" icon={<ListChecks size={16} />} onClick={() => onOpenLines(invoice)}>
               Dòng hàng &amp; ghép mã
             </Button>
@@ -243,7 +273,7 @@ export function TaxInvoiceDrawerForm({
               <Input label="Ký hiệu" placeholder="C26TAA" value={series} onChange={(e) => setSeries(e.target.value)} fullWidth />
               <Input label="Số hóa đơn" placeholder="0000123" value={number} onChange={(e) => setNumber(e.target.value)} fullWidth />
             </div>
-            <Input label="Mã số thuế đối tác" placeholder="010xxxxxxx" value={partnerTaxCode} onChange={(e) => setPartnerTaxCode(e.target.value)} fullWidth />
+            <Input label="Mã số thuế đối tác" placeholder="010xxxxxxx" value={partnerTaxCode} onChange={(e) => { setPartnerTaxCode(e.target.value); changePartner({ partnerTaxCode: e.target.value, supplierId: matchedSupplierId }); }} fullWidth />
             <Input label="Tên công ty / đối tác" value={partnerName} onChange={(e) => setPartnerName(e.target.value)} fullWidth />
             {direction === 'input' && (
               <InvoiceSupplierSelect value={matchedSupplierId} currentName={invoice?.supplierName} onChange={selectSupplier} />
@@ -252,12 +282,27 @@ export function TaxInvoiceDrawerForm({
 
           <Input label="Địa chỉ trên hóa đơn" value={partnerAddress} onChange={(e) => setPartnerAddress(e.target.value)} fullWidth />
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <CurrencyInput label="Tiền chưa thuế" value={taxableAmount} onChange={(val) => recalcAmounts(val, vatRate)} fullWidth />
-            <Select label="Thuế suất" side value={vatRate} placeholder="Chọn thuế suất" onChange={(v) => (vatRate || !parsedXml ? recalcAmounts(taxableAmount, v as VatRate) : setVatRate(v as VatRate))} options={VAT_RATE_OPTIONS} />
-            <CurrencyInput label="Tiền thuế GTGT" value={vatAmount} onChange={(val) => { setVatAmount(val); setTotalAmount(taxableAmount + val); }} fullWidth />
-            <CurrencyInput label="Tổng thanh toán" value={totalAmount} onChange={setTotalAmount} fullWidth />
-          </div>
+          <AdjustmentLinkFields
+            direction={direction}
+            value={link}
+            onChange={setLink}
+            partnerTaxCode={partnerTaxCode}
+            supplierId={matchedSupplierId}
+            editing={invoice}
+            xmlRelation={readXmlRelation(parsedXml?.xmlRawMeta ?? null)}
+          />
+
+          <TaxInvoiceAmountFields
+            signed={adjusting || invoice?.status === 'adjusted'}
+            taxableAmount={taxableAmount}
+            vatRate={vatRate}
+            vatAmount={vatAmount}
+            totalAmount={totalAmount}
+            onTaxableChange={(val) => recalcAmounts(val, vatRate)}
+            onVatRateChange={(v) => (vatRate || !parsedXml ? recalcAmounts(taxableAmount, v) : setVatRate(v))}
+            onVatChange={(val) => { setVatAmount(val); setTotalAmount(taxableAmount + val); }}
+            onTotalChange={setTotalAmount}
+          />
 
           <TaxInvoiceAccountFields
             accounts={accounts}
@@ -266,10 +311,10 @@ export function TaxInvoiceDrawerForm({
             indicator={vatReturnIndicator}
             onIndicatorChange={setVatReturnIndicator}
             status={status}
-            onStatusChange={invoice ? setStatus : undefined}
+            onStatusChange={invoice && !adjusting ? setStatus : undefined}
           />
 
-          {invoice && <TaxPeriodFields month={period.month} year={period.year} onChange={setPeriod} />}
+          {(invoice || adjusting) && <TaxPeriodFields month={shownPeriod.month} year={shownPeriod.year} onChange={setPeriod} />}
 
           <VatBreakdownWarnings breakdown={breakdown} vatRate={vatRate} />
 

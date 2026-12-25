@@ -38,7 +38,7 @@ function MarkFiledBody({
   const [taxFilingRef, setTaxFilingRef] = useState('');
 
   const [note, setNote] = useState('');
-  const check = useUnmatchedConfirm(taxYear, periodMonths(periodType, periodIndex), note);
+  const check = useUnmatchedConfirm(taxYear, periodMonths(periodType, periodIndex), note, 'file');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,8 +57,8 @@ function MarkFiledBody({
               Tờ khai: <span className="font-mono font-semibold text-slate-900">{formCode}</span>
             </p>
           )}
-          <UnmatchedPurchasesPanel check={check} />
-          {check.required && (
+          <UnmatchedPurchasesPanel check={check} onClose={onClose} />
+          {check.noteRequired && (
             <Textarea
               label={`Ghi chú xác nhận (tối thiểu ${SETTLEMENT_NOTE_MIN_REASON} ký tự) *`}
               rows={2}

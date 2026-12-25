@@ -199,6 +199,16 @@ export interface WarehouseOffcutCreatePayload {
 /** Cách nhập đơn giá dòng phiếu: theo đơn vị (cây, cái...) hoặc theo kg nhôm */
 export type ReceiptPriceInputMode = 'per_unit' | 'per_kg';
 
+export interface SettledReturnSource {
+  taxInvoiceId: number;
+  invoiceSeries: string | null;
+  invoiceNumber: string;
+  invoiceDate: string;
+  returnableQuantity: number;
+  unitPrice: number;
+  vatUnitAmount: number;
+}
+
 export interface WarehouseReceiptItem {
   id: number;
   receiptId: number;
@@ -222,6 +232,14 @@ export interface WarehouseReceiptItem {
   /** Đang nằm trong phiếu trả chờ duyệt */
   pendingReturnQuantity: number;
   returnableQuantity: number;
+  /** Phiếu nhập gốc: phần còn trả được chưa gắn hóa đơn */
+  unmatchedReturnableQuantity: number;
+  /** Phiếu nhập gốc: phần còn trả được theo từng hóa đơn đã đối chiếu */
+  settledReturnSources: SettledReturnSource[];
+  /** Dòng phiếu trả: số hóa đơn gốc */
+  originalInvoiceNumber: string | null;
+  /** Dòng phiếu trả: thuế GTGT của hàng trả */
+  returnVatAmount: number;
   /** Dòng của phiếu xuất không được nhập lại kho */
   returnBlockedReason: ReturnBlockedReason | null;
   /** Chỉ có trên phiếu nhập gốc trả hàng được */
@@ -333,10 +351,16 @@ export interface WarehouseReceipt {
   productionOrderId?: number | null;
   supplierId?: number | null;
   totalAmount: number;
+  /** Tổng thuế GTGT của hàng trả, 0 nếu không có */
+  returnVatAmount: number;
+  /** Phiếu nhập: nhà cung cấp còn hóa đơn chưa đối chiếu xong */
+  hasUnsettledInvoice: boolean;
   status: ReceiptStatus;
   createdById?: string | null;
   approvedById?: string | null;
   approvedAt?: string | null;
+  /** YYYY-MM-DD, chỉ phiếu nhập */
+  receivedDate: string | null;
   note?: string | null;
   totalItemsCount: number;
   createdAt: string;
@@ -359,6 +383,8 @@ export interface WarehouseReceiptCreatePayload {
   /** Khách hàng / người nhận gõ tay trên phiếu xuất không gắn dự án */
   customerName?: string;
   note?: string;
+  /** YYYY-MM-DD, chỉ phiếu nhập, không sau hôm nay */
+  receivedDate?: string | null;
   approveImmediately?: boolean;
   items: WarehouseReceiptItemCreatePayload[];
 }
@@ -366,7 +392,8 @@ export interface WarehouseReceiptCreatePayload {
 /** Dùng chung cho trả hàng NCC và nhập lại kho từ phiếu xuất */
 export interface ReceiptReturnCreatePayload {
   reason: string;
-  lines: Array<{ sourceLineId: number; quantity: number }>;
+  /** taxInvoiceId chỉ dùng khi trả NCC theo hóa đơn; duy nhất theo cặp (sourceLineId, taxInvoiceId) */
+  lines: Array<{ sourceLineId: number; taxInvoiceId?: number | null; quantity: number }>;
 }
 
 // Shortage Check

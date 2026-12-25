@@ -21,7 +21,7 @@ interface Props {
 
 interface FormState {
   receiptId: number | null;
-  quantities: Record<number, string>;
+  quantities: Record<string, string>;
   reason: string;
   submitted: boolean;
 }

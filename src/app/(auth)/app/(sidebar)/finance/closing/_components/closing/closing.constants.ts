@@ -12,6 +12,7 @@ export type GlSubTabKey =
   | 'journal'
   | 'fixed_asset_depreciation'
   | 'overhead_allocation'
+  | 'inventory_reconciliation'
   | 'closing'
   | 'period_locks';
 
@@ -24,6 +25,7 @@ export const GL_SUBTABS: GlSubTabMeta[] = [
   { value: 'journal', label: 'Chứng từ Tổng hợp (PKT) & Giá thành' },
   { value: 'fixed_asset_depreciation', label: 'Khấu hao TSCĐ (211 / 214)' },
   { value: 'overhead_allocation', label: 'Phân bổ chi phí chung (627 / 154)' },
+  { value: 'inventory_reconciliation', label: 'Đối soát kho' },
   { value: 'closing', label: 'Kết chuyển cuối kỳ' },
   { value: 'period_locks', label: 'Khóa kỳ Kế toán' },
 ];
@@ -51,6 +53,7 @@ export const CLOSING_CHECK_TARGET_LABEL: Record<ClosingCheckTarget, string> = {
   fixed_asset_depreciation: 'Khấu hao TSCĐ',
   journal: 'Chứng từ tổng hợp',
   period_locks: 'Khóa kỳ kế toán',
+  inventory_reconciliation: 'Đối soát kho',
 };
 
 export const CLOSING_CHECK_LEVEL_ORDER: Record<ClosingCheckLevel, number> = {

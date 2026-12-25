@@ -1,5 +1,7 @@
 import type {
+  AdjustmentReason,
   Disposition,
+  FreightMethod,
   LineType,
   SettlementRoundStatus,
   SettlementStatus,
@@ -59,6 +61,18 @@ export const SHORTAGE_MODE_OPTIONS = (Object.keys(SHORTAGE_MODE_MAP) as Shortage
   label: SHORTAGE_MODE_MAP[value],
 }));
 
+export const ADJUSTMENT_REASON_MAP: Record<AdjustmentReason, string> = {
+  price_tax: 'Sửa sai giá, thuế',
+  discount: 'Giảm giá, chiết khấu',
+  missing_goods: 'Giảm tiền cho hàng không giao',
+  info_only: 'Chỉ sửa tên, địa chỉ (không ghi sổ)',
+};
+
+export const ADJUSTMENT_REASON_OPTIONS = (Object.keys(ADJUSTMENT_REASON_MAP) as AdjustmentReason[]).map((value) => ({
+  value,
+  label: ADJUSTMENT_REASON_MAP[value],
+}));
+
 export const SPLIT_BASIS_MAP: Record<SplitBasis, string> = {
   order_amount: 'theo tiền trên đơn',
   reference_price: 'theo giá tham khảo',
@@ -82,7 +96,7 @@ export const SETTLEMENT_ISSUE_MAP: Record<string, string> = {
   UNBILLED_FLAG_KEPT: 'Kỳ đã đóng nên cờ chi phí không hóa đơn của phiếu nhập được giữ nguyên.',
   KG_SPLIT_BY_WEIGHT: 'Tiền dòng theo kg được chia theo khối lượng lý thuyết của từng loại.',
   KG_SPLIT_BY_STOCK_VALUE: 'Tiền dòng theo kg được chia theo giá trị đã nhập kho vì thiếu khối lượng. Cần ghi chú.',
-  TAX_VOUCHER_KEPT: 'Thuế GTGT của hóa đơn vẫn được giữ trên sổ sau khi hủy. Chỉ có thể đối chiếu lại; nếu hóa đơn sai, liên hệ kế toán trưởng.',
+  TAX_VOUCHER_KEPT: 'Thuế GTGT của hóa đơn vẫn được giữ trên sổ sau khi hủy. Có thể đối chiếu lại; nếu hóa đơn sai, mở lại kỳ của chứng từ thuế rồi gỡ ở Lịch sử đối chiếu, hoặc nhờ kế toán trưởng.',
   INVOICE_VOUCHER_VOIDED: 'Chứng từ hóa đơn (kể cả thuế GTGT) sẽ bị hủy theo.',
   INVOICE_VOUCHER_KEPT_COGS: 'Công trình đã kết chuyển giá vốn nên giữ chứng từ hóa đơn và đảo vào 632.',
   GLASS_ORDER_UNPRICED: 'Đơn kính chưa có giá, tiền lấy theo hóa đơn.',
@@ -117,13 +131,82 @@ export const SETTLEMENT_ISSUE_MAP: Record<string, string> = {
   INVOICE_ALREADY_POSTED: 'Hóa đơn đã được ghi sổ bằng chứng từ khác.',
   SETTLEMENT_CHANGED: 'Kho vừa thay đổi, xem lại số trước khi ghi.',
   SETTLEMENT_HAS_LATER: 'Có vòng đối chiếu sau, hãy hủy vòng mới nhất trước.',
+  SETTLEMENT_HAS_RETURN: 'Đã có phiếu trả hàng theo hóa đơn này nên không hủy đối chiếu được.',
+  RETURN_QTY_EXCEEDED: 'Số trả vượt số còn trả được.',
+  RETURN_INVOICE_INVALID: 'Hóa đơn chọn không hợp lệ. Một phiếu trả chỉ lấy hàng của một hóa đơn.',
   SETTLEMENT_DRAFT_EXISTS: 'Hóa đơn này đã có nháp đối chiếu.',
   SOURCE_ALREADY_IMPORTED: 'Phiếu này vừa được người khác lập chứng từ.',
   WRONG_STATE: 'Hóa đơn không ở trạng thái đối chiếu được.',
+  // Hóa đơn điều chỉnh
+  INVOICE_IS_ADJUSTMENT: 'Đây là hóa đơn điều chỉnh, ghi ở màn điều chỉnh, không chọn phiếu nhập.',
+  ORIGINAL_INVOICE_REQUIRED: 'Sửa hóa đơn, chọn hóa đơn gốc rồi quay lại.',
+  ORIGINAL_HAS_ADJUSTMENT: 'Hủy (hoặc xóa nháp) hóa đơn điều chỉnh trước.',
+  ADJUSTMENT_HAS_LATER: 'Hủy điều chỉnh mới hơn trước.',
+  ADJUSTMENT_HAS_RETURN: 'Đã có phiếu trả hàng nên không làm tiếp được.',
+  ADJUSTMENT_DRAFT_EXISTS: 'Đã có bản ghi cho hóa đơn này. Mở bản đó.',
+  ADJUSTMENT_NOTHING_PENDING:
+    'Hóa đơn gốc không còn hàng nào đang chờ về. Nếu nhà cung cấp giảm giá cho hàng đã giao, hãy sửa hóa đơn này và đổi lý do sang giảm giá hoặc sửa sai giá, thuế.',
+  ADJUSTMENT_MISSING_MISMATCH:
+    'Số tiền giảm (chưa thuế) phải đúng bằng phần hàng còn thiếu. Nếu một phần sẽ giao sau, hãy chờ hàng về, đối chiếu xong rồi ghi hóa đơn này. Nếu nhà cung cấp chỉ giảm một phần và không giao nữa, báo kế toán xử lý, vì ghi tay không tự xóa được khoản còn chờ hàng.',
+  ADJUSTMENT_MISSING_UNSUPPORTED:
+    'Hóa đơn gốc có phí vận chuyển hoặc có thuế không được khấu trừ nên phần mềm chưa tự ghi được. Báo kế toán xử lý.',
+  ORIGINAL_HAS_DRAFT: 'Hóa đơn gốc còn bản nháp đối chiếu. Xóa nháp đó rồi quay lại.',
+  // Cước chở hàng (câu có chỗ điền mã phiếu, tên hàng do máy chủ trả)
+  FREIGHT_INVOICE_INVALID: 'Chỉ ghi cước cho hóa đơn đầu vào đang hiệu lực, không phải hóa đơn điều chỉnh.',
+  FREIGHT_NOT_POSITIVE:
+    'Tiền cước phải lớn hơn 0. Nếu bên vận chuyển giảm cước, nhờ kế toán ghi giảm chi phí; không ghi vào tài khoản kho.',
+  FREIGHT_HAS_SETTLEMENT: 'Hóa đơn này đang đối chiếu. Xóa nháp hoặc hủy đối chiếu rồi quay lại.',
+  INVOICE_IS_FREIGHT: 'Hóa đơn này đang được ghi là cước chở hàng. Muốn xử lý cách khác, hãy xóa nháp hoặc hủy ghi cước trước.',
+  FREIGHT_EXISTS: 'Đã có bản ghi cước cho hóa đơn này. Mở bản đó.',
+  FREIGHT_HAS_ADJUSTMENT_INVOICE:
+    'Hóa đơn cước này đã có hóa đơn điều chỉnh. Nhờ kế toán ghi phần chênh vào chi phí, không ghi vào tài khoản kho.',
+  ORIGINAL_IS_FREIGHT:
+    'Hóa đơn gốc là cước đã cộng vào giá hàng nên chưa điều chỉnh tại đây được. Nhờ kế toán ghi phần chênh vào chi phí, không ghi vào tài khoản kho.',
+  FREIGHT_ZERO_WEIGHT:
+    "Mọi dòng đã chọn đều có đơn giá 0 đồng nên không chia theo giá trị được. Hãy chọn 'Nhập tay' hoặc 'Theo khối lượng'.",
 };
+
+export const FREIGHT_METHOD_MAP: Record<FreightMethod, string> = {
+  value: 'Theo giá trị',
+  weight: 'Theo khối lượng',
+  manual: 'Nhập tay',
+};
+
+export const FREIGHT_METHOD_OPTIONS = (Object.keys(FREIGHT_METHOD_MAP) as FreightMethod[]).map((value) => ({
+  value,
+  label: FREIGHT_METHOD_MAP[value],
+}));
+
+/** Câu riêng khi ghi cước, khác câu chung của đối chiếu */
+export const FREIGHT_ERROR_MAP: Record<string, string> = {
+  WRONG_STATE: 'Số liệu vừa thay đổi. Tải lại trang, xem trước rồi ghi sổ lại.',
+  SETTLEMENT_CHANGED: 'Số liệu vừa thay đổi. Tải lại trang, xem trước rồi ghi sổ lại.',
+};
+
+/** Lỗi khi gỡ chứng từ thuế còn giữ */
+export const RELEASE_TAX_ERROR_MAP: Record<string, string> = {
+  WRONG_STATE: 'Chỉ gỡ được khi đối chiếu đã hủy và hóa đơn không còn đối chiếu nào đang ghi sổ.',
+  TAX_VOUCHER_NOT_KEPT: 'Hóa đơn này không còn chứng từ thuế nào để gỡ.',
+  TAX_VOUCHER_HAS_OTHER_LINES:
+    'Chứng từ này ngoài thuế GTGT còn ghi tiền hàng hoặc chi phí nên không gỡ tự động được. Nhờ kế toán trưởng xử lý.',
+  // Máy chủ trả kèm tháng cụ thể
+  TAX_VOUCHER_PERIOD_NOT_OPEN:
+    'Tháng còn khóa sổ, đã nộp tờ khai hoặc đã kết chuyển. Cần mở khóa và hủy kết chuyển tháng đó rồi mới gỡ; tháng đã nộp tờ khai thì không gỡ.',
+};
+
+export const RELEASE_TAX_GUIDE =
+  'Thuế GTGT của hóa đơn này còn trên sổ vì lúc hủy, kỳ đã đóng. Khi kỳ đã mở lại, bạn có thể gỡ để sửa hoặc hủy hóa đơn. Nếu hóa đơn đúng, chỉ cần đối chiếu lại, không cần gỡ.';
 
 export const getSettlementIssueText = (code: string, message?: string | null): string =>
   message || SETTLEMENT_ISSUE_MAP[code] || 'Có mục cần kiểm tra lại.';
+
+/** Cách sửa khi phiếu trả hàng lập nhầm (phiếu trả đã duyệt không hủy được) */
+export const SETTLEMENT_RETURN_FIX_STEPS = [
+  'Lập phiếu nhập kho, lý do "Điều chỉnh", chọn đúng nhà cung cấp, số lượng và đơn giá đúng bằng dòng đã trả.',
+  'Duyệt phiếu nhập. Khi ghi chứng từ, kế toán đổi tài khoản Có sang 331 của nhà cung cấp đó. Giá trị lớn có thể cần đính kèm chứng từ và người duyệt.',
+];
+export const SETTLEMENT_RETURN_FIX_NOTE =
+  'Phần đã trả nhầm vẫn tính là đã trả của hóa đơn gốc. Đơn giá làm tròn nên tổng tiền có thể lệch vài đồng.';
 
 /** Độ dài tối thiểu của lý do hủy đối chiếu và ghi chú xác nhận khóa kỳ */
 export const SETTLEMENT_NOTE_MIN_REASON = 5;

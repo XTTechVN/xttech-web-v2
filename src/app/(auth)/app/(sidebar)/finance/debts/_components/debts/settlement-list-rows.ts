@@ -27,7 +27,7 @@ const fromInvoice = (inv: TaxInvoice): SettlementListRow => ({
   total: inv.totalAmount,
   invoiceStatus: inv.settlementStatus,
   round: null,
-  detail: '',
+  detail: inv.adjustmentReason ? 'Hóa đơn điều chỉnh' : '',
 });
 
 const fromRound = (round: PurchaseSettlement): SettlementListRow => ({

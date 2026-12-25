@@ -21,7 +21,7 @@ export const INVOICE_STATUS_MAP: Record<
   active: { label: 'Hợp lệ / Đang dùng', variant: 'success' },
   cancelled: { label: 'Đã hủy', variant: 'danger' },
   adjusted: { label: 'Điều chỉnh', variant: 'warning' },
-  replaced: { label: 'Thay thế', variant: 'info' },
+  replaced: { label: 'Bị thay thế', variant: 'info' },
 };
 
 export const INVOICE_STATUS_OPTIONS: Array<{ value: TaxInvoiceStatus; label: string }> = [

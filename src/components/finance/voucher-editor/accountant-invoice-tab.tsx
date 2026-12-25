@@ -19,7 +19,11 @@ import type {
   TaxInvoiceDirection,
   VoucherType,
 } from '@/types';
-import { InvoiceLinesPreview, VatBreakdownTable } from '@/components/finance/tax-invoice';
+import {
+  InvoiceLinesPreview,
+  replacedNoticeText,
+  VatBreakdownTable,
+} from '@/components/finance/tax-invoice';
 import { AccountantInvoiceList } from './accountant-invoice-list';
 
 export interface AccountantInvoiceTabProps {
@@ -65,8 +69,13 @@ export function AccountantInvoiceTab({
   // Đã lưu qua form nhập tay thì ẩn thẻ để không lưu trùng
   const isParsedLinked = Boolean(
     lastParsed?.xmlFileUrl &&
-      linkedInvoices.some((inv) => inv.xmlFileUrl === lastParsed.xmlFileUrl),
+      // Hóa đơn điều chỉnh lưu xong không gắn vào chứng từ, chỉ nằm trong danh sách chưa liên kết
+      [...linkedInvoices, ...availableInvoices].some((inv) => inv.xmlFileUrl === lastParsed.xmlFileUrl),
   );
+
+  // Hóa đơn điều chỉnh phải chọn hóa đơn gốc: không tự lưu, chuyển sang form đầy đủ
+  const needsOriginal = lastParsed?.relationType === 'adjust';
+  const replaced = lastParsed?.xmlRawMeta?.invoiceRelation;
 
   const handleXmlUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -94,7 +103,7 @@ export function AccountantInvoiceTab({
     if (!lastParsed) return;
     const fields = mapParsedInvoiceFields(lastParsed);
     const { vatRate } = fields;
-    if (getMissingInvoiceFields(fields).length > 0 || !vatRate) {
+    if (needsOriginal || getMissingInvoiceFields(fields).length > 0 || !vatRate) {
       onOpenCreateInvoice?.(lastParsed);
       return;
     }
@@ -117,6 +126,9 @@ export function AccountantInvoiceTab({
         totalAmount: lastParsed.totalAmount,
         vatBreakdown: fillVatBreakdownRates(lastParsed.vatBreakdown, vatRate),
         isTaxDeductible: true,
+        status: 'active',
+        relatedInvoiceId: null,
+        adjustmentReason: null,
         xmlFileUrl: lastParsed.xmlFileUrl,
         xmlRawMeta: lastParsed.xmlRawMeta,
         ...(lastParsed.lines?.length ? { lines: lastParsed.lines } : {}),
@@ -191,14 +203,20 @@ export function AccountantInvoiceTab({
             {/* Nhãn dài: cho xuống dòng để không tràn ở điện thoại */}
             <Button
               loading={parsing}
-              disabled={disabled || (missingFields.length > 0 && !onOpenCreateInvoice)}
+              disabled={disabled || ((needsOriginal || missingFields.length > 0) && !onOpenCreateInvoice)}
               icon={<Sparkles size={16} />}
               onClick={handleSaveParsedAsInvoice}
               className="h-auto min-h-11 max-w-full py-1.5 md:h-auto md:min-h-10 [&>span]:whitespace-normal"
             >
-              {missingFields.length > 0 ? 'Nhập bổ sung & Lưu' : 'Lưu & Gắn vào chứng từ + Tạo dòng VAT'}
+              {needsOriginal ? 'Chọn hóa đơn gốc & Lưu' : missingFields.length > 0 ? 'Nhập bổ sung & Lưu' : 'Lưu & Gắn vào chứng từ + Tạo dòng VAT'}
             </Button>
           </div>
+          {needsOriginal && (
+            <Alert variant="info">
+              XML cho biết đây là hóa đơn điều chỉnh. Bấm &quot;Chọn hóa đơn gốc &amp; Lưu&quot; để chọn hóa đơn được điều chỉnh rồi mới lưu.
+            </Alert>
+          )}
+          {replaced?.type === 'replace' && <Alert variant="warning">{replacedNoticeText(replaced)}</Alert>}
           {(missingFields.length > 0 || lastParsed.warnings.length > 0) && (
             <Alert variant="warning">
               {missingFields.length > 0 && <p>Còn thiếu: {missingFields.join(', ')}</p>}

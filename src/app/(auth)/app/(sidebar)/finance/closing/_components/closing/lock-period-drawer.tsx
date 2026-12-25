@@ -17,11 +17,19 @@ interface Props {
   onLocked: () => Promise<void> | void;
 }
 
+/** Lỗi cho biết điều kiện của kỳ đã đổi so với lúc mở ngăn kéo */
+const RECHECK_CODES = [
+  'PERIOD_HAS_UNMATCHED_PURCHASES',
+  'PERIOD_HAS_INVENTORY_MISMATCH',
+  'PERIOD_LAST_DAY_CONFIRM_REQUIRED',
+  'PERIOD_NOT_ENDED',
+];
+
 function LockForm({ year, month, initialNote, onClose, onLocked }: Omit<Props, 'month'> & { month: number }) {
   const [note, setNote] = useState(initialNote);
   const [saving, setSaving] = useState(false);
-  const check = useUnmatchedConfirm(year, [month], note);
-  const { required, ready } = check;
+  const check = useUnmatchedConfirm(year, [month], note, 'lock');
+  const { noteRequired, ready } = check;
 
   const submit = async () => {
     setSaving(true);
@@ -37,7 +45,7 @@ function LockForm({ year, month, initialNote, onClose, onLocked }: Omit<Props, '
       onClose();
     } catch (err) {
       showErrorToast(err, 'Không thể khóa kỳ kế toán');
-      if (getErrorCode(err) === 'PERIOD_HAS_UNMATCHED_PURCHASES') await check.refetch();
+      if (RECHECK_CODES.includes(getErrorCode(err) ?? '')) await check.refetch();
     } finally {
       setSaving(false);
     }
@@ -50,9 +58,9 @@ function LockForm({ year, month, initialNote, onClose, onLocked }: Omit<Props, '
           <p className="text-sm text-slate-600">
             Sau khi khóa kỳ, mọi thao tác ghi sổ hoặc hủy ghi sổ trong tháng này sẽ bị chặn để bảo vệ số liệu báo cáo.
           </p>
-          <UnmatchedPurchasesPanel check={check} />
+          <UnmatchedPurchasesPanel check={check} onClose={onClose} />
           <Textarea
-            label={required ? `Ghi chú xác nhận (tối thiểu ${SETTLEMENT_NOTE_MIN_REASON} ký tự) *` : 'Ghi chú'}
+            label={noteRequired ? `Ghi chú xác nhận (tối thiểu ${SETTLEMENT_NOTE_MIN_REASON} ký tự) *` : 'Ghi chú'}
             rows={2}
             value={note}
             onChange={(e) => setNote(e.target.value)}

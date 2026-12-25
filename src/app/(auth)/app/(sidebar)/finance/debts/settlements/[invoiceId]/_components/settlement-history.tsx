@@ -6,10 +6,11 @@ import { RotateCcw } from 'lucide-react';
 import { Alert } from '@/components';
 import { Button, Tag } from '@/components-remake';
 import { useFinanceShell } from '@/components/finance/shell';
-import { SETTLEMENT_ROUND_STATUS_MAP, SHORTAGE_MODE_MAP } from '@/config/finance-settlement';
+import { RELEASE_TAX_GUIDE, SETTLEMENT_ROUND_STATUS_MAP, SHORTAGE_MODE_MAP } from '@/config/finance-settlement';
 import { useCan } from '@/hooks';
 import type { PurchaseSettlement } from '@/types';
 import { formatCurrency } from '@/utils';
+import { ReleaseTaxDrawer } from './release-tax-drawer';
 import { VoidSettlementDrawer } from './void-settlement-drawer';
 
 const at = (value: string | null) => (value ? dayjs(value).format('DD/MM/YYYY HH:mm') : '');
@@ -27,14 +28,20 @@ function VoucherButton({ id, no, label }: { id: number | null; no: string | null
 export function SettlementHistory({ history }: { history: PurchaseSettlement[] }) {
   const { can } = useCan();
   const [voiding, setVoiding] = useState<PurchaseSettlement | null>(null);
+  const [releasing, setReleasing] = useState<PurchaseSettlement | null>(null);
+  const canRelease = can('finance_voucher:unpost');
   const keptTax = history.some((r) => r.status === 'voided' && r.taxVoucherKept);
+  // Lịch sử xếp mới nhất trước; vòng đối chiếu lại dùng chung chứng từ thuế nên không có số riêng
+  const keptVoucherNo = history.find((r) => r.invoiceVoucherNo)?.invoiceVoucherNo ?? null;
   if (history.length === 0) return null;
 
   return (
     <section className="space-y-2">
       <h2 className="text-sm font-semibold text-slate-900">Lịch sử đối chiếu</h2>
       {keptTax && (
-        <Alert variant="warning">Thuế GTGT của hóa đơn vẫn còn trên sổ. Chỉ có thể đối chiếu lại; nếu hóa đơn sai, liên hệ kế toán trưởng.</Alert>
+        <Alert variant="warning">
+          {canRelease ? RELEASE_TAX_GUIDE : 'Thuế GTGT của hóa đơn vẫn còn trên sổ. Chỉ có thể đối chiếu lại; nếu hóa đơn sai, liên hệ kế toán trưởng.'}
+        </Alert>
       )}
       <ul className="divide-y divide-slate-100 rounded-block border border-slate-200/80 bg-white">
         {history.map((r) => {
@@ -51,6 +58,11 @@ export function SettlementHistory({ history }: { history: PurchaseSettlement[] }
                 {r.status === 'posted' && r._can?.unpost && can('finance_voucher:unpost') && (
                   <Button variant="outline" icon={<RotateCcw size={16} />} onClick={() => setVoiding(r)}>
                     Hủy đối chiếu
+                  </Button>
+                )}
+                {r.status === 'voided' && r.taxVoucherKept && canRelease && (
+                  <Button variant="outline" onClick={() => setReleasing(r)}>
+                    Gỡ chứng từ thuế
                   </Button>
                 )}
               </div>
@@ -75,6 +87,7 @@ export function SettlementHistory({ history }: { history: PurchaseSettlement[] }
         })}
       </ul>
       <VoidSettlementDrawer round={voiding} onClose={() => setVoiding(null)} />
+      <ReleaseTaxDrawer round={releasing} voucherNo={keptVoucherNo} onClose={() => setReleasing(null)} />
     </section>
   );
 }

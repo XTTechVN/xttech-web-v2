@@ -3,6 +3,7 @@
 import React from 'react';
 import { Select } from '@/components';
 import { CASHFLOW_CODE_OPTIONS, MATURITY_TERM_OPTIONS } from '@/config/finance';
+import { useCan } from '@/hooks';
 import type { MaturityTerm } from '@/types';
 import type { VoucherDraftLine, VoucherMasterLookups } from './voucher-editor.constants';
 
@@ -10,6 +11,8 @@ export interface AccountantLineDimensionsProps {
   line: VoucherDraftLine;
   lookups: VoucherMasterLookups;
   disabled?: boolean;
+  /** Dòng dùng tài khoản kho: ô Vật tư đứng đầu */
+  stockFirst?: boolean;
   onUpdate: (tempId: string, patch: Partial<VoucherDraftLine>) => void;
 }
 
@@ -17,10 +20,42 @@ export function AccountantLineDimensions({
   line,
   lookups,
   disabled = false,
+  stockFirst = false,
   onUpdate,
 }: AccountantLineDimensionsProps) {
+  const { can } = useCan();
+  const warehouseItemField = (
+    <div className="min-w-0">
+      <Select
+        label="Vật tư kho (152 / 153 / 156)"
+        fullWidth
+        searchable
+        disabled={disabled}
+        value={line.warehouseItemId ?? ''}
+        options={[
+          { value: '', label: '-- Không chọn --' },
+          ...lookups.warehouseItems.map((w) => ({
+            value: w.id,
+            label: `${w.itemCode} - ${w.itemName}`,
+          })),
+        ]}
+        onChange={(e) =>
+          onUpdate(line.tempId, {
+            warehouseItemId: e.target.value ? Number(e.target.value) : null,
+          })
+        }
+      />
+      {stockFirst && !line.warehouseItemId && can('warehouse_item:read') && (
+        <p className="mt-1 text-xs text-amber-700">
+          Chưa chọn vật tư: số này nằm ở dòng không gắn vật tư khi đối soát kho.
+        </p>
+      )}
+    </div>
+  );
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100">
+      {stockFirst && warehouseItemField}
       <Select
         label="Công trình / Dự án"
         fullWidth
@@ -104,25 +139,7 @@ export function AccountantLineDimensions({
         ]}
         onChange={(e) => onUpdate(line.tempId, { employeeId: e.target.value || null })}
       />
-      <Select
-        label="Vật tư kho (152 / 153)"
-        fullWidth
-        searchable
-        disabled={disabled}
-        value={line.warehouseItemId ?? ''}
-        options={[
-          { value: '', label: '-- Không chọn --' },
-          ...lookups.warehouseItems.map((w) => ({
-            value: w.id,
-            label: `${w.itemCode} - ${w.itemName}`,
-          })),
-        ]}
-        onChange={(e) =>
-          onUpdate(line.tempId, {
-            warehouseItemId: e.target.value ? Number(e.target.value) : null,
-          })
-        }
-      />
+      {!stockFirst && warehouseItemField}
       <Select
         label="Mã dòng tiền (B03-DN)"
         fullWidth

@@ -7,7 +7,7 @@ import { usePageTransition } from '@/contexts';
 export function useLeaveConfirm() {
   const { navigateTo } = usePageTransition();
   const dirtyRef = useRef(false);
-  const [target, setTarget] = useState<string | null>(null);
+  const [target, setTarget] = useState<string | (() => void) | null>(null);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -25,13 +25,16 @@ export function useLeaveConfirm() {
   return {
     dirtyRef,
     leave: (href: string) => (dirtyRef.current ? setTarget(href) : navigateTo(href)),
+    /** Đổi màn ngay trong trang, cũng hỏi lại nếu còn phần chưa lưu */
+    switchView: (action: () => void) => (dirtyRef.current ? setTarget(() => action) : action()),
     confirmProps: {
       isOpen: target !== null,
       onKeep: () => setTarget(null),
       onDiscard: () => {
         dirtyRef.current = false;
         setTarget(null);
-        if (target) navigateTo(target);
+        if (typeof target === 'function') target();
+        else if (target) navigateTo(target);
       },
     },
   };

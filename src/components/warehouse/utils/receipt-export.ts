@@ -25,16 +25,17 @@ export type ReceiptDocument = Pick<
     createdAt?: WarehouseReceipt['createdAt'] | null;
     items?: Array<
       Pick<WarehouseReceiptItem, 'itemCode' | 'itemName' | 'unit' | 'quantity' | 'unitPrice' | 'totalPrice' | 'note' | 'offcutLengthMm'> &
-        Partial<Pick<WarehouseReceiptItem, 'inputPriceMode' | 'inputUnitPrice'>>
+        Partial<Pick<WarehouseReceiptItem, 'inputPriceMode' | 'inputUnitPrice' | 'originalInvoiceNumber'>>
     >;
   };
 
 type ReceiptDocumentItem = NonNullable<ReceiptDocument['items']>[number];
 
-// Ghi chú dòng, kèm đơn giá kg nếu dòng nhập theo kg
+// Ghi chú dòng, kèm hóa đơn gốc (phiếu trả) và đơn giá kg nếu dòng nhập theo kg
 const lineNote = (it: ReceiptDocumentItem): string => {
   // Ghi chú đề-xê của máy chủ đã có chiều dài, không lặp lại
-  const note = it.note || (it.offcutLengthMm ? `Nhôm thừa: ${it.offcutLengthMm}mm` : '');
+  const base = it.note || (it.offcutLengthMm ? `Nhôm thừa: ${it.offcutLengthMm}mm` : '');
+  const note = [base, it.originalInvoiceNumber && `HĐ gốc: ${it.originalInvoiceNumber}`].filter(Boolean).join(' · ');
   if (it.inputPriceMode !== 'per_kg' || it.inputUnitPrice == null) return note;
   const kg = `Nhập theo kg: ${it.inputUnitPrice.toLocaleString('vi-VN')} đ/kg`;
   return note ? `${note} · ${kg}` : kg;
@@ -181,6 +182,7 @@ export async function printReceiptDocument(receipt: ReceiptDocument): Promise<vo
                 ? `<div style="font-size: 10px; color: #6b21a8; font-family: monospace;">(Thanh thừa: ${it.offcutLengthMm}mm)</div>`
                 : ''
             }
+            ${it.originalInvoiceNumber ? `<div style="font-size: 10px; color: #475569;">HĐ gốc: ${esc(it.originalInvoiceNumber)}</div>` : ''}
           </td>
           <td style="text-align: right; font-weight: 700;">${it.quantity.toLocaleString('vi-VN')}</td>
           <td style="text-align: center;">${esc(toDisplayUnit(it.unit))}</td>

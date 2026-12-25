@@ -36,6 +36,25 @@ function StatusTags({ row }: { row: SettlementListRow }) {
   );
 }
 
+/** Khối hướng dẫn thu gọn, dành cho người không rành kế toán */
+function Guide() {
+  return (
+    <details className="rounded-block border border-slate-200/80 bg-white text-sm text-slate-700">
+      <summary className="flex min-h-11 cursor-pointer items-center px-4 font-semibold text-slate-900">Trang này dùng để làm gì?</summary>
+      <div className="space-y-2 border-t border-slate-100 p-4">
+        <p>Ghi giá trên hóa đơn mua vào sổ, cho khớp với hàng đã nhập kho.</p>
+        <ol className="list-decimal space-y-1 pl-5">
+          <li>Hàng về thì lập phiếu nhập kho. Có hóa đơn thì nhập ở Tài chính &gt; Thuế.</li>
+          <li>Bấm &quot;Đối chiếu&quot;, chọn phiếu nhập cho từng dòng hàng trên hóa đơn.</li>
+          <li>Xem trước số tiền rồi bấm &quot;Ghi sổ&quot;.</li>
+        </ol>
+        <p>Xong thì được: giá hàng trong kho, tiền nợ nhà cung cấp và thuế đúng theo hóa đơn.</p>
+        <p>Nhà cung cấp gửi hóa đơn sửa giá hoặc thuế: bấm &quot;Đối chiếu&quot; ở dòng &quot;Hóa đơn điều chỉnh&quot; rồi ghi số chênh.</p>
+      </div>
+    </details>
+  );
+}
+
 function SettlementList({ tab, refreshSignal }: { tab: SettlementListKey; refreshSignal: number }) {
   const { can } = useCan();
   const { navigateTo } = usePageTransition();
@@ -168,6 +187,7 @@ export function SettlementListSection({ refreshSignal = 0 }: { refreshSignal?: n
   const [tab, setTab] = useState<SettlementListKey>('open');
   return (
     <div className="space-y-3">
+      <Guide />
       <Tabs label="Danh sách đối chiếu" tabs={SETTLEMENT_LIST_TABS} value={tab} onChange={setTab} autoScroll={false} className="px-0" />
       <SettlementList key={tab} tab={tab} refreshSignal={refreshSignal} />
     </div>

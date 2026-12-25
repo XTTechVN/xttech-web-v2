@@ -13,6 +13,7 @@ import type {
   CogsReason,
   CostFlowType,
   CostGroup,
+  DebtConfirmationRowKind,
   FilingFrequency,
   FinancePageKey,
   MaturityTerm,
@@ -1167,6 +1168,7 @@ export const CLOSING_CHECK_MAP: Record<ClosingCheckCode, { label: string }> = {
   NEXT_YEAR_ROLLOVER_EXISTS: { label: 'Năm sau đã chuyển lợi nhuận sang lũy kế' },
   CIT_OVER_ACCRUED: { label: 'Thuế TNDN đã trích vượt số ước tính' },
   GLASS_ORDER_UNPRICED: { label: 'Đơn kính đã nhận chưa vào sổ' },
+  INVENTORY_GL_MISMATCH: { label: 'Kho lệch với sổ cái' },
 };
 
 export const COGS_REASON_MAP: Record<CogsReason, FinanceDictItem> = {
@@ -1215,4 +1217,11 @@ export const CLOSING_PERIOD_STATUS_MAP: Record<ClosingPeriodStatus, FinanceDictI
     variant: 'default',
     badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
   },
+};
+
+export const DEBT_CONFIRMATION_ROW_KIND_LABELS: Record<DebtConfirmationRowKind, string> = {
+  invoice: 'Hóa đơn',
+  goods_receipt: 'Nhận hàng',
+  payment: 'Thanh toán',
+  other: 'Khác',
 };

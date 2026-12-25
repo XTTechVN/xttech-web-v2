@@ -1,3 +1,4 @@
+import type { AdjustmentReason } from './finance-adjustment';
 import type { SettlementStatus, TaxInvoiceLineInput } from './finance-settlement';
 import type {
   OverheadAllocationBasis,
@@ -92,6 +93,9 @@ export interface FinanceSetting {
   settlementTolerancePercent?: number;
   settlementToleranceAmount?: number;
   settlementInvoiceCap?: number;
+  settlementLumpThreshold: number;
+  settlementWeightPercent: number;
+  settlementYearEndThreshold: number;
   enforceMakerChecker?: boolean;
   nonInvoiceMediumThreshold?: number;
   nonInvoiceLargeThreshold?: number;
@@ -123,6 +127,9 @@ export interface FinanceSettingUpdate {
   settlementTolerancePercent?: number;
   settlementToleranceAmount?: number;
   settlementInvoiceCap?: number;
+  settlementLumpThreshold?: number;
+  settlementWeightPercent?: number;
+  settlementYearEndThreshold?: number;
   enforceMakerChecker?: boolean;
   nonInvoiceMediumThreshold?: number;
   nonInvoiceLargeThreshold?: number;
@@ -518,6 +525,10 @@ export interface TaxInvoice {
   /** null: không áp dụng đối chiếu (đầu ra, hoặc đã gắn chứng từ kiểu cũ) */
   settlementStatus: SettlementStatus | null;
   lineCount: number;
+  /** Hóa đơn gốc và lý do điều chỉnh: cùng có hoặc cùng null */
+  relatedInvoiceId: number | null;
+  adjustmentReason: AdjustmentReason | null;
+  relatedInvoiceLabel: string | null;
   xmlFileUrl: string | null;
   pdfFileUrl: string | null;
   xmlRawMeta: Record<string, unknown> | null;
@@ -555,6 +566,9 @@ export interface TaxInvoiceCreate {
   taxPeriodMonth?: number;
   taxPeriodYear?: number;
   lines?: TaxInvoiceLineInput[];
+  status?: TaxInvoiceStatus;
+  relatedInvoiceId?: number | null;
+  adjustmentReason?: AdjustmentReason | null;
 }
 
 export interface TaxInvoiceUpdate {
@@ -584,6 +598,8 @@ export interface TaxInvoiceUpdate {
   taxPeriodYear?: number;
   status?: TaxInvoiceStatus | string;
   lines?: TaxInvoiceLineInput[];
+  relatedInvoiceId?: number | null;
+  adjustmentReason?: AdjustmentReason | null;
 }
 
 export interface TaxInvoiceQueryParams {
@@ -603,6 +619,14 @@ export interface TaxInvoiceQueryParams {
   limit?: number;
 }
 
+/** Liên kết với hóa đơn trước mà XML ghi */
+export interface XmlInvoiceRelation {
+  type: 'replace' | 'adjust';
+  series: string | null;
+  number: string | null;
+  date: string | null;
+}
+
 export interface ParsedEinvoiceXmlMeta {
   mccqt?: string | null;
   currencyCode?: string | null;
@@ -613,6 +637,7 @@ export interface ParsedEinvoiceXmlMeta {
   buyerName?: string | null;
   buyerAddress?: string | null;
   rootTag?: string | null;
+  invoiceRelation?: XmlInvoiceRelation | null;
   [key: string]: unknown;
 }
 
@@ -642,6 +667,11 @@ export interface ParsedEinvoiceXml {
   isDuplicate: boolean;
   warnings: string[];
   lines: TaxInvoiceLineInput[];
+  relationType: 'replace' | 'adjust' | null;
+  relatedInvoiceSeries: string | null;
+  relatedInvoiceNumber: string | null;
+  relatedInvoiceDate: string | null;
+  suggestedRelatedInvoiceId: number | null;
 }
 
 // Thao tác Backend cho phép trên một chứng từ (quyền, trạng thái, maker-checker). Khóa kỳ không nằm trong cờ.
@@ -863,6 +893,9 @@ export interface PeriodLockActionPayload {
   month: number;
   note?: string | null;
   confirmUnmatchedPurchases?: boolean;
+  confirmInventoryMismatch?: boolean;
+  /** Chỉ dùng khi khóa đúng ngày cuối tháng */
+  confirmLastDay?: boolean;
 }
 
 export interface PeriodMarkTaxFiledPayload {
@@ -871,6 +904,7 @@ export interface PeriodMarkTaxFiledPayload {
   taxFilingRef?: string | null;
   note?: string | null;
   confirmUnmatchedPurchases?: boolean;
+  confirmInventoryMismatch?: boolean;
 }
 
 export interface SourceQueueItem {
@@ -962,14 +996,16 @@ export type ClosingCheckCode =
   | 'LEGACY_CLOSING_AMBIGUOUS'
   | 'NEXT_YEAR_ROLLOVER_EXISTS'
   | 'CIT_OVER_ACCRUED'
-  | 'GLASS_ORDER_UNPRICED';
+  | 'GLASS_ORDER_UNPRICED'
+  | 'INVENTORY_GL_MISMATCH';
 
 /** Tab đích khi bấm "Đi tới" ở một mục kiểm tra (khớp tab con của Tổng hợp & khóa sổ) */
 export type ClosingCheckTarget =
   | 'overhead_allocation'
   | 'fixed_asset_depreciation'
   | 'journal'
-  | 'period_locks';
+  | 'period_locks'
+  | 'inventory_reconciliation';
 
 export type CogsReason =
   | 'completed'
@@ -1968,6 +2004,7 @@ export interface StatutoryFilingMarkFiledRequest {
   taxFilingRef?: string | null;
   note?: string | null;
   confirmUnmatchedPurchases?: boolean;
+  confirmInventoryMismatch?: boolean;
 }
 
 export interface StatutoryPeriodChecklistItem {

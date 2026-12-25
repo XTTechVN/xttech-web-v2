@@ -75,6 +75,7 @@ export function PeriodLocksSection({ refreshSignal = 0 }: PeriodLocksSectionProp
         taxFilingRef: payload.taxFilingRef,
         note: payload.note,
         confirmUnmatchedPurchases: payload.confirmUnmatchedPurchases,
+        confirmInventoryMismatch: payload.confirmInventoryMismatch,
       });
       showSuccessToast(
         `Đã khóa cứng kỳ ${taxFilingTargetMonth}/${year} theo trạng thái Đã nộp tờ khai thuế`,
