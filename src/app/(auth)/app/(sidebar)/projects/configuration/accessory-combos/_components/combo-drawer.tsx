@@ -4,8 +4,8 @@ import { Copy, Pencil, Star, Trash2 } from 'lucide-react';
 import { CatalogOriginTags, RestoreToDefault, isItemCustomized } from '@/components/catalog';
 import { Drawer, DrawerBody, DrawerHeader, DrawerSection, IconAction, InfoRow, Tag } from '@/components-remake';
 import { getDoorTypeConfig, type AccessoryCombo } from '@/types';
-import { formatCurrency } from '@/utils';
-import { ComboItemsTable, sumItems } from './combo-items-table';
+import { formatCurrency, getComboTotalPrice } from '@/utils';
+import { ComboItemsTable } from './combo-items-table';
 import { OPENING_TYPE, applyOf } from './combo-list';
 
 interface Props {
@@ -21,17 +21,12 @@ interface Props {
   onToggleDefault: (c: AccessoryCombo) => void;
 }
 
-// Giá gói nhập riêng nên có thể khác tổng các món theo giá nhập hiện tại: hiện cả hai để dễ đối chiếu
 function PriceSummary({ combo: c }: { combo: AccessoryCombo }) {
-  const price = c.totalComboPrice || 0;
-  const diff = Math.round(price - sumItems(c.comboItems ?? []));
   return (
     <div className="mb-5 rounded-block bg-slate-50 px-4 py-3">
-      <p className="text-xs font-medium text-slate-500">Giá gói</p>
-      <p className="mt-0.5 font-heading text-xl font-semibold tabular-nums text-slate-900">{formatCurrency(price)}</p>
-      <p className={`mt-1 text-xs ${diff ? 'text-amber-700' : 'text-slate-500'}`}>
-        {diff ? `${diff > 0 ? 'Cao' : 'Thấp'} hơn tổng các món ${formatCurrency(Math.abs(diff))}` : 'Bằng tổng các món theo giá nhập hiện tại'}
-      </p>
+      <p className="text-xs font-medium text-slate-500">Tổng giá</p>
+      <p className="mt-0.5 font-heading text-xl font-semibold tabular-nums text-slate-900">{formatCurrency(getComboTotalPrice(c.comboItems))}</p>
+      <p className="mt-1 text-xs text-slate-500">Tổng các món theo giá nhập hiện tại</p>
     </div>
   );
 }

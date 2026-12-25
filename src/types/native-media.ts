@@ -32,6 +32,8 @@ export interface MediaPrepared {
   name: string;
   mimeType: string;
   size: number;
+  /** App đã thu nhỏ ảnh theo `maxSide`; bản app cũ không trả trường này */
+  resized?: boolean;
 }
 
 /** Plugin native `NativeMedia` (Android: MediaStore, iOS: PhotoKit): thư viện ảnh/video cho bảng chọn trong chat */
@@ -43,8 +45,8 @@ export interface NativeMediaPlugin {
   openSettings(): Promise<void>;
   getAlbums(): Promise<MediaAlbums>;
   getAssets(options: { albumId: string; offset: number; limit: number }): Promise<MediaPage>;
-  /** Chuẩn bị tệp gốc để đọc (iOS: xuất ra tệp tạm, HEIC đổi JPEG, video xuất MP4) */
-  prepareAsset(options: { id: string }): Promise<MediaPrepared>;
+  /** Chuẩn bị tệp để đọc (iOS: xuất ra tệp tạm, HEIC đổi JPEG, video xuất MP4). Có `maxSide` thì ảnh được thu nhỏ sẵn; bản app cũ bỏ qua và trả tệp gốc */
+  prepareAsset(options: { id: string; maxSide?: number }): Promise<MediaPrepared>;
   /** Đọc một khúc tệp, dạng base64 */
   readChunk(options: { handle: string; offset: number; length: number }): Promise<{ data: string; length: number }>;
   releaseAsset(options: { handle: string }): Promise<void>;

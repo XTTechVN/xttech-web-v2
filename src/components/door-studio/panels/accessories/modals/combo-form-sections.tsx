@@ -1,5 +1,4 @@
 import type { UseFormReturn } from 'react-hook-form';
-import { CurrencyInput } from '@/components/input';
 import { Chip, DrawerSection, Select } from '@/components-remake';
 import { formatCurrency } from '@/utils';
 import type { AccessoryComboCreate, Brand } from '@/types';
@@ -81,42 +80,15 @@ export function ComboApplySection({ form, brandOptions }: { form: ComboForm; bra
   );
 }
 
-/** Giá gói nhập riêng, đối chiếu với tổng các món theo giá nhập hiện tại */
-export function ComboPriceSection({ form, suggestedTotal }: { form: ComboForm; suggestedTotal: number }) {
-  const { register, setValue, watch } = form;
-  const totalPrice = Number(watch('totalComboPrice')) || 0;
-  const diff = Math.round(totalPrice - suggestedTotal);
+/** Tổng giá tự tính theo giá nhập hiện tại của các món, và cờ combo mặc định */
+export function ComboSummarySection({ form, itemsTotal }: { form: ComboForm; itemsTotal: number }) {
+  const { register } = form;
 
   return (
-    <DrawerSection title="Giá gói">
-      <div className="grid items-start gap-3 md:grid-cols-2">
-        {/* Làm tròn khi hiển thị: ô tiền bỏ mọi ký tự không phải số nên phần lẻ sẽ bị đọc thành hàng chục */}
-        <CurrencyInput
-          label="Giá gói (VND)"
-          inputMode="numeric"
-          className="text-right font-medium tabular-nums"
-          placeholder="Để trống: lấy tổng các món"
-          value={totalPrice ? Math.round(totalPrice) : ''}
-          onChange={(v) => setValue('totalComboPrice', v, { shouldDirty: true })}
-        />
-        <div className="rounded-control bg-slate-50 px-3 py-2.5 text-sm">
-          <p className="flex items-baseline justify-between gap-3 text-slate-600">
-            Tổng các món <span className="font-semibold tabular-nums text-slate-900">{formatCurrency(Math.round(suggestedTotal))}</span>
-          </p>
-          {suggestedTotal > 0 && diff !== 0 && (
-            <p className="mt-1 flex items-baseline justify-between gap-3 text-xs text-amber-700">
-              {totalPrice > 0 ? `Giá gói ${diff > 0 ? 'cao' : 'thấp'} hơn ${formatCurrency(Math.abs(diff))}` : 'Chưa nhập giá gói'}
-              <button
-                type="button"
-                onClick={() => setValue('totalComboPrice', suggestedTotal, { shouldDirty: true })}
-                className="flex-none cursor-pointer font-semibold text-primary hover:underline"
-              >
-                Lấy giá này
-              </button>
-            </p>
-          )}
-        </div>
-      </div>
+    <DrawerSection title="Tổng giá">
+      <p className="flex items-baseline justify-between gap-3 rounded-control bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
+        Tổng giá<span className="font-semibold tabular-nums text-slate-900">{formatCurrency(Math.round(itemsTotal))}</span>
+      </p>
       <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-700 md:min-h-0">
         <input type="checkbox" {...register('isDefault')} className="size-4 cursor-pointer accent-primary" />
         Đặt làm combo mặc định cho loại cửa

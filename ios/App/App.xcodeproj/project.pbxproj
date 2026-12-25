@@ -23,6 +23,7 @@
 		9582B68F2FE993A70072D4E8 /* CallKitManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B68E2FE993A50072D4E8 /* CallKitManager.swift */; };
 		9582B6912FE993A70072D4E8 /* NativeCallPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6902FE993A50072D4E8 /* NativeCallPlugin.swift */; };
 		9582B6A12FE993A70072D4E8 /* NativeMediaPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6A02FE993A50072D4E8 /* NativeMediaPlugin.swift */; };
+		9582B6C12FF1A0010072D4E8 /* NativeKeyboardPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6C02FF1A0010072D4E8 /* NativeKeyboardPlugin.swift */; };
 		9582B6A32FE993A70072D4E8 /* NativeFilePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6A22FE993A50072D4E8 /* NativeFilePlugin.swift */; };
 		9582B6892FE993A70072D4E8 /* nhac_out_app.wav in Resources */ = {isa = PBXBuildFile; fileRef = 9582B6882FE993A50072D4E8 /* nhac_out_app.wav */; };
 /* End PBXBuildFile section */
@@ -45,6 +46,7 @@
 		9582B68E2FE993A50072D4E8 /* CallKitManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallKitManager.swift; sourceTree = "<group>"; };
 		9582B6902FE993A50072D4E8 /* NativeCallPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeCallPlugin.swift; sourceTree = "<group>"; };
 		9582B6A02FE993A50072D4E8 /* NativeMediaPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeMediaPlugin.swift; sourceTree = "<group>"; };
+		9582B6C02FF1A0010072D4E8 /* NativeKeyboardPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeKeyboardPlugin.swift; sourceTree = "<group>"; };
 		9582B6A22FE993A50072D4E8 /* NativeFilePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeFilePlugin.swift; sourceTree = "<group>"; };
 		9582B6882FE993A50072D4E8 /* nhac_out_app.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = nhac_out_app.wav; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
@@ -90,6 +92,7 @@
 				9582B68E2FE993A50072D4E8 /* CallKitManager.swift */,
 				9582B6902FE993A50072D4E8 /* NativeCallPlugin.swift */,
 				9582B6A02FE993A50072D4E8 /* NativeMediaPlugin.swift */,
+				9582B6C02FF1A0010072D4E8 /* NativeKeyboardPlugin.swift */,
 				9582B6A22FE993A50072D4E8 /* NativeFilePlugin.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -195,6 +198,7 @@
 				9582B68F2FE993A70072D4E8 /* CallKitManager.swift in Sources */,
 				9582B6912FE993A70072D4E8 /* NativeCallPlugin.swift in Sources */,
 				9582B6A12FE993A70072D4E8 /* NativeMediaPlugin.swift in Sources */,
+				9582B6C12FF1A0010072D4E8 /* NativeKeyboardPlugin.swift in Sources */,
 				9582B6A32FE993A70072D4E8 /* NativeFilePlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

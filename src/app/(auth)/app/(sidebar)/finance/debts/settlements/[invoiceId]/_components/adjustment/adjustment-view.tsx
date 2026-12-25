@@ -6,7 +6,7 @@ import { Button, TabState, Tag } from '@/components-remake';
 import { ADJUSTMENT_REASON_MAP, getSettlementIssueText } from '@/config/finance-settlement';
 import { useCan } from '@/hooks';
 import { useAdjustmentWorkspace } from '@/hooks/finance';
-import type { AdjustmentWorkspace } from '@/types';
+import type { AdjustmentReason, AdjustmentWorkspace } from '@/types';
 import { formatCurrency } from '@/utils';
 import { AdjustmentEditor } from './adjustment-editor';
 import { AdjustmentFooter } from './adjustment-footer';
@@ -19,6 +19,16 @@ interface Props {
   /** Rời sang trang khác, có hỏi lại nếu đang nhập dở */
   onLeave: (href: string) => void;
 }
+
+const DEFAULT_GUIDE =
+  'Ghi phần chênh cho từng mặt hàng, giảm thì ghi số âm. Ghi sổ xong, giá hàng và tiền nợ nhà cung cấp được sửa theo hóa đơn này.';
+
+const REASON_GUIDE: Partial<Record<AdjustmentReason, string>> = {
+  missing_goods:
+    'Nhà cung cấp giảm tiền cho hàng không giao. Số đã điền sẵn đúng phần còn thiếu, kiểm lại với hóa đơn rồi Lưu và Ghi sổ. Kho không đổi.',
+  returned_goods:
+    'Phần mềm chỉ ghi giảm thuế. Tiền hàng đã trừ khi lập phiếu trả. Ghi số âm theo hóa đơn, kiểm lại rồi Lưu và Ghi sổ. Kho không đổi.',
+};
 
 function Header({ workspace, onLeave }: { workspace: AdjustmentWorkspace; onLeave: Props['onLeave'] }) {
   const { can } = useCan();
@@ -59,9 +69,7 @@ function Body({ workspace, dirtyRef }: { workspace: AdjustmentWorkspace; dirtyRe
     return (
       <>
         <p className="text-sm text-slate-700">
-          {workspace.invoice.adjustmentReason === 'missing_goods'
-            ? 'Nhà cung cấp giảm tiền cho hàng không giao. Số đã điền sẵn đúng phần còn thiếu, kiểm lại với hóa đơn rồi Lưu và Ghi sổ. Kho không đổi.'
-            : 'Ghi phần chênh cho từng mặt hàng, giảm thì ghi số âm. Ghi sổ xong, giá hàng và tiền nợ nhà cung cấp được sửa theo hóa đơn này.'}
+          {REASON_GUIDE[workspace.invoice.adjustmentReason] ?? DEFAULT_GUIDE}
         </p>
         <AdjustmentEditor
           key={`${workspace.draft?.id ?? 'new'}-${workspace.draft?.updatedAt ?? ''}-${workspace.history[0]?.id ?? ''}-${workspace.history[0]?.status ?? ''}`}

@@ -5,13 +5,14 @@ import { AtSign, Ellipsis, ImagePlus, Mic, Paperclip, SendHorizontal, SquareSlas
 import { AnimatePresence, motion } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/utils/cn';
+import { tapFeedback } from '@/utils/native-keyboard';
 import { NativeMedia } from '@/utils/native-media';
-import type { ChatItemKind, ChatItemRef, ChatMention, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
+import type { ChatItemKind, ChatItemRef, ChatLinkPreview, ChatMention, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
 import { ContextBar, ItemChip, ProjectChip, replyBarProps } from './composer-bars';
 import { MediaPickerPanel, usePickedMedia } from './media-picker';
 import { LinkPreviewBar } from './link-preview';
 import { useLinkPreview, type LoadLinkPreview } from './use-link-preview';
-import { StagedStrip, useStagedFiles } from './composer-staged';
+import { StagedStrip, useStagedFiles, type Staged } from './composer-staged';
 import { ImageEditor } from './image-editor';
 import { SuggestPopup } from './suggest-popup';
 import { useSuggest, type Mentionable, type SuggestItem } from './use-suggest';
@@ -29,6 +30,11 @@ interface Props {
   editing?: { initialText: string; mentions?: ChatMention[]; onSave: (text: string, mentions: ChatMention[]) => Promise<void>; onCancel: () => void };
   /** Có thì hiện nút chọn ảnh/tệp. Tệp chỉ được gửi khi bấm Gửi (sau khi xem trước). Ném lỗi khi gửi tệp lỗi (lỗi hiện ở `error` do nơi gọi đặt); hủy qua `signal` */
   onAttach?: (file: File, options: { onProgress: (percent: number) => void; signal: AbortSignal }) => Promise<void>;
+  /**
+   * Có thì tệp (kèm chữ đang soạn) được giao cho hàng gửi chạy nền và ô soạn trống ngay, không dùng `onAttach`.
+   * Nhận xong thì trả về; ném lỗi thì giữ nguyên ô soạn. Nơi nhận giữ và thu hồi ảnh xem trước của các tệp
+   */
+  onQueue?: (files: Staged[], text: string, rich: ChatRich, preview: Promise<ChatLinkPreview | undefined>) => Promise<void>;
   /** Có thì hiện nút micro ghi âm. Ném lỗi thì giữ bản ghi để gửi lại */
   onSendVoice?: (voice: VoiceResult) => Promise<void>;
   /** Đang trả lời một tin: hiện dải trích dẫn phía trên ô nhập */
@@ -58,7 +64,7 @@ const FADE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity
 const BAR_BTN =
   'inline-flex size-11 flex-none items-center justify-center rounded-control text-slate-600 transition active:bg-primary/10 disabled:text-slate-300 md:size-9 md:hover:bg-slate-100 md:hover:text-primary md:disabled:hover:bg-transparent';
 
-export function Composer({ disabled, disabledReason, error, onSend, onAttach, onSendVoice, editing, replyTo, onCancelReply, mentionables, apex, searchProjects, searchItems, onNotice, onTyping, loadPreview, maxFileBytes }: Props) {
+export function Composer({ disabled, disabledReason, error, onSend, onAttach, onQueue, onSendVoice, editing, replyTo, onCancelReply, mentionables, apex, searchProjects, searchItems, onNotice, onTyping, loadPreview, maxFileBytes }: Props) {
   const [text, setText] = useState(editing?.initialText ?? '');
   const [caret, setCaret] = useState(0);
   const [sending, setSending] = useState(false);
@@ -83,7 +89,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
   const [pickerOpen, setPickerOpen] = useState(false);
   const staged = useStagedFiles(maxFileBytes);
   // Ảnh/video chọn từ bảng chọn của app vào thẳng hàng chờ (dải xem trước phía trên ô nhập)
-  const picks = usePickedMedia({ items: staged.items, add: staged.add, remove: staged.remove, onError: (message) => onNotice?.(message) });
+  const picks = usePickedMedia({ items: staged.items, addPending: staged.addPending, remove: staged.remove });
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -98,10 +104,11 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
   const popup = suggest && dismissed !== `${suggest.kind}:${text}:${caret}` ? suggest : null;
   const activeIndex = popup ? Math.min(active, Math.max(0, popup.items.length - 1)) : 0;
 
-  const pick = (input: HTMLInputElement) => {
+  // Nút Ảnh nén trước khi gửi; nút Tệp giữ nguyên bản gốc
+  const pick = (input: HTMLInputElement, compress: boolean) => {
     const files = Array.from(input.files ?? []);
     input.value = '';
-    if (files.length) staged.add(files);
+    if (files.length) staged.add(files, { compress });
   };
 
   const grow = () => {
@@ -114,7 +121,9 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
     el.scrollTop = el.selectionStart >= el.value.length ? el.scrollHeight : top;
   };
 
-  const hasContent = !!text.trim() || (!editing && (staged.items.length > 0 || !!project || !!item));
+  // Ô không đọc được từ máy thì không gửi được, chỉ bỏ được
+  const sendable = staged.items.filter((s) => s.state !== 'error' || s.file);
+  const hasContent = !!text.trim() || (!editing && (sendable.length > 0 || !!project || !!item));
 
   // Vào chế độ sửa (Composer được tạo lại theo `key`) hoặc bắt đầu trả lời thì đưa con trỏ vào ô nhập
   useEffect(() => {
@@ -157,6 +166,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
   const send = async () => {
     const value = text.trim();
     if (!hasContent || sending || disabled) return;
+    tapFeedback();
     // Ô nhập đang có con trỏ (bàn phím đang mở) thì giữ nguyên như vậy suốt lúc gửi; không thì không tự mở bàn phím sau khi gửi
     const keepFocus = document.activeElement === inputRef.current;
     setSending(true);
@@ -171,15 +181,36 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
       }
       return;
     }
+    const rich: ChatRich = { mentions, ...(project ? { project } : {}), ...(item ? { item } : {}) };
+    const clearDraft = () => {
+      setText('');
+      setMentions([]);
+      setProject(null);
+      setItem(null);
+      link.reset();
+      if (inputRef.current) inputRef.current.style.height = 'auto';
+    };
+    if (onQueue && sendable.length > 0) {
+      try {
+        await onQueue(sendable, value, rich, link.resolve());
+        staged.take(sendable.map((s) => s.id));
+        clearDraft();
+      } catch {
+        // nơi gọi chưa nhận (ví dụ chờ đồng ý dùng APEX): giữ nguyên ô soạn
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
     controllerRef.current = new AbortController();
     const { signal } = controllerRef.current;
     try {
       // Ảnh/tệp gửi lần lượt trước, chữ gửi sau cùng; tệp nào lỗi thì dừng, giữ lại phần còn lại để thử lại
-      for (const item of staged.items) {
+      for (const item of sendable) {
         if (!onAttach) break;
         staged.patch(item.id, { state: 'sending', percent: 0 });
         try {
-          await onAttach(item.file, { signal, onProgress: (percent) => staged.patch(item.id, { percent }) });
+          await onAttach(await item.ready, { signal, onProgress: (percent) => staged.patch(item.id, { percent }) });
         } catch {
           staged.patch(item.id, { state: 'idle', percent: 0 });
           if (!signal.aborted) staged.patch(item.id, { state: 'error' });
@@ -193,13 +224,8 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
       }
       if (value || project || item) {
         const preview = await link.resolve();
-        await onSend(value, { mentions, ...(preview ? { preview } : {}), ...(project ? { project } : {}), ...(item ? { item } : {}) });
-        setText('');
-        setMentions([]);
-        setProject(null);
-        setItem(null);
-        link.reset();
-        if (inputRef.current) inputRef.current.style.height = 'auto';
+        await onSend(value, { ...rich, ...(preview ? { preview } : {}) });
+        clearDraft();
       }
     } catch {
       // lỗi hiện ở dòng `error` do nơi gọi đặt; giữ nội dung để thử lại
@@ -212,6 +238,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
 
   const sendVoice = async () => {
     if (!onSendVoice || sending) return;
+    tapFeedback();
     const result = await voice.finish();
     if (!result) return;
     setSending(true);
@@ -262,7 +289,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
 
   const canVoice = !!onSendVoice && !editing && voiceSupported();
   const showMic = canVoice && !hasContent;
-  const canAttach = !!onAttach && !editing;
+  const canAttach = (!!onAttach || !!onQueue) && !editing;
   const canMention = !!mentionables?.length || (!!apex && !editing);
   const canCommand = !editing && (!!searchProjects || !!searchItems?.kinds.length);
   const hasToolbar = canAttach || canMention || canCommand || canVoice;
@@ -310,7 +337,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
 
   return (
     // Điện thoại chừa đáy rộng hơn để ô nhập không sát mép dưới / thanh home; đang gõ (bàn phím mở) hoặc đang mở bảng tính năng thì bỏ
-    <div ref={rootRef} className={cn('relative flex-none bg-white px-3 pb-[max(1.75rem,env(safe-area-inset-bottom))] md:rounded-b-block md:pb-[max(0.5rem,env(safe-area-inset-bottom))]', (!hasToolbar || voice.recording) && 'pt-2', (typing || panelOpen) && !voice.recording && 'max-md:pb-0')}>
+    <div ref={rootRef} className={cn('relative flex-none bg-white px-3 transition-[padding] duration-200 pb-[max(1.75rem,env(safe-area-inset-bottom))] md:rounded-b-block md:pb-[max(0.5rem,env(safe-area-inset-bottom))]', (!hasToolbar || voice.recording) && 'pt-2', (typing || panelOpen) && !voice.recording && 'max-md:pb-0')}>
       {editing ? (
         <ContextBar label="Đang sửa tin nhắn" onClose={editing.onCancel} closeLabel="Hủy sửa" />
       ) : (
@@ -378,10 +405,10 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
         <RecordingBar seconds={voice.seconds} sending={sending} onCancel={voice.cancel} onSend={() => void sendVoice()} />
       ) : (
         <div className={cn('relative flex items-end gap-1', hasToolbar && 'max-md:-mx-3 max-md:border-t max-md:border-slate-200 max-md:px-2 max-md:py-1')}>
-          {onAttach && !editing && (
+          {canAttach && (
             <>
-              <input ref={imageRef} type="file" accept="image/*,video/*" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target)} />
-              <input ref={fileRef} type="file" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target)} />
+              <input ref={imageRef} type="file" accept="image/*,video/*" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target, true)} />
+              <input ref={fileRef} type="file" multiple hidden tabIndex={-1} onChange={(e) => pick(e.target, false)} />
             </>
           )}
           {hasToolbar && !editing && (
@@ -500,8 +527,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
       {pickerOpen && !editing && (
         <MediaPickerPanel
           selected={picks.selected}
-          loadingIds={picks.loading}
-          count={staged.items.length}
+          count={sendable.length}
           sending={sending}
           onToggle={picks.toggle}
           onSend={() => {
@@ -511,7 +537,7 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
           onClose={() => setPickerOpen(false)}
         />
       )}
-      {imageBeingEdited && (
+      {imageBeingEdited?.file && (
         <ImageEditor
           key={imageBeingEdited.id}
           file={imageBeingEdited.file}

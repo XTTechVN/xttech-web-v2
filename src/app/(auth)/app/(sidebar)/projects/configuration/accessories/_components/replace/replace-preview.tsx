@@ -82,7 +82,7 @@ export function ReplacePreview({ preview: p }: { preview: ReplacementPreview }) 
         <Stat label="Chênh giá vốn / bộ" value={formatDelta(s.costDeltaPerSet)} />
       </div>
       <p className="text-xs text-slate-500">
-        Nhóm tính tiền: {formatPricingGroup(s.pricingGroupOld)} → {formatPricingGroup(s.pricingGroupNew)}. Giá trọn gói của combo giữ nguyên, chỉ hiện chênh lệch giá vốn.
+        Nhóm tính tiền: {formatPricingGroup(s.pricingGroupOld)} → {formatPricingGroup(s.pricingGroupNew)}. Giá combo tự tính theo giá nhập của các món nên đổi theo chênh lệch giá vốn.
       </p>
       <IssueBox items={info} tone="info" />
     </div>

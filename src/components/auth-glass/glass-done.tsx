@@ -8,7 +8,7 @@ interface GlassDoneProps {
 // Tạo tài khoản xong: lời nhắn và nút sang trang đăng nhập
 export const GlassDone = ({ children, onSignin }: GlassDoneProps) => (
   <div className="flex flex-col gap-4 text-center">
-    <p className="text-sm text-white/85">{children}</p>
+    <div className="text-sm text-white/85">{children}</div>
     <Link
       href="/signin"
       onClick={onSignin}

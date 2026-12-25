@@ -2,15 +2,15 @@
 
 import React, { useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Alert } from '@/components';
+import { Alert, Switch } from '@/components';
 import { TablePagination } from '@/components/table';
-import { FilterDrawer, SearchField, Select, TabState, Tag } from '@/components-remake';
+import { TabState, Tag } from '@/components-remake';
 import {
   getFinanceSetting,
   getSourceQueue,
   importSourceQueueItem,
+  setAcceptanceRevenueSkip,
 } from '@/actions';
-import { DateRangeFields } from '@/components/finance/shared';
 import { useCan } from '@/hooks';
 import type {
   Account,
@@ -22,9 +22,11 @@ import type {
   SourceQueueType,
 } from '@/types';
 import { formatCurrency, getErrorMessage, showErrorToast, showSuccessToast } from '@/utils';
-import { AR_AP_QUEUE_STATUS_OPTIONS, SOURCE_QUEUE_FILTER_GROUPS } from './debts.constants';
+import { AcceptanceMissingInvoice } from './acceptance-missing-invoice';
+import { AcceptanceSkipDrawer } from './acceptance-skip-drawer';
 import { SourceQueueImportDrawer } from './source-queue-import-drawer';
 import { SourceQueueTable } from './source-queue-table';
+import { SourceQueueToolbar } from './source-queue-toolbar';
 
 interface SourceQueueSectionProps {
   accounts: Account[];
@@ -58,6 +60,8 @@ export function SourceQueueSection({
   const toDate = dateRange.toDate || undefined;
   const [importingKey, setImportingKey] = useState<string | null>(null);
   const [configuringItem, setConfiguringItem] = useState<SourceQueueItem | null>(null);
+  const [skippedOnly, setSkippedOnly] = useState(false);
+  const [skippingItem, setSkippingItem] = useState<SourceQueueItem | null>(null);
 
   const { data: setting } = useQuery({
     queryKey: ['finance', 'settings'],
@@ -77,6 +81,7 @@ export function SourceQueueSection({
       statusFilter,
       fromDate,
       toDate,
+      skippedOnly,
       refreshSignal,
       page,
       pageSize,
@@ -86,6 +91,7 @@ export function SourceQueueSection({
         search: search || undefined,
         sourceType: sourceTypeFilter as SourceQueueType | undefined,
         includeImported: statusFilter === 'all',
+        skippedOnly: skippedOnly || undefined,
         fromDate,
         toDate,
         offset: (page - 1) * pageSize,
@@ -103,8 +109,8 @@ export function SourceQueueSection({
   }
 
   const handleQuickImport = async (item: SourceQueueItem) => {
-    // Chưa suy ra được TK Có: bắt buộc chọn trong drawer
-    if (item.suggestedCreditAccountId == null) {
+    // Biên bản nghiệm thu phải soát số tiền; chưa suy ra được TK Có thì bắt buộc chọn trong drawer
+    if (item.sourceType === 'project_acceptance' || item.suggestedCreditAccountId == null) {
       setConfiguringItem(item);
       return;
     }
@@ -143,6 +149,26 @@ export function SourceQueueSection({
       onVoucherImported?.();
     } catch (err) {
       showErrorToast(err, 'Lỗi khi import chứng từ');
+      // Máy chủ từ chối thường do dữ liệu nguồn đã đổi
+      void refetch();
+    } finally {
+      setImportingKey(null);
+    }
+  };
+
+  const afterSkipChange = async () => {
+    await refetch();
+    onVoucherImported?.();
+  };
+
+  const handleUnskip = async (item: SourceQueueItem) => {
+    setImportingKey(`${item.sourceType}-${item.sourceId}`);
+    try {
+      await setAcceptanceRevenueSkip(item.sourceId, null);
+      showSuccessToast(`Đã bỏ đánh dấu ${item.sourceCode}`);
+      await afterSkipChange();
+    } catch (err) {
+      showErrorToast(err, 'Không thể bỏ đánh dấu biên bản');
     } finally {
       setImportingKey(null);
     }
@@ -155,55 +181,39 @@ export function SourceQueueSection({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <SearchField
-          label="Tìm trong hàng chờ hạch toán"
-          placeholder="Tìm mã phiếu nguồn, công trình, đối tác..."
-          value={search}
-          onChange={(value) => {
-            setSearch(value);
+      <SourceQueueToolbar
+        search={search}
+        filters={filters}
+        statusFilter={statusFilter}
+        dateRange={dateRange}
+        onSearchChange={(value) => {
+          setSearch(value);
+          setPage(1);
+        }}
+        onFiltersChange={(value) => {
+          setFilters(value);
+          setPage(1);
+        }}
+        onStatusChange={(value) => {
+          setStatusFilter(value);
+          setPage(1);
+        }}
+        onDateRangeChange={(value) => {
+          setDateRange(value);
+          setPage(1);
+        }}
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Switch
+          label="Đã bỏ qua"
+          checked={skippedOnly}
+          onChange={(e) => {
+            setSkippedOnly(e.target.checked);
             setPage(1);
           }}
         />
-        <FilterDrawer
-          groups={SOURCE_QUEUE_FILTER_GROUPS}
-          value={filters}
-          onChange={(value) => {
-            setFilters(value);
-            setPage(1);
-          }}
-          extra={{
-            node: (
-              <>
-                <Select
-                  side
-                  label="Trạng thái"
-                  value={statusFilter}
-                  options={AR_AP_QUEUE_STATUS_OPTIONS}
-                  onChange={(value) => {
-                    setStatusFilter(value);
-                    setPage(1);
-                  }}
-                />
-                <DateRangeFields
-                  fromDate={dateRange.fromDate}
-                  toDate={dateRange.toDate}
-                  onChange={(value) => {
-                    setDateRange(value);
-                    setPage(1);
-                  }}
-                  showPresets
-                />
-              </>
-            ),
-            count: (statusFilter !== 'pending' ? 1 : 0) + (fromDate || toDate ? 1 : 0),
-            onReset: () => {
-              setStatusFilter('pending');
-              setDateRange(EMPTY_RANGE);
-              setPage(1);
-            },
-          }}
-        />
+        <AcceptanceMissingInvoice refreshSignal={refreshSignal} />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -222,7 +232,11 @@ export function SourceQueueSection({
         error={isError && items.length === 0}
         onRetry={() => refetch()}
         empty={items.length === 0}
-        emptyText="Không có giao dịch nguồn nào đang chờ hạch toán. Các giao dịch thanh toán HĐ, phiếu nhập/xuất kho đã duyệt và đơn đặt kính sẽ tự động xuất hiện tại đây."
+        emptyText={
+          skippedOnly
+            ? 'Chưa có biên bản nghiệm thu nào được đánh dấu đã ghi tay.'
+            : 'Không có giao dịch nguồn nào đang chờ hạch toán. Các giao dịch thanh toán HĐ, phiếu nhập/xuất kho đã duyệt, đơn đặt kính và biên bản nghiệm thu đã ký sẽ tự động xuất hiện tại đây.'
+        }
       >
         <SourceQueueTable
           items={items}
@@ -231,6 +245,8 @@ export function SourceQueueSection({
           onOpenVoucherDetail={onOpenVoucherDetail}
           onConfigureItem={setConfiguringItem}
           onQuickImport={handleQuickImport}
+          onSkipItem={setSkippingItem}
+          onUnskipItem={handleUnskip}
         />
       </TabState>
 
@@ -243,6 +259,12 @@ export function SourceQueueSection({
           setPageSize(size);
           setPage(1);
         }}
+      />
+
+      <AcceptanceSkipDrawer
+        item={skippingItem}
+        onClose={() => setSkippingItem(null)}
+        onSkipped={afterSkipChange}
       />
 
       <SourceQueueImportDrawer

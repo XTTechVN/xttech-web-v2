@@ -9,6 +9,8 @@ interface Props {
   /** Nội dung xác nhận; nên in đậm tên đối tượng bị xóa */
   children: React.ReactNode;
   pending: boolean;
+  /** Chỉ khóa nút xác nhận (vd đang kiểm tra trước khi xóa); nút Hủy vẫn bấm được */
+  confirmLoading?: boolean;
   /** Mặc định 'Xác nhận xóa'; đổi khi hành động không phải xóa */
   confirmLabel?: string;
   /** Mặc định cảnh báo không hoàn tác; truyền chuỗi rỗng để bỏ */
@@ -22,7 +24,7 @@ interface Props {
 }
 
 /** Hộp xác nhận ngắn dùng chung; hành động phá hủy luôn đi qua đây */
-export function ConfirmDelete({ isOpen, title, children, pending, confirmLabel = 'Xác nhận xóa', warning = 'Hành động này không thể hoàn tác.', tone = 'danger', onClose, onConfirm, containerClassName }: Props) {
+export function ConfirmDelete({ isOpen, title, children, pending, confirmLoading, confirmLabel = 'Xác nhận xóa', warning = 'Hành động này không thể hoàn tác.', tone = 'danger', onClose, onConfirm, containerClassName }: Props) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} className="m-2 w-full max-w-md" containerClassName={containerClassName}>
       <div className="py-2 text-sm leading-relaxed text-slate-600">{children}{warning && ` ${warning}`}</div>
@@ -30,7 +32,7 @@ export function ConfirmDelete({ isOpen, title, children, pending, confirmLabel =
         <Button variant="outline" onClick={onClose} disabled={pending}>
           Hủy
         </Button>
-        <Button variant={tone} loading={pending} onClick={onConfirm}>
+        <Button variant={tone} loading={pending || confirmLoading} onClick={onConfirm}>
           {confirmLabel}
         </Button>
       </div>

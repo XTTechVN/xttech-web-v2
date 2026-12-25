@@ -12,6 +12,7 @@ import type {
 import { AR_AP_SUBTABS } from './debts.constants';
 import { EmployeeAdvanceSection } from './employee-advance-section';
 import { PartnerAgingSection } from './partner-aging-section';
+import { PendingReturnTaxSection } from './pending-return-tax-section';
 import { SettlementListSection } from './settlement-list-section';
 import { SourceQueueSection } from './source-queue-section';
 
@@ -73,12 +74,15 @@ export function DebtsView({
       )}
 
       {subTab === 'payable' && (
-        <PartnerAgingSection
-          key="payable"
-          kind="payable"
-          refreshSignal={refreshSignal}
-          onOpenVoucherDetail={onOpenVoucherDetail}
-        />
+        <>
+          <PendingReturnTaxSection refreshSignal={refreshSignal} />
+          <PartnerAgingSection
+            key="payable"
+            kind="payable"
+            refreshSignal={refreshSignal}
+            onOpenVoucherDetail={onOpenVoucherDetail}
+          />
+        </>
       )}
 
       {subTab === 'advance' && (

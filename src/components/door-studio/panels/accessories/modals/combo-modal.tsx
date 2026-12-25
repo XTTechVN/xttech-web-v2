@@ -19,7 +19,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import queryClient from '@/utils/query';
 import toast from 'react-hot-toast';
-import { showErrorToast } from '@/utils';
+import { getComboTotalPrice, showErrorToast } from '@/utils';
 import { createAccessoryCombo, updateAccessoryCombo, getAccessories, getBrands } from '@/actions';
 import {
   normalizeDoorType,
@@ -34,7 +34,7 @@ import {
   buildComboSubmitPayload,
   resolveComboItemsForForm,
 } from './combo-modal.constants';
-import { ComboApplySection, ComboPriceSection } from './combo-form-sections';
+import { ComboApplySection, ComboSummarySection } from './combo-form-sections';
 import { ComboItemsEditor } from './combo-items-editor';
 
 export interface ComboModalProps {
@@ -125,13 +125,16 @@ export function ComboModal({
   const { fields, append, remove } = useFieldArray({ control, name: 'comboItems' });
   const comboItems = useWatch({ control, name: 'comboItems' });
 
-  const suggestedTotal = useMemo(() => {
-    if (!comboItems?.length || !accessoryPriceMap.size) return 0;
-    return comboItems.reduce((sum, item) => {
-      const price = accessoryPriceMap.get(Number(item?.accessoryId)) ?? 0;
-      return sum + (Number(item?.quantity) || 1) * price;
-    }, 0);
-  }, [comboItems, accessoryPriceMap]);
+  const itemsTotal = useMemo(
+    () =>
+      getComboTotalPrice(
+        comboItems?.map((item) => ({
+          unitPrice: accessoryPriceMap.get(Number(item?.accessoryId)),
+          quantity: Number(item?.quantity) || 1,
+        })),
+      ),
+    [comboItems, accessoryPriceMap],
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -150,7 +153,6 @@ export function ComboModal({
         description: combo.description ?? '',
         brandId: combo.brandId ?? (brandId ?? null),
         comboItems: resolveComboItemsForForm(combo.comboItems, accessories),
-        totalComboPrice: Number(combo.totalComboPrice) || 0,
         isDefault: isCopy ? false : (combo.isDefault ?? false),
         isActive: combo.isActive ?? true,
       });
@@ -167,11 +169,7 @@ export function ComboModal({
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (data: AccessoryComboCreate) => {
-      const payload = buildComboSubmitPayload(data, suggestedTotal, accessories, combo, brandId);
-      // Không đổi giá thì giữ giá gốc (kể cả 0), không thay bằng tổng gợi ý
-      if (isSystemEdit && combo && Number(data.totalComboPrice) === (Number(combo.totalComboPrice) || 0)) {
-        payload.totalComboPrice = Number(combo.totalComboPrice) || 0;
-      }
+      const payload = buildComboSubmitPayload(data, accessories, combo, brandId);
       return isEdit && combo ? updateAccessoryCombo(combo.id, payload) : createAccessoryCombo(payload);
     },
     onSuccess: (savedCombo) => {
@@ -234,7 +232,7 @@ export function ComboModal({
         />
       </DrawerSection>
 
-      <ComboPriceSection form={form} suggestedTotal={suggestedTotal} />
+      <ComboSummarySection form={form} itemsTotal={itemsTotal} />
 
       {!asDrawer && (
         <div className="mt-4 flex justify-end gap-2 border-t border-gray-100 pt-4">

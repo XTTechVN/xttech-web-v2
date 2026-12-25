@@ -2,6 +2,74 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-25 (Gửi ảnh trong chat nhanh hơn)
+Deploy web là có tác dụng. Phần app tự thu nhỏ ảnh cần build iOS/Android mới; app cũ vẫn chạy, web tự nén. Chưa thử trên máy thật.
+### Added
+- Bấm gửi ảnh/tệp là ô soạn trống ngay, tin hiện trong khung chat kèm phần trăm; hủy được, lỗi thì "Gửi lại" hoặc "Bỏ". Đổi cuộc trò chuyện vẫn gửi tiếp. Trên web, đóng tab lúc đang gửi thì trình duyệt hỏi lại.
+- App: thu nhỏ ảnh ngay trên máy trước khi đọc vào chat (`prepareAsset` nhận `maxSide`). Android đổi HEIC sang JPEG.
+### Changed
+- Chạm ảnh trong bảng chọn là hiện ngay ở dải xem trước, tệp đọc ở nền.
+- Ảnh chọn bằng nút Ảnh được nén (cạnh dài 2560px); nút Tệp giữ nguyên ảnh gốc.
+- Tải lên tối đa 2 tệp cùng lúc, tin vẫn đúng thứ tự đã chọn. Ảnh vừa gửi hoặc đã mở không phải tải lại.
+- Phòng khách: ảnh cũng được nén, còn lại gửi như cũ.
+### Fixed
+- Hàng gửi: phản hồi bị đứt mà tin đã tới nơi thì không gửi lại thành hai tin; máy chủ treo quá 30 giây thì báo lỗi, không kẹt các tin sau.
+- Ảnh đã giải mã không được ghi lại vào bộ nhớ sau khi khóa chat. iPhone thu nhỏ tối đa 2 ảnh cùng lúc.
+
+## [Unreleased] - 2026-12-25 (Chat trên iPhone: bàn phím mượt, rung khi gửi)
+Cần build iOS mới (plugin `NativeKeyboard`) và deploy web; thiếu một trong hai thì chat chạy như cũ. Chưa thử trên iPhone thật.
+### Added
+- Bấm gửi tin (chữ, tệp, ghi âm) thì máy rung nhẹ như gõ phím, cả iPhone và Android.
+### Fixed
+- Chạm ô nhập trong chat: màn hình không còn vọt lên rồi tụt xuống, khung chat co lại cùng nhịp bàn phím.
+- Ẩn thanh mũi tên / dấu tích thừa phía trên bàn phím trong màn chat. Các form khác giữ nguyên thanh này.
+
+## [Unreleased] - 2026-12-25 (Thuế hàng trả, đối chiếu sao kê, bảng lương: đợt 4b-1b, 5c, 5d)
+Deploy BE trước FE.
+### Added
+- Ngân hàng: tab "Đối chiếu sao kê" (nhập tệp, chọn cột, ghép chứng từ, lập chứng từ điền sẵn, bảng chênh).
+- Tổng hợp & khóa sổ: nút "Nhập bảng lương".
+- Công nợ phải trả: mục "Hàng trả chờ hóa đơn giảm thuế"; hóa đơn điều chỉnh có lý do "Trả lại hàng".
+- `VoucherFormDrawer` nhận `prefill` tùy chọn.
+### Changed
+- Tờ khai: chỉ tiêu [37] tách phần tự động và phần nhập tay.
+- Form hóa đơn ở màn Thuế mặc định thuế suất 10% (trước là 8%).
+
+## [Unreleased] - 2026-12-25 (iPhone chọn được loa ngoài / loa trong / tai nghe khi gọi)
+Phải deploy web thì mới có tác dụng; bản build iOS chỉ gỡ phần Swift cũ. Chưa thử trên iPhone thật.
+### Fixed
+- Nút loa trên iPhone (iOS 26 trở lên) chọn loa qua WebKit thay vì audio session của app, vốn không điều khiển được tiếng cuộc gọi. Bấm nút hiện danh sách thiết bị.
+### Changed
+- iPhone không cho trang web chọn loa (dưới iOS 26): ẩn nút loa, tiếng vẫn ra loa ngoài hoặc tai nghe do iOS tự chọn.
+### Removed
+- Phần đổi audio session để chọn loa trong `NativeCallPlugin.swift`; các hàm vẫn giữ tên để bản JS cũ không lỗi.
+
+## [Unreleased] - 2026-12-25 (Bỏ giá gói của combo phụ kiện)
+Deploy FE trước, BE ngay sau đó.
+### Changed
+- Giá combo phụ kiện luôn bằng tổng giá nhập hiện tại × số lượng của các món (Door Studio, danh sách và chi tiết combo, form combo).
+- Câu thông báo ở màn thay thế phụ kiện nói rõ giá combo tự tính theo các món.
+### Removed
+- Ô nhập "Giá gói", cảnh báo lệch giá, nút "Lấy giá này"; giá trọn gói và tổng trước/sau ở màn thay thế; các trường `totalComboPrice`, `oldTotalComboPrice`, `beforeTotal`, `afterTotal`.
+
+## [Unreleased] - 2026-12-25 (Form đăng ký ở trang công khai tạo luôn tài khoản doanh nghiệp)
+Deploy BE trước FE.
+### Changed
+- Form đăng ký trên trang chủ, trang giới thiệu, popup, trang tin tức và form tư vấn tạo doanh nghiệp kèm tài khoản quản trị; thêm mã doanh nghiệp, tên đăng nhập, mật khẩu; tên doanh nghiệp và email thành bắt buộc.
+- Đăng ký xong (kể cả trang `/register`) hiện mã doanh nghiệp, tên đăng nhập, mật khẩu kèm nút sao chép. Mật khẩu chỉ giữ trong state.
+- Popup đăng ký không tự mở khi khách đang điền form hoặc vừa tạo tài khoản; ở màn thành công bấm nền, Esc, Back không đóng popup.
+### Removed
+- Lời gọi `lead-registrations` ở web và các file `register-success-view.tsx`, `actions/lead`, `config/lead.ts`, type request/response của lead.
+
+## [Unreleased] - 2026-12-25 (Hạn thanh toán và doanh thu nghiệm thu)
+Đợt 5a, 5b. Deploy BE trước FE.
+### Added
+- Công nợ phải trả: cột "Chưa có hạn", mục "Sắp đến hạn trả" theo tuần. Hóa đơn đầu vào có cột "Hạn thanh toán" và nút "Đổi hạn"; form nhà cung cấp có ô "Số ngày được nợ".
+- Hàng chờ hạch toán: biên bản nghiệm thu với ngăn nhập doanh thu và thuế, nút "Bỏ qua, đã ghi tay", bộ lọc "Đã bỏ qua", danh sách nghiệm thu chưa gắn hóa đơn.
+- Lịch sử cước: người chỉ có quyền xem cũng mở được; hủy cước báo đúng lý do.
+### Changed
+- Công nợ phải trả chia cột theo hạn thay vì ngày ghi sổ. Bảng tuổi nợ có dạng thẻ trên điện thoại.
+
 ## [Unreleased] - 2026-12-25 (Cước chở hàng cộng vào giá hàng, gỡ chứng từ thuế còn giữ)
 Đợt 4b-3 và 4b-4 phần (c). Deploy BE trước FE.
 ### Added

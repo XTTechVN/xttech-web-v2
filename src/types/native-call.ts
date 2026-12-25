@@ -25,7 +25,7 @@ export interface NativeCallLogEntry {
 /** Loại thiết bị phát tiếng cuộc gọi: loa ngoài, loa trong (ốp tai), tai nghe Bluetooth, tai nghe có dây (cả USB), khác (xe, AirPlay…) */
 export type AudioOutputKind = 'speaker' | 'earpiece' | 'bluetooth' | 'wired' | 'other';
 
-/** Một thiết bị phát tiếng cuộc gọi do native liệt kê (iOS: AVAudioSession, Android: AudioManager) */
+/** Một thiết bị phát tiếng cuộc gọi do hệ thống liệt kê (Android: AudioManager; iPhone: WebKit, không qua plugin) */
 export interface AudioOutputDevice {
   /** Mã do native cấp, chỉ dùng để truyền lại cho `setAudioOutput` */
   id: string;
@@ -65,7 +65,7 @@ export interface NativeCallPlugin {
   /** Android: dịch vụ nền giữ micro; iOS: giữ AVAudioSession cuộc gọi. Suốt cuộc gọi, để tắt màn hình vẫn nói được */
   startCallService(): Promise<{ started: boolean }>;
   stopCallService(): Promise<void>;
-  /** Loa ngoài (true) hoặc loa trong / tai nghe (false) cho tiếng cuộc gọi; `applied` false khi máy không đổi được */
+  /** Android (ba hàm chọn loa dưới đây; iOS không làm gì, JS chọn qua WebKit): loa ngoài (true) hoặc loa trong / tai nghe (false) cho tiếng cuộc gọi; `applied` false khi máy không đổi được */
   setSpeaker(options: { enabled: boolean }): Promise<{ applied: boolean }>;
   /** Danh sách thiết bị phát hiện có (loa ngoài, loa trong, tai nghe…) và thiết bị đang dùng */
   getAudioOutputs(): Promise<{ outputs: AudioOutputDevice[] }>;

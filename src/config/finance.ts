@@ -23,6 +23,7 @@ import type {
   ReconciliationStatus,
   ReportViewMode,
   SourceQueueType,
+  AcceptanceBlockedCode,
   StatutoryFilingStatus,
   StatutoryFormCode,
   TaxInvoiceDirection,
@@ -518,13 +519,26 @@ export const SOURCE_TYPE_MAP: Record<SourceQueueType, FinanceDictItem> = {
     variant: 'primary',
     badgeClass: 'bg-primary/10 text-primary border-primary/20',
   },
+  project_acceptance: {
+    label: 'Biên bản nghiệm thu đã ký',
+    shortLabel: 'Nghiệm thu',
+    variant: 'primary',
+    badgeClass: 'bg-primary/10 text-primary border-primary/20',
+  },
 };
+
+/** Mã chặn cứng: không được ghi, kể cả nhập tay */
+export const ACCEPTANCE_HARD_BLOCK_CODES: AcceptanceBlockedCode[] = [
+  'NO_PASSED_DOOR',
+  'ACCEPTANCE_NO_CUSTOMER',
+];
 
 export const SOURCE_TYPE_OPTIONS: Array<{ value: SourceQueueType; label: string }> = [
   { value: 'project_payment', label: SOURCE_TYPE_MAP.project_payment.label },
   { value: 'warehouse_receipt', label: SOURCE_TYPE_MAP.warehouse_receipt.label },
   { value: 'glass_order', label: SOURCE_TYPE_MAP.glass_order.label },
   { value: 'payroll', label: SOURCE_TYPE_MAP.payroll.label },
+  { value: 'project_acceptance', label: SOURCE_TYPE_MAP.project_acceptance.label },
 ];
 
 export interface VietnamBankMeta {
@@ -1169,6 +1183,7 @@ export const CLOSING_CHECK_MAP: Record<ClosingCheckCode, { label: string }> = {
   CIT_OVER_ACCRUED: { label: 'Thuế TNDN đã trích vượt số ước tính' },
   GLASS_ORDER_UNPRICED: { label: 'Đơn kính đã nhận chưa vào sổ' },
   INVENTORY_GL_MISMATCH: { label: 'Kho lệch với sổ cái' },
+  ACCEPTANCE_REVENUE_UNBOOKED: { label: 'Biên bản nghiệm thu đã ký chưa ghi doanh thu' },
 };
 
 export const COGS_REASON_MAP: Record<CogsReason, FinanceDictItem> = {

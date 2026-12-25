@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { createWarehouseSupplier, updateWarehouseSupplier } from '@/actions';
 import { Input } from '@/components';
@@ -35,6 +35,8 @@ export function SupplierForm({ initial, lockedType, onDone, onPendingChange }: P
   const [taxCode, setTaxCode] = useState(initial?.taxCode ?? '');
   const [address, setAddress] = useState(initial?.address ?? '');
   const [bankAccount, setBankAccount] = useState(initial?.bankAccount ?? '');
+  const [termDays, setTermDays] = useState(initial?.paymentTermDays?.toString() ?? '');
+  const queryClient = useQueryClient();
   const [active, setActive] = useState(initial ? initial.isActive !== false : true);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -51,12 +53,17 @@ export function SupplierForm({ initial, lockedType, onDone, onPendingChange }: P
         address: text(address),
         taxCode: text(taxCode),
         bankAccount: text(bankAccount),
+        paymentTermDays: termDays === '' ? null : Number(termDays),
         isActive: active,
       };
       return initial ? updateWarehouseSupplier(initial.id, data) : createWarehouseSupplier(data);
     },
     onSuccess: (supplier) => {
       refreshWarehouse();
+      // Số ngày được nợ đổi thì hạn hóa đơn và tuổi nợ phải trả đổi theo
+      void queryClient.invalidateQueries({ queryKey: ['finance'] });
+      void queryClient.invalidateQueries({ queryKey: ['finance-ar-ap-aging'] });
+      void queryClient.invalidateQueries({ queryKey: ['finance-tax-invoices'] });
       toast.success(initial ? 'Đã cập nhật nhà cung cấp' : 'Đã thêm nhà cung cấp');
       onDone(supplier);
     },
@@ -69,6 +76,7 @@ export function SupplierForm({ initial, lockedType, onDone, onPendingChange }: P
     const next: Record<string, string> = {};
     if (!name.trim()) next.name = 'Vui lòng nhập tên nhà cung cấp';
     if (!phone.trim()) next.phone = 'Vui lòng nhập số điện thoại';
+    if (termDays !== '' && Number(termDays) > 365) next.termDays = 'Số ngày được nợ từ 0 đến 365';
     setErrors(next);
     if (Object.keys(next).length) return;
     onPendingChange(true);
@@ -122,6 +130,18 @@ export function SupplierForm({ initial, lockedType, onDone, onPendingChange }: P
         fullWidth
         value={bankAccount}
         onChange={(e) => setBankAccount(e.target.value)}
+      />
+      <Input
+        label="Số ngày được nợ"
+        inputMode="numeric"
+        placeholder="Để trống nếu chưa thỏa thuận"
+        fullWidth
+        value={termDays}
+        error={errors.termDays}
+        onChange={(e) => {
+          setTermDays(e.target.value.replace(/\D/g, '').slice(0, 3));
+          touch('termDays');
+        }}
       />
       {initial && (
         <div className="flex flex-col gap-1.5">

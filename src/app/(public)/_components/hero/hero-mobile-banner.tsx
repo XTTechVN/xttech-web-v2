@@ -12,6 +12,7 @@ const GLASS_FORM_CLASS = [
   '[&_h3]:text-white [&_h3_span]:bg-clip-text [&_h3_span]:text-transparent [&_h3_span]:[background-image:var(--hero-accent-raw)]',
   '[&_label]:text-teal-50/90',
   '[&_input]:border-white/25 [&_input]:bg-white/10 [&_input]:text-white [&_input]:placeholder:text-white/45',
+  '[&_[data-password-toggle]]:text-white/70',
   '[&_input:focus]:border-hero-accent [&_input:focus]:ring-hero-accent/30',
   '[&_button[type=submit]]:text-white [&_button[type=submit]]:[background-image:var(--hero-accent-raw)] [&_button[type=submit]:hover]:[background-image:var(--hero-accent-hover-raw)]',
 ].join(' ');

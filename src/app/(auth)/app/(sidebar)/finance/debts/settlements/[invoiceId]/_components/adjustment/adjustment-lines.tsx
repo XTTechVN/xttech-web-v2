@@ -61,6 +61,11 @@ export function AdjustmentLines({ workspace, values, editable, onChange }: Props
                 {(line.missingAmount ?? 0) > 0 && (
                   <p className="text-xs font-medium tabular-nums text-slate-700">Còn thiếu {formatCurrency(line.missingAmount ?? 0)}</p>
                 )}
+                {workspace.invoice.adjustmentReason === 'returned_goods' && (line.returnedAmount > 0 || line.returnedVatAmount > 0) && (
+                  <p className="text-xs font-medium tabular-nums text-slate-700">
+                    Đã trả {formatCurrency(line.returnedAmount)}, thuế {formatCurrency(line.returnedVatAmount)}
+                  </p>
+                )}
                 {!line.supported && <p className="text-xs font-medium text-amber-700">{line.unsupportedMessage}</p>}
               </div>
               <div className="flex justify-between gap-2 text-sm tabular-nums md:block md:text-right">
