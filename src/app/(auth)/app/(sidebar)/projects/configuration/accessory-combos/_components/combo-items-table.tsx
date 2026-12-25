@@ -1,12 +1,11 @@
 import { formatAccessoryUnit, type AccessoryComboItem } from '@/types';
-import { formatCurrency } from '@/utils';
+import { formatCurrency, getComboTotalPrice } from '@/utils';
 
 const money = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 const qty = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 3 });
 
 const priceOf = (it: AccessoryComboItem) => it.unitPrice ?? 0;
 const amountOf = (it: AccessoryComboItem) => priceOf(it) * it.quantity;
-export const sumItems = (items: AccessoryComboItem[]) => items.reduce((sum, it) => sum + amountOf(it), 0);
 
 const TH = 'py-2 text-xs font-medium text-slate-500';
 const NoPrice = () => <span className="text-xs text-amber-700">Chưa có giá</span>;
@@ -26,7 +25,7 @@ function ItemName({ item: it }: { item: AccessoryComboItem }) {
 // Các món trong gói: bảng từ 768px, danh sách gọn trên điện thoại
 export function ComboItemsTable({ items }: { items: AccessoryComboItem[] }) {
   if (items.length === 0) return <p className="text-sm text-slate-500">Chưa có món nào.</p>;
-  const total = sumItems(items);
+  const total = getComboTotalPrice(items);
 
   return (
     <>

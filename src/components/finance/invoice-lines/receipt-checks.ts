@@ -12,7 +12,7 @@ export function resolveSupplier(
   const name = supplierName || `NCC #${supplierId}`;
   if (!loaded) {
     // Không xem được danh mục: vẫn hiện đúng tên NCC trên hóa đơn, máy chủ kiểm khi lưu
-    const fallback: WarehouseSupplier = { id: supplierId, code: '', name, supplierType: 'accessory', phone: '', isActive: true, createdAt: '' };
+    const fallback: WarehouseSupplier = { id: supplierId, code: '', name, supplierType: 'accessory', phone: '', paymentTermDays: null, isActive: true, createdAt: '' };
     return { id: supplierId, options: [fallback], notice: null };
   }
   const found = loaded.find((s) => s.id === supplierId);

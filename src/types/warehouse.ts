@@ -55,6 +55,8 @@ export interface WarehouseSupplier {
   address?: string | null;
   taxCode?: string | null;
   bankAccount?: string | null;
+  /** Số ngày được nợ (0..365); null là chưa khai */
+  paymentTermDays: number | null;
   isActive: boolean;
   createdAt: string;
 }
@@ -67,6 +69,7 @@ export interface WarehouseSupplierCreatePayload {
   address?: string;
   taxCode?: string;
   bankAccount?: string;
+  paymentTermDays?: number | null;
   isActive?: boolean;
 }
 

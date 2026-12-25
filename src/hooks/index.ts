@@ -30,3 +30,4 @@ export * from './use-linked-record';
 export * from './use-highlight-tab';
 export * from './use-apex-batch';
 export * from './use-drawing-reader';
+export * from './use-organization-register';

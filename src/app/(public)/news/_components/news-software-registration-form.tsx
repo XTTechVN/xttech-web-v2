@@ -1,107 +1,35 @@
  'use client';
 
 import React, { useState } from 'react';
-import { CheckCircle2, RotateCcw, Send, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Send, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { submitPublicLeadRegistration } from '@/actions';
 import { Button, Input, Textarea } from '@/components';
+import { AccountCreatedView, AccountFields } from '@/components/organization-register';
+import { useOrganizationRegister } from '@/hooks/use-organization-register';
 import { showErrorToast } from '@/utils/error';
-import { isValidEmail, isValidVnPhone } from '@/utils/validators';
-
-interface FormState {
-  fullName: string;
-  phone: string;
-  email: string;
-  companyName: string;
-  requirements: string;
-}
-
-const INITIAL_FORM: FormState = {
-  fullName: '',
-  phone: '',
-  email: '',
-  companyName: '',
-  requirements: '',
-};
-
-interface FormErrors {
-  fullName?: string;
-  phone?: string;
-  email?: string;
-  companyName?: string;
-}
 
 export function NewsSoftwareRegistrationForm() {
-  const [formData, setFormData] = useState<FormState>(INITIAL_FORM);
-  const [errors, setErrors] = useState<FormErrors>({});
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const validate = (): boolean => {
-    const newErrors: FormErrors = {};
-
-    if (!formData.fullName.trim()) {
-      newErrors.fullName = 'Vui lòng nhập họ và tên';
-    }
-
-    if (!formData.phone.trim()) {
-      newErrors.phone = 'Vui lòng nhập số điện thoại';
-    } else if (!isValidVnPhone(formData.phone)) {
-      newErrors.phone = 'Số điện thoại không đúng định dạng';
-    }
-
-    if (!formData.email.trim()) {
-      newErrors.email = 'Vui lòng nhập địa chỉ email';
-    } else if (!isValidEmail(formData.email)) {
-      newErrors.email = 'Email không đúng định dạng';
-    }
-
-    if (!formData.companyName.trim()) {
-      newErrors.companyName = 'Vui lòng nhập tên xưởng / doanh nghiệp';
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleChange = (field: keyof FormState, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-    if (errors[field as keyof FormErrors]) {
-      setErrors((prev) => ({ ...prev, [field]: undefined }));
-    }
-  };
+  const { values, errors, isSubmitting, createdAccount, setField, verifyCode, submit, reset } =
+    useOrganizationRegister();
+  const [requirements, setRequirements] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate()) {
-      toast.error('Vui lòng kiểm tra lại thông tin đăng ký');
-      return;
-    }
-
-    setIsSubmitting(true);
     try {
-      await submitPublicLeadRegistration({
-        source: 'news_software_register',
-        fullName: formData.fullName.trim(),
-        phone: formData.phone.trim(),
-        email: formData.email.trim() || undefined,
-        companyName: formData.companyName.trim() || undefined,
-        note: formData.requirements.trim() || undefined,
-        pageUrl: typeof window !== 'undefined' ? window.location.href : undefined,
-      });
-      setIsSubmitted(true);
-      toast.success('Đã gửi yêu cầu đăng ký sử dụng phần mềm thành công!');
+      const created = await submit({ leadSource: 'news_software_register', note: requirements.trim() || undefined });
+      if (!created) {
+        toast.error('Vui lòng kiểm tra lại thông tin đăng ký');
+        return;
+      }
+      toast.success('Đã tạo tài khoản doanh nghiệp thành công!');
     } catch (err) {
       showErrorToast(err);
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
   const handleReset = () => {
-    setFormData(INITIAL_FORM);
-    setErrors({});
-    setIsSubmitted(false);
+    reset();
+    setRequirements('');
   };
 
   return (
@@ -137,27 +65,8 @@ export function NewsSoftwareRegistrationForm() {
       </div>
 
       <div className="bg-linear-to-b from-teal-50/40 via-white to-white p-5 sm:p-6">
-        {isSubmitted ? (
-          /* Màn hình gửi thành công */
-          <div className="py-4 text-center space-y-4">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 shadow-sm">
-              <CheckCircle2 className="h-8 w-8" />
-            </div>
-            <div className="space-y-1.5">
-              <h4 className="text-base font-bold text-slate-900">Gửi yêu cầu thành công!</h4>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Cảm ơn <span className="font-semibold text-slate-900">{formData.fullName}</span> (
-                <span className="font-medium text-slate-700">{formData.companyName}</span>). Đội ngũ chuyên gia XTTECH sẽ liên hệ qua SĐT{' '}
-                <span className="font-semibold text-primary">{formData.phone}</span> để tư vấn demo trực tiếp.
-              </p>
-            </div>
-            <div className="pt-2">
-              <Button type="button" variant="outline" size="sm" onClick={handleReset} className="gap-1.5 text-xs">
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>Gửi thêm yêu cầu khác</span>
-              </Button>
-            </div>
-          </div>
+        {createdAccount ? (
+          <AccountCreatedView account={createdAccount} />
         ) : (
           /* Form nhập liệu */
           <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
@@ -166,9 +75,9 @@ export function NewsSoftwareRegistrationForm() {
               label="Họ và tên *"
               type="text"
               placeholder="VD: Nguyễn Văn A"
-              value={formData.fullName}
-              onChange={(e) => handleChange('fullName', e.target.value)}
-              error={errors.fullName}
+              value={values.adminFullName}
+              onChange={(e) => setField('adminFullName', e.target.value)}
+              error={errors.adminFullName}
               fullWidth
               className="h-9.5 text-xs bg-white border-slate-300 shadow-2xs"
             />
@@ -178,9 +87,9 @@ export function NewsSoftwareRegistrationForm() {
               label="Số điện thoại *"
               type="tel"
               placeholder="VD: 0987 654 321"
-              value={formData.phone}
-              onChange={(e) => handleChange('phone', e.target.value)}
-              error={errors.phone}
+              value={values.adminPhoneNumber}
+              onChange={(e) => setField('adminPhoneNumber', e.target.value)}
+              error={errors.adminPhoneNumber}
               fullWidth
               className="h-9.5 text-xs bg-white border-slate-300 shadow-2xs"
             />
@@ -190,9 +99,9 @@ export function NewsSoftwareRegistrationForm() {
               label="Email *"
               type="email"
               placeholder="VD: contact@doanhnghiep.vn"
-              value={formData.email}
-              onChange={(e) => handleChange('email', e.target.value)}
-              error={errors.email}
+              value={values.adminEmail}
+              onChange={(e) => setField('adminEmail', e.target.value)}
+              error={errors.adminEmail}
               fullWidth
               className="h-9.5 text-xs bg-white border-slate-300 shadow-2xs"
             />
@@ -202,11 +111,20 @@ export function NewsSoftwareRegistrationForm() {
               label="Tên doanh nghiệp / Xưởng *"
               type="text"
               placeholder="VD: Công ty Nhôm Kính Thịnh Phát"
-              value={formData.companyName}
-              onChange={(e) => handleChange('companyName', e.target.value)}
-              error={errors.companyName}
+              value={values.name}
+              onChange={(e) => setField('name', e.target.value)}
+              onBlur={verifyCode}
+              error={errors.name}
               fullWidth
               className="h-9.5 text-xs bg-white border-slate-300 shadow-2xs"
+            />
+
+            <AccountFields
+              values={values}
+              errors={errors}
+              onChange={setField}
+              onCodeBlur={verifyCode}
+              inputClassName="h-9.5 text-xs bg-white border-slate-300 shadow-2xs"
             />
 
             {/* Yêu cầu cụ thể */}
@@ -214,8 +132,9 @@ export function NewsSoftwareRegistrationForm() {
               label="Yêu cầu cụ thể"
               rows={3}
               placeholder="Mô tả nhu cầu quản lý: quy mô thợ, kho vật tư, tính giá thành, tiến độ công trình..."
-              value={formData.requirements}
-              onChange={(e) => handleChange('requirements', e.target.value)}
+              value={requirements}
+              onChange={(e) => setRequirements(e.target.value)}
+              maxLength={2000}
               fullWidth
               className="text-xs resize-none bg-white border-slate-300 shadow-2xs"
             />
@@ -230,7 +149,7 @@ export function NewsSoftwareRegistrationForm() {
                 className="w-full gap-2 text-xs sm:text-sm font-extrabold py-3.5 rounded-xl bg-linear-to-r from-[#03444d] via-primary to-teal-600 shadow-lg shadow-primary/35 hover:shadow-xl hover:shadow-primary/45 hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer"
               >
                 <Send className="h-4 w-4" />
-                <span>Đăng ký ngay</span>
+                <span>Đăng ký tài khoản miễn phí</span>
               </Button>
 
               <div className="flex items-center justify-between pt-1 text-[11px] text-slate-500">

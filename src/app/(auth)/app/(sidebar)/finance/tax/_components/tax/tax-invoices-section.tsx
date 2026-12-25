@@ -25,6 +25,7 @@ import { getErrorMessage, showErrorToast, showSuccessToast } from '@/utils';
 import { InvoiceLinesDrawer, InvoiceReceiptForm } from '@/components/finance/invoice-lines';
 import type { ReceiptPrefill } from '@/components/warehouse/receipt-form/receipt-rows';
 import { TaxInvoiceDrawer } from './tax-invoice-drawer';
+import { DueDateDrawer } from './tax-invoice-due';
 import { TaxInvoicesTable } from './tax-invoices-table';
 import { TAX_INVOICE_FILTER_GROUPS } from './tax.constants';
 
@@ -66,6 +67,7 @@ export function TaxInvoicesSection({
   const [deletingInvoice, setDeletingInvoice] = useState<TaxInvoice | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [linesInvoice, setLinesInvoice] = useState<TaxInvoice | null>(null);
+  const [dueInvoice, setDueInvoice] = useState<TaxInvoice | null>(null);
   const [receiptPrefill, setReceiptPrefill] = useState<ReceiptPrefill | null>(null);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -226,6 +228,7 @@ export function TaxInvoicesSection({
           onDelete={setDeletingInvoice}
           onOpenVoucherDetail={onOpenVoucherDetail}
           onOpenLines={setLinesInvoice}
+          onChangeDueDate={setDueInvoice}
         />
       </TabState>
 
@@ -247,6 +250,8 @@ export function TaxInvoicesSection({
           setLinesInvoice(inv);
         }}
       />
+
+      <DueDateDrawer invoice={dueInvoice} onClose={() => setDueInvoice(null)} onSaved={() => void refetch()} />
 
       <InvoiceLinesDrawer
         invoice={linesInvoice}

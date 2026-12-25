@@ -12,7 +12,6 @@ import { ALBUM_ALL, ALBUM_VIDEOS, useMediaLibrary } from './use-media-library';
 interface Props {
   /** assetId -> số thứ tự đã chọn; việc chọn nằm ở ô soạn (ảnh chọn xong hiện ở dải xem trước phía trên) */
   selected: ReadonlyMap<string, number>;
-  loadingIds: Readonly<Record<string, true>>;
   /** Tổng số tệp đang chờ gửi trong ô soạn */
   count: number;
   sending: boolean;
@@ -29,7 +28,7 @@ const albumTitle = (id: string, albums: ReturnType<typeof useMediaLibrary>['albu
 };
 
 /** Bảng chọn ảnh/video nằm ngay dưới ô soạn tin (như Messenger): lưới toàn bộ thư viện máy, chọn nhiều có đánh số, đổi album */
-export function MediaPickerPanel({ selected, loadingIds, count, sending, onToggle, onSend, onClose }: Props) {
+export function MediaPickerPanel({ selected, count, sending, onToggle, onSend, onClose }: Props) {
   const lib = useMediaLibrary();
   const [albumOpen, setAlbumOpen] = useState(false);
   const closeRef = useRef(onClose);
@@ -101,7 +100,6 @@ export function MediaPickerPanel({ selected, loadingIds, count, sending, onToggl
           <MediaGrid
             items={lib.items}
             selected={selected}
-            loadingIds={loadingIds}
             hasMore={lib.hasMore}
             loading={lib.loading}
             padBottom={count > 0}

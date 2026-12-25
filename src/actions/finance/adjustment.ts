@@ -1,6 +1,8 @@
 import api from '@/utils/api';
 import type {
   AdjustmentWorkspace,
+  DataListResponse,
+  PendingReturnTax,
   PurchaseAdjustment,
   PurchaseAdjustmentDetail,
   PurchaseAdjustmentInput,
@@ -13,6 +15,15 @@ const ADJUSTMENTS = '/api/v1/finance/purchase-adjustments';
 
 export const getAdjustmentWorkspace = async (taxInvoiceId: number): Promise<AdjustmentWorkspace> => {
   const response = await api.get<AdjustmentWorkspace>(`${ADJUSTMENTS}/workspace`, { params: { taxInvoiceId } });
+  return response.data;
+};
+
+export const getPendingReturnTaxes = async (params: {
+  supplierId?: number;
+  offset: number;
+  limit: number;
+}): Promise<DataListResponse<PendingReturnTax>> => {
+  const response = await api.get<DataListResponse<PendingReturnTax>>(`${ADJUSTMENTS}/pending-returns`, { params });
   return response.data;
 };
 

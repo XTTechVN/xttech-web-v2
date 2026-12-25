@@ -280,6 +280,8 @@ export interface SettlementWorkspace {
   candidatesTruncated: boolean;
   suggestedAllocations: SettlementAllocationInput[];
   draft: PurchaseSettlementDetail | null;
+  /** Hóa đơn từng ghi sổ là cước chở hàng, kể cả đã hủy */
+  hasFreightHistory: boolean;
   history: PurchaseSettlement[];
   pendingMode: ShortageMode | null;
   pendingAmount: number;

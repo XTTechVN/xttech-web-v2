@@ -17,6 +17,8 @@ export interface ModalProps {
   footer?: React.ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
   closeOnOverlayClick?: boolean;
+  /** false: bấm nền, Esc và Back không đóng; chỉ còn các nút bấm đóng được. */
+  dismissible?: boolean;
   disabled?: boolean;
   className?: string;
   containerClassName?: string;
@@ -40,6 +42,7 @@ const Modal: React.FC<ModalProps> = ({
   size = 'md',
   closeOnOverlayClick = true,
   disabled = false,
+  dismissible = true,
   className,
   containerClassName,
   bodyClassName,
@@ -53,19 +56,19 @@ const Modal: React.FC<ModalProps> = ({
   }, []);
 
   // Khóa cuộn trang và đứng vào ngăn xếp lớp nổi: Esc chỉ đóng lớp trên cùng, không kéo theo drawer bên dưới
-  const closeRef = useRef({ onClose, disabled });
+  const closeRef = useRef({ onClose, locked: disabled || !dismissible });
   useEffect(() => {
-    closeRef.current = { onClose, disabled };
+    closeRef.current = { onClose, locked: disabled || !dismissible };
   });
   useEffect(() => {
     if (!isOpen) return;
-    // Back đóng modal như Esc; đang `disabled` (vd đang lưu) thì giữ nguyên modal
+    // Back đóng modal như Esc; đang `disabled` (vd đang lưu) hoặc không cho bỏ qua thì giữ nguyên modal
     const layer = pushLayer(() => {
-      if (!closeRef.current.disabled) closeRef.current.onClose();
+      if (!closeRef.current.locked) closeRef.current.onClose();
     });
     lockScroll();
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isTopLayer(layer) && !closeRef.current.disabled) closeRef.current.onClose();
+      if (e.key === 'Escape' && isTopLayer(layer) && !closeRef.current.locked) closeRef.current.onClose();
     };
     // Cùng nghe trên document như Drawer / Select: nghe trên window thì lớp trên đã đóng xong, Modal đóng theo
     document.addEventListener('keydown', handleKeyDown);
@@ -104,7 +107,7 @@ const Modal: React.FC<ModalProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            onClick={closeOnOverlayClick && !disabled ? onClose : undefined}
+            onClick={closeOnOverlayClick && dismissible && !disabled ? onClose : undefined}
             className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
           />
 

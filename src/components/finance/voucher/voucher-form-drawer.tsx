@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ConfirmDiscard, Drawer, DrawerBody, DrawerHeader, TabState } from '@/components-remake';
 import { getVoucher } from '@/actions/finance';
 import type { VoucherDetail, VoucherType } from '@/types';
-import type { VoucherEditorMode } from '@/components/finance/voucher-editor';
+import type { VoucherEditorMode, VoucherPrefill } from '@/components/finance/voucher-editor';
 import { VoucherFormBody } from './voucher-form-body';
 
 export interface VoucherFormDrawerProps {
@@ -17,6 +17,8 @@ export interface VoucherFormDrawerProps {
   defaultVoucherType?: VoucherType;
   defaultBankAccountId?: number | null;
   defaultHasValidInvoice?: boolean;
+  /** Điền sẵn chứng từ ngân hàng mới, luôn mở ở chế độ Kế toán */
+  prefill?: VoucherPrefill | null;
   onSuccess?: (voucher: VoucherDetail) => void;
 }
 
@@ -29,6 +31,7 @@ export function VoucherFormDrawer({
   defaultVoucherType = 'cash_payment',
   defaultBankAccountId = null,
   defaultHasValidInvoice = false,
+  prefill = null,
   onSuccess,
 }: VoucherFormDrawerProps) {
   const shouldFetch = isOpen && Boolean(voucherId) && !initialData;
@@ -37,6 +40,10 @@ export function VoucherFormDrawer({
     queryFn: () => getVoucher(voucherId as number),
     enabled: shouldFetch,
   });
+
+  const mode: VoucherEditorMode = prefill ? 'accountant' : defaultMode;
+  const voucherType = prefill?.voucherType ?? defaultVoucherType;
+  const prefillKey = prefill ? `-${prefill.bankAccountId}-${prefill.date}-${prefill.amount}` : '';
 
   const resolvedData = initialData || fetchedVoucher || null;
   // Đang sửa mà chưa có dữ liệu (đang tải, lỗi, mất mạng) thì không dựng form: form trống sẽ lưu thành chứng từ mới
@@ -77,12 +84,13 @@ export function VoucherFormDrawer({
             </DrawerBody>
           ) : (
             <VoucherFormBody
-              key={`${resolvedData?.id ?? 'new'}-${defaultMode}-${defaultVoucherType}-${defaultBankAccountId ?? ''}-${defaultHasValidInvoice}`}
+              key={`${resolvedData?.id ?? 'new'}-${mode}-${voucherType}-${defaultBankAccountId ?? ''}-${defaultHasValidInvoice}${prefillKey}`}
               initialData={resolvedData}
-              defaultMode={defaultMode}
-              defaultVoucherType={defaultVoucherType}
+              defaultMode={mode}
+              defaultVoucherType={voucherType}
               defaultBankAccountId={defaultBankAccountId}
               defaultHasValidInvoice={defaultHasValidInvoice}
+              prefill={prefill}
               onClose={onClose}
               onCancel={requestClose}
               onDirtyChange={handleDirtyChange}

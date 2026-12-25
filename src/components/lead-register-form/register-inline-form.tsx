@@ -1,96 +1,44 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Send, X } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { submitPublicLeadRegistration } from '@/actions';
 import { Input } from '@/components/input';
+import { AccountCreatedView, AccountFields } from '@/components/organization-register';
+import { useOrganizationRegister } from '@/hooks/use-organization-register';
 import { showErrorToast } from '@/utils/error';
-import { isValidEmail, isValidVnPhone } from '@/utils/validators';
 import { RegisterCountdownBanner } from './register-countdown-banner';
-import {
-  INITIAL_REGISTER_FORM,
-  type RegisterFormErrors,
-  type RegisterFormState,
-  type RegisterInlineFormProps,
-} from './register-form.types';
-import { RegisterSuccessView } from './register-success-view';
+import type { RegisterInlineFormProps } from './register-form.types';
 
 export function RegisterInlineForm({
   onBack,
   variant = 'inline',
   onSuccess,
+  onLockChange,
 }: RegisterInlineFormProps) {
-  const [formData, setFormData] = useState<RegisterFormState>(INITIAL_REGISTER_FORM);
-  const [errors, setErrors] = useState<RegisterFormErrors>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const { values, errors, isSubmitting, createdAccount, setField, verifyCode, submit } = useOrganizationRegister();
+  const [note, setNote] = useState('');
 
-  const validate = (): boolean => {
-    const newErrors: RegisterFormErrors = {};
-
-    if (!formData.fullName.trim()) {
-      newErrors.fullName = 'Vui lòng nhập họ và tên';
-    }
-
-    if (!formData.phone.trim()) {
-      newErrors.phone = 'Vui lòng nhập số điện thoại';
-    } else if (!isValidVnPhone(formData.phone)) {
-      newErrors.phone = 'Số điện thoại không đúng định dạng';
-    }
-
-    if (formData.email.trim() && !isValidEmail(formData.email)) {
-      newErrors.email = 'Email không hợp lệ';
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleChange = (field: keyof RegisterFormState, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: undefined }));
-    }
-  };
+  const isLocked = isSubmitting || createdAccount !== null;
+  useEffect(() => {
+    if (!isLocked) return;
+    onLockChange?.(true);
+    return () => onLockChange?.(false);
+  }, [isLocked, onLockChange]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
-
-    setIsSubmitting(true);
     try {
-      await submitPublicLeadRegistration({
-        source: 'hero_software_register',
-        fullName: formData.fullName.trim(),
-        phone: formData.phone.trim(),
-        email: formData.email.trim() || undefined,
-        companyName: formData.companyName.trim() || undefined,
-        note: formData.note.trim() || undefined,
-        pageUrl: typeof window !== 'undefined' ? window.location.href : undefined,
-      });
-      setIsSubmitted(true);
+      const created = await submit({ leadSource: 'hero_software_register', note: note.trim() || undefined });
+      if (!created) return;
       onSuccess?.();
-      toast.success('Đăng ký nhận phần mềm thành công! Đội ngũ XTTECH sẽ liên hệ hỗ trợ bạn ngay.');
+      toast.success('Đã tạo tài khoản doanh nghiệp thành công!');
     } catch (err) {
       showErrorToast(err);
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
-  const handleReset = () => {
-    setFormData(INITIAL_REGISTER_FORM);
-    setErrors({});
-    setIsSubmitted(false);
-  };
-
   const isCompact = variant === 'compact';
-
-  const handleBack = () => {
-    setErrors({});
-    onBack();
-  };
 
   return (
     <div
@@ -104,7 +52,7 @@ export function RegisterInlineForm({
         <div className="relative z-30 flex items-center justify-between border-b border-slate-100 pb-2">
           <button
             type="button"
-            onClick={handleBack}
+            onClick={onBack}
             className="inline-flex items-center gap-1.5 py-2 pr-3 text-xs font-bold text-slate-600 hover:text-primary active:text-primary transition-colors cursor-pointer touch-manipulation group"
           >
             <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
@@ -113,7 +61,7 @@ export function RegisterInlineForm({
 
           <button
             type="button"
-            onClick={handleBack}
+            onClick={onBack}
             aria-label="Đóng form"
             className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-700 active:bg-slate-200 transition-colors cursor-pointer touch-manipulation"
           >
@@ -122,10 +70,10 @@ export function RegisterInlineForm({
         </div>
       )}
 
-      {isSubmitted ? (
-        <RegisterSuccessView formData={formData} onReset={handleReset} onBack={handleBack} />
+      {createdAccount ? (
+        <AccountCreatedView account={createdAccount} onClose={onBack} />
       ) : (
-        <form onSubmit={handleSubmit} className={variant === 'inline' ? 'space-y-3 pt-3' : 'space-y-3'}>
+        <form onSubmit={handleSubmit} className={variant === 'inline' ? 'space-y-3 pt-3' : 'space-y-3'} noValidate>
           {!isCompact && <RegisterCountdownBanner />}
 
           <div className={isCompact ? 'text-center' : undefined}>
@@ -149,9 +97,11 @@ export function RegisterInlineForm({
             <Input
               label="Họ và tên *"
               placeholder="VD: Nguyễn Văn An"
-              value={formData.fullName}
-              onChange={(e) => handleChange('fullName', e.target.value)}
-              error={errors.fullName}
+              value={values.adminFullName}
+              onChange={(e) => setField('adminFullName', e.target.value)}
+              error={errors.adminFullName}
+              maxLength={100}
+              autoComplete="name"
               fullWidth
               className="h-9 text-xs"
             />
@@ -161,38 +111,53 @@ export function RegisterInlineForm({
                 label="Số điện thoại *"
                 type="tel"
                 placeholder="VD: 0987 654 321"
-                value={formData.phone}
-                onChange={(e) => handleChange('phone', e.target.value)}
-                error={errors.phone}
+                value={values.adminPhoneNumber}
+                onChange={(e) => setField('adminPhoneNumber', e.target.value)}
+                error={errors.adminPhoneNumber}
+                autoComplete="tel"
                 fullWidth
                 className="h-9 text-xs"
               />
               <Input
-                label="Email (tùy chọn)"
+                label="Email *"
                 type="email"
                 placeholder="VD: contact@doanhnghiep.vn"
-                value={formData.email}
-                onChange={(e) => handleChange('email', e.target.value)}
-                error={errors.email}
+                value={values.adminEmail}
+                onChange={(e) => setField('adminEmail', e.target.value)}
+                error={errors.adminEmail}
+                autoComplete="email"
                 fullWidth
                 className="h-9 text-xs"
               />
             </div>
 
             <Input
-              label="Tên doanh nghiệp / Xưởng"
+              label="Tên doanh nghiệp / Xưởng *"
               placeholder="VD: Công ty Nhôm Kính Thịnh Phát"
-              value={formData.companyName}
-              onChange={(e) => handleChange('companyName', e.target.value)}
+              value={values.name}
+              onChange={(e) => setField('name', e.target.value)}
+              onBlur={verifyCode}
+              error={errors.name}
+              maxLength={255}
+              autoComplete="organization"
               fullWidth
               className="h-9 text-xs"
+            />
+
+            <AccountFields
+              values={values}
+              errors={errors}
+              onChange={setField}
+              onCodeBlur={verifyCode}
+              inputClassName="h-9 text-xs"
             />
 
             <Input
               label="Nhu cầu cụ thể của xưởng"
               placeholder="VD: Bóc tách cửa nhôm, thẻ cắt A4, quản lý thợ & kho vật tư..."
-              value={formData.note}
-              onChange={(e) => handleChange('note', e.target.value)}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={2000}
               fullWidth
               className="h-9 text-xs"
             />
@@ -208,7 +173,7 @@ export function RegisterInlineForm({
                 <span>Đang xử lý đăng ký...</span>
               ) : (
                 <>
-                  <span>Đăng ký sử dụng miễn phí</span>
+                  <span>Đăng ký tài khoản miễn phí</span>
                   <Send className="h-4 w-4" />
                 </>
               )}

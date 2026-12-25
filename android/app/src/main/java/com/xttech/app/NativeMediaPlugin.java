@@ -6,6 +6,10 @@ import android.content.ContentUris;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.ImageDecoder;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -16,6 +20,7 @@ import android.util.Log;
 import android.util.Size;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 import androidx.core.content.ContextCompat;
 
 import com.getcapacitor.JSArray;
@@ -28,13 +33,18 @@ import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -45,6 +55,7 @@ import java.util.concurrent.Future;
  *
  * Không tải tệp qua URL (WebView của app chạy từ máy chủ từ xa): thumbnail trả dạng data URL nhỏ, còn tệp gốc đọc từng
  * khúc base64 (prepareAsset -> readChunk -> releaseAsset) để video lớn không phải nằm trọn trong một lần gọi cầu nối.
+ * Có `maxSide` thì ảnh được thu nhỏ và nén JPEG vào tệp tạm trước khi đọc; GIF và ảnh trong suốt giữ nguyên.
  */
 @CapacitorPlugin(
     name = "NativeMedia",
@@ -75,7 +86,35 @@ public class NativeMediaPlugin extends Plugin {
     private static final String TYPE_SELECTION = "(" + MediaStore.Files.FileColumns.MEDIA_TYPE + "=" + MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE
         + " OR " + MediaStore.Files.FileColumns.MEDIA_TYPE + "=" + MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO + ")";
 
+    private static final int IMAGE_QUALITY = 82;
+    private static final long RESIZE_MIN_BYTES = 500 * 1024;
+
     private static final ExecutorService THUMB_POOL = Executors.newFixedThreadPool(4);
+    /** Thu nhỏ lần lượt từng ảnh: nhiều ảnh lớn giải mã cùng lúc dễ hết bộ nhớ. */
+    private static final ExecutorService RESIZE_POOL = Executors.newSingleThreadExecutor();
+
+    private File exportDir() {
+        return new File(getContext().getCacheDir(), "xt-media");
+    }
+
+    @Override
+    public void load() {
+        super.load();
+        // Dọn tệp tạm còn sót của lần chạy trước
+        File[] left = exportDir().listFiles();
+        if (left != null) for (File f : left) f.delete();
+    }
+
+    /** Tệp tạm do prepareAsset tạo; null nếu đường dẫn nằm ngoài thư mục tạm. */
+    @Nullable
+    private File exportedFile(String handle) {
+        try {
+            File file = new File(handle).getCanonicalFile();
+            return exportDir().getCanonicalFile().equals(file.getParentFile()) ? file : null;
+        } catch (IOException e) {
+            return null;
+        }
+    }
 
     // ------------------------------------------------------------------
     // Quyền
@@ -384,28 +423,131 @@ public class NativeMediaPlugin extends Plugin {
             int mediaType = c.getInt(0);
             String name = c.getString(1);
             String mime = c.getString(2);
-            JSObject ret = new JSObject();
-            ret.put("handle", uriFor(id, mediaType).toString());
-            ret.put("name", name == null ? "media-" + id : name);
-            ret.put("mimeType", mime == null ? "application/octet-stream" : mime);
-            ret.put("size", c.getLong(3));
-            call.resolve(ret);
+            Uri uri = uriFor(id, mediaType);
+            JSObject original = new JSObject();
+            original.put("handle", uri.toString());
+            original.put("name", name == null ? "media-" + id : name);
+            original.put("mimeType", mime == null ? "application/octet-stream" : mime);
+            original.put("size", c.getLong(3));
+            int maxSide = call.getInt("maxSide", 0);
+            // Ảnh JPEG/PNG/WebP vốn đã nhẹ thì khỏi nén lại (cùng ngưỡng với `compressImage` ở web); HEIC luôn đổi sang JPEG
+            boolean light = c.getLong(3) > 0 && c.getLong(3) < RESIZE_MIN_BYTES && mime != null && mime.matches("image/(jpeg|png|webp)");
+            if (maxSide <= 0 || light || mediaType != MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE || "image/gif".equals(mime)) {
+                call.resolve(original);
+                return;
+            }
+            String baseName = name == null ? "media-" + id : name.replaceFirst("\\.[^.]+$", "");
+            RESIZE_POOL.execute(() -> {
+                JSObject resized = resizeImage(uri, maxSide, baseName);
+                call.resolve(resized == null ? original : resized);
+            });
         } catch (Exception e) {
             Log.w(TAG, "prepareAsset lỗi", e);
             call.reject("Không mở được tệp");
         }
     }
 
+    /** Thu nhỏ ảnh (đã xoay đúng chiều) ra JPEG trong thư mục tạm; null nếu ảnh trong suốt hoặc lỗi, khi đó dùng tệp gốc. */
+    @Nullable
+    private JSObject resizeImage(Uri uri, int maxSide, String baseName) {
+        Bitmap bitmap = null;
+        File out = null;
+        try {
+            ContentResolver cr = getContext().getContentResolver();
+            bitmap = Build.VERSION.SDK_INT >= 28 ? decodeModern(cr, uri, maxSide) : decodeLegacy(cr, uri, maxSide);
+            if (bitmap == null || bitmap.hasAlpha()) return null;
+            File dir = exportDir();
+            if (!dir.isDirectory() && !dir.mkdirs()) return null;
+            out = new File(dir, UUID.randomUUID() + ".jpg");
+            try (FileOutputStream stream = new FileOutputStream(out)) {
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, IMAGE_QUALITY, stream)) throw new IOException("Không nén được ảnh");
+            }
+            JSObject ret = new JSObject();
+            ret.put("handle", out.getAbsolutePath());
+            ret.put("name", baseName + ".jpg");
+            ret.put("mimeType", "image/jpeg");
+            ret.put("size", out.length());
+            ret.put("resized", true);
+            return ret;
+        } catch (Exception | OutOfMemoryError e) {
+            Log.w(TAG, "Không thu nhỏ được ảnh, dùng tệp gốc", e);
+            if (out != null) out.delete();
+            return null;
+        } finally {
+            if (bitmap != null) bitmap.recycle();
+        }
+    }
+
+    /** ImageDecoder tự áp hướng xoay EXIF và đọc được HEIC. */
+    @RequiresApi(28)
+    private static Bitmap decodeModern(ContentResolver cr, Uri uri, int maxSide) throws IOException {
+        return ImageDecoder.decodeBitmap(ImageDecoder.createSource(cr, uri), (decoder, info, source) -> {
+            decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+            int width = info.getSize().getWidth();
+            int height = info.getSize().getHeight();
+            float scale = Math.min(1f, (float) maxSide / Math.max(width, height));
+            if (scale < 1f) decoder.setTargetSize(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
+        });
+    }
+
+    @Nullable
+    private static Bitmap decodeLegacy(ContentResolver cr, Uri uri, int maxSide) throws IOException {
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        try (InputStream in = cr.openInputStream(uri)) {
+            BitmapFactory.decodeStream(in, null, options);
+        }
+        int longest = Math.max(options.outWidth, options.outHeight);
+        if (longest <= 0) return null;
+        // Giải mã ở cỡ gần nhất không nhỏ hơn đích rồi mới co về đúng cỡ
+        options.inJustDecodeBounds = false;
+        options.inSampleSize = Math.max(1, Integer.highestOneBit(longest / maxSide));
+        Bitmap decoded;
+        try (InputStream in = cr.openInputStream(uri)) {
+            decoded = BitmapFactory.decodeStream(in, null, options);
+        }
+        if (decoded == null) return null;
+        Matrix matrix = new Matrix();
+        float scale = Math.min(1f, (float) maxSide / Math.max(decoded.getWidth(), decoded.getHeight()));
+        matrix.postScale(scale, scale);
+        try (InputStream in = cr.openInputStream(uri)) {
+            if (in != null) applyOrientation(matrix, new ExifInterface(in).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL));
+        }
+        Bitmap result = Bitmap.createBitmap(decoded, 0, 0, decoded.getWidth(), decoded.getHeight(), matrix, true);
+        if (result != decoded) decoded.recycle();
+        return result;
+    }
+
+    private static void applyOrientation(Matrix matrix, int orientation) {
+        switch (orientation) {
+            case ExifInterface.ORIENTATION_FLIP_HORIZONTAL: matrix.postScale(-1, 1); break;
+            case ExifInterface.ORIENTATION_ROTATE_180: matrix.postRotate(180); break;
+            case ExifInterface.ORIENTATION_FLIP_VERTICAL: matrix.postScale(1, -1); break;
+            case ExifInterface.ORIENTATION_TRANSPOSE: matrix.postRotate(90); matrix.postScale(-1, 1); break;
+            case ExifInterface.ORIENTATION_ROTATE_90: matrix.postRotate(90); break;
+            case ExifInterface.ORIENTATION_TRANSVERSE: matrix.postRotate(-90); matrix.postScale(-1, 1); break;
+            case ExifInterface.ORIENTATION_ROTATE_270: matrix.postRotate(-90); break;
+            default: break;
+        }
+    }
+
+    private ParcelFileDescriptor openHandle(String handle) throws IOException {
+        if (handle.startsWith(HANDLE_PREFIX)) return getContext().getContentResolver().openFileDescriptor(Uri.parse(handle), "r");
+        File file = exportedFile(handle);
+        if (file == null) throw new IOException("Mã tệp không hợp lệ");
+        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+    }
+
     @PluginMethod
     public void readChunk(PluginCall call) {
         String handle = call.getString("handle", "");
-        if (handle == null || !handle.startsWith(HANDLE_PREFIX)) {
+        if (handle == null || (!handle.startsWith(HANDLE_PREFIX) && exportedFile(handle) == null)) {
             call.reject("Mã tệp không hợp lệ");
             return;
         }
         long offset = Math.max(0L, call.getData().optLong("offset", 0L));
         int length = Math.min(MAX_CHUNK, Math.max(1, call.getInt("length", MAX_CHUNK)));
-        try (ParcelFileDescriptor pfd = getContext().getContentResolver().openFileDescriptor(Uri.parse(handle), "r");
+        try (ParcelFileDescriptor pfd = openHandle(handle);
              FileInputStream in = new FileInputStream(pfd.getFileDescriptor())) {
             FileChannel channel = in.getChannel();
             channel.position(offset);
@@ -423,9 +565,12 @@ public class NativeMediaPlugin extends Plugin {
         }
     }
 
-    /** Android đọc thẳng từ MediaStore, không có tệp tạm để dọn (giữ hàm cho cùng API với iOS). */
+    /** Xóa tệp tạm của ảnh đã thu nhỏ; tệp gốc đọc thẳng từ MediaStore thì không có gì để dọn. */
     @PluginMethod
     public void releaseAsset(PluginCall call) {
+        String handle = call.getString("handle", "");
+        File file = handle == null || handle.startsWith(HANDLE_PREFIX) ? null : exportedFile(handle);
+        if (file != null) file.delete();
         call.resolve();
     }
 }

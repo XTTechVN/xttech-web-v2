@@ -80,7 +80,7 @@ export function TaxInvoiceDrawerForm({
   const [partnerName, setPartnerName] = useState(invoice?.partnerName || '');
   const [partnerAddress, setPartnerAddress] = useState(invoice?.partnerAddress || '');
   const [taxableAmount, setTaxableAmount] = useState<number>(invoice?.taxableAmount ?? 0);
-  const [vatRate, setVatRate] = useState<VatRate | ''>(invoice?.vatRate || '8');
+  const [vatRate, setVatRate] = useState<VatRate | ''>(invoice?.vatRate || '10');
   const [vatAmount, setVatAmount] = useState<number>(invoice?.vatAmount ?? 0);
   const [totalAmount, setTotalAmount] = useState<number>(invoice?.totalAmount ?? 0);
   const [vatAccountId, setVatAccountId] = useState<string>(invoice?.vatAccountId ? String(invoice.vatAccountId) : '');

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
+import { attachmentCacheGeneration, cacheAttachment, getCachedAttachment } from '@/utils/chat-blob-cache';
 import { decryptFile } from '@/utils/chat-crypto';
 import { saveBlobToDevice } from '@/utils/save-file';
 import type { ChatFileMeta } from '@/types';
@@ -10,10 +11,15 @@ export interface AttachmentRef {
   load: (attachmentId: number) => Promise<ArrayBuffer>;
 }
 
-/** Tải bản mã, giải mã ở máy và trả về Blob đúng loại */
+/** Tải bản mã, giải mã ở máy và trả về Blob đúng loại; tệp vừa gửi hoặc đã mở thì lấy từ bộ nhớ */
 export const openAttachment = async ({ attachmentId, file, load }: AttachmentRef): Promise<Blob> => {
+  const cached = getCachedAttachment(attachmentId);
+  if (cached) return cached;
+  const startedAt = attachmentCacheGeneration();
   const plain = await decryptFile(await load(attachmentId), file.key, file.iv);
-  return new Blob([plain], { type: file.mime || 'application/octet-stream' });
+  const blob = new Blob([plain], { type: file.mime || 'application/octet-stream' });
+  cacheAttachment(attachmentId, blob, startedAt);
+  return blob;
 };
 
 /** Tải bản mã, giải mã ở máy rồi lưu về thiết bị (điện thoại thì mở khay chia sẻ); ném lỗi nếu tải hoặc giải mã hỏng */
@@ -25,17 +31,19 @@ export function useAttachmentUrl(ref: AttachmentRef, enabled: boolean): { url: s
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
+  // Layout effect: tệp có sẵn trong bộ nhớ thì hiện ngay khung hình đầu, không chớp ô xám
+  useLayoutEffect(() => {
     if (!enabled) return;
     let objectUrl: string | null = null;
     let cancelled = false;
-    openAttachment(ref)
-      .then((blob) => {
-        if (cancelled) return;
-        objectUrl = URL.createObjectURL(blob);
-        setUrl(objectUrl);
-      })
-      .catch(() => !cancelled && setFailed(true));
+    const show = (blob: Blob) => {
+      if (cancelled) return;
+      objectUrl = URL.createObjectURL(blob);
+      setUrl(objectUrl);
+    };
+    const cached = getCachedAttachment(ref.attachmentId);
+    if (cached) show(cached);
+    else openAttachment(ref).then(show, () => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);

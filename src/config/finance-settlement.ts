@@ -66,6 +66,7 @@ export const ADJUSTMENT_REASON_MAP: Record<AdjustmentReason, string> = {
   discount: 'Giảm giá, chiết khấu',
   missing_goods: 'Giảm tiền cho hàng không giao',
   info_only: 'Chỉ sửa tên, địa chỉ (không ghi sổ)',
+  returned_goods: 'Trả lại hàng',
 };
 
 export const ADJUSTMENT_REASON_OPTIONS = (Object.keys(ADJUSTMENT_REASON_MAP) as AdjustmentReason[]).map((value) => ({
@@ -142,7 +143,13 @@ export const SETTLEMENT_ISSUE_MAP: Record<string, string> = {
   ORIGINAL_INVOICE_REQUIRED: 'Sửa hóa đơn, chọn hóa đơn gốc rồi quay lại.',
   ORIGINAL_HAS_ADJUSTMENT: 'Hủy (hoặc xóa nháp) hóa đơn điều chỉnh trước.',
   ADJUSTMENT_HAS_LATER: 'Hủy điều chỉnh mới hơn trước.',
-  ADJUSTMENT_HAS_RETURN: 'Đã có phiếu trả hàng nên không làm tiếp được.',
+  ADJUSTMENT_HAS_RETURN: 'Đã có phiếu trả hàng nên không làm tiếp được. Nếu đây là hóa đơn trả hàng, chọn lý do Trả lại hàng.',
+  // Hóa đơn trả hàng (máy chủ trả câu kèm số tiền)
+  RETURN_TAX_NO_RETURN:
+    'Hóa đơn gốc chưa có hàng trả nào đã duyệt để ghi giảm thuế. Nếu hàng trả trước lúc đối chiếu, lập chứng từ tay Nợ 331 / Có 1331 rồi gắn vào hóa đơn này.',
+  RETURN_TAX_EXCEEDS: 'Số tiền trên hóa đơn vượt phần còn được ghi giảm của hàng đã trả.',
+  RETURN_TAX_BELOW: 'Thuế trên hóa đơn thấp hơn thuế của hàng đã trả, phần còn lại vẫn chờ hóa đơn.',
+  RETURN_AMOUNT_MISMATCH: 'Tiền hàng trên hóa đơn khác tiền của phiếu trả.',
   ADJUSTMENT_DRAFT_EXISTS: 'Đã có bản ghi cho hóa đơn này. Mở bản đó.',
   ADJUSTMENT_NOTHING_PENDING:
     'Hóa đơn gốc không còn hàng nào đang chờ về. Nếu nhà cung cấp giảm giá cho hàng đã giao, hãy sửa hóa đơn này và đổi lý do sang giảm giá hoặc sửa sai giá, thuế.',

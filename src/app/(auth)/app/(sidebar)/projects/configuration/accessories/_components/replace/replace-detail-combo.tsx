@@ -3,23 +3,18 @@
 import { Tag } from '@/components-remake';
 import { REPLACEMENT_COMBO_STATUS_MAP, REPLACEMENT_COMBO_STATUS_TONE } from '@/config';
 import { formatAccessoryUnit, type ReplacementComboItem, type ReplacementResultCombo } from '@/types';
-import { formatCurrency } from '@/utils';
 
 interface SideProps {
   title: string;
   items: ReplacementComboItem[] | null;
-  total: number;
   oldCode: string | null;
   newCode: string | null;
 }
 
-function Side({ title, items, total, oldCode, newCode }: SideProps) {
+function Side({ title, items, oldCode, newCode }: SideProps) {
   return (
     <div className="min-w-0 flex-1">
-      <p className="mb-1 flex items-center justify-between gap-2 text-xs font-medium text-slate-500">
-        <span>{title}</span>
-        <span className="font-mono tabular-nums text-slate-600">{formatCurrency(total)}</span>
-      </p>
+      <p className="mb-1 text-xs font-medium text-slate-500">{title}</p>
       {items === null ? (
         <p className="text-xs text-slate-400">Không có dữ liệu chi tiết.</p>
       ) : (
@@ -66,8 +61,8 @@ export function ReplaceDetailCombo({ combo: c, oldCode, newCode }: { combo: Repl
       </div>
       {c.message && <p className="mt-1.5 text-xs text-amber-700 [overflow-wrap:anywhere]">{c.message}</p>}
       <div className="mt-2 flex flex-col gap-3 md:flex-row">
-        <Side title="Trước" items={c.beforeItems} total={c.beforeTotal} oldCode={oldCode} newCode={newCode} />
-        <Side title="Sau" items={c.afterItems} total={c.afterTotal} oldCode={oldCode} newCode={newCode} />
+        <Side title="Trước" items={c.beforeItems} oldCode={oldCode} newCode={newCode} />
+        <Side title="Sau" items={c.afterItems} oldCode={oldCode} newCode={newCode} />
       </div>
     </li>
   );

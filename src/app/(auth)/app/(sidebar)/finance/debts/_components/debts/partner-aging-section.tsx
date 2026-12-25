@@ -12,8 +12,10 @@ import type { ArApAgingItem } from '@/types';
 import { formatCurrency, getErrorMessage } from '@/utils';
 import { exportArApAgingExcel } from './ar-ap-export';
 import { DebtConfirmationDrawer } from './debt-confirmation-drawer';
+import { PAYABLE_AGING_NOTES } from './debts.constants';
 import { PartnerAgingTable } from './partner-aging-table';
 import { PartnerLedgerPanel } from './partner-ledger-panel';
+import { PayablesDueSection } from './payables-due-section';
 
 interface PartnerAgingSectionProps {
   kind: 'receivable' | 'payable';
@@ -80,6 +82,14 @@ export function PartnerAgingSection({
         <Tag>100% Sổ Tài chính</Tag>
       </div>
 
+      {kind === 'payable' && (
+        <ul className="space-y-0.5 text-xs text-slate-500">
+          {PAYABLE_AGING_NOTES.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      )}
+
       {isError && (
         <Alert variant="danger" title="Không thể tải báo cáo tuổi nợ">
           {getErrorMessage(error)}
@@ -93,8 +103,16 @@ export function PartnerAgingSection({
         empty={items.length === 0}
         emptyText={`Chưa có số dư công nợ ${kind === 'receivable' ? 'phải thu 131' : 'phải trả 331'} tại ngày ${asOfDate}.`}
       >
-        <PartnerAgingTable items={items} onSelectPartner={setSelectedPartner} getConfirmAction={getConfirmAction} />
+        <PartnerAgingTable kind={kind} items={items} onSelectPartner={setSelectedPartner} getConfirmAction={getConfirmAction} />
       </TabState>
+
+      {kind === 'payable' && (
+        <PayablesDueSection
+          asOfDate={asOfDate}
+          refreshSignal={refreshSignal}
+          onOpenVoucherDetail={onOpenVoucherDetail}
+        />
+      )}
 
       {confirmPartner && (
         <DebtConfirmationDrawer

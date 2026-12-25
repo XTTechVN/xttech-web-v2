@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Modal from '@/components/modal/modal';
+import { isOrganizationRegistrationEngaged } from '@/hooks/use-organization-register';
 import { RegisterInlineForm } from './register-inline-form';
 
 export interface RegisterModalProps {
@@ -17,10 +18,15 @@ export interface RegisterModalProps {
 /** Modal "Đăng ký sử dụng XT Tech XMS Fab" dùng chung cho các trang public. */
 export function RegisterModal({ isOpen, onClose, autoOpenDelayMs, autoOpenOnReachId }: RegisterModalProps) {
   const [isAutoOpen, setIsAutoOpen] = useState(false);
+  // Đang gửi hoặc đang hiện tài khoản vừa tạo: chỉ đóng bằng nút
+  const [isLocked, setIsLocked] = useState(false);
 
   useEffect(() => {
     if (autoOpenDelayMs === undefined) return;
-    const timer = window.setTimeout(() => setIsAutoOpen(true), autoOpenDelayMs);
+    const timer = window.setTimeout(() => {
+      // Khách đang điền form khác hoặc đang xem tài khoản vừa tạo thì không chen ngang
+      if (!isOrganizationRegistrationEngaged()) setIsAutoOpen(true);
+    }, autoOpenDelayMs);
     return () => window.clearTimeout(timer);
   }, [autoOpenDelayMs]);
 
@@ -31,7 +37,7 @@ export function RegisterModal({ isOpen, onClose, autoOpenDelayMs, autoOpenOnReac
     const observer = new IntersectionObserver((entries) => {
       // Chạm tới mục, hoặc đã cuộn vượt qua mục (nhảy nhanh bằng thanh dot) → mở đúng 1 lần
       if (entries.some((entry) => entry.isIntersecting || entry.boundingClientRect.top < 0)) {
-        setIsAutoOpen(true);
+        if (!isOrganizationRegistrationEngaged()) setIsAutoOpen(true);
         observer.disconnect();
       }
     });
@@ -49,13 +55,19 @@ export function RegisterModal({ isOpen, onClose, autoOpenDelayMs, autoOpenOnReac
     <Modal
       isOpen={open}
       onClose={handleClose}
+      dismissible={!isLocked}
       size="md"
       title="Đăng ký sử dụng XT Tech XMS Fab"
       className="max-w-lg border border-primary/20"
       bodyClassName="p-5 sm:p-6"
     >
       {/* key theo trạng thái mở để form reset mỗi lần mở lại */}
-      <RegisterInlineForm key={String(open)} variant="modal" onBack={handleClose} />
+      <RegisterInlineForm
+        key={String(open)}
+        variant="modal"
+        onLockChange={setIsLocked}
+        onBack={handleClose}
+      />
     </Modal>
   );
 }

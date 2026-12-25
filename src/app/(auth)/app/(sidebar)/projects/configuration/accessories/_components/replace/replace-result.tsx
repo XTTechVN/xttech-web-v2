@@ -5,7 +5,7 @@ import { Tag } from '@/components-remake';
 import { REPLACEMENT_COMBO_STATUS_MAP, REPLACEMENT_COMBO_STATUS_TONE, REPLACEMENT_RESULT_NOTICE } from '@/config';
 import type { ReplacementDetail } from '@/types';
 
-// Kết quả sau khi áp dụng thay thế: số combo đã đổi / bỏ qua và nhắc về BOM, giá trọn gói
+// Kết quả sau khi áp dụng thay thế: số combo đã đổi / bỏ qua và nhắc về BOM, giá combo
 export function ReplaceResult({ result }: { result: ReplacementDetail }) {
   const applied = result.combos.filter((c) => c.status === 'applied').length;
   const skipped = result.combos.length - applied;

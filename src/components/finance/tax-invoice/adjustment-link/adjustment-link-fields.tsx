@@ -132,6 +132,13 @@ export function AdjustmentLinkFields({ direction, value, onChange, partnerTaxCod
           <p className="text-xs text-slate-600">
             Hóa đơn giảm thì nhập số âm. Nhà cung cấp giảm tiền cho hàng không giao thì chọn lý do &quot;Giảm tiền cho hàng không giao&quot;, nhập số âm. Hóa đơn thay đổi SỐ LƯỢNG hàng trong các trường hợp khác (kể cả tăng số lượng) thì phần mềm chưa hỗ trợ, đừng chọn sửa giá; kế toán ghi tay. Một hóa đơn chiết khấu cho nhiều hóa đơn cũng ghi tay, không gán hết vào một hóa đơn.
           </p>
+          {value.reason === 'returned_goods' && (
+            <div className="space-y-1 text-xs font-medium text-slate-700">
+              <p>Nhà cung cấp lập hóa đơn cho hàng mình đã trả. Nhập số âm.</p>
+              <p>Nếu công ty mình lập hóa đơn trả hàng, đừng nhập vào đây. Phần mềm chưa hỗ trợ, báo kế toán.</p>
+              <p>Một hóa đơn trả hàng chỉ gắn một hóa đơn gốc. Nếu gộp nhiều hóa đơn gốc, đề nghị nhà cung cấp lập riêng.</p>
+            </div>
+          )}
           {value.reason === 'discount' && <p className="text-xs font-medium text-slate-700">Nhớ đính kèm thỏa thuận chiết khấu.</p>}
         </>
       )}
