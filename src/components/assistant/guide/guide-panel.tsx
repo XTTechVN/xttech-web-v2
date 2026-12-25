@@ -1,13 +1,13 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import { Minus } from 'lucide-react';
 import { Button, IconAction } from '@/components-remake';
 import { ASSISTANT_NAME } from '@/config/assistant';
 import { useGuideStore, type GuideBubble, type GuideStatus } from '@/stores/useGuideStore';
 import { cn } from '@/utils/cn';
 import { ApexBadge, ApexMark } from '../apex-mark';
+import { FloatingPanel } from '../floating-panel';
 
 const WIDTH = 360;
 const HALTED_NOTE: Record<Exclude<GuideStatus, 'running'>, string> = {
@@ -46,22 +46,16 @@ export function GuidePanel({ expanded, onExpand, onCollapse, children }: Props) 
   const inForm = running && step > 0;
   const { top, maxHeight } = placeOf(bubble, inForm);
 
-  return createPortal(
-    <div
-      data-scroll-isolated
-      role="complementary"
-      aria-label={`Hướng dẫn của ${ASSISTANT_NAME}`}
-      onKeyDown={(e) => {
-        // Esc trong khung không đóng drawer biểu mẫu; đang mở menu chọn thì để menu nhận và tự đóng
-        if (e.key === 'Escape' && !e.currentTarget.querySelector('[aria-haspopup="listbox"][aria-expanded="true"]')) e.stopPropagation();
-      }}
+  return (
+    <FloatingPanel
+      label={`Hướng dẫn của ${ASSISTANT_NAME}`}
       style={{
         maxHeight: `min(${maxHeight}px, calc(100dvh - 1rem))`,
         height: expanded ? '100%' : undefined,
         width: inForm ? `min(${WIDTH}px, calc(100vw - var(--rm-drawer-w, 440px) - 1.5rem))` : WIDTH,
       }}
       className={cn(
-        'fixed z-[55] hidden min-w-60 flex-col overflow-hidden rounded-block border border-slate-200 bg-white font-body shadow-2xl md:flex print:hidden',
+        'hidden min-w-60 md:flex',
         inForm ? 'left-2' : 'right-2',
         top ? 'top-2' : 'bottom-2',
       )}
@@ -99,7 +93,6 @@ export function GuidePanel({ expanded, onExpand, onCollapse, children }: Props) 
         </div>
       </div>
       {expanded && children}
-    </div>,
-    document.body,
+    </FloatingPanel>
   );
 }

@@ -185,6 +185,13 @@ export const ASSISTANT_FIELD_LABEL: Record<string, string> = {
 /** Nhãn riêng theo loại thẻ, thắng nhãn chung `ASSISTANT_FIELD_LABEL` */
 export const ASSISTANT_FIELD_LABEL_BY_KIND: Partial<Record<AssistantDraftKind, Record<string, string>>> = {
   ...financeFieldsByKind,
+  // `customer`: khách có sẵn; `newCustomer`: khách sẽ được tạo cùng dự án
+  'project.create': {
+    customer: 'Khách đã có',
+    newCustomer: 'Khách mới (sẽ tạo)',
+    customerAddress: 'Địa chỉ khách',
+    doorCount: 'Số cửa tạo tiếp',
+  },
 };
 
 /** Nhãn riêng theo loại bảng số liệu, thắng nhãn chung `ASSISTANT_FIELD_LABEL` */

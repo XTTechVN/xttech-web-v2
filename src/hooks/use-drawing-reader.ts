@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import {
   ASSISTANT_ATTACHMENT_MAX_DOC_BYTES,
   DRAWING_MAX_MODEL_PAGES,
+  DRAWING_REATTACH_NOTE,
   drawingDefaultMessage,
   drawingNoDoorNotice,
   drawingRangeError,
@@ -17,10 +18,14 @@ import { inspectDrawing } from '@/utils/pdf/drawing-render';
 import { DrawingConnectionError, readDrawing, type DrawingProgress } from '@/utils/pdf/read-drawing';
 import { projectIdFromPath } from '@/utils/project-doors';
 import type { useAssistantAttachments } from './use-assistant-attachments';
+import type { AssistantSend } from './use-assistant-chat';
 
 interface Candidate {
   file: File;
-  projectId: number;
+  /** Bỏ trống: chọn tệp ở ngoài dự án, chờ máy chủ xác định dự án */
+  projectId?: number;
+  /** Đã gửi tin, đang giữ tệp ở máy chờ biết dự án */
+  waiting?: boolean;
   checking: boolean;
   /** Bật: đọc tại máy, không tải tệp lên. Tắt: là tệp đính kèm thường */
   on: boolean;
@@ -36,7 +41,9 @@ interface Candidate {
   includeSkipped?: boolean;
 }
 
-type Send = (content: string, attachments: AssistantAttachment[]) => Promise<void>;
+const pendingOf = (file: File, numPages?: number) => ({
+  pendingDrawing: { fileName: file.name.slice(0, 200), numPages: numPages ?? null },
+});
 
 export function useDrawingReader(files: ReturnType<typeof useAssistantAttachments>, available: boolean) {
   const currentProject = projectIdFromPath(usePathname());
@@ -55,10 +62,10 @@ export function useDrawingReader(files: ReturnType<typeof useAssistantAttachment
   const add = (list: File[]) => {
     if (progress) return;
     setNotice('');
-    const pdf = available && currentProject !== undefined && !visible ? list.find((file) => /\.pdf$/i.test(file.name)) : undefined;
+    const pdf = available && !visible ? list.find((file) => /\.pdf$/i.test(file.name)) : undefined;
     const others = list.filter((file) => file !== pdf);
     if (others.length) files.add(others);
-    if (!pdf || currentProject === undefined) return;
+    if (!pdf) return;
 
     const ticket = ++pickRef.current;
     const base: Candidate = { file: pdf, projectId: currentProject, checking: false, on: true, localId: null };
@@ -109,10 +116,14 @@ export function useDrawingReader(files: ReturnType<typeof useAssistantAttachment
   const stop = useCallback(() => controllerRef.current?.abort(), []);
   const clearNotice = useCallback(() => setNotice(''), []);
 
-  /** Đọc hết rồi gửi tin. Trả `true` khi đã gửi; ngược lại giữ nguyên để bấm gửi lại (trang đã đọc không tốn lại) */
-  const run = async (text: string, attachments: AssistantAttachment[], send: Send): Promise<boolean> => {
-    if (!visible?.on || controllerRef.current) return false;
-    const { file, projectId, range: pageRange, includeSkipped } = visible;
+  /** Đọc vào dự án `projectId` rồi gửi tin. Trả `true` khi đã gửi; ngược lại giữ nguyên để bấm gửi lại (trang đã đọc không tốn lại) */
+  const readInto = async (projectId: number, text: string, attachments: AssistantAttachment[], send: AssistantSend): Promise<boolean> => {
+    if (controllerRef.current) return false;
+    if (!visible?.on) {
+      setNotice(DRAWING_REATTACH_NOTE); // tải lại trang hoặc đã bỏ tệp
+      return false;
+    }
+    const { file, range: pageRange, includeSkipped } = visible;
     if (rangeError) return false;
     const controller = new AbortController();
     controllerRef.current = controller;
@@ -136,7 +147,7 @@ export function useDrawingReader(files: ReturnType<typeof useAssistantAttachment
         return false;
       }
       reading = false;
-      await send(text || drawingDefaultMessage(file.name), attachments);
+      await send(text || drawingDefaultMessage(file.name), attachments, { projectId });
       setCandidate(null);
       return true;
     } catch (error) {
@@ -153,16 +164,39 @@ export function useDrawingReader(files: ReturnType<typeof useAssistantAttachment
     }
   };
 
+  /** Lần gửi từ ô nhập. Chưa biết dự án thì gửi tin trước, tệp giữ lại ở máy */
+  const run = async (text: string, attachments: AssistantAttachment[], send: AssistantSend): Promise<boolean> => {
+    if (!visible?.on || controllerRef.current) return false;
+    const projectId = visible.projectId ?? currentProject;
+    if (projectId !== undefined) return readInto(projectId, text, attachments, send);
+    const { file, numPages } = visible;
+    await send(text || drawingDefaultMessage(file.name), attachments, pendingOf(file, numPages));
+    setCandidate((current) => (current ? { ...current, waiting: true } : current));
+    return true;
+  };
+
+  /** Tin gửi bằng nút chọn khi tệp còn chờ dự án cũng phải báo máy chủ là đang giữ bản vẽ */
+  const waitingExtra = () =>
+    visible?.on && visible.waiting && currentProject === undefined ? pendingOf(visible.file, visible.numPages) : undefined;
+
+  /** Thẻ tạo dự án đã xác nhận: chỉ đọc tệp đang chờ dự án, không đọc bản vẽ chọn cho dự án khác */
+  const readWaiting = async (projectId: number, send: AssistantSend): Promise<boolean> =>
+    !!visible?.on && !!visible.waiting && visible.projectId === undefined && readInto(projectId, '', [], send);
+
   return {
     candidate: visible,
     progress,
     notice,
     /** Đang soạn ở dự án khác với lúc chọn tệp: không đọc để khỏi ghi nhầm dự án */
-    wrongProject: !!visible?.on && visible.projectId !== currentProject,
+    wrongProject: !!visible?.on && visible.projectId !== undefined && visible.projectId !== currentProject,
+    outsideProject: visible?.projectId === undefined && currentProject === undefined,
     add,
     toggle,
     discard,
     run,
+    waitingExtra,
+    readInto,
+    readWaiting,
     stop,
     clearNotice,
     setRange,

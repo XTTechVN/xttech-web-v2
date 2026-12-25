@@ -14,6 +14,7 @@ interface StudioModalHeaderProps {
   onOpenTemplatePicker?: () => void;
   sketchMode?: boolean;
   warningTabs?: StudioMainTab[];
+  actions?: React.ReactNode;
 }
 
 export const StudioModalHeader: React.FC<StudioModalHeaderProps> = ({
@@ -25,6 +26,7 @@ export const StudioModalHeader: React.FC<StudioModalHeaderProps> = ({
   onOpenTemplatePicker,
   sketchMode = false,
   warningTabs,
+  actions,
 }) => {
   const tabs = STUDIO_NAV_TABS.filter((tab) => visibleNavTabs.includes(tab.id));
 
@@ -63,6 +65,8 @@ export const StudioModalHeader: React.FC<StudioModalHeaderProps> = ({
           Chế độ phác thảo 2D
         </span>
       )}
+
+      {actions}
 
       {!sketchMode && onOpenTemplatePicker && (
         <button

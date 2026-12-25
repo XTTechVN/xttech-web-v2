@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { createPortal } from 'react-dom';
 import { ASSISTANT_NAME } from '@/config/assistant';
 import { useAssistantStatus } from '@/hooks/use-assistant-status';
+import { useStudioBridge } from '@/stores/useStudioBridge';
 import type { AssistantStatus } from '@/types';
 import { cn } from '@/utils/cn';
 import { ApexMark } from './apex-mark';
@@ -22,6 +23,9 @@ interface Props {
 function AssistantWidget({ status, userKey, onOpen, navSlot }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  // Nút "Hỏi APEX" trong Studio cũng nạp cửa sổ chat (cùng cuộc trò chuyện)
+  const studioPanel = useStudioBridge((s) => s.panelOpen);
+  if (studioPanel && !loaded) setLoaded(true);
 
   const inNav = navSlot !== undefined;
   const trigger = (

@@ -4,9 +4,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowUp, FileText, Loader2, Paperclip, Square, X } from 'lucide-react';
 import { ASSISTANT_ATTACHMENT_ACCEPT, ASSISTANT_ATTACHMENT_MAX_COUNT } from '@/config/assistant';
 import type { PendingAttachment, useAssistantAttachments } from '@/hooks/use-assistant-attachments';
+import type { AssistantSend } from '@/hooks/use-assistant-chat';
 import type { AssistantThinking } from '@/hooks/use-assistant-thinking';
 import type { useDrawingReader } from '@/hooks/use-drawing-reader';
-import type { AssistantAttachment } from '@/types';
 import { cn } from '@/utils/cn';
 import { DrawingCard } from './drawing-card';
 import { ThinkingPicker } from './thinking-picker';
@@ -30,7 +30,7 @@ interface Props {
   disabledReason?: string;
   error?: string;
   /** Gửi thành công thì xóa ô nhập và tệp; ném lỗi thì giữ nguyên để thử lại */
-  onSend: (text: string, attachments: AssistantAttachment[]) => Promise<void>;
+  onSend: AssistantSend;
   /** Đang nhận câu trả lời: nút Gửi đổi thành nút Dừng, Enter không gửi thêm */
   streaming?: boolean;
   onStop?: () => void;
@@ -91,7 +91,7 @@ export function AssistantComposer({ draft, disabled, disabledReason, error, onSe
     el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
   }, [text]);
 
-  const hasContent = !!text.trim() || files.ready.length > 0 || !!drawing.candidate?.on;
+  const hasContent = !!text.trim() || files.ready.length > 0 || (!!drawing.candidate?.on && !drawing.candidate.waiting);
   const canSend = hasContent && !files.isUploading && !disabled && !reading && !drawing.candidate?.checking && !drawing.wrongProject;
 
   const send = async () => {
