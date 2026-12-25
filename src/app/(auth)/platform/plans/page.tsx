@@ -17,12 +17,12 @@ import { NEW_PLAN, capOf, limitText, priceOf, priceText } from './_components/pl
 import { PlanDrawer } from './_components/plan-drawer';
 import { AddonsTab } from './_components/addons-tab';
 import { TrialSettings } from './_components/trial-settings';
-import { SubscriptionsTab } from './_components/subscriptions-tab';
+import { PriceListTab } from './_components/price-list-tab';
 
 const TABS = [
   { value: 'plans', label: 'Gói combo' },
-  { value: 'addons', label: 'Gói lẻ' },
-  { value: 'orgs', label: 'Doanh nghiệp đang dùng' },
+  { value: 'addons', label: 'Mua thêm' },
+  { value: 'price-list', label: 'Bảng giá chuẩn' },
 ] as const;
 
 const StatusTag = ({ p }: { p: PricingPlan }) => <Tag tone={p.active ? 'green' : 'slate'}>{p.active ? 'Đang bán' : 'Ngừng bán'}</Tag>;
@@ -81,7 +81,7 @@ export default function PlatformPlansPage() {
 
   return (
     <div className="p-4 md:p-6">
-      <PageHeading eyebrow="Doanh thu" title="Gói dịch vụ" description="Bảng giá XT Tech: gói combo, gói lẻ và gói của từng doanh nghiệp." />
+      <PageHeading eyebrow="Doanh thu" title="Gói dịch vụ" description="Bảng giá XT Tech: gói combo, mục mua thêm và giá mua lẻ. Đổi gói cho doanh nghiệp ở mục Doanh nghiệp." />
 
       {stats && plansQ.data && (
         <div className="mb-4">
@@ -109,8 +109,8 @@ export default function PlatformPlansPage() {
           </div>
         </div>
       )}
-      {tab === 'orgs' && <SubscriptionsTab plans={plans} />}
       {tab === 'addons' && <AddonsTab />}
+      {tab === 'price-list' && <PriceListTab plans={plans} loading={plansQ.isLoading} error={plansQ.isError} onRetry={() => plansQ.refetch()} />}
       {tab === 'plans' &&
         (plansQ.isLoading ? (
           <ListState kind="loading" />

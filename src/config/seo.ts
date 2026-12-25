@@ -59,7 +59,7 @@ export const PAGE_SEO_META = {
   pricing: {
     title: 'Bảng Giá Phần Mềm ERP Nhôm Kính & Xây Dựng',
     description:
-      'Bảng giá minh bạch các gói XMS Fab, XMS Build và XMS Biz. Hỗ trợ gói Miễn phí - 20 bộ cửa cho xưởng mới, đào tạo tận nơi và chính sách hoàn phí rõ ràng.',
+      'Bảng giá XTTECH: gói miễn phí Cu, các gói Ag, Au, Pt, mua lẻ theo phân hệ và mua thêm hạn mức.',
     path: '/pricing',
   },
   news: {

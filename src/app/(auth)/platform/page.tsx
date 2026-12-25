@@ -28,7 +28,7 @@ export default function PlatformOverviewPage() {
   const alerts = s
     ? [
         { count: s.trialEnding.length, text: 'doanh nghiệp hết hạn dùng thử trong 7 ngày', link: 'Xem', href: '/platform/organizations?tab=trial' },
-        { count: s.expired.length, text: 'doanh nghiệp có gói đã quá hạn', link: 'Xem gói', href: '/platform/plans' },
+        { count: s.expired.length, text: 'doanh nghiệp có gói đã quá hạn', link: 'Xem doanh nghiệp', href: '/platform/organizations' },
         { count: s.suspended.length, text: 'doanh nghiệp đang ngưng hoạt động', link: 'Mở', href: '/platform/organizations?tab=suspended' },
       ].filter((a) => a.count > 0)
     : [];

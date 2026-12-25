@@ -38,6 +38,13 @@ export interface PricingModule {
   sortOrder: number;
 }
 
+export interface RetailPrice {
+  moduleKey: string;
+  tier: string;
+  cycle: PricingCycle;
+  price: number | null; // null = tặng kèm
+}
+
 export interface PricingAddonInput {
   moduleKey: string;
   limitKey: string; // trùng khoá phân hệ
@@ -70,6 +77,8 @@ export interface OrgSubscription {
   daysLeft: number | null;
   expiringSoon: boolean;
   note: string;
+  /** Mua lẻ phân hệ; rỗng = gói trọn bộ */
+  moduleKeys: string[];
   /** Hạn mức thực dùng = gói + mua thêm (chỉ có ở API chi tiết); baseValue = riêng gói */
   limits?: (PlanLimitItem & { baseValue: number | null })[];
   usage: { users: number; projects: number; customers: number; storageBytes: number; tasks: number; vouchers: number } | null;
@@ -77,18 +86,10 @@ export interface OrgSubscription {
 
 export interface OrgSubscriptionChange {
   planId: number;
+  moduleKeys?: string[];
   cycle?: PricingCycle | null;
   expiresAt?: string | null;
   note?: string;
-}
-
-export interface OrgSubscriptionQuery {
-  search?: string;
-  planId?: number;
-  status?: 'trial' | 'active';
-  expiring?: boolean;
-  offset?: number;
-  limit?: number;
 }
 
 export interface PricingSettings {
@@ -101,14 +102,14 @@ export interface OrgAddonItem {
   quantity: number;
 }
 
-/** Gói lẻ đang mua của doanh nghiệp, kèm thông tin để hiển thị */
+/** Mục mua thêm đang mua của doanh nghiệp, kèm thông tin để hiển thị */
 export interface MySubscriptionAddon {
   addonId: number;
   quantity: number;
   moduleKey: string;
   limitKey: string;
   unitLabel: string;
-  unitQuantity: number; // mỗi đơn vị gói lẻ cộng bao nhiêu vào hạn mức
+  unitQuantity: number; // mỗi đơn vị mục mua thêm cộng bao nhiêu vào hạn mức
   priceMonth: number; // giá/tháng của một đơn vị
 }
 
@@ -118,4 +119,13 @@ export interface MySubscription {
   limits: (PlanLimitItem & { baseValue: number | null })[];
   addons: MySubscriptionAddon[];
   downgraded: { fromPlan: string; at: string } | null;
+}
+
+/** Trang bảng giá công khai */
+export type PublicPlan = Pick<PricingPlan, 'code' | 'name' | 'description' | 'firstMonthOffPct' | 'prices' | 'limits'>;
+
+export interface PublicPriceList {
+  modules: Pick<PricingModule, 'key' | 'name' | 'requiresModuleKey'>[];
+  retailPrices: RetailPrice[];
+  addons: Pick<PricingAddon, 'moduleKey' | 'unitLabel' | 'priceMonth'>[];
 }

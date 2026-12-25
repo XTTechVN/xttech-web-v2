@@ -1,8 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Tag } from '@/components-remake';
-import { getOrgSubscription, getOrgSubscriptionAddons, getPricingAddons, getPricingPlans } from '@/actions';
+import { Button, Tag } from '@/components-remake';
+import { ChangePlanDrawer } from './change-plan-drawer';
+import { getOrgSubscription, getOrgSubscriptionAddons, getPricingAddons, getPricingPlans, getRetailPrices } from '@/actions';
+import { retailTotal } from '../../../plans/_components/plan-data';
 import type { PricingCycle } from '@/types';
 
 const CYCLE: Record<PricingCycle, { label: string; months: number }> = {
@@ -25,8 +28,9 @@ function Line({ title, note, value, expiry }: { title: React.ReactNode; note?: s
   );
 }
 
-// Khối Gói đang dùng ở trang tổng quan: gói combo, từng gói lẻ, ngày hết hạn và tổng tạm tính theo bảng giá
+// Khối Gói đang dùng ở trang tổng quan: gói combo, từng mục mua thêm, ngày hết hạn và tổng tạm tính theo bảng giá
 export function PlanBlock({ orgId, standard }: { orgId: number; standard: boolean }) {
+  const [changing, setChanging] = useState(false);
   const sub = useQuery({
     queryKey: ['pricing', 'org-subscription', orgId],
     queryFn: () => getOrgSubscription(orgId),
@@ -36,25 +40,32 @@ export function PlanBlock({ orgId, standard }: { orgId: number; standard: boolea
   const plans = useQuery({ queryKey: ['pricing', 'plans'], queryFn: getPricingPlans, enabled: standard });
   const catalog = useQuery({ queryKey: ['pricing', 'addons'], queryFn: getPricingAddons, enabled: standard });
   const bought = useQuery({ queryKey: ['pricing', 'org-addons', orgId], queryFn: () => getOrgSubscriptionAddons(orgId), enabled: standard });
-  if (!standard || sub.isError || plans.isError || catalog.isError || bought.isError) return null;
+  const retail = useQuery({ queryKey: ['pricing', 'retail-prices'], queryFn: getRetailPrices, enabled: standard });
+  if (!standard || sub.isError || plans.isError || catalog.isError || bought.isError || retail.isError) return null;
   const s = sub.data;
   const plan = plans.data?.find((p) => p.id === s?.planId);
 
-  if (!s || !plan || !catalog.data || !bought.data) {
+  if (!s || !plan || !catalog.data || !bought.data || !retail.data) {
     return <div className="h-32 animate-pulse rounded-block bg-slate-50" aria-busy="true" />;
   }
 
-  // Gói lẻ tính theo tháng; gói combo tính theo cả chu kỳ. Chưa có chu kỳ (gói miễn phí, dùng thử) thì chỉ tính theo tháng
+  // Mục mua thêm tính theo tháng; gói combo tính theo cả chu kỳ. Chưa có chu kỳ (gói miễn phí, dùng thử) thì chỉ tính theo tháng
   const cycle = s.cycle ? CYCLE[s.cycle] : null;
   const months = cycle?.months ?? 1;
-  const planPrice = s.cycle && !s.isTrial ? (plan.prices.find((x) => x.cycle === s.cycle)?.price ?? 0) : 0;
+  const isRetail = s.moduleKeys.length > 0;
+  const planPrice =
+    s.cycle && !s.isTrial
+      ? isRetail
+        ? retailTotal(retail.data, s.moduleKeys, plan.code, s.cycle)
+        : (plan.prices.find((x) => x.cycle === s.cycle)?.price ?? 0)
+      : 0;
   const rows = bought.data.flatMap((b) => {
     const a = catalog.data.find((x) => x.id === b.addonId);
     return a ? [{ a, qty: b.quantity }] : [];
   });
   const addonMonth = rows.reduce((sum, r) => sum + r.a.priceMonth * r.qty, 0);
   const total = planPrice + addonMonth * months;
-  // Gói lẻ đi theo đăng ký nên cùng ngày hết hạn với gói
+  // Mục mua thêm đi theo đăng ký nên cùng ngày hết hạn với gói
   const expiry = s.expiresAt ? `Hết hạn ${new Date(s.expiresAt).toLocaleDateString('vi-VN')}` : 'Không hết hạn';
 
   return (
@@ -63,12 +74,17 @@ export function PlanBlock({ orgId, standard }: { orgId: number; standard: boolea
         <h2 id="org-plan" className="text-sm font-semibold text-slate-900">
           Gói đang dùng
         </h2>
-        {s.status === 'trial' && <Tag tone="amber">Dùng thử</Tag>}
+        <div className="flex items-center gap-2">
+          {s.status === 'trial' && <Tag tone="amber">Dùng thử</Tag>}
+          <Button variant="outline" onClick={() => setChanging(true)}>
+            Đổi gói
+          </Button>
+        </div>
       </div>
       <ul className="divide-y divide-slate-100 border-t border-slate-100">
-        <Line title={<Tag tone="blue">{plan.name}</Tag>} note={cycle?.label} value={s.isTrial ? 'Dùng thử' : money(planPrice)} expiry={expiry} />
+        <Line title={<Tag tone="blue">{plan.name}</Tag>} note={isRetail ? `Mua lẻ ${s.moduleKeys.length} phân hệ · ${cycle?.label}` : cycle?.label} value={s.isTrial ? 'Dùng thử' : money(planPrice)} expiry={expiry} />
         {rows.map(({ a, qty }) => (
-          <Line key={a.id} title={`${a.unitLabel} × ${qty}`} note="Gói lẻ" value={`${money(a.priceMonth * qty)} / tháng`} expiry={expiry} />
+          <Line key={a.id} title={`${a.unitLabel} × ${qty}`} note="Mua thêm" value={`${money(a.priceMonth * qty)} / tháng`} expiry={expiry} />
         ))}
       </ul>
       <div className="border-t border-slate-100 px-4 py-3">
@@ -78,9 +94,10 @@ export function PlanBlock({ orgId, standard }: { orgId: number; standard: boolea
         </div>
         <p className="mt-0.5 text-xs text-slate-500">
           Tạm tính theo bảng giá{cycle ? ` cho ${cycle.label.toLowerCase()}` : ''}
-          {addonMonth > 0 ? `: gói ${money(planPrice)} + gói lẻ ${money(addonMonth)} × ${months} tháng` : ''}. Chưa gồm ưu đãi và phụ thu.
+          {addonMonth > 0 ? `: gói ${money(planPrice)} + mua thêm ${money(addonMonth)} × ${months} tháng` : ''}. Chưa gồm ưu đãi và phụ thu.
         </p>
       </div>
+      <ChangePlanDrawer sub={s} plans={plans.data ?? []} isOpen={changing} onClose={() => setChanging(false)} />
     </section>
   );
 }

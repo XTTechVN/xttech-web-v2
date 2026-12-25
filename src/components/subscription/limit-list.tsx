@@ -39,7 +39,7 @@ function Row({ name, limit, used }: { name: string; limit: Limit | undefined; us
         <span className={`flex-none text-right tabular-nums ${ratio !== null && ratio >= 1 ? 'font-medium text-red-700' : 'text-slate-900'}`}>
           {text}
           {bonus > 0 && (
-            <span className="ml-1 text-xs text-slate-500" title="Phần gói lẻ ngoài gói">
+            <span className="ml-1 text-xs text-slate-500" title="Phần mua thêm ngoài gói">
               (+{num(bonus)})
             </span>
           )}
@@ -54,7 +54,7 @@ function Row({ name, limit, used }: { name: string; limit: Limit | undefined; us
   );
 }
 
-// Danh sách hạn mức thực dùng (gói + gói lẻ) so với mức đang dùng; dùng chung cho trang quản trị nền tảng và trang của doanh nghiệp
+// Danh sách hạn mức thực dùng (gói + mục mua thêm) so với mức đang dùng; dùng chung cho trang quản trị nền tảng và trang của doanh nghiệp
 export function LimitList({
   items,
   limits,

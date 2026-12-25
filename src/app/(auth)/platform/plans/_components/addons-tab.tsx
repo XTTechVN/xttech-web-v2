@@ -45,14 +45,14 @@ function AddonForm({
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!d.moduleKey) return setError('Chọn phân hệ.');
-    if (!d.unitLabel.trim()) return setError('Nhập tên gói lẻ, ví dụ "Thêm +3 nhân sự".');
+    if (!d.unitLabel.trim()) return setError('Nhập tên mục mua thêm, ví dụ "Thêm +3 nhân sự".');
     if (d.quantity < 1) return setError('Số lượng cộng thêm phải từ 1.');
     onSave({ ...d, limitKey: d.moduleKey, unitLabel: d.unitLabel.trim() });
   };
 
   return (
     <>
-      <DrawerHeader compact title={addon ? 'Sửa gói lẻ' : 'Thêm gói lẻ'} onClose={onClose} />
+      <DrawerHeader compact title={addon ? 'Sửa mục mua thêm' : 'Thêm mục mua thêm'} onClose={onClose} />
       <DrawerBody>
         <form id="addon-form" onSubmit={submit} className="flex flex-col gap-4 pt-4">
           <Select
@@ -132,7 +132,7 @@ export function AddonsTab() {
   const save = useMutation({
     mutationFn: (d: PricingAddonInput) => (editing ? updatePricingAddon(editing.id, d) : createPricingAddon(d)),
     onSuccess: () => {
-      toast.success(editing ? 'Đã lưu gói lẻ' : 'Đã thêm gói lẻ');
+      toast.success(editing ? 'Đã lưu mục mua thêm' : 'Đã thêm mục mua thêm');
       qc.invalidateQueries({ queryKey: ['pricing', 'addons'] });
       setOpen(null);
     },
@@ -165,7 +165,7 @@ export function AddonsTab() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
-        <SearchField value={search} onChange={setSearch} label="Tìm gói lẻ" placeholder="Phân hệ hoặc tên gói" />
+        <SearchField value={search} onChange={setSearch} label="Tìm mục mua thêm" placeholder="Phân hệ hoặc tên gói" />
         <Button
           className="ml-auto flex-none"
           icon={<Plus size={18} />}
@@ -173,7 +173,7 @@ export function AddonsTab() {
           disabled={!modules.data?.length}
           onClick={() => setOpen('new')}
         >
-          Thêm gói lẻ
+          Thêm mục
         </Button>
       </div>
       <TabState
@@ -181,10 +181,10 @@ export function AddonsTab() {
         error={addons.isError}
         onRetry={() => addons.refetch()}
         empty={rows.length === 0}
-        emptyText={term ? 'Không có gói lẻ nào khớp.' : 'Chưa có gói lẻ.'}
+        emptyText={term ? 'Không có mục mua thêm nào khớp.' : 'Chưa có mục mua thêm.'}
       >
         <DataTable
-          caption="Gói lẻ"
+          caption="Mua thêm"
           rows={rows}
           rowKey={(a) => a.id}
           columns={columns}
@@ -203,7 +203,7 @@ export function AddonsTab() {
           )}
         />
       </TabState>
-      <Drawer isOpen={open !== null} onClose={() => setOpen(null)} label="Gói lẻ">
+      <Drawer isOpen={open !== null} onClose={() => setOpen(null)} label="Mua thêm">
         {open !== null && modules.data && (
           <AddonForm
             key={String(open)}
