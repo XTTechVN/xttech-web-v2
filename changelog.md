@@ -2,6 +2,14 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-25 (Bỏ giá gói của combo phụ kiện)
+Deploy FE trước, BE ngay sau đó.
+### Changed
+- Giá combo phụ kiện luôn bằng tổng giá nhập hiện tại × số lượng của các món (Door Studio, danh sách và chi tiết combo, form combo).
+- Câu thông báo ở màn thay thế phụ kiện nói rõ giá combo tự tính theo các món.
+### Removed
+- Ô nhập "Giá gói", cảnh báo lệch giá, nút "Lấy giá này"; giá trọn gói và tổng trước/sau ở màn thay thế; các trường `totalComboPrice`, `oldTotalComboPrice`, `beforeTotal`, `afterTotal`.
+
 ## [Unreleased] - 2026-12-25 (Form đăng ký ở trang công khai tạo luôn tài khoản doanh nghiệp)
 Deploy BE trước FE.
 ### Changed

@@ -3,16 +3,6 @@ import type { ComboSettingsControl } from '../../hooks/use-combo-settings';
 
 export type ComboCategoryTab = 'frame' | 'sash' | 'opening' | 'all' | 'individual';
 
-export function getEffectiveComboPrice(combo: AccessoryCombo): number {
-  if ((combo.totalComboPrice || 0) > 0) {
-    return combo.totalComboPrice;
-  }
-  return (combo.comboItems || []).reduce(
-    (sum, item) => sum + (item.unitPrice || 0) * (item.quantity || 0),
-    0
-  );
-}
-
 export const MIN_COMBO_QTY = 1;
 export const MAX_COMBO_QTY = 99;
 

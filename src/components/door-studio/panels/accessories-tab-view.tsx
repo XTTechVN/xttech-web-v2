@@ -15,8 +15,8 @@ import {
   ComboQuantityControl,
   detectComboCategory,
   detectComboBrand,
-  getEffectiveComboPrice,
 } from './accessories/types';
+import { getComboTotalPrice } from '@/utils';
 import { SelectedItemsPanel } from './accessories/selected-items-panel';
 import {
   IndividualAccessoriesView,
@@ -393,7 +393,7 @@ export const AccessoriesTabView: React.FC<AccessoriesTabViewProps> = ({
                           const catLabel = cat === 'frame' ? 'Khung' : cat === 'sash' ? 'Cánh' : 'Hướng mở';
                           const itemsCount = combo.comboItems?.length || 0;
                           const brand = detectComboBrand(combo, brands);
-                          const comboPrice = getEffectiveComboPrice(combo);
+                          const comboPrice = getComboTotalPrice(combo.comboItems);
 
                           return (
                             <React.Fragment key={combo.id}>

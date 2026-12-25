@@ -53,7 +53,6 @@ export interface ReplacementPreviewCombo {
   willCreateOwnCopy: boolean;
   losesDefaultFlag: boolean;
   lines: ReplacementPreviewLine[];
-  oldTotalComboPrice: number;
   /** Chênh lệch giá vốn mỗi bộ của combo này */
   costDelta: number;
   status: ReplacementComboStatus;
@@ -109,8 +108,6 @@ export interface ReplacementResultCombo {
   code: string;
   name: string;
   shadowCreated: boolean;
-  beforeTotal: number;
-  afterTotal: number;
   status: ReplacementComboStatus;
   /** Lý do khi `skipped_conflict` */
   message: string | null;

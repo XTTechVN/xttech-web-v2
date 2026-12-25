@@ -3,6 +3,7 @@ import api from '@/utils/api';
 export { api };
 export * from './cn';
 export * from './currency';
+export * from './combo-price';
 export * from './toast';
 export * from './error';
 export * from './string';

@@ -28,7 +28,6 @@ export interface AccessoryCombo extends SharedCatalogFields {
   brandId?: number | null;
   brand?: Brand | null;
   comboItems: AccessoryComboItem[];
-  totalComboPrice: number;
   isDefault: boolean;
   isActive: boolean;
   createdAt: string;
@@ -46,7 +45,6 @@ export interface AccessoryComboCreate {
   description?: string | null;
   brandId?: number | null;
   comboItems: AccessoryComboItem[];
-  totalComboPrice: number;
   isDefault?: boolean;
   isActive?: boolean;
 }
@@ -62,7 +60,6 @@ export interface AccessoryComboUpdate {
   description?: string | null;
   brandId?: number | null;
   comboItems?: AccessoryComboItem[];
-  totalComboPrice?: number;
   isDefault?: boolean;
   isActive?: boolean;
 }

@@ -4,7 +4,6 @@ import { ArrowRight } from 'lucide-react';
 import { Tag } from '@/components-remake';
 import { REPLACEMENT_COMBO_STATUS_MAP, REPLACEMENT_COMBO_STATUS_TONE } from '@/config';
 import type { ReplacementPreviewCombo } from '@/types';
-import { formatCurrency } from '@/utils';
 import { applyForLabel, formatDelta, issueLabel } from './format';
 
 const isSelectable = (c: ReplacementPreviewCombo) => c.status === 'ready' || c.status === 'conflict';
@@ -59,9 +58,6 @@ function ComboCard({ combo: c, checked, onToggle }: { combo: ReplacementPreviewC
             ))}
           </ul>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-slate-500">
-            <span>
-              Giá trọn gói (giữ nguyên): <span className="font-mono tabular-nums text-slate-700">{formatCurrency(c.oldTotalComboPrice)}</span>
-            </span>
             <span>
               Chênh giá vốn / bộ: <span className="font-mono tabular-nums text-slate-700">{formatDelta(c.costDelta)}</span>
             </span>

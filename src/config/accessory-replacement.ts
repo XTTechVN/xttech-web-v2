@@ -69,7 +69,7 @@ export const REPLACEMENT_ERROR_MAP: Record<string, string> = {
 };
 
 export const REPLACEMENT_RESULT_NOTICE =
-  'BOM cửa dự án đã tính vẫn giữ nguyên cho đến khi bấm Tính lại BOM. Giá trọn gói của combo được giữ nguyên.';
+  'BOM cửa dự án đã tính vẫn giữ nguyên cho đến khi bấm Tính lại BOM. Giá combo tự tính theo giá nhập hiện tại của các món.';
 
 /** `me.org.kind` của org nền tảng: ở đó không thay thế được (server trả 403 PLATFORM_REPLACE_NOT_ALLOWED) */
 export const PLATFORM_ORG_KIND = 'system';
