@@ -113,7 +113,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   };
 
   return (
-    <div className="flex h-screen w-screen bg-white relative overflow-hidden">
+    // h-dvh chứ không h-screen: trong app iOS (contentInset 'always') 100vh tính cả vùng tai thỏ nên đáy trang bị đẩy ra ngoài màn hình
+    <div className="flex h-dvh w-screen bg-white relative overflow-hidden">
       {/* 1. Sidebar hiển thị trên Desktop */}
       <Sidebar
         variant="light"

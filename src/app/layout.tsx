@@ -136,7 +136,7 @@ export default function RootLayout({
       className={`${lexend.variable} ${beVietnam.variable} ${geistMono.variable} h-full antialiased scroll-smooth`}
       suppressHydrationWarning
     >
-      <body className="bg-white antialiased min-h-screen" suppressHydrationWarning>
+      <body className="bg-white antialiased min-h-dvh" suppressHydrationWarning>
         {FB_PIXEL_ID ? (
           <>
             <Script id="meta-pixel" strategy="afterInteractive">
