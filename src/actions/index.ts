@@ -54,6 +54,7 @@ export * from './attendance';
 
 // Work Shift
 export * from './work-shift';
+export * from './holiday';
 
 // Report
 export * from './report';

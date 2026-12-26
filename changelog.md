@@ -2,6 +2,26 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-26 (Form chấm công bắt buộc và giải trình ca thiếu công: đợt 2 và 3)
+Deploy BE (có migration) trước FE. Chưa thử camera, định vị và thông báo đẩy trên điện thoại thật.
+### Added
+- Phòng ban đã tích: tới giờ vào ca, form chấm công hiện trên mọi trang và không đóng được. Có tạo đơn nghỉ phép, đăng xuất, và "Không chấm được" khi camera, định vị hoặc gửi bị lỗi (mất mạng thì tự gửi lại sau).
+- Quên chấm ra ca trước: hỏi vào ca sau hay chỉ chấm ra. Chấm vào trễ từ 60 phút: hỏi vừa đến hay quên chấm.
+- Form giải trình ca thiếu công sau khi chấm công: giờ điền sẵn, thêm tăng ca, tạo đơn nghỉ phép.
+- Trang Khiếu nại: chọn nhiều đơn để duyệt hoặc từ chối; chi tiết đơn ghi rõ giờ nào giữ theo gợi ý, giờ nào đã sửa.
+- Chuông: biểu tượng cho nhắc vào ca.
+### Changed
+- `LeaveForm` và `LeaveFormDrawer` chuyển lên `components/leave-form/`; `signOutApp` chuyển lên `hooks/`.
+- `DrawerHeader`: không truyền `onClose` thì không có nút đóng.
+
+## [Unreleased] - 2026-12-26 (Ngày nghỉ lễ và ô bắt buộc chấm công: đợt 1)
+Deploy BE (có migration) trước FE.
+### Added
+- Trang Chấm công > Ngày nghỉ lễ (`/app/attendances/holidays`): thêm, sửa, xóa theo năm, áp dụng cho tất cả hoặc từng phòng ban.
+- Form phòng ban: ô "Bắt buộc chấm công khi mở app". Mới lưu lựa chọn, form bắt buộc làm ở đợt 2.
+### Changed
+- Bấm check-out mà ca đã đóng: báo lỗi, đóng form và tải lại trạng thái chấm công.
+
 ## [Unreleased] - 2026-12-25 (Gửi ảnh trong chat nhanh hơn)
 Deploy web là có tác dụng. Phần app tự thu nhỏ ảnh cần build iOS/Android mới; app cũ vẫn chạy, web tự nén. Chưa thử trên máy thật.
 ### Added

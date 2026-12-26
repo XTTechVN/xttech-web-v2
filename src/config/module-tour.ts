@@ -49,7 +49,7 @@ export const MODULE_TOUR_GROUPS: ModuleTourContent[] = [
     firstStep: 'Tạo thử một công việc, chọn người thực hiện và hạn hoàn thành.',
   },
   {
-    itemIds: ['attendances', 'attendances-roster', 'leave-request', 'attendances-adjustments'],
+    itemIds: ['attendances', 'attendances-roster', 'leave-request', 'attendances-adjustments', 'attendances-holidays'],
     headline: 'Chấm công, lịch ca và đơn từ gọn trong một chỗ',
     summary: 'Nhân viên vào ca, ra ca bằng điện thoại có định vị; quản lý theo dõi ngày công, đi muộn, về sớm, tăng ca và duyệt đơn trực tuyến.',
     owner: ['Ngày công được tổng hợp sẵn, cuối tháng không phải cộng tay.', 'Duyệt nghỉ phép, tăng ca, khiếu nại ngay trên hệ thống.'],
@@ -148,6 +148,7 @@ export const MODULE_TOUR_ITEMS: Record<string, string> = {
   'attendances-roster': 'Lịch ca của từng phòng ban theo tháng.',
   'leave-request': 'Gửi đơn xin nghỉ, quản lý duyệt và phản hồi ngay trên hệ thống.',
   'attendances-adjustments': 'Giải trình khi quên chấm hoặc chấm sai để được bổ sung giờ vào, giờ ra.',
+  'attendances-holidays': 'Khai ngày nghỉ lễ cho cả công ty hoặc từng phòng ban để không bị ghi vắng mặt.',
   'employees-root': 'Hồ sơ nhân sự, phòng ban, chức vụ, vai trò; mời nhân viên qua email và khóa tài khoản khi cần.',
   organization: 'Tên pháp nhân, logo, mã số thuế, tài khoản ngân hàng dùng để in báo giá, hợp đồng, phiếu sản xuất.',
   departments: 'Cơ cấu phòng ban, chức vụ, thành viên, giờ làm và khu vực được phép chấm công.',

@@ -1,10 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Capacitor } from '@capacitor/core';
 import { toast } from 'react-hot-toast';
-import { NativeTracking } from '@/hooks';
-import { useAuthStore } from '@/stores';
 
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -41,11 +38,4 @@ export function useInstallApp() {
   };
 
   return { installed, install };
-}
-
-export async function signOutApp() {
-  if (Capacitor.isNativePlatform()) {
-    await NativeTracking.stopTracking().catch(() => undefined);
-  }
-  await useAuthStore.getState().signout();
 }

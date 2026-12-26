@@ -23,7 +23,7 @@ import { LeaveRequestStatus, type LeaveRequest } from '@/types';
 import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
 import { LeaveDrawer } from './detail-drawer';
-import LeaveFormDrawer from './form-drawer';
+import { LeaveFormDrawer } from '@/components/leave-form';
 import { LEAVE_TYPES, STATUSES, fmtRange, personName } from './format';
 import { LeaveList } from './list';
 

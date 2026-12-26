@@ -10,8 +10,8 @@ import { Textarea } from '@/components';
 import { Button, DrawerBody, DrawerFooter } from '@/components-remake';
 import { BASE_API_URL } from '@/config';
 import { useAuthStore } from '@/stores';
-import type { TimekeepingType } from '@/types';
-import { getClientPlatform, NativeTracking, showErrorToast } from '@/utils';
+import type { Attendance, AttendanceReasonCode, TimekeepingType } from '@/types';
+import { getClientPlatform, getErrorCode, NativeTracking, showErrorToast } from '@/utils';
 import {
   TimekeepingCameraBox,
   UNSUPPORTED_CAMERA_MESSAGE,
@@ -38,17 +38,30 @@ function getClockSecondServerSnapshot(): number {
 export interface AutoTimekeepingSessionProps {
   isOpen: boolean;
   hasCheckedIn: boolean;
-  onClose: () => void;
-  onSuccess?: () => void;
+  /** Vào ca sau: đóng luôn ca trước quên chấm ra */
+  closePrevious?: boolean;
+  /** Câu giải thích ở đầu form */
+  notice?: string;
+  /** Các lối ra khác, nằm dưới nút chấm công */
+  extra?: React.ReactNode;
+  /** Lịch sử chấm công đã thay đổi ở nơi khác, form này không còn đúng */
+  onStale: () => void;
+  onSuccess: (attendance: Attendance) => void;
   onSubmittingChange: (submitting: boolean) => void;
+  /** Đang vướng gì khiến chưa chấm được; null khi hết vướng */
+  onProblemChange?: (problem: AttendanceReasonCode | null) => void;
 }
 
 export function AutoTimekeepingSession({
   isOpen,
   hasCheckedIn,
-  onClose,
+  closePrevious,
+  notice,
+  extra,
+  onStale,
   onSuccess,
   onSubmittingChange,
+  onProblemChange,
 }: AutoTimekeepingSessionProps) {
   const queryClient = useQueryClient();
   const cameraBoxRef = useRef<TimekeepingCameraBoxHandle>(null);
@@ -59,6 +72,7 @@ export function AutoTimekeepingSession({
   const [note, setNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [submitFailed, setSubmitFailed] = useState(false);
 
   const isWebRtcSupported = useIsWebRtcSupported();
   const effectiveCameraError = !isWebRtcSupported ? UNSUPPORTED_CAMERA_MESSAGE : cameraError;
@@ -125,6 +139,12 @@ export function AutoTimekeepingSession({
     waitForCameraPrompt,
   });
 
+  const problem: AttendanceReasonCode | null =
+    effectiveCameraError && !capturedFile ? 'camera' : locationFailure && !location ? 'gps' : submitFailed ? 'network' : null;
+  useEffect(() => {
+    onProblemChange?.(problem);
+  }, [problem, onProblemChange]);
+
   useEffect(() => {
     return () => {
       if (previewUrl) {
@@ -149,6 +169,11 @@ export function AutoTimekeepingSession({
     }
   }, [isWebRtcSupported]);
 
+  const refreshAttendance = () =>
+    Promise.all(
+      ['my-today-attendance', 'attendances', 'dashboard-summary', 'attendance-gate'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+    );
+
   const handleSubmit = async (type: TimekeepingType) => {
     if (!capturedFile) {
       toast.error('Vui lòng chụp ảnh trước khi chấm công.');
@@ -162,7 +187,7 @@ export function AutoTimekeepingSession({
     setIsSubmitting(true);
     onSubmittingChange(true);
     try {
-      await autoTimekeeping(
+      const attendance = await autoTimekeeping(
         {
           latitude: location.lat,
           longitude: location.lng,
@@ -171,6 +196,7 @@ export function AutoTimekeepingSession({
           isPreciseLocation: location.isPrecise,
           note: note || undefined,
           type,
+          closePrevious: closePrevious || undefined,
           platform: getClientPlatform(),
         },
         capturedFile,
@@ -193,16 +219,19 @@ export function AutoTimekeepingSession({
         }
       }
 
-      await queryClient.invalidateQueries({ queryKey: ['my-today-attendance'] });
-      await queryClient.invalidateQueries({ queryKey: ['attendances'] });
-      await queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      await refreshAttendance();
 
       const label = type === 'check_in' ? 'Check-in' : 'Check-out';
       toast.success(`${label} thành công!`);
-      onSuccess?.();
-      onClose();
+      onSuccess(attendance);
     } catch (err: unknown) {
+      setSubmitFailed(true);
       showErrorToast(err, 'Chấm công thất bại, vui lòng thử lại');
+      // Ca đã đóng ở nơi khác (hệ thống hoặc máy khác): đóng form, để lần bấm tiếp theo không thành vào ca nhầm
+      if (getErrorCode(err) === 'NO_OPEN_SESSION') {
+        onStale();
+        await refreshAttendance();
+      }
     } finally {
       setIsSubmitting(false);
       onSubmittingChange(false);
@@ -215,6 +244,7 @@ export function AutoTimekeepingSession({
     <>
       <DrawerBody>
         <div className="flex flex-col gap-5 pt-5">
+          {notice && <p className="rounded-control bg-primary/5 px-3 py-2.5 text-sm text-slate-700">{notice}</p>}
           {/* Giờ hiện tại: số lớn, mảnh; giây và ngày chữ nhỏ, nhạt */}
           <div className="flex items-end justify-between gap-3">
             <p className="font-heading text-5xl font-light leading-none tracking-tight tabular-nums text-slate-900">
@@ -290,6 +320,7 @@ export function AutoTimekeepingSession({
             </Button>
           </div>
         )}
+        {extra}
       </DrawerFooter>
     </>
   );

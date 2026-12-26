@@ -14,7 +14,7 @@ import { reportGuideSubmit } from '@/stores/useGuideStore';
 import { DurationType, type LeaveRequest } from '@/types';
 import { getFileUrl, showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
-import { DURATIONS, LEAVE_TYPES, personName } from './format';
+import { DURATIONS, LEAVE_TYPES } from '@/config/leave-request';
 
 export const LEAVE_FORM_ID = 'leave-form';
 
@@ -29,27 +29,35 @@ interface WorkShift {
   endTime?: string;
 }
 
+/** Mở từ form chấm công hoặc form giải trình: chọn sẵn ngày và buổi */
+export interface LeavePreset {
+  date: string;
+  duration: DurationType;
+}
+
 interface Props {
   /** Có = sửa; không có = tạo mới */
   initial?: LeaveRequest;
+  /** Có = chỉ tạo cho chính mình, ngày và buổi chọn sẵn */
+  preset?: LeavePreset;
   onDone: () => void;
   onPendingChange: (pending: boolean) => void;
 }
 
 // Tạo hoặc sửa đơn nghỉ phép (khoảng 7 ô nên làm trong drawer đang mở, không mở thêm lớp)
-export function LeaveForm({ initial, onDone, onPendingChange }: Props) {
+export function LeaveForm({ initial, preset, onDone, onPendingChange }: Props) {
   const { isWide, can } = useCan();
   const me = useAuthStore((s) => s.user);
   // Phạm vi dept/org được làm đơn hộ người khác
-  const pickUser = isWide('leave_request:create');
+  const pickUser = !preset && isWide('leave_request:create');
 
   const [userId, setUserId] = useState(initial?.userId ?? (me?.id ? String(me.id) : ''));
   const [leaveType, setLeaveType] = useState<string>(initial?.leaveType ?? LEAVE_TYPES[0].value);
-  const [duration, setDuration] = useState<string>(initial?.durationType ?? DurationType.FULL_DAY);
+  const [duration, setDuration] = useState<string>(initial?.durationType ?? preset?.duration ?? DurationType.FULL_DAY);
   const [shiftId, setShiftId] = useState(initial?.workShiftId ? String(initial.workShiftId) : '');
   // Đơn mới mặc định hôm nay (giờ máy); đổi ngày bắt đầu vượt ngày kết thúc thì kéo ngày kết thúc theo
-  const [start, setStart] = useState(() => initial?.startDate ?? getLocalDateString());
-  const [end, setEnd] = useState(() => initial?.endDate ?? getLocalDateString());
+  const [start, setStart] = useState(() => initial?.startDate ?? preset?.date ?? getLocalDateString());
+  const [end, setEnd] = useState(() => initial?.endDate ?? preset?.date ?? getLocalDateString());
   const [reason, setReason] = useState(initial?.reason ?? '');
   const [file, setFile] = useState<File | null>(null);
   const [keepFile, setKeepFile] = useState(!!initial?.attachmentPath);
@@ -60,7 +68,7 @@ export function LeaveForm({ initial, onDone, onPendingChange }: Props) {
   const lastDay = fullDay ? end : start;
 
   const users = useQuery({ queryKey: ['users', 'leave-form'], queryFn: () => getUsers({ limit: 9999 }), enabled: pickUser });
-  const userOptions = (users.data?.items ?? []).map((u) => ({ value: String(u.id), label: personName(u) }));
+  const userOptions = (users.data?.items ?? []).map((u) => ({ value: String(u.id), label: u.fullName || u.username || 'Chưa cập nhật' }));
 
   // Ca làm việc theo phòng ban của người làm đơn
   const target = pickUser ? users.data?.items.find((u) => String(u.id) === userId) : me;
@@ -98,8 +106,10 @@ export function LeaveForm({ initial, onDone, onPendingChange }: Props) {
       };
       return initial ? updateLeaveRequest(String(initial.id), data, file) : createLeaveRequest({ ...data, userId: userId || undefined }, file);
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       ['leave-requests', 'leave-requests-stats'].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
+      // Ca có đơn nghỉ thì không còn bị bắt chấm công hay giải trình: chờ kết quả mới rồi mới đóng, để form đó không nháy lên lại
+      await Promise.all(['attendance-gate', 'attendance-missing'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
       if (!initial) reportGuideSubmit('leave.submit');
       toast.success(initial ? 'Cập nhật đơn nghỉ phép thành công' : 'Gửi đơn nghỉ phép thành công');
       onDone();

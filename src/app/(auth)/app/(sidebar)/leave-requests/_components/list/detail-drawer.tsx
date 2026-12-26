@@ -11,7 +11,7 @@ import { useCan } from '@/hooks';
 import type { LeaveRequest } from '@/types';
 import { getFileUrl, showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
-import { LEAVE_FORM_ID, LeaveForm } from './leave-form';
+import { LEAVE_FORM_ID, LeaveForm } from '@/components/leave-form';
 import { DURATIONS, LEAVE_TYPES, daysText, fmtDateTime, fmtRange, isPending, labelOf, personName, statusOf } from './format';
 
 interface Props {
@@ -42,7 +42,7 @@ export function LeaveDrawer({ request: r, showUser, shiftName, onClose, onDelete
   const submit = useMutation({
     mutationFn: (status: Review) => reviewLeaveRequest(String(r?.id), { status, reviewNote: note.trim() }),
     onSuccess: (_, status) => {
-      ['leave-requests', 'leave-requests-stats'].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
+      ['leave-requests', 'leave-requests-stats', 'attendance-gate', 'attendance-missing'].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));
       toast.success(status === 'approved' ? 'Đã duyệt đơn nghỉ phép' : 'Đã từ chối đơn nghỉ phép');
       close();
     },

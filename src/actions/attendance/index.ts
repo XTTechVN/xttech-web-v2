@@ -22,6 +22,8 @@ import {
 } from "@/types";
 
 
+export * from './gate';
+
 const baseVersion1 = "/api/v1";
 
 

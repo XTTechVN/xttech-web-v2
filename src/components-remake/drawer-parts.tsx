@@ -74,14 +74,15 @@ interface DrawerHeaderProps {
   media?: React.ReactNode;
   /** Nút icon nhỏ trên banner, bên trái nút đóng (IconAction) */
   actions?: React.ReactNode;
-  onClose: () => void;
+  /** Không truyền = không có nút đóng (form bắt buộc) */
+  onClose?: () => void;
   /** Đầu gọn (chỉ tiêu đề + nút đóng), không banner */
   compact?: boolean;
 }
 
 /** Đầu drawer: banner gradient + nút đóng, hoặc dạng gọn */
 export function DrawerHeader({ title, description, media, actions, onClose, compact }: DrawerHeaderProps) {
-  const close = (
+  const close = onClose && (
     <button type="button" onClick={onClose} aria-label="Đóng" className={cn(ROUND_BTN, 'text-slate-600')}>
       <X size={18} />
     </button>

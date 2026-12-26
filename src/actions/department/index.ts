@@ -1,6 +1,6 @@
 export * from './position';
 
-import type { Department } from '@/types';
+import type { DepartmentPayload } from '@/types';
 import api from '@/utils/api';
 
 // Lấy danh sách phòng ban
@@ -24,7 +24,7 @@ export const getDepartment = async (id: number) => {
 };
 
 // Tạo mới phòng ban
-export const createDepartment = async (department: Omit<Department, 'id' | 'createdAt' | 'mainColor' | 'mainIcon'>) => {
+export const createDepartment = async (department: DepartmentPayload) => {
   try {
     const res = await api.post(`/api/v1/departments`, department);
     return res.data;
@@ -43,7 +43,7 @@ export const deleteDepartment = async (id: number) => {
 };
 
 // Cập nhật thông tin phòng ban
-export const updateDepartment = async (id: number, data: Omit<Department, 'id' | 'createdAt' | 'mainColor' | 'mainIcon'>) => {
+export const updateDepartment = async (id: number, data: DepartmentPayload) => {
   try {
     const res = await api.put(`/api/v1/departments/${id}`, data);
     return res.data;

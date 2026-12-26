@@ -22,6 +22,7 @@ import { getSidebarSections, getActiveItemId, isRouteAllowed, DEV_TOOLS } from '
 import { useCan } from '@/hooks';
 import { AccessDenied } from '@/components/access-denied';
 import { AssistantLauncher } from '@/components/assistant';
+import { AttendanceGate } from '@/components/attendance-gate';
 import { RowHighlighter } from '@/components/row-highlighter';
 import { TrialWelcomeOverlay } from '@/components/trial-welcome';
 import { ModuleTour, useTourSteps } from '@/components/module-tour';
@@ -192,6 +193,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* useSearchParams cần Suspense */}
       <React.Suspense fallback={null}>
         <RowHighlighter />
+        <AttendanceGate />
       </React.Suspense>
       {DevPermissionPanel && <DevPermissionPanel />}
     </div>

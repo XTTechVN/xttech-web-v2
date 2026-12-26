@@ -6,7 +6,7 @@ import { changeMyPassword } from '@/actions';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components-remake';
 import { showErrorToast, showSuccessToast } from '@/utils';
 import { PasswordField } from './password-field';
-import { signOutApp } from './use-account-actions';
+import { signOutApp } from '@/hooks';
 
 const MIN_LENGTH = 8;
 

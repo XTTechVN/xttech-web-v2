@@ -2,22 +2,23 @@
 
 import { useState } from 'react';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components-remake';
-import { LEAVE_FORM_ID, LeaveForm } from './leave-form';
+import { LEAVE_FORM_ID, LeaveForm, type LeavePreset } from './leave-form';
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
+  preset?: LeavePreset;
 }
 
 // Drawer tạo đơn nghỉ phép (sửa nằm ngay trong drawer chi tiết)
-export default function LeaveFormDrawer({ isOpen, onClose }: Props) {
+export function LeaveFormDrawer({ isOpen, onClose, preset }: Props) {
   const [pending, setPending] = useState(false);
 
   return (
     <Drawer isOpen={isOpen} onClose={onClose} label="Tạo đơn nghỉ phép">
       <DrawerHeader compact title="Tạo đơn nghỉ phép" onClose={onClose} />
       <DrawerBody>
-        <div className="pt-4">{isOpen && <LeaveForm onDone={onClose} onPendingChange={setPending} />}</div>
+        <div className="pt-4">{isOpen && <LeaveForm preset={preset} onDone={onClose} onPendingChange={setPending} />}</div>
       </DrawerBody>
       <DrawerFooter>
         <div className="flex justify-end gap-2">

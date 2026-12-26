@@ -305,6 +305,10 @@ export interface AttendanceAdjustmentRequest {
     reviewer?: UserResponse | null;
     reviewedAt?: string | null;
     reviewNote?: string | null;
+    /** Chỉ có ở đơn gửi từ form giải trình ca thiếu công */
+    reasonCode?: string | null;
+    suggestedCheckIn?: string | null;
+    suggestedCheckOut?: string | null;
     createdAt: string;
     updatedAt: string;
 }
@@ -367,6 +371,8 @@ export interface AutoTimekeepingData {
     accuracy?: number;
     locationSource?: string;
     isPreciseLocation?: boolean;
+    /** Cùng type=check_in: đóng ca trước quên chấm ra theo giờ hết ca rồi vào ca mới */
+    closePrevious?: boolean;
 }
 
 // =======================

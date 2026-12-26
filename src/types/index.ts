@@ -50,9 +50,11 @@ export * from './position'
 
 // Attendance
 export * from './attendance';
+export * from './attendance-gate';
 
 // Work Shift
 export * from './work_shift';
+export * from './holiday';
 
 // Report
 export * from './report';

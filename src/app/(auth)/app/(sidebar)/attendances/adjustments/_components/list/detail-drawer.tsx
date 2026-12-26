@@ -10,7 +10,7 @@ import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, 
 import { getRequestTypeLabel, type AttendanceAdjustmentRequest } from '@/types';
 import { isLateEarlyType, showErrorToast } from '@/utils';
 import { ADJUSTMENT_FORM_ID, AdjustmentForm } from './adjustment-form';
-import { fmtDate, fmtDateTime, hhmm, invalidateAdjustmentData, personName, statusOf, touchesIn, touchesOut } from './format';
+import { fmtDate, fmtDateTime, hhmm, invalidateAdjustmentData, personName, statusOf, suggestionText, touchesIn, touchesOut } from './format';
 
 interface Props {
   request: AttendanceAdjustmentRequest | null;
@@ -26,6 +26,18 @@ interface Props {
 type Review = 'approved' | 'rejected';
 
 const time = (v?: string | null) => hhmm(v) || '–';
+
+function TimeChange({ from, to, suggested }: { from?: string | null; to?: string | null; suggested?: string | null }) {
+  const hint = suggestionText(to, suggested);
+  return (
+    <>
+      <span className="tabular-nums">
+        {time(from)} → <strong className="font-semibold">{time(to)}</strong>
+      </span>
+      {hint && <span className={`block text-xs ${hhmm(to) === hhmm(suggested) ? 'text-slate-500' : 'text-amber-700'}`}>{hint}</span>}
+    </>
+  );
+}
 
 // Xem nhanh một khiếu nại; Sửa và Duyệt/Từ chối diễn ra ngay trong drawer này
 export function AdjustmentDrawer({ request: r, showUser, canManage, canReview, onClose, onDelete }: Props) {
@@ -126,16 +138,12 @@ export function AdjustmentDrawer({ request: r, showUser, canManage, canReview, o
                     )}
                     {!lateEarly && touchesIn(r.requestType) && (
                       <InfoRow label="Giờ vào">
-                        <span className="tabular-nums">
-                          {time(r.oldCheckIn)} → <strong className="font-semibold">{time(r.requestedCheckIn)}</strong>
-                        </span>
+                        <TimeChange from={r.oldCheckIn} to={r.requestedCheckIn} suggested={r.suggestedCheckIn} />
                       </InfoRow>
                     )}
                     {!lateEarly && touchesOut(r.requestType) && (
                       <InfoRow label="Giờ ra">
-                        <span className="tabular-nums">
-                          {time(r.oldCheckOut)} → <strong className="font-semibold">{time(r.requestedCheckOut)}</strong>
-                        </span>
+                        <TimeChange from={r.oldCheckOut} to={r.requestedCheckOut} suggested={r.suggestedCheckOut} />
                       </InfoRow>
                     )}
                   </DrawerSection>
