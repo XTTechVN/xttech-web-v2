@@ -14,6 +14,8 @@ export type NotificationEventCode =
   | 'leave_request.reviewed'
   | 'attendance_request.created'
   | 'attendance_request.reviewed'
+  | 'attendance.shift_upcoming'
+  | 'attendance.checkin_missed'
   | 'suggestion.created'
   | 'suggestion.reviewed';
 

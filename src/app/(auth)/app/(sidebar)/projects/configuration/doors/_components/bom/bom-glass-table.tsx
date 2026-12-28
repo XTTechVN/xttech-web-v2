@@ -1,4 +1,5 @@
 import React from 'react';
+import { GLASS_PANE_SHAPE_LABEL_MAP } from '@/config/warehouse';
 import { DoorCalculateResponse } from '@/types';
 
 interface BomGlassTableProps {
@@ -21,6 +22,11 @@ export const BomGlassTable: React.FC<BomGlassTableProps> = ({ cells }) => {
             <td className="py-2.5 px-2.5 sm:px-3">
               <div className="font-bold text-slate-900 text-xs sm:text-sm leading-snug flex items-center gap-1.5 flex-wrap">
                 <span>{c.glassName || 'Kính cường lực tiêu chuẩn'}</span>
+                {c.paneShape === 'arch_template' && (
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20">
+                    {GLASS_PANE_SHAPE_LABEL_MAP.arch_template}
+                  </span>
+                )}
                 {c.isExtra && (
                   <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
                     Bổ sung

@@ -81,6 +81,7 @@ export function DepartmentDrawer({ department: d, onClose, onDelete }: Props) {
                   <DrawerSection>
                     <InfoRow label="Tên phòng ban">{d.name}</InfoRow>
                     <InfoRow label="Mã phòng ban">{d.code ? <Tag>{d.code}</Tag> : '–'}</InfoRow>
+                    <InfoRow label="Bắt buộc chấm công khi mở app">{d.attendanceGateFrom ? `Đã bật từ ${formatDate(d.attendanceGateFrom)}` : 'Không'}</InfoRow>
                     <InfoRow label="Ngày tạo">{formatDate(d.createdAt)}</InfoRow>
                   </DrawerSection>
                 )}

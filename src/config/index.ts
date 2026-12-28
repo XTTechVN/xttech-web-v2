@@ -36,3 +36,4 @@ export * from './technical-sheet-share';
 export * from './upload';
 export * from './profile-pricing';
 export * from './module-tour';
+export * from './attendance';

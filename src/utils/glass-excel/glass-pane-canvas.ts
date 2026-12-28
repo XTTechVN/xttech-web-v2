@@ -4,6 +4,7 @@ import { dataUrlToPngBytes } from '@/utils/svg-raster';
 import { ExcelImageAsset, GroupedSpecPane } from './glass-excel-types';
 import { resolvePaneGrilleGeometry } from './glass-grille-summary';
 import { drawGrilleOverlay, PANE_PIXEL_RATIO, PANE_VIEW_H, PANE_VIEW_W } from './glass-pane-grille-overlay';
+import { isTemplateCutShape, resolveHalfArchGeometry } from './glass-pane-half-arch';
 import { ArchOverlayMeta, BoxRect, tracePaneShape } from './glass-pane-shapes';
 
 const PANE_CANVAS_W = PANE_VIEW_W * PANE_PIXEL_RATIO;
@@ -80,11 +81,14 @@ function drawGlassReflection(ctx: CanvasRenderingContext2D, box: BoxRect, traceP
 }
 
 /** Nét viền tấm kính. */
-function drawPaneOutline(ctx: CanvasRenderingContext2D, tracePane: () => void): void {
+function drawPaneOutline(ctx: CanvasRenderingContext2D, tracePane: () => void, dashed: boolean): void {
   tracePane();
   ctx.strokeStyle = '#0284C7';
   ctx.lineWidth = 2;
+  // Nét đứt: hình bao của tấm cắt theo dưỡng, không phải đường cắt.
+  ctx.setLineDash(dashed ? [6, 4] : []);
   ctx.stroke();
+  ctx.setLineDash([]);
 }
 
 function drawArchOverlay(ctx: CanvasRenderingContext2D, box: BoxRect, archMeta: ArchOverlayMeta | null): void {
@@ -155,13 +159,19 @@ export async function renderGlassPanePng(
       }
     }
     if (!grilleDrawn) drawGlassReflection(ctx, box, tracePane);
-    drawPaneOutline(ctx, tracePane);
+    drawPaneOutline(ctx, tracePane, isTemplateCutShape(archFields?.paneShape));
 
     const cx = box.x + box.w / 2;
     drawArchOverlay(ctx, box, archMeta);
     drawBadge(ctx, badge, cx, 4, 10);
     drawBadge(ctx, subBadge, cx, 17, 9.5);
-    drawPaneDimensions(ctx, box, safeW, safeH);
+    // Nửa vòm có cung cắt đáy: đường kích thước ngang đo đúng cạnh đáy thực.
+    const halfArch = resolveHalfArchGeometry(safeW, safeH, archFields);
+    const bottomW = halfArch ? halfArch.bottomRightX - halfArch.bottomLeftX : safeW;
+    const dimBox: BoxRect = halfArch
+      ? { ...box, x: box.x + (box.w * halfArch.bottomLeftX) / safeW, w: (box.w * bottomW) / safeW }
+      : box;
+    drawPaneDimensions(ctx, dimBox, bottomW, safeH);
     return { bytes: dataUrlToPngBytes(canvas.toDataURL('image/png')), widthPx: PANE_CANVAS_W, heightPx: PANE_CANVAS_H };
   } finally {
     canvas.width = 0;

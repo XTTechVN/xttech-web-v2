@@ -1,6 +1,6 @@
 import { GlassVisualEffect } from '../studio-types';
 import { createRainDrops } from '../utils/glass-visual-utils';
-import { Door3DMeshCollector, hexToRgb01, Vec3 } from './door-3d-math';
+import { Door3DMeshCollector, hexToRgb01, LineClip, Vec3 } from './door-3d-math';
 
 interface GlassAppearance {
   color: Vec3;
@@ -14,6 +14,8 @@ interface GlassPaneRect3D {
   yBot: number;
   zF: number;
   zB: number;
+  /** Cửa vòm: cắt các nét hiệu ứng theo viền tấm kính */
+  clip?: LineClip;
 }
 
 const SPLIT_LINE_COLOR: Vec3 = [0.05, 0.65, 0.91];
@@ -43,7 +45,7 @@ export const resolveGlassEffectAppearance = (
 };
 
 const addDiagonalGrid = (collector: Door3DMeshCollector, rect: GlassPaneRect3D, color: Vec3): void => {
-  const { x1, x2, yTop, yBot, zF } = rect;
+  const { x1, x2, yTop, yBot, zF, clip } = rect;
   const pw = Math.abs(x2 - x1);
   const ph = Math.abs(yTop - yBot);
   const step = Math.max(0.06, (pw + ph) / 16);
@@ -54,11 +56,12 @@ const addDiagonalGrid = (collector: Door3DMeshCollector, rect: GlassPaneRect3D, 
       const t0 = Math.max(0, direction === 1 ? (x1 - sx) / ph : (startX - x2) / ph);
       const t1 = Math.min(1, direction === 1 ? (x2 - sx) / ph : (startX - x1) / ph);
       if (t0 >= t1) continue;
-      collector.addLine(
+      collector.addClippedLine(
         [startX + direction * ph * t0, yBot + (yTop - yBot) * t0, zF + EFFECT_LINE_OFFSET_M],
         [startX + direction * ph * t1, yBot + (yTop - yBot) * t1, zF + EFFECT_LINE_OFFSET_M],
         color,
-        0.3
+        0.3,
+        clip
       );
     }
   }
@@ -72,7 +75,7 @@ export const addGlassEffectDetails3D = (
   splitCount: number | null | undefined,
   seedKey: string
 ): void => {
-  const { x1, x2, yTop, yBot, zF, zB } = rect;
+  const { x1, x2, yTop, yBot, zF, zB, clip } = rect;
   const pw = Math.abs(x2 - x1);
   const ph = Math.abs(yTop - yBot);
   const lineColor: Vec3 = [0.35, 0.62, 0.74];
@@ -82,13 +85,13 @@ export const addGlassEffectDetails3D = (
     const stripeCount = Math.min(MAX_STRIPES, Math.floor(pw / STRIPE_SPACING_M));
     for (let idx = 1; idx <= stripeCount; idx++) {
       const sx = x1 + (pw * idx) / (stripeCount + 1);
-      collector.addLine([sx, yBot, zLine], [sx, yTop, zLine], lineColor, 0.55);
+      collector.addClippedLine([sx, yBot, zLine], [sx, yTop, zLine], lineColor, 0.55, clip);
     }
   } else if (effect === 'rain') {
     for (const drop of createRainDrops(seedKey, 18)) {
       const dx = x1 + (pw * drop.x) / 120;
       const dy = yBot + (ph * drop.y) / 120;
-      collector.addLine([dx, dy, zLine], [dx, Math.min(yTop, dy + 0.012 + drop.ry * 0.003), zLine], lineColor, 0.6);
+      collector.addClippedLine([dx, dy, zLine], [dx, Math.min(yTop, dy + 0.012 + drop.ry * 0.003), zLine], lineColor, 0.6, clip);
     }
   } else if (effect === 'pattern') {
     addDiagonalGrid(collector, rect, lineColor);
@@ -97,7 +100,7 @@ export const addGlassEffectDetails3D = (
   const splitLineCount = Math.max(0, Math.floor(splitCount ?? 1) - 1);
   for (let idx = 1; idx <= splitLineCount; idx++) {
     const sy = yBot + (ph * idx) / (splitLineCount + 1);
-    collector.addLine([x1, sy, zF + EFFECT_LINE_OFFSET_M], [x2, sy, zF + EFFECT_LINE_OFFSET_M], SPLIT_LINE_COLOR, 0.9);
-    collector.addLine([x1, sy, zB - EFFECT_LINE_OFFSET_M], [x2, sy, zB - EFFECT_LINE_OFFSET_M], SPLIT_LINE_COLOR, 0.9);
+    collector.addClippedLine([x1, sy, zF + EFFECT_LINE_OFFSET_M], [x2, sy, zF + EFFECT_LINE_OFFSET_M], SPLIT_LINE_COLOR, 0.9, clip);
+    collector.addClippedLine([x1, sy, zB - EFFECT_LINE_OFFSET_M], [x2, sy, zB - EFFECT_LINE_OFFSET_M], SPLIT_LINE_COLOR, 0.9, clip);
   }
 };

@@ -10,8 +10,10 @@ import {
 } from '@/config/warehouse';
 import {
   HalfArchGeometry,
+  fullArchRadius,
   halfArchDxfAngles,
   isHalfArchShape,
+  isTemplateCutShape,
   resolveHalfArchGeometry,
 } from './glass-excel/glass-pane-half-arch';
 
@@ -22,6 +24,7 @@ export function formatPaneShapeSummary(
   archConfig?: { radiusMm?: number } | null,
   archFields?: GlassPaneArchFields | null,
 ): string {
+  if (isTemplateCutShape(archFields?.paneShape)) return GLASS_PANE_SHAPE_LABEL_MAP.arch_template;
   if (archFields && isHalfArchShape(archFields.paneShape)) {
     const halfLabel = GLASS_PANE_SHAPE_LABEL_MAP[archFields.paneShape];
     return archFields.archRadiusMm ? `${halfLabel} (R=${Math.round(archFields.archRadiusMm)})` : halfLabel;
@@ -31,7 +34,7 @@ export function formatPaneShapeSummary(
   }
   const baseLabel = FRAME_SHAPE_LABEL_MAP[frameShape] || frameShape;
   if (archConfig?.radiusMm && archConfig.radiusMm > 0) {
-    return `${baseLabel} (R=${Math.round(archConfig.radiusMm)})`;
+    return `${baseLabel} (R=${Math.round(fullArchRadius(archFields) ?? archConfig.radiusMm)})`;
   }
   return baseLabel;
 }
@@ -112,7 +115,11 @@ function groupGlassOrderItems(items: GlassOrderItem[]): GroupedGlassPane[] {
     const halfKey = isHalfArchShape(it.paneShape)
       ? `|${it.paneShape}|${it.archRadiusMm}|${it.edgeOuterMm}|${it.edgeInnerMm}|${it.archCenterOffsetMm}|${it.archCenterHeightMm}`
       : '';
-    const key = `${it.glassType}|${it.widthMm}|${it.heightMm}|${it.grindType || ''}|${shape}|${radius}${halfKey}`;
+    const fullRadius = fullArchRadius(it);
+    const archKey = isTemplateCutShape(it.paneShape)
+      ? `|arch_template|${it.areaM2.toFixed(4)}`
+      : fullRadius ? `|arch_full|${fullRadius}` : halfKey;
+    const key = `${it.glassType}|${it.widthMm}|${it.heightMm}|${it.grindType || ''}|${shape}|${radius}${archKey}`;
     const posLabel =
       it.positionCode ||
       it.doorName ||
@@ -147,12 +154,20 @@ function groupGlassOrderItems(items: GlassOrderItem[]): GroupedGlassPane[] {
   }));
 }
 
-function renderRectOutline(x0: number, y0: number, w: number, h: number, layer = 'GLASS_CUT'): string[] {
+function renderRectOutline(x0: number, y0: number, w: number, h: number, layer = 'GLASS_CUT', ltype = 'CONTINUOUS'): string[] {
   return [
-    dxfLine(layer, x0, y0, x0 + w, y0),
-    dxfLine(layer, x0 + w, y0, x0 + w, y0 + h),
-    dxfLine(layer, x0 + w, y0 + h, x0, y0 + h),
-    dxfLine(layer, x0, y0 + h, x0, y0),
+    dxfLine(layer, x0, y0, x0 + w, y0, ltype),
+    dxfLine(layer, x0 + w, y0, x0 + w, y0 + h, ltype),
+    dxfLine(layer, x0 + w, y0 + h, x0, y0 + h, ltype),
+    dxfLine(layer, x0, y0 + h, x0, y0, ltype),
+  ];
+}
+
+/** Tấm cắt theo dưỡng: chỉ vẽ hình bao nét đứt ở lớp DIMENSIONS, không đưa nét nào vào GLASS_CUT. */
+function renderTemplatePane(x0: number, y0: number, w: number, h: number): string[] {
+  return [
+    ...renderRectOutline(x0, y0, w, h, 'DIMENSIONS', 'DASHED'),
+    dxfText('DIMENSIONS', x0 + 15, y0 + h + 18, 22, GLASS_PANE_SHAPE_LABEL_MAP.arch_template.toLocaleUpperCase('vi-VN')),
   ];
 }
 
@@ -178,10 +193,13 @@ function renderPointedArchPane(x0: number, y0: number, w: number, h: number, sha
   return entities;
 }
 
-function renderStandardArchPane(x0: number, y0: number, w: number, h: number, shape: FrameShape, archConfig: ArchConfig | null): string[] {
+function renderStandardArchPane(
+  x0: number, y0: number, w: number, h: number, shape: FrameShape, archConfig: ArchConfig | null,
+  paneRadiusMm: number | null = null,
+): string[] {
   const m = computeArchMetrics(shape, w, h, 0, archConfig || undefined);
   const halfW = w / 2;
-  const rRaw = Math.max(halfW, m.rOuter);
+  const rRaw = Math.max(halfW, paneRadiusMm ?? m.rOuter);
   const rawSagitta = rRaw - Math.sqrt(Math.max(0, rRaw * rRaw - halfW * halfW));
   const archH = rawSagitta <= h ? rawSagitta : h;
   const legH = rawSagitta <= h ? h - archH : 0;
@@ -198,21 +216,26 @@ function renderStandardArchPane(x0: number, y0: number, w: number, h: number, sh
   const cy = y0 + h - rEff;
   const halfAngleDeg = (Math.asin(Math.min(1, halfW / rEff)) * 180) / Math.PI;
   entities.push(dxfArc('GLASS_CUT', cx, cy, rEff, 90 - halfAngleDeg, 90 + halfAngleDeg));
-  entities.push(dxfText('DIMENSIONS', x0 + halfW - 45, y0 + h + 18, 22, `R=${Math.round(rEff)}`));
+  entities.push(dxfText('DIMENSIONS', x0 + halfW - 45, y0 + h + 18, 22, `R=${Math.round(paneRadiusMm ?? rEff)}`));
   return entities;
 }
 
 function renderHalfArchPane(x0: number, y0: number, geo: HalfArchGeometry): string[] {
   const w = geo.widthMm;
+  const { bottomLeftX, bottomRightX } = geo;
   const { startDeg, endDeg } = halfArchDxfAngles(geo);
   const lowTopY = Math.min(geo.leftTopY, geo.rightTopY);
+  // Cạnh ngoài bằng 0 thì không xuất cạnh đứng và đường chuẩn (tránh đoạn dài 0 / trùng nét cắt).
+  const sides = [
+    ...(geo.rightTopY > 0 ? [dxfLine('GLASS_CUT', x0 + bottomRightX, y0, x0 + geo.rightTopX, y0 + geo.rightTopY)] : []),
+    ...(geo.leftTopY > 0 ? [dxfLine('GLASS_CUT', x0 + bottomLeftX, y0, x0 + geo.leftTopX, y0 + geo.leftTopY)] : []),
+  ];
   return [
-    dxfLine('GLASS_CUT', x0, y0, x0 + w, y0),
-    dxfLine('GLASS_CUT', x0 + w, y0, x0 + geo.rightTopX, y0 + geo.rightTopY),
-    dxfLine('GLASS_CUT', x0, y0, x0 + geo.leftTopX, y0 + geo.leftTopY),
+    dxfLine('GLASS_CUT', x0 + bottomLeftX, y0, x0 + bottomRightX, y0),
+    ...sides,
     dxfArc('GLASS_CUT', x0 + geo.centerX, y0 + geo.centerY, geo.radiusMm, startDeg, endDeg),
-    dxfLine('DIMENSIONS', x0, y0 + lowTopY, x0 + w, y0 + lowTopY, 'DASHED'),
-    dxfText('DIMENSIONS', x0 + 15, y0 + lowTopY + 12, 18, `H_NGOAI=${Math.round(geo.outerMm)} | H_TRONG=${Math.round(geo.innerMm)}`),
+    ...(lowTopY > 0 ? [dxfLine('DIMENSIONS', x0, y0 + lowTopY, x0 + w, y0 + lowTopY, 'DASHED')] : []),
+    dxfText('DIMENSIONS', x0 + bottomLeftX + 15, y0 + lowTopY + 12, 18, `H_NGOAI=${Math.round(geo.outerMm)} | H_TRONG=${Math.round(geo.innerMm)}`),
     dxfText('DIMENSIONS', x0 + w / 2 - 45, y0 + geo.boxHeightMm + 18, 22, `R=${Math.round(geo.radiusMm)}`),
   ];
 }
@@ -239,6 +262,7 @@ function renderRoundedCornerPane(x0: number, y0: number, w: number, h: number, s
 }
 
 function resolveGroupShapeLabel(group: GroupedGlassPane): string {
+  if (isTemplateCutShape(group.paneShape)) return GLASS_PANE_SHAPE_LABEL_MAP.arch_template;
   if (isHalfArchShape(group.paneShape)) return GLASS_PANE_SHAPE_LABEL_MAP[group.paneShape];
   return FRAME_SHAPE_LABEL_MAP[group.frameShape] || group.frameShape;
 }
@@ -247,8 +271,13 @@ function renderSingleGlassGroup(group: GroupedGlassPane, x0: number, y0: number)
   const { widthMm: w, heightMm: h, frameShape: shape, archConfig } = group;
   const entities: string[] = [];
   const halfArch = resolveHalfArchGeometry(w, h, group);
-  if (halfArch) {
+  const paneRadiusMm = fullArchRadius(group);
+  if (isTemplateCutShape(group.paneShape)) {
+    entities.push(...renderTemplatePane(x0, y0, w, h));
+  } else if (halfArch) {
     entities.push(...renderHalfArchPane(x0, y0, halfArch));
+  } else if (paneRadiusMm) {
+    entities.push(...renderStandardArchPane(x0, y0, w, h, shape, archConfig, paneRadiusMm));
   } else if (shape === 'circle' || shape === 'ellipse') {
     entities.push(dxfCircle('GLASS_CUT', x0 + w / 2, y0 + h / 2, Math.min(w, h) / 2));
   } else if (shape === 'arch_pointed' || shape === 'arch_pointed_leg') {
@@ -260,9 +289,12 @@ function renderSingleGlassGroup(group: GroupedGlassPane, x0: number, y0: number)
   } else {
     entities.push(...renderRectOutline(x0, y0, w, h));
   }
+  // Nửa vòm có cung cắt đáy: kích thước ngang đo cạnh đáy thực, khổ đặt kính vẫn ghi ở TEXT_INFO.
+  const dimFrom = halfArch?.bottomLeftX ?? 0;
+  const dimTo = halfArch?.bottomRightX ?? w;
   entities.push(
-    dxfLine('DIMENSIONS', x0, y0 - 45, x0 + w, y0 - 45),
-    dxfText('DIMENSIONS', x0 + w / 2 - 40, y0 - 38, 24, `RONG: ${w} mm`),
+    dxfLine('DIMENSIONS', x0 + dimFrom, y0 - 45, x0 + dimTo, y0 - 45),
+    dxfText('DIMENSIONS', x0 + (dimFrom + dimTo) / 2 - 40, y0 - 38, 24, `RONG: ${Math.round(dimTo - dimFrom)} mm`),
     dxfLine('DIMENSIONS', x0 + w + 45, y0, x0 + w + 45, y0 + h),
     dxfText('DIMENSIONS', x0 + w + 55, y0 + h / 2, 24, `CAO: ${h} mm`),
   );

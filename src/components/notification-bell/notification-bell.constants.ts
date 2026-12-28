@@ -25,6 +25,8 @@ export const EVENT_STYLES: Record<NotificationEventCode, { icon: LucideIcon; ton
   'leave_request.reviewed': { icon: CalendarDays, tone: TONE.info },
   'attendance_request.created': { icon: Clock, tone: TONE.waiting },
   'attendance_request.reviewed': { icon: Clock, tone: TONE.info },
+  'attendance.shift_upcoming': { icon: Clock, tone: TONE.info },
+  'attendance.checkin_missed': { icon: Clock, tone: TONE.waiting },
   'suggestion.created': { icon: Lightbulb, tone: TONE.waiting },
   'suggestion.reviewed': { icon: Lightbulb, tone: TONE.info },
 };

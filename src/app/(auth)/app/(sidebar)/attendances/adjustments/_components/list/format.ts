@@ -36,6 +36,10 @@ export const hhmm = (v?: string | null) => (v ? (v.includes('T') ? v.substring(1
 
 export const personName = (u?: Pick<UserResponse, 'fullName'> | null) => u?.fullName || 'Chưa cập nhật';
 
+/** Giờ xin sửa so với giờ hệ thống gợi ý; đơn không gửi từ form giải trình thì không có gợi ý */
+export const suggestionText = (requested?: string | null, suggested?: string | null) =>
+  !suggested ? null : hhmm(requested) === hhmm(suggested) ? 'Giữ theo giờ gợi ý' : `Đã sửa, gợi ý ${hhmm(suggested)}`;
+
 // Loại khiếu nại quyết định đề nghị sửa giờ vào, giờ ra hay cả hai
 export const touchesIn = (t: string) => t !== 'check_out' && t !== 'early_leave';
 export const touchesOut = (t: string) => t !== 'check_in' && t !== 'late_arrival';

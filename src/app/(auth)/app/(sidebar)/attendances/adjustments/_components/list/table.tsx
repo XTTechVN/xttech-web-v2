@@ -22,6 +22,7 @@ import { useAuthStore } from '@/stores';
 import { getRequestTypeLabel, type AdjustmentStatus, type AttendanceAdjustmentRequest, type RequestType } from '@/types';
 import { showErrorToast } from '@/utils';
 import AddAdjustmentDrawer from './add-drawer';
+import { BulkReviewBar, useReviewSelection } from './bulk-review';
 import { AdjustmentDrawer } from './detail-drawer';
 import { STATUSES, TYPES, fmtDate, invalidateAdjustmentData, personName } from './format';
 import { AdjustmentList } from './list';
@@ -79,6 +80,9 @@ export default function AdjustmentTable() {
     setSelectedId(null);
     linked.close();
   };
+
+  // Tab cần duyệt: chọn nhiều đơn rồi duyệt hoặc từ chối một lần
+  const picked = useReviewSelection(rows);
 
   // Thống kê chỉ cho người xem được đơn của người khác
   const statsQuery = useQuery({ queryKey: ['adjustments-stats'], queryFn: () => getAdjustmentRequests({ limit: 1000 }), enabled: readWide });
@@ -141,7 +145,7 @@ export default function AdjustmentTable() {
   } else {
     body = (
       <>
-        <AdjustmentList rows={rows} showUser={showUser} onOpen={(r) => setSelectedId(r.id)} />
+        <AdjustmentList rows={rows} showUser={showUser} onOpen={(r) => setSelectedId(r.id)} selection={tab === 'review' ? picked.selection : undefined} />
         {list.hasNextPage && (
           <div className="flex flex-col items-center gap-1 pt-1">
             <Button variant="outline" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
@@ -171,6 +175,8 @@ export default function AdjustmentTable() {
           </div>
         </div>
       </div>
+
+      {tab === 'review' && <BulkReviewBar selected={picked.selected} onClear={picked.clear} />}
 
       {body}
 

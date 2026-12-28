@@ -1,4 +1,8 @@
+import type { ContourStrip } from '../cad-engine/arch-contour';
+
 export type Vec3 = [number, number, number];
+/** Cắt một đoạn thẳng theo vùng cho phép; null = bỏ đoạn */
+export type LineClip = (p1: Vec3, p2: Vec3) => [Vec3, Vec3] | null;
 export type Mat4 = Float32Array;
 
 export function hexToRgb01(hex: string, fallback: Vec3 = [0.28, 0.33, 0.41]): Vec3 {
@@ -16,6 +20,24 @@ export function hexToRgb01(hex: string, fallback: Vec3 = [0.28, 0.33, 0.41]): Ve
     if (!Number.isNaN(r) && !Number.isNaN(g) && !Number.isNaN(b)) return [r, g, b];
   }
   return fallback;
+}
+
+export function darkenColor(c: Vec3, factor: number): Vec3 {
+  return [
+    Math.max(0, Math.min(1, c[0] * factor)),
+    Math.max(0, Math.min(1, c[1] * factor)),
+    Math.max(0, Math.min(1, c[2] * factor)),
+  ];
+}
+
+export function ensureCCW(pts: [number, number][]): [number, number][] {
+  let area = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [x1, y1] = pts[i];
+    const [x2, y2] = pts[(i + 1) % pts.length];
+    area += x1 * y2 - x2 * y1;
+  }
+  return area < 0 ? [...pts].reverse() : pts;
 }
 
 export function vec3Sub(a: Vec3, b: Vec3): Vec3 {
@@ -229,6 +251,127 @@ export class Door3DMeshCollector {
       p1[0], p1[1], p1[2], color[0], color[1], color[2], alpha,
       p2[0], p2[1], p2[2], color[0], color[1], color[2], alpha
     );
+  }
+
+  public addClippedLine(p1: Vec3, p2: Vec3, color: Vec3, alpha: number, clip?: LineClip) {
+    const segment = clip ? clip(p1, p2) : ([p1, p2] as const);
+    if (segment) this.addLine(segment[0], segment[1], color, alpha);
+  }
+
+  /** Đa giác lồi trong suốt tại mặt phẳng z; facing = hướng pháp tuyến theo trục Z */
+  public addTransConvexPolygon(pts2d: [number, number][], z: number, facing: 1 | -1, color: Vec3, alpha: number) {
+    const pts = facing === 1 ? ensureCCW(pts2d) : [...ensureCCW(pts2d)].reverse();
+    for (let i = 1; i < pts.length - 1; i++) {
+      for (const [px, py] of [pts[0], pts[i], pts[i + 1]]) {
+        this.transVerts.push(px, py, z, 0, 0, facing, color[0], color[1], color[2], alpha);
+      }
+    }
+  }
+
+  /** Mặt tam giác/tứ giác phẳng, bỏ qua tam giác suy biến */
+  private addFace(points: Vec3[], normal: Vec3, color: Vec3, matId: MaterialId) {
+    for (let i = 1; i < points.length - 1; i++) {
+      const tri = [points[0], points[i], points[i + 1]];
+      const cross = vec3Cross(vec3Sub(tri[1], tri[0]), vec3Sub(tri[2], tri[0]));
+      if (Math.hypot(cross[0], cross[1], cross[2]) < 1e-10) continue;
+      for (const p of tri) {
+        this.opaqueVerts.push(p[0], p[1], p[2], normal[0], normal[1], normal[2], color[0], color[1], color[2], matId);
+      }
+    }
+  }
+
+  /**
+   * Đẩy khối một vành/mảng cong đã tách thành hình thang đứng (hệ 3D: t = mép trên, b = mép dưới, t >= b).
+   * Chỉ dựng mặt bên và đường viền trên biên thật, không tạo mặt trong giữa các dải.
+   */
+  public addExtrudedRing(
+    strips: ContourStrip[],
+    zBack: number,
+    zFront: number,
+    color: Vec3,
+    matId: MaterialId = 0,
+    edgeColor?: Vec3,
+    edgeAlpha = 0.55
+  ) {
+    type Span = { b: number; t: number };
+    const columns = new Map<number, { x: number; left: Span[]; right: Span[] }>();
+    const columnAt = (x: number) => {
+      const key = Math.round(x * 1e7);
+      let column = columns.get(key);
+      if (!column) {
+        column = { x, left: [], right: [] };
+        columns.set(key, column);
+      }
+      return column;
+    };
+    const corners = new Map<string, { x: number; y: number; dirs: [number, number][] }>();
+    const boundary = (x0: number, y0: number, x1: number, y1: number) => {
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      if (!edgeColor || len < 1e-7) return;
+      this.addLine([x0, y0, zFront], [x1, y1, zFront], edgeColor, edgeAlpha);
+      this.addLine([x0, y0, zBack], [x1, y1, zBack], edgeColor, edgeAlpha * 0.75);
+      const ends: [number, number, number][] = [
+        [x0, y0, 1],
+        [x1, y1, -1],
+      ];
+      for (const [x, y, sign] of ends) {
+        const key = `${Math.round(x * 1e6)},${Math.round(y * 1e6)}`;
+        const corner = corners.get(key) ?? { x, y, dirs: [] };
+        corner.dirs.push([(sign * (x1 - x0)) / len, (sign * (y1 - y0)) / len]);
+        corners.set(key, corner);
+      }
+    };
+
+    for (const { x0, x1, t0, t1, b0, b1 } of strips) {
+      this.addFace([[x0, b0, zFront], [x1, b1, zFront], [x1, t1, zFront], [x0, t0, zFront]], [0, 0, 1], color, matId);
+      this.addFace([[x0, t0, zBack], [x1, t1, zBack], [x1, b1, zBack], [x0, b0, zBack]], [0, 0, -1], color, matId);
+      this.addFace(
+        [[x0, t0, zFront], [x1, t1, zFront], [x1, t1, zBack], [x0, t0, zBack]],
+        vec3Normalize([t0 - t1, x1 - x0, 0]),
+        color,
+        matId
+      );
+      this.addFace(
+        [[x0, b0, zBack], [x1, b1, zBack], [x1, b1, zFront], [x0, b0, zFront]],
+        vec3Normalize([b1 - b0, x0 - x1, 0]),
+        color,
+        matId
+      );
+      boundary(x0, t0, x1, t1);
+      boundary(x0, b0, x1, b1);
+      columnAt(x0).right.push({ b: b0, t: t0 });
+      columnAt(x1).left.push({ b: b1, t: t1 });
+    }
+
+    // Mặt đứng: phần chỉ có vật liệu ở một phía của đường chia dải
+    for (const { x, left, right } of columns.values()) {
+      const ys = [...left, ...right].flatMap((span) => [span.b, span.t]).sort((a, b) => a - b);
+      const covers = (spans: Span[], y: number) => spans.some((span) => y > span.b && y < span.t);
+      for (let i = 0; i < ys.length - 1; i++) {
+        const lo = ys[i];
+        const hi = ys[i + 1];
+        if (hi - lo < 1e-6) continue;
+        const mid = (lo + hi) / 2;
+        const inLeft = covers(left, mid);
+        if (inLeft === covers(right, mid)) continue;
+        this.addFace(
+          inLeft
+            ? [[x, lo, zFront], [x, lo, zBack], [x, hi, zBack], [x, hi, zFront]]
+            : [[x, lo, zBack], [x, lo, zFront], [x, hi, zFront], [x, hi, zBack]],
+          [inLeft ? 1 : -1, 0, 0],
+          color,
+          matId
+        );
+        boundary(x, lo, x, hi);
+      }
+    }
+
+    // Đường chiều sâu chỉ tại góc gãy thật (không vẽ theo từng dải)
+    if (!edgeColor) return;
+    for (const { x, y, dirs } of corners.values()) {
+      const straight = dirs.length === 2 && dirs[0][0] * dirs[1][0] + dirs[0][1] * dirs[1][1] < -0.93;
+      if (!straight) this.addLine([x, y, zFront], [x, y, zBack], edgeColor, edgeAlpha * 0.65);
+    }
   }
 
   public addQuad(

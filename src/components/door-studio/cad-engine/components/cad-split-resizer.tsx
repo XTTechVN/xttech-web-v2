@@ -486,16 +486,13 @@ export const CadSplitResizer: React.FC<CadSplitResizerProps> = ({
           >
             <rect x={hitbox.x} y={hitbox.y} width={hitbox.w} height={hitbox.h} fill="transparent" />
 
-            <rect
-              x={m.x}
-              y={m.y}
-              width={m.w}
-              height={m.h}
-              fill={isDragging ? '#3b82f6' : isSelected || isHovered ? '#f59e0b' : aluminumColor}
-              stroke={isDragging ? '#1d4ed8' : isSelected || isHovered ? '#b45309' : '#27272a'}
-              strokeWidth={isDragging ? 2 : isSelected || isHovered ? 1.5 : 0.7}
-              className="transition-colors duration-150"
-            />
+            {React.createElement(m.shapePath ? 'path' : 'rect', {
+              ...(m.shapePath ? { d: m.shapePath } : { x: m.x, y: m.y, width: m.w, height: m.h }),
+              fill: isDragging ? '#3b82f6' : isSelected || isHovered ? '#f59e0b' : aluminumColor,
+              stroke: isDragging ? '#1d4ed8' : isSelected || isHovered ? '#b45309' : '#27272a',
+              strokeWidth: isDragging ? 2 : isSelected || isHovered ? 1.5 : 0.7,
+              className: 'transition-colors duration-150',
+            })}
 
             {(isHovered || isDragging) && (
               <line

@@ -13,4 +13,6 @@ export const invalidateAdjustmentData = () =>
     'personal-recent-attendances',
     'my-today-attendance',
     'dashboard-summary',
+    'attendance-gate',
+    'attendance-missing',
   ].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }));

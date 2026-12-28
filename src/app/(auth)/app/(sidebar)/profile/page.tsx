@@ -5,11 +5,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Download, KeyRound, LogOut } from 'lucide-react';
 import { getMyProfile } from '@/actions';
 import { Button, PageHeading } from '@/components-remake';
-import { useCan } from '@/hooks';
+import { signOutApp, useCan } from '@/hooks';
 import { ChangePasswordDrawer } from './_components/change-password-drawer';
 import { EditProfileDrawer } from './_components/edit-profile-drawer';
 import { ProfileDetails, ProfileHeader } from './_components/profile-overview';
-import { signOutApp, useInstallApp } from './_components/use-account-actions';
+import { useInstallApp } from './_components/use-account-actions';
 
 // Thông tin của chính người dùng: ai cũng vào được; API /me/profile chỉ trả và chỉ sửa hồ sơ của người gọi
 export default function ProfilePage() {
