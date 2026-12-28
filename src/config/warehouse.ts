@@ -151,6 +151,7 @@ export const GLASS_MANUAL_REASON_OPTIONS: Array<{ value: ManualReason; label: st
 export const GLASS_PANE_SHAPE_LABEL_MAP: Record<string, string> = {
   arch_half_left: 'Nửa vòm trái',
   arch_half_right: 'Nửa vòm phải',
+  arch_template: 'Cắt theo dưỡng',
 };
 
 export const FRAME_SHAPE_LABEL_MAP: Record<string, string> = {

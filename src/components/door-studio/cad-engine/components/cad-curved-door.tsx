@@ -1,25 +1,23 @@
 import React from 'react';
-import { ArchConfig, FrameConfig, FrameShape, SashConfig, SceneCellNode } from '../../studio-types';
+import { FrameShape, SashConfig, SceneCellNode } from '../../studio-types';
 import { CadGlassEffectOverlay } from './cad-glass-effect-overlay';
 import { CadLeverHandle } from './cad-leaf-hardware';
 import { resolveLeverHandleStyle } from '../../utils/door-handle-style';
-import {
-  getArchCenterlinePath,
-  getArchXAtY,
-  getArchYAtX,
-  getCurvedContourPath,
-  isArchOpenBottomShape,
-} from '../cad-geometry';
+import { CadContour, insetRect, regionOpenPath, regionPath, ringPath } from '../cad-contour';
+import { chordAtY } from '../arch-contour';
+import { isArchOpenBottomShape } from '../cad-geometry';
 
 interface CadCurvedDoubleDoorProps {
   id?: string;
   frameShape: FrameShape;
+  contour: CadContour;
   ox: number;
   oy: number;
   fw: number;
   fh: number;
   h: number;
   frameD: number;
+  frameBottomD: number;
   sashD: number;
   beadW: number;
   mullionT: number;
@@ -32,85 +30,57 @@ interface CadCurvedDoubleDoorProps {
   leftNode: SceneCellNode;
   rightNode?: SceneCellNode;
   sashConfig?: SashConfig;
-  scaledArchConfig?: ArchConfig;
+  isCutAtApex: boolean;
   /** Bề rộng thanh đảo khung uốn vòm (px, mặc định 0 = không đảo) */
   reversalD?: number;
 }
 
-const toOpenBottomStrokePath = (pathD: string, startX: number, botY: number): string => {
-  const withoutZ = pathD.replace(/\s*Z\s*$/, '').trim();
-  const match = withoutZ.match(/^(.*)\s+L\s+([-+]?[\d.]+)\s+([-+]?[\d.]+)$/);
-  if (match && Math.abs(Number(match[2]) - startX) < 1 && Math.abs(Number(match[3]) - botY) < 1) {
-    return match[1];
-  }
-  return withoutZ;
-};
-
 interface CurvedReversalRingProps {
-  frameShape: FrameShape;
-  ox: number;
-  oy: number;
-  fw: number;
-  fh: number;
+  contour: CadContour;
   dFrame: number;
   dRev: number;
   effectiveOpenBottom: boolean;
   aluminumColor: string;
-  scaledArchConfig?: ArchConfig;
   showApexCut?: boolean;
 }
 
 /** Vành thanh đảo uốn cong theo viền trong khung bao vòm (hở đáy khi effectiveOpenBottom=true) */
 const CurvedReversalRing: React.FC<CurvedReversalRingProps> = ({
-  frameShape,
-  ox,
-  oy,
-  fw,
-  fh,
+  contour,
   dFrame,
   dRev,
   effectiveOpenBottom,
   aluminumColor,
-  scaledArchConfig,
   showApexCut = false,
 }) => {
   if (dRev <= 0) return null;
-  const revBotOuter = effectiveOpenBottom ? 0 : dFrame;
-  const revBotInner = effectiveOpenBottom ? 0 : dFrame + dRev;
-  const outerPath = getCurvedContourPath(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    fh,
+  const { x: ox, y: oy, w: fw, h: fh } = contour.box;
+  const outer = contour.region(
     dFrame,
-    effectiveOpenBottom,
-    scaledArchConfig,
-    revBotOuter
+    insetRect(contour.box, dFrame, dFrame, dFrame, effectiveOpenBottom ? 0 : dFrame)
   );
-  const innerPath = getCurvedContourPath(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    fh,
-    dFrame + dRev,
-    effectiveOpenBottom,
-    scaledArchConfig,
-    revBotInner
-  );
-  if (!outerPath || !innerPath) return null;
+  const dIn = dFrame + dRev;
+  const inner = contour.region(dIn, insetRect(contour.box, dIn, dIn, dIn, effectiveOpenBottom ? 0 : dIn));
+  if (!outer || !inner) return null;
 
   const yBot = oy + fh;
   const xMid = Math.round(ox + fw / 2);
-  const outerStroke = effectiveOpenBottom ? toOpenBottomStrokePath(outerPath, ox + dFrame, yBot) : outerPath;
-  const innerStroke = effectiveOpenBottom ? toOpenBottomStrokePath(innerPath, ox + dFrame + dRev, yBot) : innerPath;
 
   return (
     <g>
-      <path d={`${outerPath} ${innerPath}`} fill={aluminumColor} fillRule="evenodd" />
-      <path d={outerStroke} fill="none" stroke="#18181b" strokeWidth="0.85" />
-      <path d={innerStroke} fill="none" stroke="#18181b" strokeWidth="0.8" />
+      <path d={ringPath(outer, inner)} fill={aluminumColor} fillRule="evenodd" />
+      <path
+        d={effectiveOpenBottom ? regionOpenPath(outer) : regionPath(outer)}
+        fill="none"
+        stroke="#18181b"
+        strokeWidth="0.85"
+      />
+      <path
+        d={effectiveOpenBottom ? regionOpenPath(inner) : regionPath(inner)}
+        fill="none"
+        stroke="#18181b"
+        strokeWidth="0.8"
+      />
       {effectiveOpenBottom ? (
         <g stroke="#18181b" strokeWidth="0.8">
           <line x1={ox + dFrame} y1={yBot} x2={ox + dFrame + dRev} y2={yBot} />
@@ -125,9 +95,9 @@ const CurvedReversalRing: React.FC<CurvedReversalRingProps> = ({
       {showApexCut && (
         <line
           x1={xMid}
-          y1={getArchYAtX(frameShape, ox, oy, fw, fh, dFrame, xMid, scaledArchConfig)}
+          y1={contour.topAt(dFrame, xMid)}
           x2={xMid}
-          y2={getArchYAtX(frameShape, ox, oy, fw, fh, dFrame + dRev, xMid, scaledArchConfig)}
+          y2={contour.topAt(dIn, xMid)}
           stroke="#18181b"
           strokeWidth="0.85"
         />
@@ -145,12 +115,14 @@ const CurvedReversalRing: React.FC<CurvedReversalRingProps> = ({
 export const CadCurvedDoubleDoor: React.FC<CadCurvedDoubleDoorProps> = ({
   id,
   frameShape,
+  contour,
   ox,
   oy,
   fw,
   fh,
   h,
   frameD,
+  frameBottomD,
   sashD,
   beadW,
   aluminumColor,
@@ -162,7 +134,7 @@ export const CadCurvedDoubleDoor: React.FC<CadCurvedDoubleDoorProps> = ({
   leftNode,
   rightNode,
   sashConfig,
-  scaledArchConfig,
+  isCutAtApex,
   reversalD = 0,
 }) => {
   const dFrame = frameD;
@@ -170,7 +142,7 @@ export const CadCurvedDoubleDoor: React.FC<CadCurvedDoubleDoorProps> = ({
   const dBead = beadW;
 
   const effectiveOpenBottom = Boolean(isOpenBottom || isArchOpenBottomShape(frameShape));
-  const dBot = effectiveOpenBottom ? 0 : dFrame;
+  const dBot = effectiveOpenBottom ? 0 : frameBottomD;
   const hoNenVal = leftNode?.hoNenMm ?? rightNode?.hoNenMm ?? sashConfig?.hoNenMm ?? 8;
   const hoNenPx = effectiveOpenBottom ? Math.round((hoNenVal / (h || 1)) * fh) : 0;
   const effFh = Math.max(40, fh - hoNenPx);
@@ -182,46 +154,19 @@ export const CadCurvedDoubleDoor: React.FC<CadCurvedDoubleDoorProps> = ({
 
   const xMid = Math.round(ox + fw / 2);
 
-  // 1. Đường viền ngoài của cánh = viền trong của khung bao (hoặc thanh đảo vòm)
-  const sashOuterPath = getCurvedContourPath(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    effFh,
-    dFrameEff,
-    false,
-    scaledArchConfig,
-    dBotEff
-  );
+  /** Viền lùi d của cánh: hai bên và đỉnh lùi d, đáy lùi dBottom so với đáy cánh */
+  const ringRegion = (d: number, dBottom: number) =>
+    contour.region(d, insetRect({ x: ox, y: oy, w: fw, h: effFh }, d, d, d, dBottom));
 
-  // 2. Đường viền trong của cánh = viền ngoài của nẹp (offset = dFrameEff + dSash)
-  const sashInnerPath = getCurvedContourPath(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    effFh,
-    dFrameEff + dSash,
-    false,
-    scaledArchConfig,
-    dBotEff + dSash
-  );
+  // 1. Viền ngoài cánh = viền trong khung bao (hoặc thanh đảo); 2. viền trong cánh; 3. vùng kính thông thủy
+  const sashOuter = ringRegion(dFrameEff, dBotEff);
+  const sashInner = ringRegion(dFrameEff + dSash, dBotEff + dSash);
+  const beadInner = ringRegion(dFrameEff + dSash + dBead, dBotEff + dSash + dBead);
+  const sashOuterPath = regionPath(sashOuter);
+  const sashInnerPath = regionPath(sashInner);
+  const beadInnerPath = regionPath(beadInner);
 
-  // 3. Đường viền trong của nẹp = vùng kính thông thủy (offset = dFrameEff + dSash + dBead)
-  const beadInnerPath = getCurvedContourPath(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    effFh,
-    dFrameEff + dSash + dBead,
-    false,
-    scaledArchConfig,
-    dBotEff + dSash + dBead
-  );
-
-  if (!sashOuterPath || !sashInnerPath || !beadInnerPath) return null;
+  if (!sashOuter || !sashInner || !beadInner) return null;
 
   const sashClipId = `curved-sash-inner-${id || 'root'}`;
   const glassClipId = `curved-glass-inner-${id || 'root'}`;
@@ -250,47 +195,11 @@ export const CadCurvedDoubleDoor: React.FC<CadCurvedDoubleDoorProps> = ({
   const xRightBeadInner = xRightStileInner + dBead;
 
   // Tọa độ Y chính xác tại nơi đố cánh trung tâm và nẹp trung tâm giao với đường cong vòm
-  const yApexFrameInner = getArchYAtX(frameShape, ox, oy, fw, effFh, dFrameEff, xMid, scaledArchConfig);
-  const yLeftStileTop = getArchYAtX(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    effFh,
-    dFrameEff + dSash,
-    xLeftStileInner,
-    scaledArchConfig
-  );
-  const yRightStileTop = getArchYAtX(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    effFh,
-    dFrameEff + dSash,
-    xRightStileInner,
-    scaledArchConfig
-  );
-  const yLeftBeadTop = getArchYAtX(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    effFh,
-    dFrameEff + dSash + dBead,
-    xLeftBeadInner,
-    scaledArchConfig
-  );
-  const yRightBeadTop = getArchYAtX(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    effFh,
-    dFrameEff + dSash + dBead,
-    xRightBeadInner,
-    scaledArchConfig
-  );
+  const yApexFrameInner = contour.topAt(dFrameEff, xMid);
+  const yLeftStileTop = contour.topAt(dFrameEff + dSash, xLeftStileInner);
+  const yRightStileTop = contour.topAt(dFrameEff + dSash, xRightStileInner);
+  const yLeftBeadTop = contour.topAt(dFrameEff + dSash + dBead, xLeftBeadInner);
+  const yRightBeadTop = contour.topAt(dFrameEff + dSash + dBead, xRightBeadInner);
 
   // Ký hiệu chiều mở (Red Opening Triangle): bám chính xác theo viền kính cong
   const isLeftInward = leftNode?.sashType === 'le-trai-mo-vao';
@@ -304,41 +213,14 @@ export const CadCurvedDoubleDoor: React.FC<CadCurvedDoubleDoorProps> = ({
   const yOpenMidLeft = (yOpenTopLeft + yOpenBot) / 2;
   const yOpenMidRight = (yOpenTopRight + yOpenBot) / 2;
 
-  const xHingeLeft = getArchXAtY(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    effFh,
-    dFrameEff + dSash + dBead,
-    yOpenMidLeft,
-    'left',
-    scaledArchConfig
-  );
-  const xHingeRight = getArchXAtY(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    effFh,
-    dFrameEff + dSash + dBead,
-    yOpenMidRight,
-    'right',
-    scaledArchConfig
-  );
+  const xHingeLeft = chordAtY(beadInner, yOpenMidLeft)?.[0] ?? ox + dFrameEff + dSash + dBead;
+  const xHingeRight = chordAtY(beadInner, yOpenMidRight)?.[1] ?? ox + fw - dFrameEff - dSash - dBead;
 
   // Đường tâm uốn màu cam nét đứt cho Vòm nhọn 2 cung (arch_pointed / arch_pointed_leg)
+  const dCenter = dFrameEff + dSash * 0.45;
   const centerlinePath =
     frameShape === 'arch_pointed' || frameShape === 'arch_pointed_leg'
-      ? getArchCenterlinePath(
-          frameShape,
-          ox,
-          oy,
-          fw,
-          effFh,
-          dFrameEff + dSash * 0.45,
-          scaledArchConfig
-        )
+      ? regionPath(ringRegion(dCenter, dCenter))
       : null;
 
   // Tay nắm khóa trên cánh phải (hoặc cánh chính)
@@ -364,17 +246,12 @@ export const CadCurvedDoubleDoor: React.FC<CadCurvedDoubleDoorProps> = ({
       </defs>
 
       <CurvedReversalRing
-        frameShape={frameShape}
-        ox={ox}
-        oy={oy}
-        fw={fw}
-        fh={fh}
+        contour={contour}
         dFrame={dFrame}
         dRev={dRev}
         effectiveOpenBottom={effectiveOpenBottom}
         aluminumColor={aluminumColor}
-        scaledArchConfig={scaledArchConfig}
-        showApexCut={Boolean(scaledArchConfig?.isCutAtApex || frameShape === 'arch_pointed' || frameShape === 'arch_pointed_leg')}
+        showApexCut={isCutAtApex || frameShape === 'arch_pointed' || frameShape === 'arch_pointed_leg'}
       />
 
       {/* 1. Vùng Kính 2 bên trái/phải */}
@@ -643,12 +520,14 @@ export const CadCurvedDoubleDoor: React.FC<CadCurvedDoubleDoorProps> = ({
 interface CadCurvedSingleDoorProps {
   id?: string;
   frameShape: FrameShape;
+  contour: CadContour;
   ox: number;
   oy: number;
   fw: number;
   fh: number;
   h: number;
   frameD: number;
+  frameBottomD: number;
   sashD: number;
   beadW: number;
   mullionT: number;
@@ -659,9 +538,8 @@ interface CadCurvedSingleDoorProps {
   onSelectCell: (id: string | null) => void;
   onEditDimension?: (target: 'w' | 'h' | 'cell' | 'cell-w' | 'cell-h' | 'handleHeight', cellId?: string) => void;
   node: SceneCellNode;
-  frameConfig?: FrameConfig;
   sashConfig?: SashConfig;
-  scaledArchConfig?: ArchConfig;
+  isCutAtApex: boolean;
   /** Bề rộng thanh đảo khung uốn vòm (px, mặc định 0 = không đảo) */
   reversalD?: number;
 }
@@ -674,12 +552,14 @@ interface CadCurvedSingleDoorProps {
 export const CadCurvedSingleDoor: React.FC<CadCurvedSingleDoorProps> = ({
   id,
   frameShape,
+  contour,
   ox,
   oy,
   fw,
   fh,
   h,
   frameD,
+  frameBottomD,
   sashD,
   beadW,
   aluminumColor,
@@ -689,9 +569,8 @@ export const CadCurvedSingleDoor: React.FC<CadCurvedSingleDoorProps> = ({
   onSelectCell,
   onEditDimension,
   node,
-  frameConfig,
   sashConfig,
-  scaledArchConfig,
+  isCutAtApex,
   reversalD = 0,
 }) => {
   const sashType = node?.sashType ?? 'fixed';
@@ -702,7 +581,7 @@ export const CadCurvedSingleDoor: React.FC<CadCurvedSingleDoorProps> = ({
   const dBead = beadW;
 
   const effectiveOpenBottom = Boolean(isOpenBottom || isArchOpenBottomShape(frameShape));
-  const dBotBase = effectiveOpenBottom && hasSash ? 0 : dFrame;
+  const dBotBase = effectiveOpenBottom && hasSash ? 0 : frameBottomD;
   const hoNenVal = node?.hoNenMm ?? sashConfig?.hoNenMm ?? 8;
   const hoNenPx = effectiveOpenBottom && hasSash ? Math.round((hoNenVal / (h || 1)) * fh) : 0;
   const effFh = Math.max(40, fh - hoNenPx);
@@ -714,45 +593,18 @@ export const CadCurvedSingleDoor: React.FC<CadCurvedSingleDoorProps> = ({
   const isFixedRevOpenBottom = !hasSash && dRev > 0 && effectiveOpenBottom;
   const dBeadBot = isFixedRevOpenBottom ? 0 : dBotEff + dSash + dBead;
 
-  const sashOuterPath = getCurvedContourPath(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    effFh,
-    dFrameEff,
-    false,
-    scaledArchConfig,
-    dBotEff
-  );
+  /** Viền lùi d của cánh / ô: hai bên và đỉnh lùi d, đáy lùi dBottom so với đáy cánh */
+  const ringRegion = (d: number, dBottom: number) =>
+    contour.region(d, insetRect({ x: ox, y: oy, w: fw, h: effFh }, d, d, d, dBottom));
 
-  const sashInnerPath = hasSash
-    ? getCurvedContourPath(
-        frameShape,
-        ox,
-        oy,
-        fw,
-        effFh,
-        dFrameEff + dSash,
-        false,
-        scaledArchConfig,
-        dBotEff + dSash
-      )
-    : sashOuterPath;
+  const sashOuter = ringRegion(dFrameEff, dBotEff);
+  const sashInner = hasSash ? ringRegion(dFrameEff + dSash, dBotEff + dSash) : sashOuter;
+  const beadInner = ringRegion(dFrameEff + dSash + dBead, dBeadBot);
+  const sashOuterPath = regionPath(sashOuter);
+  const sashInnerPath = regionPath(sashInner);
+  const beadInnerPath = regionPath(beadInner);
 
-  const beadInnerPath = getCurvedContourPath(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    effFh,
-    dFrameEff + dSash + dBead,
-    isFixedRevOpenBottom,
-    scaledArchConfig,
-    dBeadBot
-  );
-
-  if (!sashOuterPath || !sashInnerPath || !beadInnerPath) return null;
+  if (!sashOuter || !sashInner || !beadInner) return null;
 
   const glassClipId = `curved-single-glass-${id || 'root'}`;
   const paneType = node?.paneType ?? 'glass';
@@ -783,66 +635,17 @@ export const CadCurvedSingleDoor: React.FC<CadCurvedSingleDoorProps> = ({
   const openDash = isInward ? '6,4' : undefined;
 
   const yMidGlass = gy + gh * 0.55;
-  const xLeftEdgeMid = getArchXAtY(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    effFh,
-    dFrameEff + dSash + dBead,
-    yMidGlass,
-    'left',
-    scaledArchConfig
-  );
-  const xRightEdgeMid = getArchXAtY(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    effFh,
-    dFrameEff + dSash + dBead,
-    yMidGlass,
-    'right',
-    scaledArchConfig
-  );
-  const yApexSashOuter = getArchYAtX(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    effFh,
-    dFrameEff,
-    ox + fw / 2,
-    scaledArchConfig
-  );
-  const yApexGlass = getArchYAtX(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    effFh,
-    dFrameEff + dSash + dBead,
-    ox + fw / 2,
-    scaledArchConfig
-  );
-  const showSingleApexCut = Boolean(
-    frameConfig?.archConfig?.isCutAtApex ||
-      frameShape === 'arch_pointed' ||
-      frameShape === 'arch_pointed_leg'
-  );
+  const xLeftEdgeMid = chordAtY(beadInner, yMidGlass)?.[0] ?? gx;
+  const xRightEdgeMid = chordAtY(beadInner, yMidGlass)?.[1] ?? gx + gw;
+  const yApexSashOuter = contour.topAt(dFrameEff, ox + fw / 2);
+  const yApexGlass = contour.topAt(dFrameEff + dSash + dBead, ox + fw / 2);
+  const showSingleApexCut = isCutAtApex || frameShape === 'arch_pointed' || frameShape === 'arch_pointed_leg';
 
   // Đường tâm uốn màu cam nét đứt cho Vòm nhọn 2 cung
+  const dCenter = dFrameEff + (hasSash ? dSash * 0.45 : dBead * 0.5);
   const centerlinePath =
     frameShape === 'arch_pointed' || frameShape === 'arch_pointed_leg'
-      ? getArchCenterlinePath(
-          frameShape,
-          ox,
-          oy,
-          fw,
-          effFh,
-          dFrameEff + (hasSash ? dSash * 0.45 : dBead * 0.5),
-          scaledArchConfig
-        )
+      ? regionPath(ringRegion(dCenter, dCenter))
       : null;
 
   // Tay nắm khóa cho cửa 1 cánh mở quay
@@ -855,20 +658,11 @@ export const CadCurvedSingleDoor: React.FC<CadCurvedSingleDoorProps> = ({
   );
   // Quay lật lắp tay nắm ở đố phải, giống cánh chữ nhật
   const handleSide = isLeftSwing || isTiltTurn ? 'right' : 'left';
-  const xLockOuter = getArchXAtY(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    effFh,
-    dFrameEff + dSash * 0.5,
-    lockY,
-    handleSide,
-    scaledArchConfig
-  );
-  const beadInnerStroke = isFixedRevOpenBottom
-    ? toOpenBottomStrokePath(beadInnerPath, gx, oy + effFh)
-    : beadInnerPath;
+  const lockRegion = ringRegion(dFrameEff + dSash * 0.5, dBotEff + dSash * 0.5);
+  const xLockOuter =
+    (lockRegion && chordAtY(lockRegion, lockY)?.[handleSide === 'left' ? 0 : 1]) ??
+    (handleSide === 'left' ? ox + dFrameEff + dSash * 0.5 : ox + fw - dFrameEff - dSash * 0.5);
+  const beadInnerStroke = isFixedRevOpenBottom ? regionOpenPath(beadInner) : beadInnerPath;
 
   return (
     <g>
@@ -879,16 +673,11 @@ export const CadCurvedSingleDoor: React.FC<CadCurvedSingleDoorProps> = ({
       </defs>
 
       <CurvedReversalRing
-        frameShape={frameShape}
-        ox={ox}
-        oy={oy}
-        fw={fw}
-        fh={fh}
+        contour={contour}
         dFrame={dFrame}
         dRev={dRev}
         effectiveOpenBottom={effectiveOpenBottom}
         aluminumColor={aluminumColor}
-        scaledArchConfig={scaledArchConfig}
         showApexCut={showSingleApexCut}
       />
 

@@ -23,6 +23,9 @@ export interface HalfArchGeometry {
   angleAtLeft: number;
   /** true nếu đi từ đỉnh phải sang đỉnh trái thì góc giảm dần. */
   decreasing: boolean;
+  /** Hai đầu cạnh đáy thực; hẹp hơn hình bao khi cung cắt đáy trước mép ngoài. */
+  bottomLeftX: number;
+  bottomRightX: number;
 }
 
 interface BoxRect { x: number; y: number; w: number; h: number }
@@ -31,8 +34,22 @@ export function isHalfArchShape(shape?: GlassPaneShape | null): shape is 'arch_h
   return shape === 'arch_half_left' || shape === 'arch_half_right';
 }
 
+/** Kính cong không cắt được theo hình chữ nhật hay cung đơn: chỉ ghi hình bao, xưởng cắt theo dưỡng. */
+export function isTemplateCutShape(shape?: GlassPaneShape | null): shape is 'arch_template' {
+  return shape === 'arch_template';
+}
+
+/** Bán kính BE trả cho tấm vòm phủ cả cung ('arch_full'); null với dữ liệu cũ hoặc hình khác. */
+export function fullArchRadius(fields?: GlassPaneArchFields | null): number | null {
+  return fields?.paneShape === 'arch_full' ? positiveOrNull(fields.archRadiusMm) : null;
+}
+
 function positiveOrNull(value?: number | null): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function nonNegativeOrNull(value?: number | null): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
 function finiteOrNull(value?: number | null): number | null {
@@ -54,15 +71,19 @@ export function resolveHalfArchGeometry(
 ): HalfArchGeometry | null {
   if (!fields || !isHalfArchShape(fields.paneShape)) return null;
   const radius = positiveOrNull(fields.archRadiusMm);
-  const outer = positiveOrNull(fields.edgeOuterMm);
+  const outer = nonNegativeOrNull(fields.edgeOuterMm);
   const inner = positiveOrNull(fields.edgeInnerMm) ?? positiveOrNull(heightMm);
   const offset = finiteOrNull(fields.archCenterOffsetMm);
   const centerHeight = finiteOrNull(fields.archCenterHeightMm);
-  if (!radius || !outer || !inner || offset === null || centerHeight === null || widthMm <= 0) return null;
+  if (!radius || outer === null || !inner || offset === null || centerHeight === null || widthMm <= 0) return null;
 
   const isRight = fields.paneShape === 'arch_half_right';
   const mirror = (x: number): number => (isRight ? widthMm - x : x);
-  const outerTopX = mirror(0);
+  // Cạnh ngoài bằng 0: viền bắt đầu tại điểm cung cắt đáy (tâm cung nằm dưới đáy kính).
+  const cutX = outer === 0 && centerHeight < 0
+    ? Math.min(widthMm, Math.max(0, widthMm + offset - Math.sqrt(Math.max(0, radius * radius - centerHeight * centerHeight))))
+    : 0;
+  const outerTopX = mirror(cutX);
   const innerTopX = mirror(widthMm);
   const centerX = mirror(widthMm + offset);
   const [leftTopX, leftTopY, rightTopX, rightTopY] = isRight
@@ -86,6 +107,8 @@ export function resolveHalfArchGeometry(
     angleAtRight,
     angleAtLeft,
     decreasing: normalizeDelta(angleAtLeft - angleAtRight) < 0,
+    bottomLeftX: isRight ? 0 : cutX,
+    bottomRightX: isRight ? widthMm - cutX : widthMm,
   };
 }
 
@@ -104,9 +127,9 @@ export function traceHalfArchOutline(ctx: CanvasRenderingContext2D, box: BoxRect
   const py = (y: number): number => box.y + box.h - y * sy;
 
   ctx.beginPath();
-  ctx.moveTo(px(0), py(0));
-  ctx.lineTo(px(geo.widthMm), py(0));
-  ctx.lineTo(px(geo.rightTopX), py(geo.rightTopY));
+  ctx.moveTo(px(geo.bottomLeftX), py(0));
+  ctx.lineTo(px(geo.bottomRightX), py(0));
+  if (geo.rightTopY > 0) ctx.lineTo(px(geo.rightTopX), py(geo.rightTopY));
   ctx.save();
   ctx.translate(px(geo.centerX), py(geo.centerY));
   ctx.scale(sx, -sy);
@@ -124,8 +147,9 @@ export function formatHalfArchEdges(geo: HalfArchGeometry): string {
   return `H_ngoài:${Math.round(geo.outerMm)} | H_trong:${Math.round(geo.innerMm)}`;
 }
 
-/** Chú thích ngắn cho bảng kết quả; null khi không phải nửa vòm. */
+/** Chú thích ngắn cho bảng kết quả; null khi không phải nửa vòm hoặc kính cắt theo dưỡng. */
 export function formatHalfArchCaption(widthMm: number, heightMm: number, fields?: GlassPaneArchFields | null): string | null {
+  if (isTemplateCutShape(fields?.paneShape)) return GLASS_PANE_SHAPE_LABEL_MAP.arch_template.toLowerCase();
   const geo = resolveHalfArchGeometry(widthMm, heightMm, fields);
   if (!geo) return null;
   return `${formatHalfArchTitle(geo).toLowerCase()} · R=${Math.round(geo.radiusMm)} · cạnh ngoài ${Math.round(geo.outerMm)} / cạnh trong ${Math.round(geo.innerMm)}`;

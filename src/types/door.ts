@@ -214,9 +214,9 @@ export interface BeadCut {
   calcNote?: string | null;
 }
 
-export type GlassPaneShape = 'rect' | 'arch_full' | 'arch_half_left' | 'arch_half_right';
+export type GlassPaneShape = 'rect' | 'arch_full' | 'arch_half_left' | 'arch_half_right' | 'arch_template';
 
-/** Hình học kính nửa vòm (cánh mở quay 2 cánh); null/undefined với dữ liệu cũ. */
+/** Hình dạng và hình học tấm kính cửa vòm; `paneShape` null/undefined là cửa chữ nhật hoặc BOM cũ. */
 export interface GlassPaneArchFields {
   paneShape?: GlassPaneShape | null;
   archRadiusMm?: number | null;
@@ -361,7 +361,9 @@ export type HardwareWarningCode =
   | 'insufficient_opening_combo_sashes'
   | 'missing_dynamic_mullion_accessory'
   | 'insufficient_dynamic_mullion_accessory'
-  | 'unavailable_combo';
+  | 'unavailable_combo'
+  /** Dáng cong/vòm chưa tính thanh uốn: không phải thiếu vật tư, các số lượng đều bằng 0 */
+  | 'shape_not_bent';
 
 export interface HardwareWarningItem {
   code: HardwareWarningCode;

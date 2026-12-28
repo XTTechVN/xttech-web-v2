@@ -1,4 +1,5 @@
 import { DoorCalculateResponse } from '@/types';
+import { splitHardwareWarnings } from '@/utils/hardware-warnings';
 import { FrameConfig, SashConfig, SceneCellNode } from '../studio-types';
 import { resolveGlobalCadReversalMode } from '../cad-engine/cad-reversal-utils';
 
@@ -130,9 +131,11 @@ export const detectProfileIssues = ({
   }
 
   // 6. Kiểm tra Cảnh báo Phụ kiện & Ke liên kết
-  if (calcData?.hardwareWarnings && calcData.hardwareWarnings.length > 0) {
+  const { shortageWarnings, shapeWarnings } = splitHardwareWarnings(calcData?.hardwareWarnings);
+  shapeWarnings.forEach((w) => issues.push(w.message));
+  if (shortageWarnings.length > 0) {
     issues.push(
-      `Còn ${calcData.hardwareWarnings.length} cảnh báo thiếu phụ kiện / con ke góc so với kết cấu cửa (xem mục Phụ kiện & Ke)`
+      `Còn ${shortageWarnings.length} cảnh báo thiếu phụ kiện / con ke góc so với kết cấu cửa (xem mục Phụ kiện & Ke)`
     );
   } else if (calcData && calcData.hasUnconfiguredJoints) {
     issues.push(

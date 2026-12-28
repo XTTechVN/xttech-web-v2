@@ -1,9 +1,12 @@
 import { computeArchMetrics } from '@/components/door-studio/cad-engine/cad-geometry';
 import { ArchConfig, FrameShape } from '@/components/door-studio/studio-types';
+import { GLASS_PANE_SHAPE_LABEL_MAP } from '@/config/warehouse';
 import type { GlassPaneArchFields } from '@/types';
 import {
   formatHalfArchEdges,
   formatHalfArchTitle,
+  fullArchRadius,
+  isTemplateCutShape,
   resolveHalfArchGeometry,
   traceHalfArchOutline,
 } from './glass-pane-half-arch';
@@ -24,11 +27,12 @@ function formatArchHeights(legMm: number, archMm: number): string {
 
 function traceArchOutline(
   ctx: CanvasRenderingContext2D, box: BoxRect, wMm: number, hMm: number, shape: FrameShape, archConfig: ArchConfig | null,
+  paneRadiusMm: number | null,
 ): ArchOverlayMeta {
   const m = computeArchMetrics(shape, wMm, hMm, 0, archConfig || undefined);
-  const isPointed = shape === 'arch_pointed' || shape === 'arch_pointed_leg';
+  const isPointed = !paneRadiusMm && (shape === 'arch_pointed' || shape === 'arch_pointed_leg');
   const halfW = wMm / 2;
-  const rRaw = Math.max(halfW, m.rOuter);
+  const rRaw = Math.max(halfW, paneRadiusMm ?? m.rOuter);
   const sagitta = rRaw - Math.sqrt(Math.max(0, rRaw * rRaw - halfW * halfW));
   const archMm = isPointed ? Math.max(1, Math.min(hMm, m.archH)) : (sagitta <= hMm ? sagitta : hMm);
   const legMm = Math.max(0, hMm - archMm);
@@ -54,7 +58,7 @@ function traceArchOutline(
   ctx.arc(box.x + halfWPx, cy, rPx, Math.atan2(ySpring - cy, -halfWPx), Math.atan2(ySpring - cy, halfWPx), false);
   ctx.lineTo(box.x + box.w, box.y + box.h);
   ctx.closePath();
-  return { legMm, label: formatArchHeights(legMm, archMm), radiusMm: Math.round(sagitta <= hMm ? rRaw : hMm / 2 + (wMm * wMm) / (8 * Math.max(1, hMm))), ySpringPx: ySpring };
+  return { legMm, label: formatArchHeights(legMm, archMm), radiusMm: Math.round(paneRadiusMm ?? (sagitta <= hMm ? rRaw : hMm / 2 + (wMm * wMm) / (8 * Math.max(1, hMm)))), ySpringPx: ySpring };
 }
 
 function traceRoundedShape(
@@ -96,6 +100,13 @@ export function tracePaneShape(
   ctx: CanvasRenderingContext2D, box: BoxRect, safeW: number, safeH: number,
   frameShape: FrameShape, archConfig: ArchConfig | null, archFields?: GlassPaneArchFields | null,
 ): PaneShapeMeta {
+  // Cắt theo dưỡng xét trước frameShape: chỉ vẽ hình bao, không suy ra đường cắt.
+  if (isTemplateCutShape(archFields?.paneShape)) {
+    ctx.beginPath();
+    ctx.rect(box.x, box.y, box.w, box.h);
+    ctx.closePath();
+    return { archMeta: null, badge: GLASS_PANE_SHAPE_LABEL_MAP.arch_template.toLocaleUpperCase('vi-VN'), subBadge: 'Hình bao' };
+  }
   const halfArch = resolveHalfArchGeometry(safeW, safeH, archFields);
   if (halfArch) {
     const ySpringPx = traceHalfArchOutline(ctx, box, halfArch);
@@ -106,14 +117,15 @@ export function tracePaneShape(
       subBadge: formatHalfArchEdges(halfArch),
     };
   }
-  if (frameShape === 'circle' || frameShape === 'ellipse') {
+  const paneRadiusMm = fullArchRadius(archFields);
+  if (!paneRadiusMm && (frameShape === 'circle' || frameShape === 'ellipse')) {
     ctx.beginPath();
     ctx.ellipse(box.x + box.w / 2, box.y + box.h / 2, box.w / 2, box.h / 2, 0, 0, Math.PI * 2);
     ctx.closePath();
     return { archMeta: null, badge: frameShape === 'circle' ? `Ø=${Math.round(Math.min(safeW, safeH))} mm` : '', subBadge: '' };
   }
-  if (frameShape.startsWith('arch_') || frameShape === 'round_top_open') {
-    const archMeta = traceArchOutline(ctx, box, safeW, safeH, frameShape, archConfig);
+  if (paneRadiusMm || frameShape.startsWith('arch_') || frameShape === 'round_top_open') {
+    const archMeta = traceArchOutline(ctx, box, safeW, safeH, frameShape, archConfig, paneRadiusMm);
     return { archMeta, badge: `R=${archMeta.radiusMm} mm`, subBadge: '' };
   }
   if (frameShape.startsWith('round_') || frameShape === 'quad_circle') {

@@ -2,6 +2,7 @@ import React from 'react';
 import { DoorCalculateResponse, formatAccessoryUnit, type HardwareWarningItem } from '@/types';
 import { CORNER_JOINT_POSITION_MAP, CORNER_JOINT_TYPE_MAP, PRICING_GROUP_MAP } from '@/config';
 import { HardwareWarningsBanner } from '@/components/door-studio';
+import { splitHardwareWarnings } from '@/utils';
 
 interface BomJointsTableProps {
   joints: DoorCalculateResponse['cornerJoints'];
@@ -11,11 +12,12 @@ interface BomJointsTableProps {
 }
 
 export const BomJointsTable: React.FC<BomJointsTableProps> = ({ joints = [], warnings, hasUnconfiguredJoints, totalJointPrice }) => {
-  const jointWarnings = (warnings ?? []).filter((w) => w.target === 'frame' || w.target === 'sash' || w.target === 'safety_frame');
+  const { shortageWarnings } = splitHardwareWarnings(warnings);
+  const jointWarnings = shortageWarnings.filter((w) => w.target === 'frame' || w.target === 'sash' || w.target === 'safety_frame');
 
   return (
     <div className="space-y-3">
-      <HardwareWarningsBanner warnings={jointWarnings} fallbackUnconfigured={!warnings?.length ? hasUnconfiguredJoints : false} compact />
+      <HardwareWarningsBanner warnings={jointWarnings} fallbackUnconfigured={!shortageWarnings.length ? hasUnconfiguredJoints : false} compact />
 
       {joints.length === 0 ? (
         <div className="border-2 border-dashed border-slate-200 rounded-block p-8 text-center bg-slate-50/50 space-y-1">

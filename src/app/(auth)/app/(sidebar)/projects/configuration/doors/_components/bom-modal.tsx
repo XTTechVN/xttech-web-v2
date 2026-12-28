@@ -4,10 +4,10 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { X, Layers, Ruler, RefreshCw, Sparkles, CheckCircle2, Wrench } from 'lucide-react';
 import { Button, DoorCadRenderer } from '@/components';
-import { HardwarePricingTotals } from '@/components/door-studio';
+import { HardwarePricingTotals, HardwareWarningsBanner } from '@/components/door-studio';
 import { calculateDoor } from '@/actions';
 import type { Door, DoorCalculateResponse } from '@/types';
-import { getFileUrl } from '@/utils';
+import { getFileUrl, splitHardwareWarnings } from '@/utils';
 import { BomBarsTable, BomBeadsTable, BomGlassTable, BomJointsTable, BomGrillesTable, BomAccessoriesTable } from './bom';
 
 interface DoorBOMModalProps {
@@ -44,11 +44,11 @@ const DoorBOMModalContent: React.FC<{ door: Door; isOpen: boolean; onClose: () =
     enabled: isOpen && !!door.id,
   });
 
-  const allWarnings = bom?.hardwareWarnings ?? [];
+  const { shortageWarnings, shapeWarnings } = splitHardwareWarnings(bom?.hardwareWarnings);
   const hasJointWarnings =
-    allWarnings.some((w) => w.target === 'frame' || w.target === 'sash' || w.target === 'safety_frame') ||
-    (!allWarnings.length && Boolean(bom?.hasUnconfiguredJoints));
-  const hasAccessoryWarnings = allWarnings.some(
+    shortageWarnings.some((w) => w.target === 'frame' || w.target === 'sash' || w.target === 'safety_frame') ||
+    (!shortageWarnings.length && Boolean(bom?.hasUnconfiguredJoints));
+  const hasAccessoryWarnings = shortageWarnings.some(
     (w) => w.target === 'opening' || w.target === 'dynamic_mullion' || w.target === 'combo'
   );
 
@@ -259,6 +259,7 @@ const DoorBOMModalContent: React.FC<{ door: Door; isOpen: boolean; onClose: () =
               <div className="py-16 text-center text-slate-400 text-sm">Không thể tải dữ liệu bóc tách</div>
             ) : (
               <div className="flex-1 overflow-x-auto min-w-0">
+                <HardwareWarningsBanner warnings={shapeWarnings} compact className="mb-3" />
                 {activeTab === 'bars' && <BomBarsTable bars={bom.groupedBars} />}
                 {activeTab === 'beads' && <BomBeadsTable beads={bom.groupedBeads} />}
                 {activeTab === 'glass' && <BomGlassTable cells={bom.cells} />}

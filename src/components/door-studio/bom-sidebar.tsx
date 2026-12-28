@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { GLASS_PANE_SHAPE_LABEL_MAP } from '@/config/warehouse';
 import { DoorCalculateResponse } from '@/types';
 import { Weight, Maximize2, Scissors, Loader2, Sparkles } from 'lucide-react';
 
@@ -184,6 +185,7 @@ export const BomSidebar: React.FC<BomSidebarProps> = ({ calcData, isLoading }) =
                         </div>
                         <div className="text-[10px] text-gray-500 font-mono mt-0.5">
                           Diện tích: {glass.areaM2.toFixed(3)} m²
+                          {glass.paneShape === 'arch_template' && ` · ${GLASS_PANE_SHAPE_LABEL_MAP.arch_template}`}
                         </div>
                       </div>
                       <div className="text-right shrink-0">

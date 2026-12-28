@@ -8,7 +8,7 @@ import {
   GroupedSpecPane,
 } from './glass-excel-types';
 import { buildGrilleSignature } from './glass-grille-summary';
-import { isHalfArchShape } from './glass-pane-half-arch';
+import { fullArchRadius, isHalfArchShape, isTemplateCutShape } from './glass-pane-half-arch';
 
 const EXCLUDED_ITEM_STATUSES = new Set(['cancelled', 'scrapped']);
 
@@ -27,7 +27,7 @@ export function buildPaneGeometryKey(
   widthMm?: number,
   heightMm?: number,
   archConfig?: ArchConfig | null,
-  archFields?: GlassPaneArchFields | null,
+  archFields?: (GlassPaneArchFields & { areaM2?: number }) | null,
   grilleConfig?: GlassGrilleConfig | null,
 ): string {
   const shape = (frameShape || 'rect') as FrameShape;
@@ -42,9 +42,13 @@ function buildShapeGeometryKey(
   widthMm?: number,
   heightMm?: number,
   archConfig?: ArchConfig | null,
-  archFields?: GlassPaneArchFields | null,
+  archFields?: (GlassPaneArchFields & { areaM2?: number }) | null,
 ): string {
   const baseKey = `${shape}|${Math.round(Number(widthMm) || 0)}|${Math.round(Number(heightMm) || 0)}|${canonicalizeArchConfig(archConfig)}`;
+  // Tấm cắt theo dưỡng trùng hình bao vẫn có thể khác đường cong: tách thêm theo diện tích thật.
+  if (isTemplateCutShape(archFields?.paneShape)) return `${baseKey}|arch_template:${archFields?.areaM2?.toFixed(4) ?? ''}`;
+  const fullRadius = fullArchRadius(archFields);
+  if (fullRadius) return `${baseKey}|arch_full:${Math.round(fullRadius)}`;
   if (!archFields || !isHalfArchShape(archFields.paneShape)) return baseKey;
   const halfParts = [
     archFields.paneShape,
