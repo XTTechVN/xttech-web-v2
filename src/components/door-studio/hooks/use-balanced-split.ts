@@ -81,7 +81,9 @@ export function useBalancedSplit({
 
     let cells;
     try {
-      cells = (await calculateDoor(buildCalculatePayload(tmpRoot, { glassProbe: true }))).cells;
+      const payload = buildCalculatePayload(tmpRoot, { glassProbe: true });
+      // Dò độ trừ như cửa chữ nhật: ở cửa vòm `glassW` là hình bao đã bị cung cắt, không suy ra được độ trừ ngang.
+      cells = (await calculateDoor({ ...payload, systemConfig: { ...payload.systemConfig, frameShape: 'rect' } })).cells;
     } catch {
       return { reason: 'probe_failed' };
     }

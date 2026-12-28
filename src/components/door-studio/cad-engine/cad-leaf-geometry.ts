@@ -28,6 +28,8 @@ export interface LeafGeometry {
   inner: CadRect;
   /** Kiểu ghép góc áp dụng cho cánh này (cánh lùa theo vai trò) */
   sashJoint: SashCornerJoint;
+  /** Cửa vòm: tay nắm không được cao hơn tọa độ này (px) */
+  handleMinY?: number;
 }
 
 const ZERO_THICKNESS: EdgeThickness = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -132,7 +134,7 @@ export const resolveHandleY = (
   const targetY = originY + frameHeightPx - Math.round((handleHeightMm / (doorHeightMm || 1)) * frameHeightPx);
   const { sashBox, thickness } = geometry;
   const bottomBound = sashBox.y + sashBox.h - thickness.bottom - 10;
-  const topBound = sashBox.y + thickness.top + 20;
+  const topBound = Math.max(sashBox.y + thickness.top + 20, geometry.handleMinY ?? -Infinity);
   return Math.max(topBound, Math.min(bottomBound, targetY));
 };
 
@@ -159,6 +161,7 @@ const resolveDoubleGeometry = (
   const halfW = (sashBox.w - metrics.astragal) / 2;
   const thickness = clampEdgeThickness(baseSashEdges, halfW, sashBox.h);
   return {
+    handleMinY: leaf.handleMinY,
     isFixed: false,
     isDouble: true,
     hasReversalWall: false,
@@ -243,6 +246,7 @@ export const resolveLeafGeometry = (
   };
   const thickness = clampEdgeThickness(baseSashEdges, sashBox.w, sashBox.h);
   return {
+    handleMinY: leaf.handleMinY,
     isFixed,
     isDouble,
     hasReversalWall,

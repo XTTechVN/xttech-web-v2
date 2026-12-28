@@ -54,7 +54,7 @@ export function GlassPanesDetailTable({ items }: GlassPanesDetailTableProps) {
                   <td className="p-2.5 text-slate-700">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span>{item.glassType}</span>
-                      {item.frameShape && item.frameShape !== 'rect' && (
+                      {((item.frameShape && item.frameShape !== 'rect') || item.paneShape === 'arch_template') && (
                         <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20">
                           {formatPaneShapeSummary(item.frameShape, item.archConfig, item)}
                         </span>

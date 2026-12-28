@@ -2,6 +2,33 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-28 (Cửa vòm: bản vẽ 2D, Đợt 3)
+Chỉ FE. Chưa thử trên trình duyệt.
+### Fixed
+- Vòm cung: khung không còn mỏng gần 0 ở đỉnh; bán kính nhập tay cho viền trong/ngoài đồng bộ, có đủ chân thẳng. Tròn, elip, bo 4 góc bỏ vạch mòi thừa.
+- Cửa vòm có chia ô / nhiều cánh: khung cánh, nẹp, kính, đố trong cánh, đảo, tia mở, lưới nan chạy theo cung chung của cả cửa; tay nắm không nằm ngoài cung.
+- 3D: vòm nhọn cánh hẹp không còn mất nét tia mở.
+### Changed
+- Bản vẽ 2D dùng chung hình học `cad-engine/arch-contour.ts` qua `cad-contour.ts`; bỏ `getArchYAtX`, `getArchXAtY`, `getCurvedContourPath`, `getCurvedFramePaths`, `getArchCenterlinePath`. SVG cửa chữ nhật giữ nguyên.
+
+## [Unreleased] - 2026-12-28 (Cửa vòm: ảnh 3D đúng theo dáng)
+Chỉ FE, deploy độc lập. Chưa thử trên trình duyệt. Bản vẽ 2D, BOM và đơn kính chưa đổi (đợt sau).
+### Fixed
+- 3D cửa cong/vòm (18 dáng): cánh, nẹp, gioăng, kính, lưới, pano, lá sách, nan, đố, thanh đảo uốn và cắt theo viền khung; trước đây dựng chữ nhật và chòi ra ngoài.
+- Bo góc, tròn, elip, 1/4 tròn: khung đủ các cạnh. Vòm cung nhập bán kính tay: có chân thẳng, không còn treo lơ lửng.
+- Bản lề, tay nắm, tia mở nằm trong cánh cong. Bật được tường cho cửa vòm.
+### Changed
+- Hình học viền nằm ở `cad-engine/arch-contour.ts`. Cửa chữ nhật giữ nguyên mesh 3D.
+### Fixed (Đợt 2A)
+- Excel và DXF đơn kính: kính nửa vòm cung thấp (cạnh ngoài 0 mm) được vẽ đúng dáng thay vì hình chữ nhật; kích thước ngang trên hình đo cạnh đáy thực, khổ đặt kính giữ nguyên.
+### Added (Đợt 2B)
+- Kính cong không cắt được theo chữ nhật hay cung đơn có mã `arch_template` ("Cắt theo dưỡng"): Excel vẽ hình bao nét đứt; DXF đặt hình bao nét đứt ở lớp DIMENSIONS, không có nét ở GLASS_CUT, kèm chữ "CẮT THEO DƯỠNG"; nhãn hiện ở bảng kính và kết quả BOM.
+### Fixed (Đợt 2B)
+- Excel và DXF: kính vòm phủ cả cung dùng bán kính máy chủ trả (khớp BOM) khi có; hai tấm cùng W×H khác bán kính hoặc khác dưỡng không bị gộp.
+- Chia đố cân bằng kính ở cửa vòm: độ trừ được dò như cửa chữ nhật, không lệch vì bề rộng hình bao đã bị cung cắt.
+### Added (Đợt 2A, deploy FE trước BE)
+- Cảnh báo `shape_not_bent` (vật tư đang tính như cửa chữ nhật, chưa tính thanh uốn): hiện khối riêng ở mọi tab của hộp BOM, tab Phụ kiện & Ke, bảng phụ kiện đã chọn và mục lưu ý; không tính là thiếu ke hay phụ kiện.
+
 ## [Unreleased] - 2026-12-26 (Form chấm công bắt buộc và giải trình ca thiếu công: đợt 2 và 3)
 Deploy BE (có migration) trước FE. Chưa thử camera, định vị và thông báo đẩy trên điện thoại thật.
 ### Added

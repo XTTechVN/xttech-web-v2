@@ -30,6 +30,7 @@ export * from './module-name';
 export * from './late-early';
 export * from './company-letterhead';
 export * from './hardware-pricing';
+export * from './hardware-warnings';
 export * from './history-layer';
 export * from './highlight-row';
 export * from './attendance';

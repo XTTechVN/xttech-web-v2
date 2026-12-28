@@ -1,23 +1,29 @@
 'use client';
 
 import React from 'react';
-import { ArchConfig, SceneCellNode } from '../studio-types';
-import { ensureRootCellDimensions } from '../utils/door-tree-utils';
+import { SceneCellNode } from '../studio-types';
+import { ensureRootCellDimensions, isFootGapCell } from '../utils/door-tree-utils';
 import { CAD_CONFIG } from './cad-config';
 import { computeCadMetrics, resolveReversalMm } from './cad-metrics';
 import { resolveBottomOpenPlan } from './cad-cell-config-resolver';
 import { hasDefaultLeafHandle, resolveHandleHeightMm } from './cad-leaf-geometry';
 import { DoorCadRendererProps } from './cad-types';
+import { isArchOpenBottomShape } from './cad-geometry';
 import {
-  computeArchMetrics,
-  getArchYAtX,
-  getCurvedFramePaths,
-  isArchOpenBottomShape,
-} from './cad-geometry';
+  createCadContour,
+  insetRect,
+  regionPath,
+  resolveContourHandleMinY,
+  ringCornerLines,
+  ringPath,
+} from './cad-contour';
 import { buildCadLayout, getVerticalSlices, getHorizontalSlices, collectLeafSashMullions } from './cad-tree-traverser';
 import { resolveCurvedDoorReversalPx } from './cad-reversal-utils';
+import { resolveLeafGeometry } from './cad-leaf-geometry';
 import { CadMiteredFrame } from './components/cad-mitered-frame';
 import { CadCurvedDoubleDoor, CadCurvedSingleDoor } from './components/cad-curved-door';
+import { CadContourLeaf } from './components/cad-contour-leaf';
+import { CadContourRing } from './components/cad-contour-parts';
 import { CadRectangularLeaf } from './components/cad-rectangular-leaf';
 import { CadSashBox } from './components/cad-sash-box';
 import { CadDimensionOverlay } from './components/cad-dimension-overlay';
@@ -160,30 +166,6 @@ export const DoorCadRenderer: React.FC<DoorCadRendererProps> = ({
   const frameD = metrics.frame.top;
   const mullionT = Math.max(metrics.vertMullion, metrics.horizMullion);
 
-  // Quy đổi thông số vòm sang hệ tọa độ pixel của SVG
-  const archConfig = frameConfig?.archConfig;
-  const scaledArchConfig: ArchConfig | undefined = React.useMemo(
-    () =>
-      archConfig
-        ? {
-            ...archConfig,
-            radiusMm: archConfig.radiusMm ? archConfig.radiusMm * scale : undefined,
-          }
-        : undefined,
-    [archConfig, scale]
-  );
-
-  // Tính toán hình dạng khung vòm/bo góc (nếu có)
-  const curvedPaths = getCurvedFramePaths(
-    frameShape,
-    ox,
-    oy,
-    fw,
-    fh,
-    frameD,
-    isOpenBottom,
-    scaledArchConfig
-  );
   const clipId = `door-inner-clip-${id || 'root'}`;
 
   // Xây dựng sơ đồ khung, đố và ô lá từ cây scene
@@ -239,8 +221,28 @@ export const DoorCadRenderer: React.FC<DoorCadRendererProps> = ({
   );
   const allMullions = React.useMemo(() => [...mullions, ...sashMullions], [mullions, sashMullions]);
 
+  // Viền cong/vòm của cả cửa (tính theo mm, quy sang px) và cặp viền trong/ngoài khung bao
+  const archRadiusMm = frameConfig?.archConfig?.radiusMm;
+  const contour =
+    frameShape && frameShape !== 'rect'
+      ? createCadContour(frameShape, { x: ox, y: oy, w: fw, h: fh }, { w, h }, archRadiusMm)
+      : null;
+  const frameBottomD = isOpenBottom ? 0 : metrics.frame.bottom;
+  const outerRegion = contour?.region(0, contour.box) ?? null;
+  const innerRegion = contour?.region(frameD, insetRect(contour.box, frameD, frameD, frameD, frameBottomD)) ?? null;
+  const curvedPaths =
+    outerRegion && innerRegion
+      ? { outerPath: regionPath(outerRegion), innerPath: regionPath(innerRegion), outerRegion, innerRegion }
+      : null;
+  // Cánh có đố trong / lưới nan cần dựng theo từng ô, không dùng bản vẽ cánh cong liền khối
+  const hasLeafDetails = leaves.some(
+    ({ node }) =>
+      node.splitType === 'sash_mullion' || (node.sashMullions?.count ?? 0) > 1 || Boolean(node.grilleConfig?.enabled)
+  );
+
   const isCurvedDouble = Boolean(
     curvedPaths &&
+    !hasLeafDetails &&
     mullions.length === 0 &&
     (
       (leaves.length === 1 && leaves[0].node.sashType === 'swing_double') ||
@@ -252,6 +254,7 @@ export const DoorCadRenderer: React.FC<DoorCadRendererProps> = ({
 
   const isCurvedSingle = Boolean(
     curvedPaths &&
+    !hasLeafDetails &&
     mullions.length === 0 &&
     leaves.length === 1 &&
     leaves[0].node.sashType !== 'swing_double'
@@ -272,8 +275,45 @@ export const DoorCadRenderer: React.FC<DoorCadRendererProps> = ({
     });
   }, [isCurvedDouble, isCurvedSingle, leaves, rootCell, frameConfig, availableProfiles, scale]);
 
+  // Ô bị cung cắt (cửa vòm có chia ô / cánh): vẽ theo viền, ô còn lại giữ đường dựng chữ nhật
+  const contourLeaves = new Map<string, number>();
+  let drawLeaves = leaves;
+  if (contour && !isCurvedDouble && !isCurvedSingle) {
+    drawLeaves = leaves.map((leaf) => {
+      const cx = leaf.x + leaf.w / 2;
+      const cy = leaf.y + leaf.h / 2;
+      const cluster = reversals?.find((r) => cx > r.x && cx < r.x + r.w && cy > r.y && cy < r.y + r.h);
+      const arcInset = frameD + (leaf.reversalConsumedByCluster ? (cluster?.thickness ?? 0) : 0);
+      if (!contour.isCut(arcInset, leaf)) return leaf;
+      contourLeaves.set(leaf.node.id, arcInset);
+      const geometry = resolveLeafGeometry(leaf, leaves, metrics, sashConfig);
+      return { ...leaf, handleMinY: resolveContourHandleMinY(leaf.node, geometry, contour, arcInset) };
+    });
+  }
+
+  // Đố trong cánh cong cắt theo viền lòng cánh chứa nó
+  const drawMullions = contourLeaves.size
+    ? allMullions.flatMap((mullion) => {
+        const owner =
+          mullions.includes(mullion) || !contour
+            ? undefined
+            : drawLeaves.find(
+                (leaf) =>
+                  contourLeaves.has(leaf.node.id) &&
+                  mullion.x >= leaf.x - 2 &&
+                  mullion.x + mullion.w <= leaf.x + leaf.w + 2 &&
+                  mullion.y >= leaf.y - 2 &&
+                  mullion.y + mullion.h <= leaf.y + leaf.h + 2
+              );
+        if (!owner || !contour) return [mullion];
+        const geometry = resolveLeafGeometry(owner, drawLeaves, metrics, sashConfig);
+        const inset = (contourLeaves.get(owner.node.id) ?? frameD) + geometry.reversalD + geometry.thickness.top;
+        const region = contour.region(inset, mullion);
+        return region ? [{ ...mullion, shapePath: regionPath(region) }] : [];
+      })
+    : allMullions;
+
   // Các đường chia khung bao vòm (Cắt vòm tại đỉnh & Tách rời chân thẳng)
-  const archMetrics = curvedPaths ? computeArchMetrics(frameShape, fw, fh, 0, scaledArchConfig) : null;
   const xMidFrame = Math.round(ox + fw / 2);
   const showApexCutLine = Boolean(
     curvedPaths &&
@@ -281,20 +321,16 @@ export const DoorCadRenderer: React.FC<DoorCadRendererProps> = ({
       frameShape === 'arch_pointed' ||
       frameShape === 'arch_pointed_leg')
   );
-  const yApexOuter = showApexCutLine
-    ? getArchYAtX(frameShape, ox, oy, fw, fh, 0, xMidFrame, scaledArchConfig)
-    : oy;
-  const yApexInner = showApexCutLine
-    ? getArchYAtX(frameShape, ox, oy, fw, fh, frameD, xMidFrame, scaledArchConfig)
-    : oy + frameD;
+  const yApexOuter = contour && showApexCutLine ? contour.topAt(0, xMidFrame) : oy;
+  const yApexInner = contour && showApexCutLine ? contour.topAt(frameD, xMidFrame) : oy + frameD;
 
   const showSeparateLegSeams = Boolean(
     curvedPaths &&
     frameConfig?.archConfig?.legJoinMode === 'separate' &&
-    archMetrics &&
-    archMetrics.legH > 4
+    contour &&
+    contour.legPx > 4
   );
-  const ySpringLine = archMetrics ? Math.round(oy + fh - archMetrics.legH) : oy + fh;
+  const ySpringLine = contour ? Math.round(oy + fh - contour.legPx) : oy + fh;
 
   return (
     <svg
@@ -324,7 +360,7 @@ export const DoorCadRenderer: React.FC<DoorCadRendererProps> = ({
       {curvedPaths ? (
         <g key="curved-outer-frame">
           <path
-            d={`${curvedPaths.outerPath} ${curvedPaths.innerPath}`}
+            d={ringPath(curvedPaths.outerRegion, curvedPaths.innerRegion)}
             fill={aluminumColor}
             fillRule="evenodd"
             stroke="none"
@@ -359,11 +395,14 @@ export const DoorCadRenderer: React.FC<DoorCadRendererProps> = ({
               <line x1={ox + fw - frameD} y1={ySpringLine} x2={ox + fw} y2={ySpringLine} />
             </g>
           )}
-          {/* Đường cắt mòi 45° tại 2 góc đáy của khung bao vòm (khi không hở chân) */}
-          {!isOpenBottom && (
+          {/* Đường cắt mòi 45° tại góc đáy vuông của khung bao vòm (tròn, elip, bo góc đáy không có) */}
+          {!isOpenBottom && contour && (
             <g stroke="#18181b" strokeWidth="0.75">
-              <line x1={ox} y1={oy + fh} x2={ox + frameD} y2={oy + fh - frameD} />
-              <line x1={ox + fw} y1={oy + fh} x2={ox + fw - frameD} y2={oy + fh - frameD} />
+              {ringCornerLines(curvedPaths.outerRegion, curvedPaths.innerRegion, contour.box, '45', 'bottom').map(
+                ([[x1, y1], [x2, y2]]) => (
+                  <line key={x1} x1={x1} y1={y1} x2={x2} y2={y2} />
+                )
+              )}
             </g>
           )}
         </g>
@@ -434,12 +473,14 @@ export const DoorCadRenderer: React.FC<DoorCadRendererProps> = ({
           <CadCurvedDoubleDoor
             id={id}
             frameShape={frameShape}
+            contour={contour!}
             ox={ox}
             oy={oy}
             fw={fw}
             fh={fh}
             h={h}
             frameD={frameD}
+            frameBottomD={metrics.frame.bottom}
             sashD={metrics.sash.left}
             beadW={metrics.bead}
             mullionT={mullionT}
@@ -452,19 +493,21 @@ export const DoorCadRenderer: React.FC<DoorCadRendererProps> = ({
             leftNode={leaves[0].node}
             rightNode={leaves[1]?.node}
             sashConfig={sashConfig}
-            scaledArchConfig={scaledArchConfig}
+            isCutAtApex={Boolean(frameConfig?.archConfig?.isCutAtApex)}
             reversalD={curvedReversalD}
           />
         ) : isCurvedSingle ? (
           <CadCurvedSingleDoor
             id={id}
             frameShape={frameShape}
+            contour={contour!}
             ox={ox}
             oy={oy}
             fw={fw}
             fh={fh}
             h={h}
             frameD={frameD}
+            frameBottomD={metrics.frame.bottom}
             sashD={metrics.sash.left}
             beadW={metrics.bead}
             mullionT={mullionT}
@@ -475,54 +518,94 @@ export const DoorCadRenderer: React.FC<DoorCadRendererProps> = ({
             onSelectCell={onSelectCell}
             onEditDimension={onEditDimension}
             node={leaves[0].node}
-            frameConfig={frameConfig}
             sashConfig={sashConfig}
-            scaledArchConfig={scaledArchConfig}
+            isCutAtApex={Boolean(frameConfig?.archConfig?.isCutAtApex)}
             reversalD={curvedReversalD}
           />
         ) : (
           <>
-            {reversals?.map((rev) => (
-              <CadSashBox
-                key={rev.id}
-                sx={rev.x}
-                sy={rev.y}
-                sw={rev.w}
-                sh={rev.h}
-                aluminumColor={aluminumColor}
-                joint="45"
-                effectiveSashD={rev.thickness}
-                isOpenBottom={rev.isOpenBottom}
-              />
-            ))}
-            {[...leaves]
+            {reversals?.map((rev) =>
+              contour?.isCut(frameD, rev) ? (
+                <CadContourRing
+                  key={rev.id}
+                  contour={contour}
+                  d={frameD}
+                  box={rev}
+                  bars={{
+                    left: rev.thickness,
+                    top: rev.thickness,
+                    right: rev.thickness,
+                    bottom: rev.isOpenBottom ? 0 : rev.thickness,
+                  }}
+                  fill={aluminumColor}
+                />
+              ) : (
+                <CadSashBox
+                  key={rev.id}
+                  sx={rev.x}
+                  sy={rev.y}
+                  sw={rev.w}
+                  sh={rev.h}
+                  aluminumColor={aluminumColor}
+                  joint="45"
+                  effectiveSashD={rev.thickness}
+                  isOpenBottom={rev.isOpenBottom}
+                />
+              )
+            )}
+            {[...drawLeaves]
               .sort((a, b) => (a.node.sashZIndex ?? 0) - (b.node.sashZIndex ?? 0))
-              .map((leaf) => (
-              <CadRectangularLeaf
-                key={leaf.node.id}
-                leaf={leaf}
-                allLeaves={leaves}
-                isSelected={selectedCellId === leaf.node.id}
-                selectedCellId={selectedCellId}
-                metrics={metrics}
-                h={h}
-                oy={oy}
-                fh={fh}
-                aluminumColor={aluminumColor}
-                hardwareColor={hardwareColor}
-                isOpenBottom={isOpenBottom}
-                sashConfig={sashConfig}
-                onSelectCell={onSelectCell}
-              />
-            ))}
+              .map((leaf) => {
+                const arcInset = contourLeaves.get(leaf.node.id);
+                if (contour && arcInset !== undefined && !isFootGapCell(leaf.node)) {
+                  return (
+                    <CadContourLeaf
+                      key={leaf.node.id}
+                      leaf={leaf}
+                      allLeaves={drawLeaves}
+                      geometry={resolveLeafGeometry(leaf, drawLeaves, metrics, sashConfig)}
+                      metrics={metrics}
+                      contour={contour}
+                      arcInset={arcInset}
+                      apexCutX={showApexCutLine ? xMidFrame : undefined}
+                      selectedCellId={selectedCellId}
+                      doorHeightMm={h}
+                      originY={oy}
+                      frameHeightPx={fh}
+                      aluminumColor={aluminumColor}
+                      hardwareColor={hardwareColor}
+                      sashConfig={sashConfig}
+                      onSelectCell={onSelectCell}
+                    />
+                  );
+                }
+                return (
+                  <CadRectangularLeaf
+                    key={leaf.node.id}
+                    leaf={leaf}
+                    allLeaves={drawLeaves}
+                    isSelected={selectedCellId === leaf.node.id}
+                    selectedCellId={selectedCellId}
+                    metrics={metrics}
+                    h={h}
+                    oy={oy}
+                    fh={fh}
+                    aluminumColor={aluminumColor}
+                    hardwareColor={hardwareColor}
+                    isOpenBottom={isOpenBottom}
+                    sashConfig={sashConfig}
+                    onSelectCell={onSelectCell}
+                  />
+                );
+              })}
           </>
         )}
 
         {/* 3. Split Resizer Layer: Đố T, Vách ghép Tách khung và Tay nắm khóa (Nằm trên cùng để nhận chuột 100%) */}
         <CadSplitResizer
-          mullions={allMullions}
+          mullions={drawMullions}
           couplingSeams={couplingSeams}
-          leaves={leaves}
+          leaves={drawLeaves}
           metrics={metrics}
           h={h}
           oy={oy}

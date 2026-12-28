@@ -79,6 +79,8 @@ export interface LeafCell {
   beadW?: number;
   /** Bề rộng nẹp kính riêng của ô (mm, dùng cho 3D) */
   beadMm?: number;
+  /** Cửa vòm: giới hạn trên của tay nắm (px) */
+  handleMinY?: number;
 }
 
 /** Đoạn thanh khung đáy còn lại khi cửa Hở đáy từng phần (cùng hệ tọa độ với layout) */
@@ -103,6 +105,8 @@ export interface MullionBar {
   isSashMullion?: boolean;
   isCoupling?: boolean;
   info: MullionInfo;
+  /** Đố trong cánh cong: đường viền đã cắt theo cung (thay cho hình chữ nhật) */
+  shapePath?: string;
 }
 
 export interface CouplingSeamBar {
@@ -146,11 +150,6 @@ export interface ReversalBox {
   h: number;
   thickness: number;
   isOpenBottom: boolean;
-}
-
-export interface CurvedFramePaths {
-  outerPath: string;
-  innerPath: string;
 }
 
 export interface VerticalSlice {

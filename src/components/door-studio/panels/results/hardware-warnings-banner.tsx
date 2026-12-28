@@ -4,7 +4,7 @@ import React from 'react';
 import { AlertTriangle, Info } from 'lucide-react';
 import { formatAccessoryUnit, type HardwareWarningItem, type HardwareWarningSeverity } from '@/types';
 import { HARDWARE_WARNING_SEVERITY_STYLES, HARDWARE_WARNING_TARGET_MAP } from '@/config';
-import { cn } from '@/utils';
+import { cn, splitHardwareWarnings } from '@/utils';
 
 interface HardwareWarningsBannerProps {
   warnings?: HardwareWarningItem[] | null;
@@ -19,7 +19,24 @@ export const HardwareWarningsBanner: React.FC<HardwareWarningsBannerProps> = ({
   compact = false,
   className,
 }) => {
-  const list = warnings ?? [];
+  const { shortageWarnings: list, shapeWarnings } = splitHardwareWarnings(warnings);
+  const shapeStyles = HARDWARE_WARNING_SEVERITY_STYLES.warning;
+
+  const shapeBlock = shapeWarnings.length > 0 && (
+    <div className={cn('rounded-xl border text-xs flex items-start gap-2 shadow-2xs', compact ? 'p-2.5' : 'p-3.5', shapeStyles.containerClass)}>
+      <AlertTriangle size={compact ? 14 : 15} className={cn('shrink-0 mt-0.5', shapeStyles.iconClass)} />
+      <div className="space-y-0.5">
+        <p className="font-bold">Vật tư chưa tính theo dáng cửa</p>
+        {shapeWarnings.map((w, idx) => (
+          <p key={`${w.code}-${idx}`} className={cn('text-[11px] leading-relaxed', shapeStyles.textClass)}>
+            {w.message}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+
+  let shortageBlock: React.ReactNode = null;
 
   if (list.length > 0) {
     const primarySeverity: HardwareWarningSeverity = list.some((w) => w.severity === 'warning')
@@ -28,13 +45,12 @@ export const HardwareWarningsBanner: React.FC<HardwareWarningsBannerProps> = ({
     const styles = HARDWARE_WARNING_SEVERITY_STYLES[primarySeverity];
     const HeaderIcon = primarySeverity === 'warning' ? AlertTriangle : Info;
 
-    return (
+    shortageBlock = (
       <div
         className={cn(
           'rounded-xl border text-xs shadow-2xs',
           compact ? 'p-2.5 space-y-1.5' : 'p-3.5 space-y-2',
-          styles.containerClass,
-          className
+          styles.containerClass
         )}
       >
         <div className="flex items-center gap-1.5 font-bold">
@@ -69,20 +85,27 @@ export const HardwareWarningsBanner: React.FC<HardwareWarningsBannerProps> = ({
         )}
       </div>
     );
+  } else if (fallbackUnconfigured) {
+    const styles = HARDWARE_WARNING_SEVERITY_STYLES.warning;
+    shortageBlock = (
+      <div className={cn('rounded-xl border text-xs flex items-start gap-2', compact ? 'p-2.5' : 'p-3', styles.containerClass)}>
+        <AlertTriangle size={15} className={cn('shrink-0 mt-0.5', styles.iconClass)} />
+        <div className="space-y-0.5">
+          <p className="font-bold">Chưa cấu hình con ke cụ thể từ hãng</p>
+          <p className={cn('text-[11px]', styles.textClass)}>
+            Các vị trí liên kết góc chưa được gán đủ mã con ke trong gói phụ kiện để lấy đơn giá thật.
+          </p>
+        </div>
+      </div>
+    );
   }
 
-  if (!fallbackUnconfigured) return null;
+  if (!shapeBlock && !shortageBlock) return null;
 
-  const styles = HARDWARE_WARNING_SEVERITY_STYLES.warning;
   return (
-    <div className={cn('rounded-xl border text-xs flex items-start gap-2', compact ? 'p-2.5' : 'p-3', styles.containerClass, className)}>
-      <AlertTriangle size={15} className={cn('shrink-0 mt-0.5', styles.iconClass)} />
-      <div className="space-y-0.5">
-        <p className="font-bold">Chưa cấu hình con ke cụ thể từ hãng</p>
-        <p className={cn('text-[11px]', styles.textClass)}>
-          Các vị trí liên kết góc chưa được gán đủ mã con ke trong gói phụ kiện để lấy đơn giá thật.
-        </p>
-      </div>
+    <div className={cn('space-y-2', className)}>
+      {shapeBlock}
+      {shortageBlock}
     </div>
   );
 };
