@@ -9,6 +9,7 @@ import { FilterDrawer, type FilterGroup } from '@/components-remake';
 import { useCan, useQueryParam } from '@/hooks';
 import { getEmployees } from '@/actions/employee';
 import type { Employee } from '@/types';
+import { includesSearchText } from '@/utils';
 
 import EmployeeActionBar from './action-bar';
 import { EmployeeList } from './list';
@@ -18,7 +19,7 @@ import { EmployeeStats } from './stats';
 const ALL = 1000;
 
 const searchText = (e: Employee) =>
-  [e.fullName, e.username, e.email, e.phoneNumber, ...(e.positions ?? []).map((p) => p.name)].filter(Boolean).join(' ').toLowerCase();
+  [e.fullName, e.username, e.email, e.phoneNumber, ...(e.positions ?? []).map((p) => p.name)].filter(Boolean).join(' ');
 
 const Table = () => {
   const [urlSearch, setUrlSearch] = useQueryParam('search');
@@ -40,7 +41,7 @@ const Table = () => {
   useEffect(() => {
     if (ownOnly && all.length === 1) router.replace(`/app/employees/${all[0].id}`);
   }, [ownOnly, all, router]);
-  const keyword = search.trim().toLowerCase();
+  const keyword = search.trim();
 
   const groups = useMemo<FilterGroup[]>(() => {
     const roles = new Map<string, string>();
@@ -66,7 +67,7 @@ const Table = () => {
   const rows = useMemo(
     () =>
       all.filter((e) => {
-        if (keyword && !searchText(e).includes(keyword)) return false;
+        if (keyword && !includesSearchText(searchText(e), keyword)) return false;
         if (filters.role && !e.roles?.some((r) => r.code === filters.role)) return false;
         if (filters.dept && !e.positions?.some((p) => p.department?.name === filters.dept)) return false;
         if (filters.pos === 'has' && !e.positions?.length) return false;

@@ -65,9 +65,16 @@ export function useDocumentExplorer({ tab = 'my', defaultFolderId = null }: UseD
     clearSelection,
   } = useExplorerSelection(currentFolderId, tab);
 
-  const [rawSearch, setRawSearch] = useQueryParam('search', '');
-  const search = rawSearch || '';
-  const setSearch = useCallback((v: string) => setRawSearch(v), [setRawSearch]);
+  const [urlSearch, setUrlSearch] = useQueryParam('search', '');
+  // Giữ chữ đang gõ trong state cục bộ: URL cắt khoảng trắng cuối và cập nhật trễ làm mất dấu tiếng Việt (bộ gõ)
+  const [search, setSearchText] = useState(urlSearch ?? '');
+  const setSearch = useCallback(
+    (v: string) => {
+      setSearchText(v);
+      setUrlSearch(v);
+    },
+    [setUrlSearch],
+  );
 
   const [rawDocType, setRawDocType] = useQueryParam('type', '');
   const documentType = rawDocType || '';

@@ -269,42 +269,10 @@ export const PageTransitionProvider: React.FC<{ children: React.ReactNode }> = (
     // Sử dụng capture phase để bắt được sự kiện sớm nhất
     window.addEventListener('click', handleGlobalClick, true);
 
-    // Bổ sung lắng nghe history.pushState và replaceState cho các lệnh điều hướng programmatic (0ms tức thì)
-    const originalPushState = window.history.pushState;
-    const originalReplaceState = window.history.replaceState;
-
-    window.history.pushState = function (data: any, unused: string, url?: string | URL | null) {
-      if (url) {
-        try {
-          const parsed = new URL(url.toString(), window.location.href);
-          if (parsed.pathname.startsWith('/app') && !isSameRoute(parsed.href) && isMobileScreen()) {
-            setTimeout(() => {
-              startTransition(parsed.pathname + parsed.search);
-            }, 0);
-          }
-        } catch {}
-      }
-      return originalPushState.apply(this, [data, unused, url]);
-    };
-
-    window.history.replaceState = function (data: any, unused: string, url?: string | URL | null) {
-      if (url) {
-        try {
-          const parsed = new URL(url.toString(), window.location.href);
-          if (parsed.pathname.startsWith('/app') && !isSameRoute(parsed.href) && isMobileScreen()) {
-            setTimeout(() => {
-              startTransition(parsed.pathname + parsed.search);
-            }, 0);
-          }
-        } catch {}
-      }
-      return originalReplaceState.apply(this, [data, unused, url]);
-    };
-
+    // Không bắt history.pushState/replaceState: đổi ?search= trên cùng trang không phải chuyển trang,
+    // bộ gõ tiếng Việt đổi 2 lần liền nhau từng làm màn loading bật và treo. Điều hướng bằng code dùng navigateTo.
     return () => {
       window.removeEventListener('click', handleGlobalClick, true);
-      window.history.pushState = originalPushState;
-      window.history.replaceState = originalReplaceState;
       clearAllTimers();
     };
   }, [startTransition, isSameRoute, isMobileScreen, clearAllTimers]);

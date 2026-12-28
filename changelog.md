@@ -2,6 +2,21 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-28 (Nhân sự, Phòng ban: tìm không dấu)
+Chỉ FE.
+### Fixed
+- Tìm kiếm bỏ dấu cả hai bên (`includesSearchText`): gõ không dấu vẫn ra, và ra cả tên lưu dạng Unicode tổ hợp.
+
+## [Unreleased] - 2026-12-28 (Điện thoại: gõ tìm kiếm không còn bật màn loading)
+Chỉ FE.
+### Fixed
+- Màn hình hẹp: gõ tiếng Việt ở ô tìm có ghi `?search=` không còn bật màn loading chuyển trang rồi treo ~8 giây. Bỏ phần bắt `history.pushState/replaceState` trong `PageTransitionProvider`; loading vẫn bật khi bấm link và `navigateTo`.
+
+## [Unreleased] - 2026-12-28 (Tài liệu: ô tìm kiếm)
+Chỉ FE. Chưa thử trên trình duyệt.
+### Fixed
+- Ô tìm ở Tài liệu và Được chia sẻ giữ chữ đang gõ trong ô, không lấy lại từ địa chỉ trang: hết bị cắt khoảng trắng khi gõ.
+
 ## [Unreleased] - 2026-12-28 (Cửa vòm: bản vẽ 2D, Đợt 3)
 Chỉ FE. Chưa thử trên trình duyệt.
 ### Fixed
