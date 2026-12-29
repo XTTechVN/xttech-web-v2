@@ -2,11 +2,10 @@
 
 import { Input } from '@/components';
 import { DrawerSection, Select } from '@/components-remake';
-import { REPRESENTATIVE_SALUTATION_MAP } from '@/config';
+import { PROFILE_FIELD_GROUPS, REPRESENTATIVE_SALUTATION_MAP } from '@/config';
 import type { OrganizationTextFields } from '@/types';
 import { cn } from '@/utils/cn';
-import { PROFILE_FIELD_GROUPS } from '../_constants/organization-form.constants';
-import type { ProfileFormValues } from '../_utils/profile-form';
+import type { ProfileFormValues } from '@/utils/organization-profile-form';
 
 interface ProfileFormProps {
   values: ProfileFormValues;

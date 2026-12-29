@@ -19,6 +19,15 @@ interface MeState {
   /** userId đã đóng lớp chào mừng trong phiên này: tải lại /me không làm nó hiện lại */
   trialWelcomeDismissedFor: string | null;
   dismissTrialWelcome: (userId: string) => void;
+  /** Popup thông tin doanh nghiệp: userId đã lưu trong phiên, để /me cũ còn trong store không làm popup bật lại */
+  businessInfoResolvedKey: string | null;
+  /** userId đã bấm "Bỏ qua lần này" khi hệ thống lỗi */
+  businessInfoSkippedFor: string | null;
+  /** `userId:requiredAt` đã bấm "Để sau": phòng khi không ghi được localStorage */
+  businessInfoSnoozedKey: string | null;
+  resolveBusinessInfo: (userId: string) => void;
+  skipBusinessInfo: (userId: string) => void;
+  snoozeBusinessInfo: (key: string) => void;
   load: () => Promise<void>;
   setOverride: (override: MeOverride | null) => void;
   clear: () => void;
@@ -35,6 +44,12 @@ export const useMeStore = create<MeState>((set, get) => ({
   status: 'idle',
   trialWelcomeDismissedFor: null,
   dismissTrialWelcome: (userId) => set({ trialWelcomeDismissedFor: userId }),
+  businessInfoResolvedKey: null,
+  businessInfoSkippedFor: null,
+  businessInfoSnoozedKey: null,
+  resolveBusinessInfo: (userId) => set({ businessInfoResolvedKey: userId }),
+  skipBusinessInfo: (userId) => set({ businessInfoSkippedFor: userId }),
+  snoozeBusinessInfo: (businessInfoSnoozedKey) => set({ businessInfoSnoozedKey }),
   load: async () => {
     // giữ dữ liệu cũ trong lúc tải lại để menu không nháy
     set({ status: get().me ? 'ready' : 'loading' });
@@ -46,5 +61,15 @@ export const useMeStore = create<MeState>((set, get) => ({
     }
   },
   setOverride: (override) => set((s) => ({ override, me: s.realMe ? applyOverride(s.realMe, override) : s.me })),
-  clear: () => set({ me: null, realMe: null, override: null, status: 'idle', trialWelcomeDismissedFor: null }),
+  clear: () =>
+    set({
+      me: null,
+      realMe: null,
+      override: null,
+      status: 'idle',
+      trialWelcomeDismissedFor: null,
+      businessInfoResolvedKey: null,
+      businessInfoSkippedFor: null,
+      businessInfoSnoozedKey: null,
+    }),
 }));

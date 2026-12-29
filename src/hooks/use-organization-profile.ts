@@ -8,6 +8,7 @@ import {
   updateOrganizationProfile,
   uploadOrganizationImage,
 } from '@/actions';
+import { useMeStore } from '@/stores/useMeStore';
 import type { OrganizationImageKind, OrganizationProfileInput, OrganizationProfileResponse } from '@/types';
 import { showErrorToast } from '@/utils';
 import queryClient from '@/utils/query';
@@ -36,6 +37,8 @@ export function useOrganizationProfile() {
     onSuccess: (profile) => {
       applyProfile(profile);
       toast.success('Đã lưu thông tin doanh nghiệp');
+      // Backend quyết định còn phải nhắc bổ sung thông tin doanh nghiệp không
+      void useMeStore.getState().load();
     },
     onError: (err) => showErrorToast(err, 'Không thể lưu thông tin doanh nghiệp'),
   });

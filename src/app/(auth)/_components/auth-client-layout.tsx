@@ -2,6 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { BusinessInfoGate } from '@/components/business-info-gate';
 import { ChatCallProvider } from '@/components/chat-call';
 import { usePushNotifications } from '@/hooks';
 import { useAuthStore } from '@/stores';
@@ -48,6 +49,7 @@ export function AuthClientLayout({ children }: Readonly<{ children: React.ReactN
   return (
     <ChatCallProvider>
       <div className="w-full h-full">{children}</div>
+      <BusinessInfoGate />
     </ChatCallProvider>
   );
 }

@@ -7,7 +7,8 @@ import { updateMyProfile } from '@/actions';
 import { Avatar, Input } from '@/components';
 import { Button, Chip, DateTimeField, Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components-remake';
 import { useAuthStore } from '@/stores';
-import { getFileUrl, showErrorToast, showSuccessToast } from '@/utils';
+import { ACCOUNT_LIMITS } from '@/config/account';
+import { getAccountEmailError, getFileUrl, getFullNameError, showErrorToast, showSuccessToast } from '@/utils';
 import queryClient from '@/utils/query';
 import type { AuthUser } from '@/types';
 
@@ -18,7 +19,6 @@ const GENDERS = [
   { value: 'female', label: 'Nữ' },
   { value: 'other', label: 'Khác' },
 ] as const;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface FormState {
   fullName: string;
@@ -73,8 +73,9 @@ function EditProfileForm({ user, onClose }: { user: AuthUser; onClose: () => voi
   };
 
   const errors = {
-    fullName: form.fullName.trim().length < 3 ? 'Họ và tên tối thiểu 3 ký tự' : undefined,
-    email: !EMAIL.test(form.email.trim()) ? 'Email không hợp lệ' : undefined,
+    // Chỉ xét ô đã đổi: dữ liệu cũ sai quy tắc không chặn việc sửa ô khác
+    fullName: form.fullName !== initial.fullName ? getFullNameError(form.fullName) || undefined : undefined,
+    email: form.email !== initial.email ? getAccountEmailError(form.email) || undefined : undefined,
     phoneNumber: form.phoneNumber && !/^[0-9+\s]{10,15}$/.test(form.phoneNumber.trim()) ? 'Số điện thoại 10 đến 15 chữ số' : undefined,
     address: form.address && form.address.trim().length < 3 ? 'Địa chỉ tối thiểu 3 ký tự' : undefined,
   };
@@ -135,9 +136,9 @@ function EditProfileForm({ user, onClose }: { user: AuthUser; onClose: () => voi
             </div>
           </div>
 
-          <Input fullWidth label="Họ và tên" value={form.fullName} maxLength={50} autoComplete="name" onChange={(e) => set('fullName', e.target.value)} error={errors.fullName} />
+          <Input fullWidth label="Họ và tên" value={form.fullName} maxLength={ACCOUNT_LIMITS.fullNameMax} autoComplete="name" onChange={(e) => set('fullName', e.target.value)} error={errors.fullName} />
           <Input fullWidth label="Tên đăng nhập" value={user.username} readOnly disabled />
-          <Input fullWidth label="Email" type="email" inputMode="email" autoComplete="email" maxLength={50} value={form.email} onChange={(e) => set('email', e.target.value)} error={errors.email} />
+          <Input fullWidth label="Email" type="email" inputMode="email" autoComplete="email" maxLength={ACCOUNT_LIMITS.emailMax} value={form.email} onChange={(e) => set('email', e.target.value)} error={errors.email} />
           <Input fullWidth label="Số điện thoại" type="tel" inputMode="tel" autoComplete="tel" maxLength={15} value={form.phoneNumber} onChange={(e) => set('phoneNumber', e.target.value)} error={errors.phoneNumber} />
 
           <div>

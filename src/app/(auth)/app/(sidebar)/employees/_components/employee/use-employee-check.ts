@@ -5,8 +5,7 @@ import { useState, useEffect } from 'react';
 import { UseFormSetError, UseFormClearErrors } from 'react-hook-form';
 import { checkUserExists } from '@/actions/employee';
 import { Employee } from '@/types';
-
-import { z } from 'zod';
+import { getAccountEmailError } from '@/utils/validators';
 
 interface UseEmployeeCheckProps {
   emailValue: string;
@@ -34,8 +33,6 @@ export function useEmployeeCheck({ emailValue, identifyCodeValue, isEditMode, is
     setIsDuplicateModalOpen(false);
   }, [isOpen]);
 
-  // Regex kiểm tra định dạng email chuẩn (TLD tối thiểu 2 chữ cái như .com, .vn, ...)
-  const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
   // Regex kiểm tra CCCD/CMND chuẩn Việt Nam (9 số hoặc 12 số)
   const CCCD_REGEX = /^\d{9,12}$/;
 
@@ -48,10 +45,10 @@ export function useEmployeeCheck({ emailValue, identifyCodeValue, isEditMode, is
     }
 
     // 1. Kiểm tra định dạng Email TRƯỚC TIÊN
-    const isEmailValid = EMAIL_REGEX.test(email) && z.string().email().safeParse(email).success;
-    if (!isEmailValid) {
+    const formatError = getAccountEmailError(email);
+    if (formatError) {
       setEmailStatus('idle');
-      setError('email', { type: 'manual', message: 'Email không đúng định dạng (Ví dụ: name@gmail.com)' });
+      setError('email', { type: 'manual', message: formatError });
       return;
     }
 

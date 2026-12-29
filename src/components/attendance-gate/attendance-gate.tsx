@@ -27,8 +27,10 @@ export function AttendanceGate() {
   const punch = useSearchParams().get(PUNCH_PARAM);
   const queryClient = useQueryClient();
   const userId = useCan().me?.user.id;
-  const { gate, recheck } = useAttendanceGate();
+  const { gate, recheck, isSettled } = useAttendanceGate();
   const manualOpen = useAttendanceGateStore((s) => s.manualOpen);
+  const businessGateOpen = useAttendanceGateStore((s) => s.businessGateOpen);
+  const setAttendance = useAttendanceGateStore((s) => s.setAttendance);
 
   const [busy, setBusy] = useState(false);
   /** Ca đã đóng form sớm (trước giờ phải chấm) */
@@ -72,7 +74,14 @@ export function AttendanceGate() {
 
   const key = shiftKey(gate?.shift ?? null);
   const wanted = !!gate && gate.action !== 'none' && released !== key && (gate.blocking || dismissed !== key);
-  const open = !manualOpen && (busy || wanted);
+  const open = !manualOpen && !businessGateOpen && (busy || wanted);
+  const explanationWanted = !explained && gate?.action === 'none' && gate.missingCount > 0;
+  const status = !userId || !isSettled ? 'pending' : busy || wanted || explanationWanted ? 'open' : 'clear';
+
+  useEffect(() => {
+    setAttendance(status);
+  }, [status, setAttendance]);
+  useEffect(() => () => setAttendance('pending'), [setAttendance]);
 
   return (
     <>
@@ -89,7 +98,7 @@ export function AttendanceGate() {
         }}
       />
       <ShiftExplanationDrawer
-        isOpen={!open && !manualOpen && !explained && gate?.action === 'none' && gate.missingCount > 0}
+        isOpen={!open && !manualOpen && !businessGateOpen && explanationWanted}
         onSkip={() => setExplained(true)}
       />
     </>

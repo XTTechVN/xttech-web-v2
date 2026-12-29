@@ -5,9 +5,9 @@ import { ImagePlus, Loader2, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ConfirmDelete, IconAction } from '@/components-remake';
 import { ORGANIZATION_IMAGE_KIND_MAP, ORGANIZATION_IMAGE_MAX_SIZE, ORGANIZATION_IMAGE_TYPES } from '@/config';
+import type { useOrganizationProfile } from '@/hooks/use-organization-profile';
 import type { OrganizationImageKind, OrganizationProfileResponse } from '@/types';
 import { getFileUrl } from '@/utils';
-import type { useOrganizationProfile } from '../_hooks/use-organization-profile';
 
 type ImageMutations = Pick<ReturnType<typeof useOrganizationProfile>, 'uploadImage' | 'removeImage'>;
 

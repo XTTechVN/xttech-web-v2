@@ -47,7 +47,7 @@ export function ReceiptLines({ rows, items, receiptType, returnMode, party, onCh
     requestAnimationFrame(() => endRef.current?.scrollIntoView({ block: 'nearest' }));
   };
 
-  const { importFile, dialog } = useReceiptImport({ receiptType, returnMode, items, library: catalog.library, onChange });
+  const { importFile, dialog, notice } = useReceiptImport({ receiptType, returnMode, items, library: catalog.library, onChange });
 
   // Phiếu nhập có quyền tạo danh mục: file mẫu thêm hai tab khai thanh profile / phụ kiện mới (cần danh sách hãng, hệ nhôm, danh mục)
   const downloadTemplate = async () => {
@@ -82,6 +82,8 @@ export function ReceiptLines({ rows, items, receiptType, returnMode, party, onCh
           </Button>
         </div>
       </div>
+
+      {notice}
 
       {catalog.loading && (
         <p role="status" className="text-xs text-slate-500">

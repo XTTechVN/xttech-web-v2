@@ -78,7 +78,7 @@ export const updateEmployee = async (id: string | number, data: Partial<Omit<Emp
     });
     return res.data;
   } catch (error) {
-    throw new Error('Lỗi khi cập nhật thông tin nhân viên');
+    throw new Error(getErrorMessage(error, 'Lỗi khi cập nhật thông tin nhân viên'));
   }
 };
 
