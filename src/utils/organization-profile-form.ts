@@ -1,5 +1,11 @@
+import {
+  BUSINESS_INFO_FIELDS,
+  PROFILE_FIELD_GROUPS,
+  TAX_CODE_ERROR,
+  TAX_CODE_PATTERN,
+  type BusinessInfoFieldKey,
+} from '@/config/organization-profile';
 import type { OrganizationProfileInput, OrganizationTextFields, RepresentativeSalutation } from '@/types';
-import { PROFILE_FIELD_GROUPS } from '../_constants/organization-form.constants';
 
 export type ProfileFormValues = Record<keyof OrganizationTextFields, string>;
 
@@ -18,4 +24,17 @@ export const toProfileInput = (values: ProfileFormValues): OrganizationProfileIn
     ...(Object.fromEntries(entries) as OrganizationProfileInput),
     representativeSalutation: toSalutation(values.representativeSalutation),
   };
+};
+
+export type BusinessInfoErrors = Partial<Record<BusinessInfoFieldKey, string>>;
+
+// Lỗi theo từng ô bắt buộc; rỗng nghĩa là hợp lệ
+export const validateBusinessInfo = (values: ProfileFormValues): BusinessInfoErrors => {
+  const errors: BusinessInfoErrors = {};
+  BUSINESS_INFO_FIELDS.forEach(({ key, label }) => {
+    const value = values[key].trim();
+    if (!value) errors[key] = `Vui lòng nhập ${label.toLowerCase()}`;
+    else if (key === 'taxCode' && !TAX_CODE_PATTERN.test(value)) errors[key] = TAX_CODE_ERROR;
+  });
+  return errors;
 };

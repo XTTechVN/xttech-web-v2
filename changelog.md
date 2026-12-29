@@ -15,6 +15,15 @@ Deploy cùng backend. Chưa thử trên trình duyệt.
 ### Fixed
 - Nhận lời mời, mời qua email và cập nhật nhân sự hiện nội dung lỗi của máy chủ thay cho câu báo chung.
 
+## [Unreleased] - 2026-12-29 (Dùng thử: yêu cầu bổ sung thông tin doanh nghiệp)
+Cần backend có `businessInfoPrompt` trong `/me`. Chưa thử trên trình duyệt.
+### Added
+- Popup nhập 5 trường bắt buộc (tên pháp nhân, mã số thuế, địa chỉ trụ sở, người đại diện, điện thoại) cho người có quyền sửa thông tin doanh nghiệp. Mức nhắc: có "Để sau". Mức bắt buộc: không tắt được, chỉ Lưu hoặc Đăng xuất; hệ thống lỗi thì có "Thử lại" và "Bỏ qua lần này".
+- Không chồng lên form chấm công/giải trình, lớp chào mừng và tour. Quay lại cửa sổ thì hỏi lại `/me`.
+- `Drawer` có thêm `containerClassName` và `trapKeys` (chặn Ctrl/⌘+K, giữ Tab, Esc chỉ gọi đóng).
+### Changed
+- Cấu hình, hàm chuyển đổi và hook hồ sơ doanh nghiệp chuyển lên `src/config`, `src/utils`, `src/hooks`. Lưu ở trang Doanh nghiệp cũng tải lại `/me`.
+
 ## [Unreleased] - 2026-12-29 (Phiếu kho: nhập Excel không tự điền số lượng)
 Chỉ FE. Chưa thử trên trình duyệt.
 ### Fixed

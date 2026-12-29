@@ -31,10 +31,11 @@ export function useAttendanceGate() {
   const userId = me?.user.id;
   const queryClient = useQueryClient();
   const queryKey = useMemo(() => [ATTENDANCE_GATE_KEY, userId], [userId]);
+  const enabled = !!userId && can('attendance:checkin');
   const query = useQuery({
     queryKey,
     queryFn: getAttendanceGate,
-    enabled: !!userId && can('attendance:checkin'),
+    enabled,
     staleTime: Infinity,
     gcTime: Infinity,
   });
@@ -48,5 +49,7 @@ export function useAttendanceGate() {
   // Hỏi lại bị lỗi (thường là mất mạng): giữ kết quả trước tới mốc đổi trạng thái, quá mốc thì coi như không biết
   const data = query.data ?? null;
   const expired = query.isError && (!data?.nextCheckAt || query.errorUpdatedAt >= Date.parse(data.nextCheckAt));
-  return { gate: expired ? null : data, recheck };
+  // Đã biết kết quả: không thuộc diện chấm công, hoặc máy chủ đã trả lời (kể cả lỗi) và không đang hỏi lại
+  const isSettled = !enabled || (!query.isPending && !query.isFetching);
+  return { gate: expired ? null : data, recheck, isSettled };
 }
