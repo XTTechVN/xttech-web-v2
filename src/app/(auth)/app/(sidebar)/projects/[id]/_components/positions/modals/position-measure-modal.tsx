@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Button, Input, Modal, Select } from '@/components';
 import type { MeasurePositionResponse, ProjectDoorPosition } from '@/types';
+import { LoBanHint } from '../components/lo-ban-hint';
 
 interface PositionMeasureModalProps {
   /** Các cửa của card được bấm; từ 2 cửa trở lên thì chọn cửa cần đo (mỗi cửa đo riêng) */
@@ -105,20 +106,26 @@ export function PositionMeasureModal({
         )}
 
         <div className="grid grid-cols-2 gap-3">
-          <Input
-            type="number"
-            label="Rộng thực tế (mm) *"
-            value={actualWidth}
-            onChange={(e) => setActualWidth(Number(e.target.value))}
-            fullWidth
-          />
-          <Input
-            type="number"
-            label="Cao thực tế (mm) *"
-            value={actualHeight}
-            onChange={(e) => setActualHeight(Number(e.target.value))}
-            fullWidth
-          />
+          <div>
+            <Input
+              type="number"
+              label="Rộng thực tế (mm) *"
+              value={actualWidth}
+              onChange={(e) => setActualWidth(Number(e.target.value))}
+              fullWidth
+            />
+            <LoBanHint sizeMm={actualWidth} />
+          </div>
+          <div>
+            <Input
+              type="number"
+              label="Cao thực tế (mm) *"
+              value={actualHeight}
+              onChange={(e) => setActualHeight(Number(e.target.value))}
+              fullWidth
+            />
+            <LoBanHint sizeMm={actualHeight} />
+          </div>
         </div>
 
         <Input

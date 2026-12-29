@@ -2,6 +2,14 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-29 (Chốt số đo: hiện cung Lỗ Ban của thông thủy)
+Chỉ FE. Chưa thử trên trình duyệt.
+### Added
+- Form chốt số đo hiện tên cung và tốt/xấu dưới ô Rộng, Cao theo thước Lỗ Ban 52,2 cm. Chỉ hiển thị, không chặn lưu.
+- Kích thước rơi vào cung xấu thì gợi ý số đẹp gần nhất nhỏ hơn và lớn hơn.
+- Form "Khởi tạo thông số vẽ cửa mới" cũng hiện cung và gợi ý dưới ô Rộng, Cao.
+- Bước điền thông tin khi tạo cửa từ mẫu cũng hiện cung và gợi ý.
+
 ## [Unreleased] - 2026-12-29 (Nhân sự: không lưu được người mang mã NV)
 Chỉ FE. Chưa thử trên trình duyệt.
 ### Fixed

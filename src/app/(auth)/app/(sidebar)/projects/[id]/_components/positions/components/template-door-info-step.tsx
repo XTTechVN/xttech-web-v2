@@ -8,6 +8,7 @@ import type { Door, ProjectFloor } from '@/types';
 import { DoorThumbnail } from '@/components';
 import { hasPositionCodeErrors } from '@/utils';
 import { DoorCodeListInput } from './door-code-list-input';
+import { LoBanHint } from './lo-ban-hint';
 
 export interface TemplateDoorInfoStepProps {
   selectedDoor: Door | null;
@@ -118,22 +119,28 @@ export function TemplateDoorInfoStep({
           )}
 
           <div className="grid grid-cols-3 gap-3 items-start">
-            <Input
-              type="number"
-              label="Rộng (mm) *"
-              min={100}
-              value={width || ''}
-              onChange={(e) => onChangeWidth(Number(e.target.value))}
-              fullWidth
-            />
-            <Input
-              type="number"
-              label="Cao (mm) *"
-              min={100}
-              value={height || ''}
-              onChange={(e) => onChangeHeight(Number(e.target.value))}
-              fullWidth
-            />
+            <div>
+              <Input
+                type="number"
+                label="Rộng (mm) *"
+                min={100}
+                value={width || ''}
+                onChange={(e) => onChangeWidth(Number(e.target.value))}
+                fullWidth
+              />
+              <LoBanHint sizeMm={width} />
+            </div>
+            <div>
+              <Input
+                type="number"
+                label="Cao (mm) *"
+                min={100}
+                value={height || ''}
+                onChange={(e) => onChangeHeight(Number(e.target.value))}
+                fullWidth
+              />
+              <LoBanHint sizeMm={height} />
+            </div>
             <Input
               type="number"
               label="Số lượng bộ *"
