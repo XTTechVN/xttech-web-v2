@@ -2,6 +2,19 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-29 (Nhân sự: không lưu được người mang mã NV)
+Chỉ FE. Chưa thử trên trình duyệt.
+### Fixed
+- Sửa chủ doanh nghiệp, thành viên, người được mời (mã hệ thống `NV` + 10 số) không còn bị ô CCCD chặn. Thêm mới vẫn chỉ nhận 9–12 chữ số.
+- Thêm/sửa nhân sự để trống "Ngày sinh" hoặc "Ngày gia nhập" không còn bị máy chủ từ chối (`422`). Xóa ngày đã có thì xóa trên máy chủ.
+
+## [Unreleased] - 2026-12-29 (Chặn họ tên, email không hợp lệ của người dùng phần mềm)
+Deploy cùng backend. Chưa thử trên trình duyệt.
+### Changed
+- Đăng ký doanh nghiệp (cả form CTA), nhận lời mời, mời qua email, nhân sự tạo/sửa, sửa hồ sơ cá nhân: họ tên 2 đến 50 ký tự, email đúng định dạng, tối đa 50 ký tự, không nhận đuôi dành riêng (`.local`, `.test`...). Báo lỗi ngay khi nhập. Quy tắc khai ở `src/config/account.ts`, `src/utils/validators.ts`.
+### Fixed
+- Nhận lời mời, mời qua email và cập nhật nhân sự hiện nội dung lỗi của máy chủ thay cho câu báo chung.
+
 ## [Unreleased] - 2026-12-29 (Phiếu kho: nhập Excel không tự điền số lượng)
 Chỉ FE. Chưa thử trên trình duyệt.
 ### Fixed

@@ -13,6 +13,7 @@ import { createEmployee, updateEmployee } from '@/actions/employee';
 import queryClient from '@/utils/query';
 import { Employee } from '@/types';
 import { cn } from '@/utils/cn';
+import { getAccountEmailError, getFullNameError } from '@/utils/validators';
 
 import { AvatarUpload } from './avatar-upload';
 import { DuplicateUserModal } from './duplicate-user-modal';
@@ -27,15 +28,31 @@ interface EmployeeFormProps {
   limited?: boolean;
 }
 
-const baseEmployeeSchema = z.object({
-  fullName: z.string().min(1, { message: 'Họ và tên không được để trống' }),
-  username: z.string().min(1, { message: 'Tên đăng nhập không được để trống' }),
-  email: z.string().email({ message: 'Email không hợp lệ' }),
-  phoneNumber: z.string().min(1, { message: 'Số điện thoại không được để trống' }),
-  identifyCode: z
+// Ô cắt khoảng trắng rồi kiểm theo quy tắc dùng chung
+const accountField = (getError: (value: string) => string) =>
+  z
+    .string()
+    .trim()
+    .superRefine((value, ctx) => {
+      const message = getError(value);
+      if (message) ctx.addIssue({ code: 'custom', message });
+    });
+
+const identifyCodeField = (pattern: RegExp) =>
+  z
     .string()
     .min(1, { message: 'Mã định danh/CCCD không được để trống' })
-    .regex(/^\d{9,12}$/, { message: 'Mã định danh/CCCD không hợp lệ (9-12 chữ số)' }),
+    .regex(pattern, { message: 'Mã định danh/CCCD không hợp lệ (9-12 chữ số)' });
+
+// Ô ngày để trống: máy chủ không nhận chuỗi rỗng. Xóa ngày đã có thì gửi null, chưa từng có thì không gửi.
+const toDateValue = (value: string | undefined, previous?: string | null) => value || (value === '' && previous ? null : undefined);
+
+const baseEmployeeSchema = z.object({
+  fullName: accountField(getFullNameError),
+  username: z.string().min(1, { message: 'Tên đăng nhập không được để trống' }),
+  email: accountField(getAccountEmailError),
+  phoneNumber: z.string().min(1, { message: 'Số điện thoại không được để trống' }),
+  identifyCode: identifyCodeField(/^\d{9,12}$/),
   gender: z.string(),
   birthday: z.string().optional(),
   address: z.string().min(1, { message: 'Địa chỉ không được để trống' }),
@@ -50,6 +67,8 @@ const createEmployeeSchema = baseEmployeeSchema.extend({
 
 const updateEmployeeSchema = baseEmployeeSchema.extend({
   password: z.string().optional(),
+  // Chủ doanh nghiệp, thành viên, người được mời mang mã hệ thống cấp (NV + 10 số): giữ mã đó vẫn lưu được
+  identifyCode: identifyCodeField(/^(\d{9,12}|NV\d{10})$/),
 });
 
 type EmployeeFormValues = z.infer<typeof createEmployeeSchema>;
@@ -75,6 +94,7 @@ export function EmployeeForm({ initialData, onDone, onPendingChange, limited = f
   } = useForm<EmployeeFormValues>({
     resolver: zodResolver(isEditMode ? (limited ? limitedEmployeeSchema : updateEmployeeSchema) : createEmployeeSchema) as unknown as Resolver<EmployeeFormValues>,
     defaultValues: { gender: 'male', attendancePolicy: 'administrative' },
+    mode: 'onChange',
   });
 
   const avatarValue = watch('avatar');
@@ -200,7 +220,12 @@ export function EmployeeForm({ initialData, onDone, onPendingChange, limited = f
   const handleConfirm = (data: any) => {
     if (emailStatus === 'duplicate' || cccdStatus === 'duplicate') return;
     const file = avatarValue?.[0];
-    const body = { ...data, avatar: data.avatar === null ? null : undefined };
+    const body = {
+      ...data,
+      avatar: data.avatar === null ? null : undefined,
+      birthday: toDateValue(data.birthday, initialData?.birthday),
+      joinedAt: toDateValue(data.joinedAt, initialData?.joinedAt),
+    };
 
     if (isEditMode && initialData?.id) {
       updateMutate({ id: initialData.id, data: body, file });
