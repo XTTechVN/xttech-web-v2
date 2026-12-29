@@ -7,9 +7,10 @@ import { getReceiptCatalog } from '@/actions';
 import { ConfirmDelete } from '@/components-remake';
 import { useCan } from '@/hooks';
 import type { ReceiptType, WarehouseItem, WarehouseReceiptItemCreatePayload } from '@/types';
-import { parseReceiptExcelFile } from '../utils/excel-template';
+import { parseReceiptExcelFile, type InvalidReceiptRow } from '../utils/excel-template';
 import { toDisplayUnit } from '../utils/unit-mapping';
 import { buildReceiptLibrary, type ReceiptLibrary } from './library-rows';
+import { ReceiptImportErrors } from './receipt-import-errors';
 import { createNewItems, loadCatalogMeta, planNewItems, type NewItemsPlan } from './receipt-new-items';
 import { newRow, toReturnRows, type FormRow } from './receipt-rows';
 import { RECEIPT_CATALOG_KEY } from './use-receipt-catalog';
@@ -39,6 +40,7 @@ export function useReceiptImport({ receiptType, returnMode, items, library, onCh
   const { can } = useCan();
   const [pending, setPending] = useState<PendingCreate | null>(null);
   const [busy, setBusy] = useState(false);
+  const [invalid, setInvalid] = useState<InvalidReceiptRow[]>([]);
 
   const applyRows = (accepted: WarehouseReceiptItemCreatePayload[], lib: ReceiptLibrary | undefined) => {
     let linked = 0;
@@ -80,8 +82,14 @@ export function useReceiptImport({ receiptType, returnMode, items, library, onCh
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    setInvalid([]);
     try {
-      const { items: parsed, newProfiles, newAccessories, unmatchedCodes, overStockItems } = await parseReceiptExcelFile(file, items);
+      const { items: parsed, invalidRows, newProfiles, newAccessories, unmatchedCodes, overStockItems } = await parseReceiptExcelFile(file, items);
+      // Còn dòng sai số lượng thì không nạp gì, để phiếu không thiếu hàng hay mang số tự điền
+      if (invalidRows.length > 0) {
+        setInvalid(invalidRows);
+        return;
+      }
       if (parsed.length === 0) {
         toast.error('File không có dữ liệu hợp lệ. Hãy tải file mẫu để kiểm tra.');
         return;
@@ -182,5 +190,7 @@ export function useReceiptImport({ receiptType, returnMode, items, library, onCh
     </ConfirmDelete>
   );
 
-  return { importFile, dialog };
+  const notice = invalid.length > 0 && <ReceiptImportErrors rows={invalid} onClose={() => setInvalid([])} />;
+
+  return { importFile, dialog, notice };
 }

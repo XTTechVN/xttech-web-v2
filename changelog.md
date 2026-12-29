@@ -2,6 +2,13 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-29 (Phiếu kho: nhập Excel không tự điền số lượng)
+Chỉ FE. Chưa thử trên trình duyệt.
+### Fixed
+- Số lượng để trống, sai định dạng, bằng 0 hoặc âm không còn bị đổi thành 1. Chỉ cần một dòng lỗi là không nạp file, phiếu giữ nguyên, hiện danh sách dòng lỗi (số dòng, mã, lý do).
+- Số lượng dạng chữ `0.125`, `0,500` không còn bị đọc thành 125, 500; `10 cây` bị báo lỗi thay vì đọc thành 10; không còn nâng số nhỏ lên 0,001.
+- Nạp lại file Excel phiếu kho do phần mềm xuất: khối chữ ký không còn thành dòng vật tư.
+
 ## [Unreleased] - 2026-12-28 (Nhân sự, Phòng ban: tìm không dấu)
 Chỉ FE.
 ### Fixed

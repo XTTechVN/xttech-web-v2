@@ -2,10 +2,21 @@ import * as XLSX from 'xlsx';
 import { ReceiptType, WarehouseItem, WarehouseReceiptItemCreatePayload } from '@/types';
 import { buildReceiptTemplateXlsxBuffer, type ReceiptParty, type TemplateLibrary } from './receipt-excel-builder';
 import { NEW_ACCESSORY_SHEET, NEW_FIRST_ROW, NEW_PROFILE_SHEET, type NewAccessoryDraft, type NewProfileDraft } from './receipt-excel-xml';
+import { parseQuantityCell } from './parse-quantity';
 import { toDisplayUnit } from './unit-mapping';
+
+/** Dòng có số lượng không dùng được; `row` là số dòng trong file */
+export interface InvalidReceiptRow {
+  row: number;
+  itemCode: string;
+  itemName: string;
+  reason: string;
+}
 
 export interface ParsedReceiptImportResult {
   items: WarehouseReceiptItemCreatePayload[];
+  /** Có dòng nào ở đây thì nơi dùng không nạp file */
+  invalidRows: InvalidReceiptRow[];
   /** Thanh profile / phụ kiện khai ở hai tab khai mới (chỉ file mẫu phiếu nhập có) */
   newProfiles: NewProfileDraft[];
   newAccessories: NewAccessoryDraft[];
@@ -136,15 +147,21 @@ function isIgnoredTemplateRow(rawCode: string, rawName: string, rowTextJoined: s
   return !rawCode && !rawName;
 }
 
-function parseRowsMatrix(rows: Array<Array<string | number>>, existingItems: WarehouseItem[]): ParsedReceiptImportResult {
+function parseRowsMatrix(
+  rows: Array<Array<string | number>>,
+  existingItems: WarehouseItem[],
+  fileRowOf: (index: number) => number,
+): ParsedReceiptImportResult {
   const items: WarehouseReceiptItemCreatePayload[] = [];
+  const invalidRows: InvalidReceiptRow[] = [];
   const unmatchedSet = new Set<string>();
   const overStockItems: ParsedReceiptImportResult['overStockItems'] = [];
-  if (rows.length === 0) return { items, newProfiles: [], newAccessories: [], unmatchedCodes: [], overStockItems };
+  if (rows.length === 0) return { items, invalidRows, newProfiles: [], newAccessories: [], unmatchedCodes: [], overStockItems };
 
   const itemsMapByCode = new Map<string, WarehouseItem>();
   existingItems.forEach((it) => itemsMapByCode.set(it.itemCode.trim().toUpperCase(), it));
   const { startRowIdx, colMap } = detectHeaderAndColumnMap(rows);
+  let pastTotalRow = false;
 
   for (let i = startRowIdx; i < rows.length; i++) {
     const row = rows[i];
@@ -153,6 +170,7 @@ function parseRowsMatrix(rows: Array<Array<string | number>>, existingItems: War
     const rawCode = String(row[colMap.codeIdx] ?? '').trim();
     const rawName = String(row[colMap.nameIdx] ?? '').trim();
     const rowJoined = row.map((c) => String(c ?? '').trim()).join(' ');
+    if (rowJoined.toLowerCase().startsWith('tổng cộng')) pastTotalRow = true;
     if (isIgnoredTemplateRow(rawCode, rawName, rowJoined)) continue;
 
     const matched = rawCode ? itemsMapByCode.get(rawCode.toUpperCase()) : undefined;
@@ -160,8 +178,13 @@ function parseRowsMatrix(rows: Array<Array<string | number>>, existingItems: War
 
     const rawColor = colMap.colorIdx >= 0 ? String(row[colMap.colorIdx] ?? '').trim() : '';
     const rawUnit = String(row[colMap.unitIdx] ?? '').trim();
-    const parsedQty = parseNumericCell(row[colMap.qtyIdx], 1);
-    const quantity = Math.max(parsedQty > 0 ? parsedQty : 1, 0.001);
+    const parsedQty = parseQuantityCell(row[colMap.qtyIdx]);
+    if ('error' in parsedQty) {
+      // Dưới dòng tổng, dòng không mã và không có số lượng là khối chữ ký của file xuất từ phần mềm, không phải vật tư
+      if (!pastTotalRow || rawCode) invalidRows.push({ row: fileRowOf(i), itemCode: rawCode, itemName: rawName, reason: parsedQty.error });
+      continue;
+    }
+    const { quantity } = parsedQty;
     const filePrice = parseNumericCell(row[colMap.priceIdx], 0);
     const rawNote = colMap.noteIdx >= 0 ? String(row[colMap.noteIdx] ?? '').trim() : '';
 
@@ -189,7 +212,7 @@ function parseRowsMatrix(rows: Array<Array<string | number>>, existingItems: War
     });
   }
 
-  return { items, newProfiles: [], newAccessories: [], unmatchedCodes: Array.from(unmatchedSet), overStockItems };
+  return { items, invalidRows, newProfiles: [], newAccessories: [], unmatchedCodes: Array.from(unmatchedSet), overStockItems };
 }
 
 /**
@@ -197,11 +220,15 @@ function parseRowsMatrix(rows: Array<Array<string | number>>, existingItems: War
  */
 export async function parseReceiptExcelFile(fileOrText: File | string, existingItems: WarehouseItem[] = []): Promise<ParsedReceiptImportResult> {
   if (typeof fileOrText === 'string') {
-    const matrix = fileOrText
+    const lines = fileOrText
       .split(/\r?\n/)
-      .filter((l) => l.trim().length > 0)
-      .map(splitCsvLine);
-    return parseRowsMatrix(matrix, existingItems);
+      .map((text, i) => ({ text, fileRow: i + 1 }))
+      .filter((l) => l.text.trim().length > 0);
+    return parseRowsMatrix(
+      lines.map((l) => splitCsvLine(l.text)),
+      existingItems,
+      (i) => lines[i].fileRow,
+    );
   }
 
   const lowerName = fileOrText.name.toLowerCase();
@@ -213,12 +240,15 @@ export async function parseReceiptExcelFile(fileOrText: File | string, existingI
   const buffer = await fileOrText.arrayBuffer();
   const wb = XLSX.read(buffer, { type: 'array' });
   const firstSheetName = wb.SheetNames[0];
-  if (!firstSheetName) return { items: [], newProfiles: [], newAccessories: [], unmatchedCodes: [], overStockItems: [] };
-  const matrix = XLSX.utils.sheet_to_json<Array<string | number>>(wb.Sheets[firstSheetName], {
+  if (!firstSheetName) return { items: [], invalidRows: [], newProfiles: [], newAccessories: [], unmatchedCodes: [], overStockItems: [] };
+  const sheet = wb.Sheets[firstSheetName];
+  const matrix = XLSX.utils.sheet_to_json<Array<string | number>>(sheet, {
     header: 1,
     defval: '',
   });
-  return { ...parseRowsMatrix(matrix, existingItems), ...readNewItemTabs(wb) };
+  // Ma trận bắt đầu từ dòng đầu của vùng có dữ liệu, không hẳn là dòng 1
+  const firstRow = XLSX.utils.decode_range(sheet['!ref'] ?? 'A1').s.r + 1;
+  return { ...parseRowsMatrix(matrix, existingItems, (i) => firstRow + i), ...readNewItemTabs(wb) };
 }
 
 const cell = (row: Array<string | number>, i: number) => String(row[i] ?? '').trim();
