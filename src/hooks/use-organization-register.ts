@@ -23,6 +23,9 @@ const INITIAL_VALUES: OrganizationRegisterValues = {
 
 const PAGE_URL_MAX_LENGTH = 500;
 
+// Ô báo lỗi ngay khi nhập; các ô khác chờ rời ô hoặc gửi
+const LIVE_VALIDATED_FIELDS: (keyof OrganizationRegisterValues)[] = ['adminFullName', 'adminEmail'];
+
 // Số form đang được điền hoặc đang hiện tài khoản vừa tạo: popup tự mở phải nhường
 let engagedForms = 0;
 export const isOrganizationRegistrationEngaged = () => engagedForms > 0;
@@ -52,9 +55,10 @@ export function useOrganizationRegister() {
     if (field === 'name' && !codeEdited) patch.code = toOrgCode(value);
     if (patch.code !== undefined) latestCodeRef.current = patch.code;
     setValues((prev) => ({ ...prev, ...patch }));
+    const liveError = LIVE_VALIDATED_FIELDS.includes(field) ? getRegisterFieldError(field, value) : '';
     setErrors((prev) => ({
       ...prev,
-      [field]: undefined,
+      [field]: liveError || undefined,
       ...(patch.code !== undefined ? { code: undefined } : {}),
     }));
   };

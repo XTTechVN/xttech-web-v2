@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { Button, TabState } from '@/components-remake';
 import type { OrganizationProfileResponse, OrganizationTextFields } from '@/types';
-import { useOrganizationProfile } from '../_hooks/use-organization-profile';
-import { toFormValues, toProfileInput, type ProfileFormValues } from '../_utils/profile-form';
+import { useOrganizationProfile } from '@/hooks/use-organization-profile';
+import { toFormValues, toProfileInput, type ProfileFormValues } from '@/utils/organization-profile-form';
 import { ImageSection } from './image-section';
 import { LetterheadPreview } from './letterhead-preview';
 import { ProfileForm } from './profile-form';

@@ -1,5 +1,5 @@
 import type { OrganizationRegisterValues } from '@/types';
-import { isValidEmail, isValidVnPhone, normalizeVnPhone } from './validators';
+import { getAccountEmailError, getFullNameError, isValidVnPhone, normalizeVnPhone } from './validators';
 
 // "Công ty Xuân Tiệp" -> "cong_ty_xuan_tiep": bỏ dấu, chữ thường, nối bằng _
 export const toOrgCode = (name: string) =>
@@ -29,13 +29,12 @@ export function getRegisterFieldError(field: keyof OrganizationRegisterValues, v
     case 'code':
       return lengthError(value, 3, 50, 'mã doanh nghiệp');
     case 'adminFullName':
-      return lengthError(value, 1, 100, 'họ và tên');
+      return getFullNameError(value);
     case 'adminPhoneNumber':
       if (!normalizeVnPhone(value)) return 'Vui lòng nhập số điện thoại';
       return isValidVnPhone(value) ? '' : 'Số điện thoại Việt Nam không hợp lệ (vd: 0912345678 hoặc +84912345678)';
     case 'adminEmail':
-      if (!value.trim()) return 'Vui lòng nhập địa chỉ email';
-      return isValidEmail(value) ? '' : 'Email không đúng định dạng';
+      return getAccountEmailError(value);
     case 'adminUsername':
       return lengthError(value, 3, 50, 'tên đăng nhập');
     case 'adminPassword':

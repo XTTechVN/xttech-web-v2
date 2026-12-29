@@ -100,7 +100,6 @@ export function RegisterInlineForm({
               value={values.adminFullName}
               onChange={(e) => setField('adminFullName', e.target.value)}
               error={errors.adminFullName}
-              maxLength={100}
               autoComplete="name"
               fullWidth
               className="h-9 text-xs"

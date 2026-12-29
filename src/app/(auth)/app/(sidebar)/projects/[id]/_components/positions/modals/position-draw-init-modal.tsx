@@ -9,6 +9,7 @@ import { POSITION_QUANTITY_MAX, POSITION_QUANTITY_MIN } from '@/config';
 import type { Brand, DoorSeries, ProjectDoorPosition, ProjectFloor } from '@/types';
 import { clampPositionQuantity, hasPositionCodeErrors } from '@/utils';
 import { DoorCodeListInput } from '../components/door-code-list-input';
+import { LoBanHint } from '../components/lo-ban-hint';
 
 const DOOR_TYPE_OPTIONS = [
   { value: 'casement_door', label: 'Cửa đi mở quay' },
@@ -268,22 +269,28 @@ function PositionDrawInitForm({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
-        <Input
-          type="number"
-          label="Rộng (mm) *"
-          min={100}
-          value={width || ''}
-          onChange={(e) => setWidth(Number(e.target.value))}
-          fullWidth
-        />
-        <Input
-          type="number"
-          label="Cao (mm) *"
-          min={100}
-          value={height || ''}
-          onChange={(e) => setHeight(Number(e.target.value))}
-          fullWidth
-        />
+        <div>
+          <Input
+            type="number"
+            label="Rộng (mm) *"
+            min={100}
+            value={width || ''}
+            onChange={(e) => setWidth(Number(e.target.value))}
+            fullWidth
+          />
+          <LoBanHint sizeMm={width} />
+        </div>
+        <div>
+          <Input
+            type="number"
+            label="Cao (mm) *"
+            min={100}
+            value={height || ''}
+            onChange={(e) => setHeight(Number(e.target.value))}
+            fullWidth
+          />
+          <LoBanHint sizeMm={height} />
+        </div>
         <Input
           type="number"
           label="Số lượng bộ *"

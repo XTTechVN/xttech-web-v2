@@ -2,6 +2,58 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-29 (Chốt số đo: hiện cung Lỗ Ban của thông thủy)
+Chỉ FE. Chưa thử trên trình duyệt.
+### Added
+- Form chốt số đo hiện tên cung và tốt/xấu dưới ô Rộng, Cao theo thước Lỗ Ban 52,2 cm. Chỉ hiển thị, không chặn lưu.
+- Kích thước rơi vào cung xấu thì gợi ý số đẹp gần nhất nhỏ hơn và lớn hơn.
+- Form "Khởi tạo thông số vẽ cửa mới" cũng hiện cung và gợi ý dưới ô Rộng, Cao.
+- Bước điền thông tin khi tạo cửa từ mẫu cũng hiện cung và gợi ý.
+
+## [Unreleased] - 2026-12-29 (Nhân sự: không lưu được người mang mã NV)
+Chỉ FE. Chưa thử trên trình duyệt.
+### Fixed
+- Sửa chủ doanh nghiệp, thành viên, người được mời (mã hệ thống `NV` + 10 số) không còn bị ô CCCD chặn. Thêm mới vẫn chỉ nhận 9–12 chữ số.
+- Thêm/sửa nhân sự để trống "Ngày sinh" hoặc "Ngày gia nhập" không còn bị máy chủ từ chối (`422`). Xóa ngày đã có thì xóa trên máy chủ.
+
+## [Unreleased] - 2026-12-29 (Chặn họ tên, email không hợp lệ của người dùng phần mềm)
+Deploy cùng backend. Chưa thử trên trình duyệt.
+### Changed
+- Đăng ký doanh nghiệp (cả form CTA), nhận lời mời, mời qua email, nhân sự tạo/sửa, sửa hồ sơ cá nhân: họ tên 2 đến 50 ký tự, email đúng định dạng, tối đa 50 ký tự, không nhận đuôi dành riêng (`.local`, `.test`...). Báo lỗi ngay khi nhập. Quy tắc khai ở `src/config/account.ts`, `src/utils/validators.ts`.
+### Fixed
+- Nhận lời mời, mời qua email và cập nhật nhân sự hiện nội dung lỗi của máy chủ thay cho câu báo chung.
+
+## [Unreleased] - 2026-12-29 (Dùng thử: yêu cầu bổ sung thông tin doanh nghiệp)
+Cần backend có `businessInfoPrompt` trong `/me`. Chưa thử trên trình duyệt.
+### Added
+- Popup nhập 5 trường bắt buộc (tên pháp nhân, mã số thuế, địa chỉ trụ sở, người đại diện, điện thoại) cho người có quyền sửa thông tin doanh nghiệp. Mức nhắc: có "Để sau". Mức bắt buộc: không tắt được, chỉ Lưu hoặc Đăng xuất; hệ thống lỗi thì có "Thử lại" và "Bỏ qua lần này".
+- Không chồng lên form chấm công/giải trình, lớp chào mừng và tour. Quay lại cửa sổ thì hỏi lại `/me`.
+- `Drawer` có thêm `containerClassName` và `trapKeys` (chặn Ctrl/⌘+K, giữ Tab, Esc chỉ gọi đóng).
+### Changed
+- Cấu hình, hàm chuyển đổi và hook hồ sơ doanh nghiệp chuyển lên `src/config`, `src/utils`, `src/hooks`. Lưu ở trang Doanh nghiệp cũng tải lại `/me`.
+
+## [Unreleased] - 2026-12-29 (Phiếu kho: nhập Excel không tự điền số lượng)
+Chỉ FE. Chưa thử trên trình duyệt.
+### Fixed
+- Số lượng để trống, sai định dạng, bằng 0 hoặc âm không còn bị đổi thành 1. Chỉ cần một dòng lỗi là không nạp file, phiếu giữ nguyên, hiện danh sách dòng lỗi (số dòng, mã, lý do).
+- Số lượng dạng chữ `0.125`, `0,500` không còn bị đọc thành 125, 500; `10 cây` bị báo lỗi thay vì đọc thành 10; không còn nâng số nhỏ lên 0,001.
+- Nạp lại file Excel phiếu kho do phần mềm xuất: khối chữ ký không còn thành dòng vật tư.
+
+## [Unreleased] - 2026-12-28 (Nhân sự, Phòng ban: tìm không dấu)
+Chỉ FE.
+### Fixed
+- Tìm kiếm bỏ dấu cả hai bên (`includesSearchText`): gõ không dấu vẫn ra, và ra cả tên lưu dạng Unicode tổ hợp.
+
+## [Unreleased] - 2026-12-28 (Điện thoại: gõ tìm kiếm không còn bật màn loading)
+Chỉ FE.
+### Fixed
+- Màn hình hẹp: gõ tiếng Việt ở ô tìm có ghi `?search=` không còn bật màn loading chuyển trang rồi treo ~8 giây. Bỏ phần bắt `history.pushState/replaceState` trong `PageTransitionProvider`; loading vẫn bật khi bấm link và `navigateTo`.
+
+## [Unreleased] - 2026-12-28 (Tài liệu: ô tìm kiếm)
+Chỉ FE. Chưa thử trên trình duyệt.
+### Fixed
+- Ô tìm ở Tài liệu và Được chia sẻ giữ chữ đang gõ trong ô, không lấy lại từ địa chỉ trang: hết bị cắt khoảng trắng khi gõ.
+
 ## [Unreleased] - 2026-12-28 (Cửa vòm: bản vẽ 2D, Đợt 3)
 Chỉ FE. Chưa thử trên trình duyệt.
 ### Fixed

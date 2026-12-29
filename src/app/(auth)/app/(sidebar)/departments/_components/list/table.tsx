@@ -9,7 +9,7 @@ import { Button } from '@/components-remake';
 import { useQueryParam } from '@/hooks';
 import { deleteDepartment, getDepartments } from '@/actions/department';
 import queryClient from '@/utils/query';
-import { showErrorToast } from '@/utils';
+import { includesSearchText, showErrorToast } from '@/utils';
 import type { Department } from '@/types';
 
 import DepartmentActionBar from './action-bar';
@@ -46,9 +46,9 @@ const Table = () => {
   const all = useMemo<Department[]>(() => data?.items ?? [], [data]);
   // Lấy lại bản ghi mới nhất theo id để drawer cập nhật ngay sau khi sửa
   const selected = useMemo(() => all.find((d) => d.id === selectedId) ?? null, [all, selectedId]);
-  const keyword = search.trim().toLowerCase();
+  const keyword = search.trim();
 
-  const rows = useMemo(() => all.filter((d) => !keyword || `${d.name} ${d.code}`.toLowerCase().includes(keyword)), [all, keyword]);
+  const rows = useMemo(() => all.filter((d) => !keyword || includesSearchText(`${d.name} ${d.code}`, keyword)), [all, keyword]);
 
   let body: React.ReactNode;
   if (isLoading) {

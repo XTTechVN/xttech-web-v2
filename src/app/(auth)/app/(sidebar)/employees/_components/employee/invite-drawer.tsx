@@ -8,12 +8,11 @@ import { getRoles } from '@/actions/role';
 import { Input } from '@/components';
 import { Button, ConfirmDelete, Drawer, DrawerBody, DrawerHeader, DrawerSection, Select } from '@/components-remake';
 import { useCan } from '@/hooks';
-import { showErrorToast, showSuccessToast } from '@/utils';
+import { getAccountEmailError, showErrorToast, showSuccessToast } from '@/utils';
 import queryClient from '@/utils/query';
 import type { Invitation } from '@/types';
 
 const refresh = () => queryClient.invalidateQueries({ queryKey: ['access-invitations'] });
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Mời qua email (người được mời tự đặt tên đăng nhập, mật khẩu) và quản lý lời mời đang chờ.
 export function InviteDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
@@ -27,7 +26,7 @@ export function InviteDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: ()
   const roles = useQuery({ queryKey: ['roles'], queryFn: () => getRoles({ limit: 100 }), enabled: isOpen && allowed });
   const invitations = useQuery({ queryKey: ['access-invitations'], queryFn: getInvitations, enabled: isOpen && allowed });
   const pending = invitations.data ?? [];
-  const emailError = email && !EMAIL.test(email.trim()) ? 'Email không hợp lệ' : undefined;
+  const emailError = email ? getAccountEmailError(email) || undefined : undefined;
 
   const invite = useMutation({
     mutationFn: () => createInvitation({ email: email.trim(), roleId }),
@@ -41,7 +40,7 @@ export function InviteDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: ()
         showSuccessToast('Email chưa gửi được, liên kết mời đã sao chép');
       }
     },
-    onError: (e: Error) => showErrorToast(e?.message || 'Không gửi được lời mời'),
+    onError: (e: Error) => showErrorToast(e, 'Không gửi được lời mời'),
   });
 
   const resend = useMutation({
@@ -50,7 +49,7 @@ export function InviteDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: ()
       refresh();
       showSuccessToast(r.emailSent ? 'Đã gửi lại lời mời' : 'Đã làm mới lời mời nhưng email chưa gửi được');
     },
-    onError: (e: Error) => showErrorToast(e?.message || 'Không gửi lại được lời mời'),
+    onError: (e: Error) => showErrorToast(e, 'Không gửi lại được lời mời'),
   });
 
   const revoke = useMutation({
@@ -60,7 +59,7 @@ export function InviteDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: ()
       showSuccessToast('Đã thu hồi lời mời');
       setRevoking(null);
     },
-    onError: (e: Error) => showErrorToast(e?.message || 'Không thu hồi được lời mời'),
+    onError: (e: Error) => showErrorToast(e, 'Không thu hồi được lời mời'),
   });
 
   if (!allowed) return null;
