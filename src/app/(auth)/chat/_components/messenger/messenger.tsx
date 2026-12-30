@@ -313,11 +313,13 @@ export function Messenger({ myPublicKey, meId }: Props) {
   const canAdd = can('chat:create') && (selected?.myRole === 'owner' || (selected?.kind === 'group' && selected.myRole === 'deputy')) && !!selected?.wrappedConvKey;
   const showInfo = !!selected && infoOpen;
   // Tìm tin nằm ở cột/ngăn thông tin: bấm thì đóng ngăn (màn hẹp) và báo khung chat mở thanh tìm
-  const [searchSignal, setSearchSignal] = useState(0);
-  const startSearch = () => {
-    if (narrow) setInfoOpen(false);
-    setSearchSignal((n) => n + 1);
-  };
+  // Giữ theo cuộc trò chuyện nên đổi cuộc là tự đóng
+  const [searchFor, setSearchFor] = useState<number | null>(null);
+  const [searchHost, setSearchHost] = useState<HTMLElement | null>(null);
+  const searching = !!selected && searchFor === selected.id;
+  const setSearching = (open: boolean) => setSearchFor(open && selected ? selected.id : null);
+  // Màn hẹp: đợi ngăn thông tin đóng xong (lịch sử trình duyệt) rồi mới mở khung tìm
+  const startSearch = () => closeInfoThen(() => setSearching(true));
   const openInvite = () => {
     setGuestLink(null);
     closeInfoThen(() => setPanel('invite'));
@@ -342,6 +344,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
         onRemove: canManage ? (member: { id: string; name: string }) => setConfirm({ kind: 'remove', member }) : undefined,
         onSetRole: canManage ? (member: { id: string; name: string }, role: 'deputy' | 'member') => setRole(member.id, role) : undefined,
         onTransfer: isOwner ? (member: { id: string; name: string }) => setConfirm({ kind: 'transfer', member }) : undefined,
+        onClear: () => setConfirm({ kind: 'clear', id: selected.id, name: titleOf(selected) }),
         onLeave: () => setConfirm({ kind: 'leave' }),
         onDelete: isOwner ? () => setConfirm({ kind: 'delete' }) : undefined,
         pinned: pins.includes(selected.id),
@@ -360,7 +363,10 @@ export function Messenger({ myPublicKey, meId }: Props) {
         onRevoke: canInvite ? (guest: ChatGuest) => setConfirm({ kind: 'revoke', guest }) : undefined,
         onAdd: canAdd ? openAdd : undefined,
         onRemove: canRemove ? (member: { id: string; name: string }) => setConfirm({ kind: 'remove', member }) : undefined,
+        onClear: () => setConfirm({ kind: 'clear', id: selected.id, name: titleOf(selected) }),
         onLeave: () => setConfirm({ kind: 'leave' }),
+        pinned: pins.includes(selected.id),
+        onTogglePin: () => togglePin(selected.id),
       }
     : null;
 
@@ -377,6 +383,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
       pinned={pins.includes(selected.id)}
       onTogglePin={() => togglePin(selected.id)}
       onSearch={startSearch}
+      onClear={() => setConfirm({ kind: 'clear', id: selected.id, name: titleOf(selected) })}
       onCall={callPeer && !call ? (video) => void start(selected.id, video, callPeer) : undefined}
     />
   );
@@ -456,7 +463,9 @@ export function Messenger({ myPublicKey, meId }: Props) {
             infoOpen={showInfo}
             onToggleInfo={() => setInfoOpen((open) => !open)}
             onOpenInfo={() => setInfoOpen(true)}
-            searchSignal={searchSignal}
+            searchOpen={searching}
+            onSearchOpen={setSearching}
+            searchHost={narrow ? null : searchHost}
             onForward={can('chat:create') ? (messages, onDone) => setForwarding({ messages, onDone }) : undefined}
           />
         ) : (
@@ -470,15 +479,23 @@ export function Messenger({ myPublicKey, meId }: Props) {
 
       <ForwardDrawer messages={forwarding?.messages ?? null} onDone={forwarding?.onDone} conversations={conversations} meId={meId} onClose={() => setForwarding(null)} />
 
-      {showInfo && selected && !narrow && (
-        <aside aria-label={infoLabel} className="hidden w-80 flex-none flex-col overflow-y-auto bg-white lg:flex lg:rounded-block">
+      {/* Đang tìm thì cột tìm kiếm thay chỗ cột thông tin, như Zalo */}
+      {searching && !narrow && <aside ref={setSearchHost} aria-label="Tìm kiếm trong trò chuyện" className="flex w-80 flex-none flex-col overflow-hidden bg-white md:rounded-block" />}
+      {showInfo && selected && !narrow && !searching && (
+        <aside data-info-host aria-label={infoLabel} className="relative hidden w-80 flex-none flex-col overflow-hidden bg-white lg:flex lg:rounded-block">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          {/* Tiêu đề cột đứng yên như Zalo */}
+          <h2 className="sticky top-0 z-10 flex min-h-14 flex-none items-center justify-center border-b border-slate-200 bg-white px-4 text-base font-medium text-slate-900">{infoLabel}</h2>
           {infoBody}
+          </div>
         </aside>
       )}
       {selected && narrow && (
         <Drawer isOpen={showInfo} onClose={() => setInfoOpen(false)} label={infoLabel} historyManaged>
-          <DrawerHeader compact title={infoLabel} onClose={() => setInfoOpen(false)} />
-          <DrawerBody>{infoBody}</DrawerBody>
+          <div data-info-host className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+            <DrawerHeader compact title={infoLabel} onClose={() => setInfoOpen(false)} />
+            <DrawerBody>{infoBody}</DrawerBody>
+          </div>
         </Drawer>
       )}
       {canAdd && selected && (isGroup || isGuestRoom) && (

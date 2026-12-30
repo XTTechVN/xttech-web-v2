@@ -5,6 +5,7 @@ import { AtSign, Ellipsis, ImagePlus, Mic, Paperclip, SendHorizontal, SquareSlas
 import { AnimatePresence, motion } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/utils/cn';
+import { pastedImages } from '@/utils/chat-clipboard';
 import { tapFeedback } from '@/utils/native-keyboard';
 import { NativeMedia } from '@/utils/native-media';
 import type { ChatItemKind, ChatItemRef, ChatLinkPreview, ChatMention, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
@@ -12,6 +13,7 @@ import { ContextBar, ItemChip, ProjectChip, replyBarProps } from './composer-bar
 import { MediaPickerPanel, usePickedMedia } from './media-picker';
 import { LinkPreviewBar } from './link-preview';
 import { useLinkPreview, type LoadLinkPreview } from './use-link-preview';
+import { FileDropZone } from './file-drop-zone';
 import { StagedStrip, useStagedFiles, type Staged } from './composer-staged';
 import { ImageEditor } from './image-editor';
 import { SuggestPopup } from './suggest-popup';
@@ -387,6 +389,8 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
           {error}
         </p>
       )}
+      {/* Kéo thả tệp: cùng hàng chờ với dán ảnh, ảnh được nén như nút Ảnh */}
+      <FileDropZone enabled={canAttach && !disabled && !sending} onFiles={(files) => staged.add(files, { compress: true })} />
       {staged.error && (
         <p role="alert" className="pb-1 text-sm text-red-600">
           {staged.error}
@@ -442,6 +446,13 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
               grow();
             }}
             onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
+            // Dán ảnh chụp màn hình / ảnh đã chép: vào dải xem trước như nút Ảnh, bấm Gửi mới gửi
+            onPaste={(e) => {
+              const images = canAttach && !disabled ? pastedImages(e.clipboardData) : [];
+              if (!images.length) return;
+              e.preventDefault();
+              staged.add(images, { compress: true });
+            }}
             onKeyDown={onKeyDown}
             className={cn(
               "max-h-[8.75rem] min-h-11 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0 flex-1 resize-none rounded-[22px] border border-slate-300 bg-slate-100 px-4 py-2.5 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:ring-1 focus:ring-primary/30 disabled:opacity-60 md:max-h-[7.25rem] md:min-h-10 md:text-sm",

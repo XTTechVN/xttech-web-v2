@@ -2,13 +2,14 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { Copy, CornerUpLeft, Lock, Pencil, Undo2 } from 'lucide-react';
+import { Copy, CornerUpLeft, Info, Lock, Pencil, Undo2 } from 'lucide-react';
 import { Composer, MessageBubble } from '@/components/chat';
 import { MessageConfirm } from '@/components/chat/message-confirm';
 import { MessageHistoryDrawer } from '@/components/chat/message-history-drawer';
 import { SeenAvatars } from '@/components/chat/seen-avatars';
 import { TypingIndicator } from '@/components/chat/typing-indicator';
 import { Button } from '@/components-remake';
+import type { useInstallApp } from '@/components/profile/use-install-app';
 import { endsRun, GAP_MS, JOIN_MS, stampLabel } from '@/utils/chat-format';
 import { getFileUrl } from '@/utils/string';
 import { chatErrorCode } from '@/actions/chat';
@@ -17,11 +18,19 @@ import { fileErrorText } from '@/utils/chat-file';
 import { copyText } from '@/utils/copy-text';
 import { showSuccessToast } from '@/utils/error';
 import type { ChatMessageView, ChatReplyRef } from '@/types';
+import { GuestInfoDrawer } from './guest-info-drawer';
+import { GuestInstallBanner } from './guest-install-banner';
 import { GUEST_FILE_MAX_BYTES, type GuestRoom } from '../_hooks/use-guest-room';
 
 const EDIT_WINDOW_MS = 15 * 60_000;
 
-export function GuestChat({ room }: { room: GuestRoom }) {
+interface Props {
+  code: string;
+  room: GuestRoom;
+  app: ReturnType<typeof useInstallApp>;
+}
+
+export function GuestChat({ code, room, app }: Props) {
   const { info, messages, people, hasMore, loadError, loadOlder, send, loadAttachment } = room;
   const listRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true);
@@ -35,6 +44,7 @@ export function GuestChat({ room }: { room: GuestRoom }) {
   const [historyOf, setHistoryOf] = useState<ChatMessageView | null>(null);
   const [error, setError] = useState('');
   const [now, setNow] = useState(() => Date.now());
+  const [infoOpen, setInfoOpen] = useState(false);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(id);
@@ -161,7 +171,16 @@ export function GuestChat({ room }: { room: GuestRoom }) {
               <span className="truncate">Mã hóa đầu-cuối · Bạn tham gia với tên {info.displayName}</span>
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() => setInfoOpen(true)}
+            aria-label="Thông tin phòng"
+            className="ml-auto inline-flex size-11 flex-none items-center justify-center rounded-control text-primary active:bg-slate-100 md:size-10 md:hover:bg-slate-100"
+          >
+            <Info size={20} aria-hidden />
+          </button>
         </header>
+        <GuestInstallBanner code={code} app={app} />
         <div
           ref={listRef}
           onScroll={(e) => {
@@ -257,6 +276,7 @@ export function GuestChat({ room }: { room: GuestRoom }) {
           mentionables={people.filter((p) => p.id !== meSender).map((p) => ({ id: p.id, name: p.name, avatar: p.avatar ? getFileUrl(p.avatar) : undefined }))}
         />
       </div>
+      <GuestInfoDrawer room={room} isOpen={infoOpen} onClose={() => setInfoOpen(false)} />
       <MessageHistoryDrawer message={historyOf} load={room.loadEdits} onClose={() => setHistoryOf(null)} />
       <AnimatePresence>
         {recalling && (

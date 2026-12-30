@@ -38,8 +38,8 @@ export function confirmCopy(confirm: ConfirmState | null, isGuestRoom: boolean, 
       };
     default:
       return {
-        title: 'Bớt thành viên',
-        label: `Bớt khỏi ${place}`,
+        title: 'Xóa thành viên',
+        label: `Xóa khỏi ${place}`,
         body: <><strong>{confirm?.member.name}</strong> sẽ không còn thấy {place} và tin mới. Tin đã gửi vẫn giữ nguyên.</>,
       };
   }

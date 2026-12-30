@@ -265,6 +265,14 @@ export function useGuestRoom(code: string) {
     [record],
   );
 
+  // Trang ảnh, tệp cho khung thông tin phòng
+  const loadAttachmentPage = async (before?: number): Promise<{ hasMore: boolean; cursor: number | undefined; items: ChatMessageView[] }> => {
+    if (!record) return { hasMore: false, cursor: undefined, items: [] };
+    const page = await getGuestMessages(record.sessionToken, before, true);
+    const views = await Promise.all(page.items.map((m) => toView(record, m)));
+    return { hasMore: page.hasMore, cursor: page.items[page.items.length - 1]?.id, items: views };
+  };
+
   const send = useCallback(
     async (text: string, rich: { reply?: ChatReplyRef; mentions?: ChatMention[] } = {}) => {
       if (!record) return;
@@ -351,6 +359,7 @@ export function useGuestRoom(code: string) {
     hasMore,
     loadError,
     loadOlder,
+    loadAttachmentPage,
     send,
     sendFile,
     sendVoice,

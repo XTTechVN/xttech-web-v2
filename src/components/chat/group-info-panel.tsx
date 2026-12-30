@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Camera, LogOut, Trash2 } from 'lucide-react';
+import { Camera, Eraser, LogOut, Pencil, Trash2 } from 'lucide-react';
 import { Avatar, Input } from '@/components';
 import { Button } from '@/components-remake';
 import { getFileUrl } from '@/utils/string';
@@ -10,11 +10,14 @@ import { avatarOf, MIN_GROUP_MEMBERS, memberCountOf } from '@/utils/chat-convers
 import { memberActions, ROLE_LABEL, roleOf } from '@/utils/chat-group-roles';
 import { AvatarPreview } from './avatar-preview';
 import { InfoActions } from './info-actions';
-import { MuteSelect } from './mute-select';
+import { DangerRow, DangerSection, PanelSection, SecuritySection } from './info-parts';
+import { PeopleRow } from './people-row';
 import { MemberMenu, type MemberMenuItem } from './member-menu';
 import { SharedMedia } from './shared-media';
 
 interface Props {
+  /** Xóa lịch sử phía mình; không truyền thì ẩn */
+  onClear?: () => void;
   conversation: ChatConversationView;
   meId: string;
   me: { fullName?: string | null; avatar?: string | null } | undefined;
@@ -49,7 +52,23 @@ interface Row {
 }
 
 // Nội dung cột thông tin nhóm (bên phải trên desktop, drawer trên màn hẹp): tên, thêm thành viên, danh sách thành viên
-export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onSetRole, onTransfer, onLeave, onDelete, onRename, onChangeAvatar, pinned, onTogglePin, onSearch }: Props) {
+export function GroupInfoPanel({
+  conversation,
+  meId,
+  me,
+  onAdd,
+  onRemove,
+  onSetRole,
+  onTransfer,
+  onLeave,
+  onDelete,
+  onRename,
+  onChangeAvatar,
+  pinned,
+  onTogglePin,
+  onSearch,
+  onClear,
+}: Props) {
   const title = conversation.name || 'Nhóm chat';
   const groupAvatar = avatarOf(conversation);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -107,7 +126,8 @@ export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onSetR
     if (onSetRole && act.setDeputy) items.push({ label: 'Đặt làm phó nhóm', onClick: () => void run(() => onSetRole(who, 'deputy'), ROLE_FAIL) });
     if (onSetRole && act.unsetDeputy) items.push({ label: 'Gỡ phó nhóm', onClick: () => void run(() => onSetRole(who, 'member'), ROLE_FAIL) });
     if (onTransfer && act.transfer) items.push({ label: 'Chuyển quyền trưởng nhóm', onClick: () => onTransfer(who) });
-    if (onRemove && act.remove) items.push({ label: 'Bớt khỏi nhóm', danger: true, disabledReason: tooSmall ? tooSmallReason : undefined, onClick: () => onRemove(who) });
+    if (onRemove && act.remove)
+      items.push({ label: 'Xóa khỏi nhóm', danger: true, disabledReason: tooSmall ? tooSmallReason : undefined, onClick: () => onRemove(who) });
     return items;
   };
 
@@ -115,8 +135,8 @@ export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onSetR
   const tooSmallReason = `Nhóm cần ít nhất ${MIN_GROUP_MEMBERS} người`;
 
   return (
-    <div className="flex flex-col gap-5 px-4 py-4">
-      <div className="flex flex-col items-center gap-2 text-center">
+    <div className="flex flex-col">
+      <div className="flex flex-col items-center gap-1 px-4 py-4 text-center">
         {onChangeAvatar ? (
           <>
             <button
@@ -124,11 +144,11 @@ export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onSetR
               aria-label="Đổi ảnh nhóm"
               disabled={busy}
               onClick={() => fileRef.current?.click()}
-              className="relative cursor-pointer rounded-[24px] disabled:cursor-wait disabled:opacity-60"
+              className="relative cursor-pointer rounded-full disabled:cursor-wait disabled:opacity-60"
             >
-              <Avatar src={groupAvatar ? getFileUrl(groupAvatar) : undefined} name={title} size="xl" className="size-20 text-2xl" />
-              <span className="absolute -bottom-0.5 -right-0.5 flex size-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600">
-                <Camera size={14} />
+              <Avatar src={groupAvatar ? getFileUrl(groupAvatar) : undefined} name={title} size="xl" className="size-14 text-lg" />
+              <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600">
+                <Camera size={11} strokeWidth={1.5} />
               </span>
             </button>
             <input
@@ -144,7 +164,7 @@ export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onSetR
           </>
         ) : (
           <AvatarPreview src={groupAvatar ? getFileUrl(groupAvatar) : undefined} name={title}>
-            <Avatar src={groupAvatar ? getFileUrl(groupAvatar) : undefined} name={title} size="xl" className="size-20 text-2xl" />
+            <Avatar src={groupAvatar ? getFileUrl(groupAvatar) : undefined} name={title} size="xl" className="size-14 text-lg" />
           </AvatarPreview>
         )}
         {editing ? (
@@ -181,54 +201,70 @@ export function GroupInfoPanel({ conversation, meId, me, onAdd, onRemove, onSetR
           </form>
         ) : (
           <div className="flex max-w-full items-center justify-center gap-1">
-            <h3 className="min-w-0 text-base font-semibold text-slate-900 [overflow-wrap:anywhere]">{title}</h3>
+            {/* Ô trống bằng nút bút chì để tên vẫn đứng giữa */}
+            {onRename && <span className="size-9 flex-none" aria-hidden />}
+            <h3 className="min-w-0 text-base font-medium text-slate-900 [overflow-wrap:anywhere]">{title}</h3>
+            {onRename && (
+              <button
+                type="button"
+                onClick={startEdit}
+                aria-label="Đổi tên nhóm"
+                title="Đổi tên nhóm"
+                className="flex size-9 flex-none cursor-pointer items-center justify-center rounded-full text-slate-500 transition active:bg-slate-100 md:hover:bg-slate-100"
+              >
+                <Pencil size={15} strokeWidth={1.5} aria-hidden />
+              </button>
+            )}
           </div>
         )}
-        {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
-        <p className="text-sm text-slate-500">{memberCountOf(conversation)} thành viên</p>
+        {error && (
+          <p role="alert" className="text-xs text-red-600">
+            {error}
+          </p>
+        )}
       </div>
-      <InfoActions pinned={pinned} onTogglePin={onTogglePin} onSearch={onSearch} onAdd={onAdd} onRename={onRename ? startEdit : undefined} />
-      <MuteSelect conversation={conversation} />
-      <SharedMedia conversation={conversation} />
-      <section className="border-t border-slate-100 pt-4">
-        <h4 className="mb-2 text-sm font-semibold text-slate-900">Thành viên nhóm ({rows.length})</h4>
-        <ul className="flex flex-col">
-          {rows.map((row) => (
-            <li key={row.id} className="flex min-h-12 items-center gap-3 py-1.5">
-              <Avatar src={row.avatar ? getFileUrl(row.avatar) : undefined} name={row.name} size="md" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-slate-900">{row.name}</span>
-                {row.tag && <span className="block text-xs text-slate-500">{row.tag}</span>}
-              </span>
-              {row.id !== meId && <MemberMenu label={`Thao tác với ${row.name}`} items={menuFor(row)} />}
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="border-t border-slate-100 pt-4">
-        <button
-          type="button"
+      <div className="px-1 pb-4">
+        <InfoActions conversation={conversation} pinned={pinned} onTogglePin={onTogglePin} onSearch={onSearch} onAdd={onAdd} />
+      </div>
+      <PanelSection title="Thành viên nhóm">
+        <PeopleRow key={conversation.id} label={`${rows.length} thành viên`} title="Thành viên">
+          {(matches) => (
+            <ul className="flex flex-col">
+              {rows
+                .filter((row) => matches(row.name))
+                .map((row) => (
+                  <li key={row.id} className="flex min-h-12 items-center gap-3 py-1.5">
+                    <Avatar src={row.avatar ? getFileUrl(row.avatar) : undefined} name={row.name} size="sm" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm text-slate-900">{row.name}</span>
+                      {row.tag && <span className="block text-xs text-slate-500">{row.tag}</span>}
+                    </span>
+                    {row.id !== meId && <MemberMenu label={`Thao tác với ${row.name}`} items={menuFor(row)} />}
+                  </li>
+                ))}
+            </ul>
+          )}
+        </PeopleRow>
+      </PanelSection>
+      <SharedMedia key={conversation.id} conversation={conversation} />
+      <SecuritySection />
+      <DangerSection>
+        {onClear && <DangerRow icon={Eraser} label="Xóa lịch sử trò chuyện" onClick={onClear} />}
+        <DangerRow
+          icon={LogOut}
+          label="Rời nhóm"
           disabled={tooSmall || owner}
+          hint={
+            owner
+              ? 'Trưởng nhóm cần chuyển quyền cho người khác (menu ⋮ cạnh thành viên) trước khi rời nhóm.'
+              : tooSmall
+                ? `${tooSmallReason}, nên chưa rời được.`
+                : undefined
+          }
           onClick={onLeave}
-          className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-control px-2 text-sm font-medium text-red-600 transition active:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 md:hover:bg-red-50"
-        >
-          <LogOut size={16} aria-hidden /> Rời nhóm
-        </button>
-        {owner ? (
-          <p className="px-2 text-xs text-slate-500">Trưởng nhóm cần chuyển quyền cho người khác (menu ⋮ cạnh thành viên) trước khi rời nhóm.</p>
-        ) : (
-          tooSmall && <p className="px-2 text-xs text-slate-500">{tooSmallReason}, nên chưa rời được.</p>
-        )}
-        {onDelete && (
-          <button
-            type="button"
-            onClick={onDelete}
-            className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-control px-2 text-sm font-medium text-red-600 transition active:bg-red-50 md:hover:bg-red-50"
-          >
-            <Trash2 size={16} aria-hidden /> Xóa nhóm
-          </button>
-        )}
-      </section>
+        />
+        {onDelete && <DangerRow icon={Trash2} label="Xóa nhóm" onClick={onDelete} />}
+      </DangerSection>
     </div>
   );
 }

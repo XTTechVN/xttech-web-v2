@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { Image as AntdImage } from 'antd';
-import { Download, Eye, FileText, Loader2, Play } from 'lucide-react';
+import { Copy, Download, Eye, FileText, Loader2, Play } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cn } from '@/utils/cn';
 import { VideoPlayer } from '@/components/video-player';
 import { formatDuration } from '@/utils/chat-call';
+import { canCopyImage, copyImage } from '@/utils/chat-clipboard';
 import { formatFileSize, isImageMime, isVideoMime, previewKindOf } from '@/utils/chat-file';
 import { saveBlobToDevice } from '@/utils/save-file';
 import { FilePreviewDrawer } from './file-preview-drawer';
@@ -47,10 +48,15 @@ function MediaOrFile(props: Props) {
         className="!max-h-64 !max-w-full !rounded-block !object-contain"
         preview={{
           actionsRender: (origin) => (
-            <div className="flex items-center gap-4">
+            <div className="flex max-w-[100vw] flex-wrap items-center justify-center gap-x-4 gap-y-2">
               <button type="button" onClick={() => void saveFromUrl(url, file)} aria-label="Tải ảnh về" title="Tải về" className="flex size-6 cursor-pointer items-center justify-center text-white">
                 <Download size={18} aria-hidden />
               </button>
+              {canCopyImage() && (
+                <button type="button" onClick={() => void copyImage(() => openAttachment(props))} aria-label="Sao chép ảnh" title="Sao chép ảnh" className="flex size-6 cursor-pointer items-center justify-center text-white">
+                  <Copy size={18} aria-hidden />
+                </button>
+              )}
               {origin}
             </div>
           ),
