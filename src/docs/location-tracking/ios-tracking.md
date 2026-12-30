@@ -68,7 +68,7 @@ Tạo CAPBridgeViewController và chuyển tiếp callback mở URL, user activi
 ### 2.5 Info.plist
 - UIBackgroundModes = location: bắt buộc để nhận vị trí ở nền.
 - NSLocationWhenInUseUsageDescription, NSLocationAlwaysAndWhenInUseUsageDescription, NSLocationAlwaysUsageDescription: nội dung hỏi quyền bằng tiếng Việt. Thiếu hoặc sai mục đích thì Apple có thể từ chối app.
-- NSMotionUsageDescription: cho CoreMotion.
+- Không khai NSMotionUsageDescription: mã hiện tại không dùng CoreMotion.
 
 ### 2.6 useLocationTracker.ts (phía JS)
 Hook React, chỉ điều khiển native:

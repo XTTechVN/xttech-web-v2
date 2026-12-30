@@ -171,7 +171,7 @@ export const LEGAL_POLICIES: Record<LegalPolicyKey, LegalPolicyDocument> = {
             ],
             [
               'Dữ liệu chấm công tại công trình',
-              'Chỉ ghi nhận thời điểm nhân sự chủ động xác nhận vào/ra ca tại công trình. Tuyệt đối không theo dõi vị trí nền ngoài giờ làm việc.',
+              'Ghi nhận vị trí khi nhân sự xác nhận vào/ra ca và ghi liên tục trong ca làm việc, kể cả khi ứng dụng chạy nền hoặc đã đóng. Không ghi vị trí khi ca không mở.',
               'Tối đa 90 ngày hoặc theo cấu hình DN',
             ],
             [
@@ -254,6 +254,13 @@ export const LEGAL_POLICIES: Record<LegalPolicyKey, LegalPolicyDocument> = {
             heading: 'Khoản 5.2. Quy trình bàn giao và tiêu hủy dữ liệu khi kết thúc hợp đồng',
             paragraphs: [
               'Khi chấm dứt hợp đồng sử dụng dịch vụ, XTTECH duy trì thời gian bảo lưu 60 ngày để Doanh nghiệp hoàn tất việc tải về toàn bộ dữ liệu lưu trữ. Sau thời hạn này (hoặc ngay lập tức khi có văn bản yêu cầu xóa sớm từ người đại diện hợp pháp của Doanh nghiệp), XTTECH sẽ tiến hành xóa vĩnh viễn và không thể khôi phục toàn bộ dữ liệu của Doanh nghiệp trên cả máy chủ chính lẫn các bản sao lưu dự phòng.',
+            ],
+          },
+          {
+            heading: 'Khoản 5.3. Xóa tài khoản',
+            paragraphs: [
+              'Người dùng tự xóa tài khoản tại trang Hồ sơ cá nhân. Sau khi xóa, tài khoản không đăng nhập được nữa; dữ liệu công việc và thông tin tài khoản vẫn do Doanh nghiệp lưu giữ.',
+              `Nếu muốn xóa hẳn dữ liệu cá nhân, vui lòng liên hệ XTTECH qua email ${CONTACT_INFO.email} hoặc số điện thoại ${CONTACT_INFO.phoneDisplay}.`,
             ],
           },
         ],

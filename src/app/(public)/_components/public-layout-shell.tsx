@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useLayoutEffect, useRef } from 'react';
-import { usePathname } from 'next/navigation';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
+import { useIsIosApp } from '@/hooks/use-is-ios-app';
 import { Header } from './header';
 import { Footer } from './footer';
 import { FloatingContactDock } from './floating-contact-dock';
@@ -45,6 +47,16 @@ export const PublicLayoutShell = ({ children }: PublicLayoutShellProps) => {
 
   const isPortal = isPortalRoute(pathname);
 
+  // App iOS: trang giới thiệu, bảng giá, tin tức đưa về app; chỉ còn hai trang pháp lý, không header/footer
+  const router = useRouter();
+  const isIos = useIsIosApp();
+  const isLegal = !!pathname && (pathname.startsWith('/privacy-policy') || pathname.startsWith('/terms-of-service'));
+  const isBlocked = isIos && isPortal && !isLegal;
+
+  useEffect(() => {
+    if (isBlocked) router.replace('/app/dashboard');
+  }, [isBlocked, router]);
+
   // Chạy đồng bộ trước khi trình duyệt vẽ (pre-paint) bằng Web Animations API GPU
   // Không dùng key={pathname} và không hạ opacity về 0 để triệt tiêu 100% hiện tượng nháy trắng
   useLayoutEffect(() => {
@@ -85,6 +97,26 @@ export const PublicLayoutShell = ({ children }: PublicLayoutShellProps) => {
 
   if (!isPortal) {
     return <>{children}</>;
+  }
+
+  if (isBlocked) return null;
+
+  if (isIos) {
+    return (
+      <div className="min-h-screen bg-white font-sans text-gray-900">
+        <div className="border-b border-slate-200 bg-white px-4 pt-[env(safe-area-inset-top)]">
+          <button
+            type="button"
+            className="flex h-11 items-center gap-2 text-sm font-medium text-slate-700"
+            onClick={() => (window.history.length > 1 ? router.back() : router.replace('/app/dashboard'))}
+          >
+            <ArrowLeft size={18} aria-hidden="true" />
+            Quay lại
+          </button>
+        </div>
+        {children}
+      </div>
+    );
   }
 
   return (
