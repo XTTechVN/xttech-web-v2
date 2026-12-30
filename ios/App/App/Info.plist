@@ -71,35 +71,26 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Ứng dụng cần quyền vị trí để hỗ trợ chấm công và định vị khi làm việc.</string>
+	<string>XTTech dùng vị trí để xác nhận địa điểm chấm công, ghi lộ trình trong ca làm việc kể cả khi ứng dụng chạy nền, và lấy tọa độ địa chỉ khách hàng hoặc điểm chấm công khi bạn bấm lấy vị trí.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Ứng dụng cần quyền vị trí nền để cập nhật vị trí trong ca làm việc.</string>
+	<string>Trong ca làm việc, XTTech ghi vị trí kể cả khi ứng dụng chạy nền hoặc đã đóng, để doanh nghiệp của bạn theo dõi công việc ngoài hiện trường. XTTech chỉ lưu vị trí khi ca đang mở.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
-	<string>Ứng dụng cần quyền vị trí chạy ngầm liên tục để duy trì trạng thái làm việc và định vị trong ca.</string>
+	<string>Trong ca làm việc, XTTech ghi vị trí kể cả khi ứng dụng chạy nền hoặc đã đóng, để doanh nghiệp của bạn theo dõi công việc ngoài hiện trường. XTTech chỉ lưu vị trí khi ca đang mở.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Ứng dụng cần quyền truy cập máy ảnh để chụp ảnh selfie nhận diện chấm công.</string>
+	<string>XTTech dùng máy ảnh để chụp ảnh chấm công, gọi video, và chụp ảnh, quay video gửi trong tin nhắn hoặc làm minh chứng công việc, chứng từ.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Ứng dụng cần quyền micro để gọi thoại và video trong tin nhắn.</string>
+	<string>XTTech dùng micro cho cuộc gọi thoại và video, ghi tin nhắn thoại và thu tiếng khi bạn quay video.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Ứng dụng cần truy cập thư viện ảnh để tải lên ảnh đại diện và chứng từ công việc.</string>
+	<string>XTTech cần truy cập thư viện ảnh để bạn chọn ảnh, video gửi trong tin nhắn, làm ảnh đại diện, minh chứng công việc và chứng từ.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Ứng dụng cần quyền lưu ảnh vào thư viện thiết bị.</string>
-	<key>NSMotionUsageDescription</key>
-	<string>Ứng dụng cần sử dụng cảm biến chuyển động để tối ưu hóa pin và tự động phát hiện trạng thái di chuyển khi làm việc.</string>
+	<string>XTTech lưu ảnh, video bạn chọn tải về vào thư viện ảnh.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
-		<string>fetch</string>
-		<string>processing</string>
 		<string>voip</string>
 		<string>audio</string>
 	</array>
 	<key>XTCallApiBaseUrl</key>
 	<string>https://prod-xttech-api-v2-prod.up.railway.app</string>
-	<key>BGTaskSchedulerPermittedIdentifiers</key>
-	<array>
-		<string>com.xttech.app2.refresh</string>
-		<string>com.xttech.app2.background-processing</string>
-	</array>
 </dict>
 </plist>

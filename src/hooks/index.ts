@@ -34,3 +34,4 @@ export * from './use-apex-batch';
 export * from './use-drawing-reader';
 export * from './use-organization-register';
 export * from './use-organization-profile';
+export * from './use-is-ios-app';

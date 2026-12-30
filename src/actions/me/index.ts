@@ -35,6 +35,10 @@ export const updateMyProfile = async (data: MyProfileUpdate, avatar?: File | nul
   return response.data;
 };
 
-export const changeMyPassword = async (currentPassword: string, newPassword: string): Promise<void> => {
+export const deleteMyAccount = async (): Promise<void> => {
+  await api.delete('/api/v1/me/account');
+};
+
+export const changeMyPassword = async(currentPassword: string, newPassword: string): Promise<void> => {
   await api.post('/api/v1/me/password', { currentPassword, newPassword });
 };
