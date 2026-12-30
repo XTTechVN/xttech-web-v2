@@ -32,6 +32,8 @@ import {
   WarehouseStockReportResponse,
   WarehouseStockReportLinesParams,
   WarehouseStockReportLinesResponse,
+  StockCountCreatePayload,
+  StockCountResponse,
   Letterhead,
 } from '@/types';
 
@@ -144,6 +146,12 @@ export async function updateWarehouseItem(
 
 export async function deleteWarehouseItem(itemId: number): Promise<void> {
   await api.delete(`/api/v1/warehouse/items/${itemId}`);
+}
+
+// Cân kho: máy chủ tự lập phiếu nhập, xuất cho phần chênh lệch
+export async function createStockCount(payload: StockCountCreatePayload): Promise<StockCountResponse> {
+  const response = await api.post<StockCountResponse>('/api/v1/warehouse/stock-counts', payload);
+  return response.data;
 }
 
 export async function getWarehouseItemHistory(

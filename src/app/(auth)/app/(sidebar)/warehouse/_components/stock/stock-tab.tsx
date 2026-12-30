@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
-import { AlertTriangle, ClipboardList, Plus } from 'lucide-react';
+import { AlertTriangle, ClipboardCheck, ClipboardList, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { deleteWarehouseItem } from '@/actions';
 import { Button, ConfirmDelete, FilterDrawer, SearchField, type FilterGroup } from '@/components-remake';
@@ -85,6 +85,11 @@ export function StockTab({ items, loading, error, onRetry, onCreateReceipt }: Pr
           {can('warehouse_receipt:read') && (
             <Button variant="outline" icon={<ClipboardList size={18} />} iconOnly="mobile" onClick={() => router.push('/app/warehouse/stock-report')}>
               Kiểm tra tồn kho
+            </Button>
+          )}
+          {can('warehouse_receipt:create') && can('warehouse_item:read') && (
+            <Button variant="outline" icon={<ClipboardCheck size={18} />} iconOnly="mobile" onClick={() => router.push('/app/warehouse/stock-count')}>
+              Cân kho hàng loạt
             </Button>
           )}
           {can('warehouse_item:create') && (
