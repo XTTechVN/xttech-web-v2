@@ -22,6 +22,7 @@ export interface HasValidInvoiceSelectorProps {
   hasArchFix6ExemptLine?: boolean;
   hasProjectContext?: boolean;
   has811WithProject?: boolean;
+  fromStockCount?: boolean;
   disabled?: boolean;
 }
 
@@ -39,6 +40,7 @@ export function HasValidInvoiceSelector({
   hasArchFix6ExemptLine = false,
   hasProjectContext = false,
   has811WithProject = false,
+  fromStockCount = false,
   disabled = false,
 }: HasValidInvoiceSelectorProps) {
   return (
@@ -90,6 +92,7 @@ export function HasValidInvoiceSelector({
         hasArchFix6ExemptLine={hasArchFix6ExemptLine}
         hasProjectContext={hasProjectContext}
         has811WithProject={has811WithProject}
+        fromStockCount={fromStockCount}
       />
     </div>
   );

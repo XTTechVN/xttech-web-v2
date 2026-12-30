@@ -38,7 +38,13 @@ export function ItemHistoryRow({ row, unit, onOpen }: Props) {
             {fmtDateTime(row.occurredAt)} · {RECEIPT_REASON_MAP[row.receiptReason] ?? row.receiptReason}
           </span>
           {context.length > 0 && <span className="text-xs text-slate-700">{context.join(' · ')}</span>}
+          {row.systemStock != null && (
+            <span className="text-xs tabular-nums text-slate-700">
+              Tồn máy {num(row.systemStock)} → thực tế {num(row.systemStock + row.quantity)} {unit}
+            </span>
+          )}
           {row.note && <span className="text-xs text-slate-500">{row.note}</span>}
+          {row.lineNote && <span className="text-xs text-slate-500">Ghi chú dòng: {row.lineNote}</span>}
           {people.length > 0 && <span className="text-xs text-slate-500">{people.join(' · ')}</span>}
         </span>
         <span className="flex flex-none flex-col items-end gap-1 tabular-nums">

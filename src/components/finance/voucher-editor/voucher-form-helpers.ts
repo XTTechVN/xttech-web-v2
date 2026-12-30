@@ -18,6 +18,7 @@ import {
   isArchFix6ExemptPair,
   isProjectOrOperatingCostCode,
   isSameAccountViolation,
+  isStockCountImportPair,
   isVatInputGlCode,
   SAME_ACCOUNT_MESSAGE,
   toVoucherLineInput,
@@ -32,6 +33,8 @@ export interface VoucherLinesAnalysis {
   hasVatInputLine: boolean;
   hasCostAccountLine: boolean;
   hasArchFix6ExemptLine: boolean;
+  /** Chứng từ nghiệp vụ khác mà mọi dòng đều là định khoản hàng vào của phiếu cân kho */
+  onlyStockCountImportLines: boolean;
 }
 
 export function analyzeVoucherDraftLines(
@@ -43,6 +46,7 @@ export function analyzeVoucherDraftLines(
   let hasVatInputLine = false;
   let hasCostAccountLine = false;
   let hasArchFix6ExemptLine = false;
+  let onlyStockCountImportLines = voucherType === 'general_journal' && lines.length > 0;
 
   for (const line of lines) {
     const debitCode = accountById.get(line.debitAccountId)?.accountCode;
@@ -52,12 +56,14 @@ export function analyzeVoucherDraftLines(
     if (voucherType === 'general_journal' && isArchFix6ExemptPair(debitCode, creditCode)) {
       hasArchFix6ExemptLine = true;
     }
+    if (!isStockCountImportPair(debitCode, creditCode)) onlyStockCountImportLines = false;
   }
 
   return {
     hasVatInputLine,
     hasCostAccountLine,
     hasArchFix6ExemptLine,
+    onlyStockCountImportLines,
   };
 }
 

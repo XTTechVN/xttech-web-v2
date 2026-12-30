@@ -21,7 +21,8 @@ export type ReceiptReason =
   | 'scrap'
   | 'supplier_return'
   | 'issue_return'
-  | 'value_adjustment';
+  | 'value_adjustment'
+  | 'opening_balance';
 
 export type ImportReceiptReason = 'purchase' | 'offcut_return' | 'adjustment' | 'issue_return';
 export type ExportReceiptReason = 'production_issue' | 'rework_issue' | 'adjustment' | 'scrap' | 'supplier_return';
@@ -130,6 +131,8 @@ export interface WarehouseItem {
   costPriceLocked: boolean;
   location?: string | null;
   isLowStock: boolean;
+  /** Chưa nhập xuất bao giờ (ngoài khai tồn đầu); chỉ API danh sách tính */
+  openingBalanceAllowed: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -249,6 +252,8 @@ export interface WarehouseReceiptItem {
   availableStock: number | null;
   /** Dòng nhập chưa có vật tư trong kho, vật tư được tạo khi duyệt phiếu */
   isNewItem: boolean;
+  /** Tồn hệ thống lúc cân kho; null nếu không phải dòng cân kho */
+  systemStock: number | null;
 }
 
 export interface WarehouseReceiptItemCreatePayload {
@@ -598,6 +603,10 @@ export interface WarehouseItemHistoryRow {
   note?: string | null;
   createdByName?: string | null;
   approvedByName?: string | null;
+  /** Tồn hệ thống lúc cân kho; null nếu không phải dòng cân kho */
+  systemStock: number | null;
+  /** Ghi chú riêng của dòng cân kho */
+  lineNote: string | null;
 }
 
 export interface WarehouseItemHistorySummary {
@@ -725,4 +734,49 @@ export interface ApplyProfilePricesResult {
     newPricePerKg: number;
     applied: boolean;
   }[];
+}
+
+// Cân kho (POST /api/v1/warehouse/stock-counts)
+/** opening_balance: mặt hàng chưa nhập xuất, không gửi kế toán; adjustment: vào hàng chờ kế toán */
+export type StockCountReceiptReason = Extract<ReceiptReason, 'opening_balance' | 'adjustment'>;
+
+export interface StockCountLinePayload {
+  itemId: number;
+  /** Tồn hệ thống lúc người dùng đếm; máy chủ từ chối nếu tồn đã đổi */
+  expectedStock: number;
+  countedStock: number;
+  /** VND nguyên; null để máy chủ tự dùng giá vốn */
+  unitPrice: number | null;
+  note: string | null;
+}
+
+export interface StockCountCreatePayload {
+  reason: string;
+  lines: StockCountLinePayload[];
+}
+
+export interface StockCountReceiptSummary {
+  id: number;
+  code: string;
+  receiptType: ReceiptType;
+  receiptReason: StockCountReceiptReason;
+  status: ReceiptStatus;
+  totalAmount: number;
+}
+
+export type StockCountWarningCode = 'BELOW_RESERVED' | 'ZERO_COST' | 'PENDING_RECEIPT';
+
+export interface StockCountWarning {
+  itemId: number;
+  itemCode: string;
+  code: StockCountWarningCode;
+  message: string;
+}
+
+export interface StockCountResponse {
+  /** false: phiếu đang chờ duyệt, tồn chưa đổi */
+  applied: boolean;
+  changedCount: number;
+  receipts: StockCountReceiptSummary[];
+  warnings: StockCountWarning[];
 }

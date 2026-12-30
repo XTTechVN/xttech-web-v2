@@ -57,6 +57,8 @@ export interface AccountantVoucherFormProps {
   vatLineTotal: number;
   grandTotal: number;
   disabled?: boolean;
+  /** Nguồn là phiếu kho và máy chủ không đòi duyệt nội bộ */
+  exemptWarehouseSource?: boolean;
   onChangeHeader: (patch: Partial<AccountantHeaderState>) => void;
   onChangeLines: (nextLines: VoucherDraftLine[]) => void;
   onApplyTemplate: (template: AutoPostingTemplate) => void;
@@ -80,6 +82,7 @@ export function AccountantVoucherForm({
   vatLineTotal,
   grandTotal,
   disabled = false,
+  exemptWarehouseSource = false,
   onChangeHeader,
   onChangeLines,
   onApplyTemplate,
@@ -181,6 +184,7 @@ export function AccountantVoucherForm({
         hasArchFix6ExemptLine={lineFlags.hasArchFix6ExemptLine}
         hasProjectContext={hasProjectContext}
         has811WithProject={has811WithProject}
+        fromStockCount={exemptWarehouseSource && lineFlags.onlyStockCountImportLines}
         disabled={disabled}
       />
 

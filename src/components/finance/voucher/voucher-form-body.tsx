@@ -29,6 +29,10 @@ export function VoucherFormBody({ onCancel, onDirtyChange, ...params }: VoucherF
     prefill: ParsedEinvoiceXml | null;
   }>({ open: false, prefill: null });
 
+  // Máy chủ miễn duyệt nội bộ thì tắt cờ approve_non_invoice; còn bật nghĩa là chứng từ vẫn phải đủ chứng cứ
+  const exemptWarehouseSource =
+    params.initialData?.sourceType === 'warehouse_receipt' && params.initialData._can?.approve_non_invoice !== true;
+
   useEffect(() => {
     onDirtyChange(isDirty);
     return () => onDirtyChange(false);
@@ -71,6 +75,7 @@ export function VoucherFormBody({ onCancel, onDirtyChange, ...params }: VoucherF
               vatLineTotal={form.totals.vatTotal}
               grandTotal={form.totals.grandTotal}
               disabled={isFormDisabled}
+              exemptWarehouseSource={exemptWarehouseSource}
               onChangeHeader={form.patchHeader}
               onChangeLines={form.setLines}
               onApplyTemplate={form.handleAccountantTemplate}
