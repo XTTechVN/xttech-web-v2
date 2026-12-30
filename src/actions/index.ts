@@ -102,6 +102,7 @@ export * from './me';
 export * from './access';
 
 // Hồ sơ doanh nghiệp
+export * from './organization';
 export * from './organization-profile';
 
 // Quản trị nền tảng (xem chéo doanh nghiệp)
