@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { getMe } from '@/actions';
 import type { Me, MeRole } from '@/types';
+import { isIosApp } from '@/utils/platform';
 
 type MeStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -54,7 +55,9 @@ export const useMeStore = create<MeState>((set, get) => ({
     // giữ dữ liệu cũ trong lúc tải lại để menu không nháy
     set({ status: get().me ? 'ready' : 'loading' });
     try {
-      const realMe = await getMe();
+      const data = await getMe();
+      // App iOS: không hiện lớp chào mừng gói dùng thử (có lời mời nâng cấp). Bỏ ở dữ liệu để popup khác không chờ nó.
+      const realMe = isIosApp() ? { ...data, trialWelcome: null } : data;
       set({ realMe, me: applyOverride(realMe, get().override), status: 'ready' });
     } catch {
       set({ status: get().me ? 'ready' : 'error' });

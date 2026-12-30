@@ -5,7 +5,7 @@ import { PageHeading, Tag } from '@/components-remake';
 import { AccessDenied } from '@/components/access-denied';
 import { LimitList } from '@/components/subscription/limit-list';
 import { getOrganizationSubscription } from '@/actions';
-import { useCan } from '@/hooks';
+import { useCan, useIsIosApp } from '@/hooks';
 import { moduleShortName } from '@/utils';
 import { getErrorMessage } from '@/utils/error';
 import type { MySubscription, PricingCycle } from '@/types';
@@ -93,6 +93,7 @@ function Addons({ data }: { data: MySubscription }) {
 
 const Page = () => {
   const { can, isReady } = useCan();
+  const isIos = useIsIosApp();
   const allowed = isReady && can('subscription:read');
   const q = useQuery({ queryKey: ['organization-subscription'], queryFn: getOrganizationSubscription, enabled: allowed, retry: false });
   if (!isReady) return null;
@@ -101,7 +102,7 @@ const Page = () => {
 
   return (
     <div className="p-4 font-body md:p-6 [&_h1]:font-heading [&_h2]:font-heading [&_h3]:font-heading">
-      <PageHeading title="Gói dịch vụ" description="Gói đăng ký của doanh nghiệp, hạn mức còn lại và phần đã mua thêm." />
+      <PageHeading title="Gói dịch vụ" description={`Gói đăng ký của doanh nghiệp${isIos ? ' và hạn mức còn lại' : ', hạn mức còn lại và phần đã mua thêm'}.`} />
       {q.isError && (
         <p role="alert" className="rounded-block border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {getErrorMessage(q.error, 'Không tải được gói dịch vụ.')}
@@ -117,7 +118,7 @@ const Page = () => {
               </p>
             )}
             <Summary data={data} />
-            <Addons data={data} />
+            {!isIos && <Addons data={data} />}
           </div>
           <Block id="sub-limits" title="Hạn mức">
             <LimitList

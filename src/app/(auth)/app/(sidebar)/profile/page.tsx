@@ -1,11 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Download, KeyRound, LogOut } from 'lucide-react';
-import { getMyProfile } from '@/actions';
-import { Button, PageHeading } from '@/components-remake';
-import { signOutApp, useCan } from '@/hooks';
+import Link from 'next/link';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { Download, KeyRound, LogOut, Trash2 } from 'lucide-react';
+import { deleteMyAccount, getMyProfile } from '@/actions';
+import { Button, ConfirmDelete, PageHeading } from '@/components-remake';
+import { signOutApp, useCan, useIsIosApp } from '@/hooks';
+import { getErrorMessage } from '@/utils/error';
+import { clearPushRegistration } from '@/utils/push-notifications';
 import { ChangePasswordDrawer } from './_components/change-password-drawer';
 import { EditProfileDrawer } from './_components/edit-profile-drawer';
 import { ProfileDetails, ProfileHeader } from './_components/profile-overview';
@@ -18,7 +22,18 @@ export default function ProfilePage() {
   const [editing, setEditing] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
   const { installed, install } = useInstallApp();
+  const isIos = useIsIosApp();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['my-profile'], queryFn: getMyProfile });
+  const deletion = useMutation({
+    mutationFn: deleteMyAccount,
+    onSuccess: async () => {
+      // Máy chủ đã thu hồi phiên và gỡ token: chỉ dọn phía máy trước khi đăng xuất
+      await clearPushRegistration(false);
+      await signOutApp();
+    },
+    onError: (error) => toast.error(getErrorMessage(error, 'Không xóa được tài khoản.')),
+  });
 
   return (
     <div className="p-4 font-body md:p-6 [&_h1]:font-heading [&_h2]:font-heading [&_h3]:font-heading">
@@ -46,18 +61,37 @@ export default function ProfilePage() {
                 <Button variant="outline" icon={<KeyRound size={16} />} onClick={() => setChangingPassword(true)}>
                   Đổi mật khẩu
                 </Button>
-                <Button variant="outline" icon={<Download size={16} />} onClick={install} disabled={installed}>
-                  {installed ? 'Đã cài đặt ứng dụng' : 'Cài đặt ứng dụng'}
-                </Button>
+                {!isIos && (
+                  <Button variant="outline" icon={<Download size={16} />} onClick={install} disabled={installed}>
+                    {installed ? 'Đã cài đặt ứng dụng' : 'Cài đặt ứng dụng'}
+                  </Button>
+                )}
                 <Button variant="outline" className="text-red-700" icon={<LogOut size={16} />} onClick={() => void signOutApp()}>
                   Đăng xuất
                 </Button>
+                <Button variant="outline" className="text-red-700" icon={<Trash2 size={16} />} onClick={() => setConfirmingDelete(true)}>
+                  Xóa tài khoản
+                </Button>
+                <Link href="/privacy-policy" className="flex min-h-11 items-center justify-center text-sm text-slate-600 underline underline-offset-4">
+                  Chính sách bảo mật
+                </Link>
               </div>
             </section>
           </div>
 
           {canEdit && <EditProfileDrawer user={data} isOpen={editing} onClose={() => setEditing(false)} />}
           <ChangePasswordDrawer isOpen={changingPassword} onClose={() => setChangingPassword(false)} />
+          <ConfirmDelete
+            isOpen={confirmingDelete}
+            title="Xóa tài khoản"
+            pending={deletion.isPending || deletion.isSuccess}
+            confirmLabel="Xác nhận"
+            warning=""
+            onClose={() => setConfirmingDelete(false)}
+            onConfirm={() => deletion.mutate()}
+          >
+            Bạn muốn xóa tài khoản?
+          </ConfirmDelete>
         </div>
       )}
     </div>

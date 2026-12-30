@@ -2,6 +2,18 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-30 (Chuẩn bị gửi app iOS lên App Store)
+Deploy sau backend. Phần iOS phải build lại. Chưa thử trên trình duyệt hay iPhone.
+### Added
+- Trang Hồ sơ có nút "Xóa tài khoản" (xóa mềm, hỏi xác nhận) và link Chính sách bảo mật; màn đăng nhập, đăng ký cũng có link.
+- `ios/App/App/PrivacyInfo.xcprivacy`; `isIosApp` và `useIsIosApp`.
+### Changed
+- App iOS: ẩn nút, lời mời nâng cấp và đường dẫn tới bảng giá; ẩn "Cài đặt ứng dụng". Web và Android giữ nguyên.
+- Chính sách bảo mật: thêm khoản xóa tài khoản, sửa mô tả ghi vị trí.
+- `Info.plist`: viết lại lời xin quyền.
+### Removed
+- `Info.plist`: chế độ nền `fetch`, `processing`, `BGTaskSchedulerPermittedIdentifiers`, `NSMotionUsageDescription`.
+
 ## [Unreleased] - 2026-12-29 (Chốt số đo: hiện cung Lỗ Ban của thông thủy)
 Chỉ FE. Chưa thử trên trình duyệt.
 ### Added

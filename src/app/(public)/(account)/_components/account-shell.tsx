@@ -54,6 +54,9 @@ export const AccountShell = ({ children }: { children: React.ReactNode }) => {
               {isSignin ? 'Đăng ký' : 'Đăng nhập'}
             </Link>
           </p>
+          <Link href="/privacy-policy" className="text-center text-sm text-white/75 underline underline-offset-4">
+            Chính sách bảo mật
+          </Link>
         </section>
       </div>
     </main>
