@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { BusinessInfoGate } from '@/components/business-info-gate';
 import { ChatCallProvider } from '@/components/chat-call';
+import { ShareIntake } from '@/components/chat/share-target/share-intake';
 import { usePushNotifications } from '@/hooks';
 import { useAuthStore } from '@/stores';
 
@@ -50,6 +51,7 @@ export function AuthClientLayout({ children }: Readonly<{ children: React.ReactN
     <ChatCallProvider>
       <div className="w-full h-full">{children}</div>
       <BusinessInfoGate />
+      <ShareIntake />
     </ChatCallProvider>
   );
 }

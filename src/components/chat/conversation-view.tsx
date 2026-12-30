@@ -89,6 +89,8 @@ interface Props {
   onMarkedRead?: () => void;
   /** Có thì menu tin có "Chuyển tiếp"; nơi gọi mở hộp chọn cuộc trò chuyện đích, gửi xong thì gọi `onDone` */
   onForward?: (messages: ChatMessageView[], onDone?: () => void) => void;
+  /** Tệp app khác chia sẻ vào cuộc này, chuyển cho ô soạn */
+  takeShared?: () => File[] | null;
 }
 
 const LOAD_OLDER_PX = 160;
@@ -113,7 +115,7 @@ const hasCopyText = (m: ChatMessageView) => !!m.text?.trim() && !m.file && !m.ca
 // Khớp EDIT_WINDOW ở máy chủ (chat_message.py)
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
 
-export function ConversationView({ conversation, meId, canSend, onlineIds, onBack, onCall, canViewProjects, infoOpen, onToggleInfo, onOpenInfo, searchOpen = false, onSearchOpen, searchHost, hideHeader, roundAvatars, onMarkedRead, onForward }: Props) {
+export function ConversationView({ conversation, meId, canSend, onlineIds, onBack, onCall, canViewProjects, infoOpen, onToggleInfo, onOpenInfo, searchOpen = false, onSearchOpen, searchHost, hideHeader, roundAvatars, onMarkedRead, onForward, takeShared }: Props) {
   const queryClient = useQueryClient();
   const { can } = useCan();
   const meAvatar = useMeStore((s) => s.me?.user?.avatar);
@@ -821,6 +823,7 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
         searchItems={!isGuestRoom && itemKinds.length > 0 ? { kinds: itemKinds, search: searchChatItems } : undefined}
         onNotice={setSendError}
         loadPreview={canSend && readable ? loadLinkPreview : undefined}
+        takeShared={takeShared}
       />
       </div>
       <MessageHistoryDrawer conversation={conversation} message={historyOf} onClose={() => setHistoryOf(null)} />

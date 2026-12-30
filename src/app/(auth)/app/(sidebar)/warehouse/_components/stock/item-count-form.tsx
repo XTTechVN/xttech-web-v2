@@ -101,6 +101,7 @@ export function ItemCountForm({ item, errorMessage, onSubmit }: Props) {
             error={line.priceError ?? undefined}
             onChange={(e) => patch({ price: e.target.value })}
           />
+          {line.priceRule.required && <p className="text-xs text-slate-600">Mặt hàng chưa có giá vốn.</p>}
           {item.openingBalanceAllowed && (line.diff ?? 0) > 0 && !line.priceRule.coversOldStock && (
             <p className="text-xs text-slate-500">Đơn giá áp cho phần tăng thêm.</p>
           )}
