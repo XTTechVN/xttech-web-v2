@@ -1,0 +1,90 @@
+/* Màu và chuyển động của wireframe. Chỉ dùng biến màu có sẵn trong styles/color.css. */
+.wf {
+  --wf-tint: color-mix(in srgb, var(--color-primary) 5%, white);
+  --wf-line: color-mix(in srgb, var(--color-primary) 12%, white);
+  --wf-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Khung tối chuyển sắc, sáng ở mép trên */
+.wf-frame {
+  background:
+    radial-gradient(70% 30% at 45% 0%, color-mix(in srgb, var(--color-hero-accent) 70%, transparent), transparent),
+    linear-gradient(170deg, var(--color-primary), var(--color-hero-bg-from) 75%);
+  box-shadow: 0 24px 60px -24px color-mix(in srgb, var(--color-hero-bg-from) 75%, transparent);
+  animation: wf-window 0.8s var(--wf-ease) backwards;
+}
+
+.wf-card {
+  background: var(--wf-tint);
+  border: 1px solid var(--wf-line);
+  transition: transform 0.25s var(--wf-ease), box-shadow 0.25s var(--wf-ease);
+}
+.wf-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px -16px color-mix(in srgb, var(--color-primary) 45%, transparent);
+}
+
+.wf-btn {
+  transition: transform 0.2s var(--wf-ease), box-shadow 0.2s var(--wf-ease);
+}
+.wf-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px -10px color-mix(in srgb, var(--color-primary) 70%, transparent);
+}
+
+/* Hai góc lõm của mục menu đang mở, nối liền vào khung trắng */
+.wf-notch::before,
+.wf-notch::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+.wf-notch::before {
+  bottom: 100%;
+  background: radial-gradient(circle at 0 0, transparent 18px, white 18.5px);
+}
+.wf-notch::after {
+  top: 100%;
+  background: radial-gradient(circle at 0 100%, transparent 18px, white 18.5px);
+}
+
+/* Các khối hiện lần lượt, từ mờ sang rõ */
+.wf-stagger > * {
+  animation: wf-in 0.6s var(--wf-ease) backwards;
+}
+.wf-stagger > *:nth-child(2) { animation-delay: 0.1s; }
+.wf-stagger > *:nth-child(3) { animation-delay: 0.2s; }
+.wf-stagger > *:nth-child(4) { animation-delay: 0.3s; }
+.wf-stagger > *:nth-child(5) { animation-delay: 0.4s; }
+.wf-stagger > *:nth-child(n + 6) { animation-delay: 0.5s; }
+
+/* Cả sidebar trượt và hiện dần từ trái sang phải, đi liền một khối */
+.wf-slide { animation: wf-from-left 0.55s var(--wf-ease) backwards; }
+/* Nhãn hiện khi menu máy tính bung ra */
+.wf-label { animation: wf-from-left 0.45s var(--wf-ease) backwards; }
+.wf-slide .wf-label.wf-still { animation: none; }
+.wf-fade { animation: wf-fade 0.45s ease-out backwards; }
+.wf-draw { stroke-dasharray: 1; animation: wf-draw 1.4s ease-in-out 0.35s backwards; }
+.wf-reveal { animation: wf-fade 0.8s ease-out 1.1s backwards; }
+.wf-sweep { animation: wf-sweep 1.2s var(--wf-ease) 0.4s backwards; }
+.wf-grow-y { transform-origin: bottom; animation: wf-grow-y 0.9s var(--wf-ease) 0.4s backwards; }
+.wf-grow-x { transform-origin: left; animation: wf-grow-x 0.9s var(--wf-ease) 0.4s backwards; }
+
+@keyframes wf-window { from { opacity: 0; filter: blur(14px); transform: scale(0.97); } }
+@keyframes wf-in { from { opacity: 0; filter: blur(8px); transform: translateY(12px); } }
+@keyframes wf-from-left { from { opacity: 0; transform: translateX(-100%); } }
+@keyframes wf-fade { from { opacity: 0; } }
+@keyframes wf-draw { from { stroke-dashoffset: 1; } }
+@keyframes wf-sweep { from { stroke-dasharray: 0 100; } }
+@keyframes wf-grow-y { from { transform: scaleY(0); } }
+@keyframes wf-grow-x { from { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wf *, .wf *::before, .wf *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
