@@ -147,7 +147,7 @@ export function MiniChatWindow({ conversation, minimized, slot, bubbleSlot, hasB
   };
 
   const infoBody = isGuestRoom ? (
-    <GuestRoomPanel conversation={live} meId={meId} me={meUser} onLeave={() => setLeaving(true)} />
+    <GuestRoomPanel conversation={live} meId={meId} me={meUser} onLeave={() => setLeaving(true)} pinned={pins.includes(conversation.id)} onTogglePin={() => togglePin(conversation.id)} />
   ) : isGroup ? (
     <GroupInfoPanel conversation={live} meId={meId} me={meUser} onLeave={() => setLeaving(true)} pinned={pins.includes(conversation.id)} onTogglePin={() => togglePin(conversation.id)} />
   ) : (
@@ -222,7 +222,7 @@ export function MiniChatWindow({ conversation, minimized, slot, bubbleSlot, hasB
               onMarkedRead={refreshHeader}
             />
             {info && (
-              <div className="absolute inset-0 z-10 flex flex-col bg-white">
+              <div data-info-host className="absolute inset-0 z-10 flex flex-col bg-white">
                 <button type="button" onClick={() => setInfo(false)} className="flex flex-none items-center gap-2 border-b border-slate-100 px-3 py-2 text-sm font-medium text-primary">
                   <ArrowLeft size={16} aria-hidden /> Quay lại cuộc trò chuyện
                 </button>

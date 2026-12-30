@@ -1,0 +1,20 @@
+/* Chép từ khu /platform thật (platform.css): nền sidebar, thẻ số liệu, góc lõm của mục đang mở. */
+.wfp-frame {
+  background:
+    radial-gradient(70% 30% at 45% 0%, color-mix(in srgb, var(--color-hero-accent) 70%, transparent), transparent),
+    linear-gradient(170deg, var(--color-primary), var(--color-hero-bg-from) 75%);
+}
+.wfp-card {
+  background: color-mix(in srgb, var(--color-primary) 5%, white);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 12%, white);
+}
+.wfp-notch::before,
+.wfp-notch::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  width: 18px;
+  height: 18px;
+}
+.wfp-notch::before { bottom: 100%; background: radial-gradient(circle at 0 0, transparent 18px, white 18.5px); }
+.wfp-notch::after { top: 100%; background: radial-gradient(circle at 0 100%, transparent 18px, white 18.5px); }

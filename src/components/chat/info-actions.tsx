@@ -1,6 +1,11 @@
-import { Pencil, Phone, Pin, PinOff, Search, UserPlus, Video } from 'lucide-react';
+import type { ChatConversationView } from '@/types';
+import { MuteSelect } from './mute-select';
+import { TILE, TILE_CIRCLE, TILE_ICON } from './info-tile';
+import { Link2, Phone, Pin, PinOff, Search, UserPlus, Video } from 'lucide-react';
 
 interface Props {
+  /** Cuộc trò chuyện đang xem: ô Tắt thông báo đứng đầu hàng */
+  conversation: ChatConversationView;
   pinned?: boolean;
   /** Có thì hiện ô Ghim / Bỏ ghim */
   onTogglePin?: () => void;
@@ -10,64 +15,60 @@ interface Props {
   onCall?: (video: boolean) => void;
   /** Có thì hiện ô Thêm thành viên (nhóm, có quyền thêm) */
   onAdd?: () => void;
-  /** Có thì hiện ô Đổi tên (người tạo nhóm) */
-  onRename?: () => void;
+  /** Có thì hiện ô Mời khách (phòng khách, có quyền mời) */
+  onInvite?: () => void;
 }
 
-// Nút tròn có nhãn nhỏ bên dưới (kiểu Messenger)
-const TILE = 'group flex w-16 flex-none cursor-pointer flex-col items-center gap-1 text-center text-[11px] leading-tight text-slate-700';
-const CIRCLE = 'flex size-10 items-center justify-center rounded-full bg-slate-100 text-slate-800 transition group-active:bg-slate-200 md:group-hover:bg-slate-200';
-const ICON = 'text-slate-800';
-
-// Một hàng ô thao tác nhanh dưới phần đầu của cột thông tin; ô nào không đủ quyền thì không hiện
-export function InfoActions({ pinned, onTogglePin, onSearch, onCall, onAdd, onRename }: Props) {
+// Hàng ô thao tác nhanh dưới phần đầu của cột thông tin (kiểu Zalo); ô nào không đủ quyền thì không hiện
+export function InfoActions({ conversation, pinned, onTogglePin, onSearch, onCall, onAdd, onInvite }: Props) {
   return (
-    <div className="flex w-full flex-wrap justify-center gap-x-1 gap-y-2" role="group" aria-label="Thao tác nhanh">
-      {onCall && (
-        <>
-          <button type="button" onClick={() => onCall(false)} className={TILE}>
-            <span className={CIRCLE}>
-              <Phone size={18} aria-hidden className={ICON} />
-            </span>
-            Gọi thoại
-          </button>
-          <button type="button" onClick={() => onCall(true)} className={TILE}>
-            <span className={CIRCLE}>
-              <Video size={18} aria-hidden className={ICON} />
-            </span>
-            Gọi video
-          </button>
-        </>
-      )}
-      {onSearch && (
-        <button type="button" onClick={onSearch} className={TILE}>
-            <span className={CIRCLE}>
-              <Search size={18} aria-hidden className={ICON} />
-            </span>
-            Tìm tin
+    <div className="flex w-full items-start justify-center" role="group" aria-label="Thao tác nhanh">
+      <MuteSelect key={conversation.id} conversation={conversation} tile />
+      {onTogglePin && (
+        <button type="button" onClick={onTogglePin} aria-pressed={pinned} className={TILE}>
+          <span className={TILE_CIRCLE}>{pinned ? <PinOff {...TILE_ICON} /> : <Pin {...TILE_ICON} />}</span>
+          {pinned ? 'Bỏ ghim' : 'Ghim'}
         </button>
       )}
       {onAdd && (
         <button type="button" onClick={onAdd} className={TILE}>
-            <span className={CIRCLE}>
-              <UserPlus size={18} aria-hidden className={ICON} />
-            </span>
-            Thêm người
+          <span className={TILE_CIRCLE}>
+            <UserPlus {...TILE_ICON} />
+          </span>
+          Thêm người
         </button>
       )}
-      {onRename && (
-        <button type="button" onClick={onRename} className={TILE}>
-            <span className={CIRCLE}>
-              <Pencil size={18} aria-hidden className={ICON} />
-            </span>
-            Đổi tên
+      {onInvite && (
+        <button type="button" onClick={onInvite} className={TILE}>
+          <span className={TILE_CIRCLE}>
+            <Link2 {...TILE_ICON} />
+          </span>
+          Mời khách
         </button>
       )}
-      {onTogglePin && (
-        <button type="button" onClick={onTogglePin} aria-pressed={pinned} className={TILE}>
-          <span className={CIRCLE}>{pinned ? <PinOff size={18} aria-hidden className={ICON} /> : <Pin size={18} aria-hidden className={ICON} />}</span>
-          {pinned ? 'Bỏ ghim' : 'Ghim'}
+      {onSearch && (
+        <button type="button" onClick={onSearch} className={TILE}>
+          <span className={TILE_CIRCLE}>
+            <Search {...TILE_ICON} />
+          </span>
+          Tìm tin
         </button>
+      )}
+      {onCall && (
+        <>
+          <button type="button" onClick={() => onCall(false)} className={TILE}>
+            <span className={TILE_CIRCLE}>
+              <Phone {...TILE_ICON} />
+            </span>
+            Gọi thoại
+          </button>
+          <button type="button" onClick={() => onCall(true)} className={TILE}>
+            <span className={TILE_CIRCLE}>
+              <Video {...TILE_ICON} />
+            </span>
+            Gọi video
+          </button>
+        </>
       )}
     </div>
   );

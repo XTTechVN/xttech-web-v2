@@ -167,13 +167,13 @@ export function StagedStrip({ items, onRemove, onEdit }: StripProps) {
   // Đang đọc hoặc nén thì chưa sửa được: bản nén xong sẽ thay tệp ngay dưới trình sửa ảnh
   const canEdit = (s: Staged) => !!onEdit && !!s.url && !!s.file && s.state === 'idle' && isEditableImage(s.file.type);
   return (
-    <ul aria-label="Tệp chờ gửi" className="flex gap-2 overflow-x-auto pb-2 pt-1">
+    <ul aria-label="Tệp chờ gửi" className="flex items-center gap-2 overflow-x-auto pb-1.5 pt-1 [scrollbar-width:thin]">
       {items.map((s) => (
         <li
           key={s.id}
           className={cn(
             'relative flex-none overflow-hidden rounded-block bg-slate-100',
-            s.kind !== 'file' ? 'size-16 md:size-20' : 'flex h-16 w-44 items-center gap-2 px-2 md:h-20',
+            s.kind !== 'file' ? 'size-14 md:size-16' : 'flex h-11 w-48 items-center gap-2 pl-2.5 pr-8',
             s.state === 'error' && 'ring-2 ring-red-500',
           )}
         >
@@ -196,8 +196,8 @@ export function StagedStrip({ items, onRemove, onEdit }: StripProps) {
             )
           ) : (
             <>
-              <FileText size={20} aria-hidden className="flex-none text-primary" />
-              <span className="min-w-0 truncate pr-5 text-sm text-slate-900">{s.name}</span>
+              <FileText size={18} strokeWidth={1.5} aria-hidden className="flex-none text-primary" />
+              <span className="min-w-0 truncate text-sm text-slate-900">{s.name}</span>
             </>
           )}
           {s.state === 'preparing' && (
@@ -215,18 +215,24 @@ export function StagedStrip({ items, onRemove, onEdit }: StripProps) {
               type="button"
               onClick={() => onEdit?.(s.id)}
               aria-label={`Chỉnh sửa ${s.name}`}
-              className="absolute bottom-0.5 left-0.5 inline-flex size-7 items-center justify-center rounded-full bg-slate-900/60 text-white active:bg-slate-900/80 md:hover:bg-slate-900/80"
+              className="absolute bottom-0.5 left-0.5 inline-flex size-6 items-center justify-center rounded-full bg-slate-900/60 text-white active:bg-slate-900/80 md:hover:bg-slate-900/80"
             >
-              <Pencil size={13} />
+              <Pencil size={12} />
             </button>
           )}
           <button
             type="button"
             onClick={() => onRemove(s.id)}
             aria-label={s.state === 'sending' ? `Hủy gửi ${s.name}` : `Bỏ ${s.name}`}
-            className="absolute right-0.5 top-0.5 inline-flex size-7 items-center justify-center rounded-full bg-slate-900/60 text-white active:bg-slate-900/80 md:hover:bg-slate-900/80"
+            className={cn(
+              'absolute inline-flex size-6 items-center justify-center rounded-full',
+              // Thẻ tệp thấp nên nút nằm giữa bên phải, nền nhạt; ảnh thì nút ở góc trên
+              s.kind === 'file'
+                ? 'right-1 top-1/2 -translate-y-1/2 text-slate-500 active:bg-slate-200 md:hover:bg-slate-200'
+                : 'right-0.5 top-0.5 bg-slate-900/60 text-white active:bg-slate-900/80 md:hover:bg-slate-900/80',
+            )}
           >
-            <X size={14} />
+            <X size={13} />
           </button>
         </li>
       ))}

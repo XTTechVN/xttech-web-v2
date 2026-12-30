@@ -1,12 +1,12 @@
 import type { ChatConversation, ChatMuteDuration } from '@/types';
 
 export const MUTE_OPTIONS: { value: ChatMuteDuration; label: string }[] = [
-  { value: '15m', label: 'Tắt 15 phút' },
-  { value: '30m', label: 'Tắt 30 phút' },
-  { value: '1h', label: 'Tắt 1 giờ' },
-  { value: '6h', label: 'Tắt 6 giờ' },
-  { value: '12h', label: 'Tắt 12 giờ' },
-  { value: 'forever', label: 'Tắt vĩnh viễn' },
+  { value: '15m', label: 'Trong 15 phút' },
+  { value: '30m', label: 'Trong 30 phút' },
+  { value: '1h', label: 'Trong 1 giờ' },
+  { value: '6h', label: 'Trong 6 giờ' },
+  { value: '12h', label: 'Trong 12 giờ' },
+  { value: 'forever', label: 'Cho đến khi được mở lại' },
 ];
 
 /** Mã chọn "đang bật" trong ô chọn (không phải thời hạn nào) */

@@ -8,7 +8,7 @@ import { LimitList, usedOf } from '@/components/subscription/limit-list';
 import { ListState } from '../../../_components/states';
 
 // Khối Mức sử dụng ở trang tổng quan: hạn mức thực dùng (gói + mua thêm) so với mức đang dùng, chỗ căng nhất đứng đầu
-export function LimitBlock({ orgId, omit = [] }: { orgId: number; omit?: string[] }) {
+export function LimitBlock({ orgId }: { orgId: number }) {
   const sub = useQuery({ queryKey: ['pricing', 'org-subscription', orgId], queryFn: () => getOrgSubscription(orgId), retry: false });
   const modules = useQuery({ queryKey: ['pricing', 'modules'], queryFn: getPricingModules });
   // Lỗi gói đã có dải phía trên báo và cho thử lại
@@ -24,7 +24,7 @@ export function LimitBlock({ orgId, omit = [] }: { orgId: number; omit?: string[
   };
   // Chỉ hiện phân hệ có trần số (vẽ được thanh tiến độ)
   const capped = (modules.data ?? [])
-    .filter((m) => !omit.includes(m.key) && s?.limits?.some((l) => l.limitKey === m.key && l.limitValue !== null))
+    .filter((m) => s?.limits?.some((l) => l.limitKey === m.key && l.limitValue !== null))
     .sort((a, b) => ratio(b.key) - ratio(a.key));
   const over = capped.filter((m) => ratio(m.key) > 1).length;
 

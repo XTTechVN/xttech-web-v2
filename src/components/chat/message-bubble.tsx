@@ -1,5 +1,5 @@
 import { memo, useState, useRef } from 'react';
-import { Download, Reply } from 'lucide-react';
+import { Copy, Download, Reply } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Avatar } from '@/components';
@@ -11,13 +11,14 @@ import { ApexCallNotice } from './apex-call-notice';
 import { ApexReplyBubble } from './apex-reply-bubble';
 import type { ApexBubbleContext } from './use-apex';
 import { timeOfDay } from '@/utils/chat-format';
-import { isAudioMime } from '@/utils/chat-file';
+import { isAudioMime, isImageMime } from '@/utils/chat-file';
+import { canCopyImage, copyImage } from '@/utils/chat-clipboard';
 import { itemLabel } from '@/utils/chat-rich';
 import { ItemCard, ProjectCard } from './item-card';
 import { LinkPreviewCard } from './link-preview';
 import { MentionText, ReplyQuote } from './message-extras';
 import { MessageFile } from './message-file';
-import { downloadAttachment, type AttachmentRef } from './use-attachment-url';
+import { downloadAttachment, openAttachment, type AttachmentRef } from './use-attachment-url';
 import { MessageActionSheet } from './message-action-sheet';
 import { MessageMenu, type MessageMenuHandle, type MessageMenuItem } from './message-menu';
 import { useLongPress } from './use-long-press';
@@ -38,16 +39,20 @@ const NAME_COLORS = [
 ];
 const nameColor = (senderId: string) => NAME_COLORS[[...senderId].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % NAME_COLORS.length];
 
-/** Thêm mục "Tải về" ngay sau "Trả lời" (trước Sửa, Thu hồi); không có tệp thì giữ nguyên danh sách */
-const withDownload = (actions: MessageMenuItem[], attachment: AttachmentRef | null): MessageMenuItem[] => {
+/** Thêm "Tải về" (ảnh thì thêm "Sao chép ảnh") ngay sau "Trả lời" (trước Sửa, Thu hồi); không có tệp thì giữ nguyên danh sách */
+const withFileActions = (actions: MessageMenuItem[], attachment: AttachmentRef | null): MessageMenuItem[] => {
   if (!attachment) return actions;
   const item: MessageMenuItem = {
     label: 'Tải về',
     icon: <Download size={16} />,
     onClick: () => void downloadAttachment(attachment).catch(() => toast.error('Không tải được tệp, thử lại sau')),
   };
+  const copy: MessageMenuItem[] =
+    isImageMime(attachment.file.mime) && canCopyImage()
+      ? [{ label: 'Sao chép ảnh', icon: <Copy size={16} />, onClick: () => void copyImage(() => openAttachment(attachment)) }]
+      : [];
   const at = actions.findIndex((a) => a.label === 'Trả lời') + 1;
-  return [...actions.slice(0, at), item, ...actions.slice(at)];
+  return [...actions.slice(0, at), ...copy, item, ...actions.slice(at)];
 };
 
 interface Props {
@@ -127,8 +132,8 @@ function MessageBubbleView({
   const attached = !!message.project || !!message.item;
   const edited = !!message.editedAt && !recalled;
   const myReaction = message.reactions?.find((r) => r.userId === meId)?.emoji;
-  // "Tải về" cho mọi tin có tệp (ảnh, video, tin thoại, tệp), của mình hay của người khác; chỉ cần quyền đọc nên không phụ thuộc `actions`
-  const items = withDownload(actions ?? [], !recalled && message.file && message.attachmentId && loadAttachment ? { attachmentId: message.attachmentId, file: message.file, load: loadAttachment } : null);
+  // "Tải về" (và "Sao chép ảnh") cho mọi tin có tệp (ảnh, video, tin thoại, tệp), của mình hay của người khác; chỉ cần quyền đọc nên không phụ thuộc `actions`
+  const items = withFileActions(actions ?? [], !recalled && message.file && message.attachmentId && loadAttachment ? { attachmentId: message.attachmentId, file: message.file, load: loadAttachment } : null);
   const hasMenu = !recalled && items.length > 0;
   const menuRef = useRef<MessageMenuHandle>(null);
   // Đang bôi đen chữ trong tin thì giữ menu của trình duyệt để sao chép đúng đoạn đó.

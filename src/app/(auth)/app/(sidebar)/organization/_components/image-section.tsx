@@ -56,7 +56,7 @@ export function ImageSection({ profile, canUpdate, uploadImage, removeImage }: I
                 <p className="mt-0.5 text-xs text-slate-500">{meta.hint}</p>
                 {canUpdate && (
                   <div className="mt-2 flex items-center gap-1">
-                    <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-control border border-slate-200 px-3 text-sm font-medium text-slate-700 focus-within:ring-2 focus-within:ring-primary/30 md:h-10 md:hover:bg-slate-50">
+                    <label className="relative inline-flex h-11 cursor-pointer items-center gap-2 rounded-control border border-slate-200 px-3 text-sm font-medium text-slate-700 focus-within:ring-2 focus-within:ring-primary/30 md:h-10 md:hover:bg-slate-50">
                       <ImagePlus size={16} aria-hidden="true" />
                       {path ? 'Đổi ảnh' : 'Tải ảnh lên'}
                       <input
