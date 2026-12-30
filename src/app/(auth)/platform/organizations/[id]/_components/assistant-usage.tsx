@@ -36,7 +36,7 @@ function Report({ data }: { data: PlatformAssistantUsage }) {
       {overBudget && (
         <p className="border-t border-slate-100 bg-amber-50 px-4 py-2 text-sm text-amber-800">Chi phí đã đạt {used}% ngân sách tháng.</p>
       )}
-      <dl className="grid grid-cols-2 gap-px border-t border-slate-100 bg-slate-100 lg:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-px border-t border-slate-100 bg-slate-100">
         {tiles.map((tile) => (
           <div key={tile.label} className="flex flex-col gap-1 bg-white p-4">
             <dt className="text-sm text-slate-500">{tile.label}</dt>
@@ -86,24 +86,19 @@ function Report({ data }: { data: PlatformAssistantUsage }) {
   );
 }
 
-// Mức dùng Trợ lý AI theo tháng của một doanh nghiệp: chỉ có số, chi phí là ước tính theo bảng giá trong mã
-export function AssistantUsage({ orgId, standard }: { orgId: number; standard: boolean }) {
+// Mức dùng Trợ lý AI theo tháng của một doanh nghiệp (trong ngăn chi tiết): chỉ có số, chi phí là ước tính theo bảng giá trong mã
+export function AssistantUsage({ orgId }: { orgId: number }) {
   const [month, setMonth] = useState(currentMonth);
   const usage = useQuery({
     queryKey: ['platform-org-assistant-usage', orgId, month],
     queryFn: () => getPlatformOrgAssistantUsage(orgId, month),
-    enabled: standard,
   });
-  if (!standard) return null;
   const data = usage.data;
 
   return (
-    <section aria-labelledby="org-assistant-usage" className="overflow-hidden rounded-block border border-slate-200/80 bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2">
-        <h2 id="org-assistant-usage" className="text-sm font-semibold text-slate-900">
-          Mức dùng trợ lý
-        </h2>
-        <MonthStepper value={month} onChange={(next) => next <= currentMonth() && setMonth(next)} className="w-full flex-none md:w-auto" />
+    <div className="-mx-4">
+      <div className="px-4 py-3">
+        <MonthStepper value={month} onChange={(next) => next <= currentMonth() && setMonth(next)} className="w-full" />
       </div>
       {usage.isLoading && <div className="h-32 animate-pulse border-t border-slate-100 bg-slate-50" aria-busy="true" />}
       {usage.isError && (
@@ -115,7 +110,6 @@ export function AssistantUsage({ orgId, standard }: { orgId: number; standard: b
         </div>
       )}
       {data && <Report data={data} />}
-      {data && !data.userMessages && !data.answers && <p className="border-t border-slate-100 px-4 py-3 text-sm text-slate-500">Tháng này chưa dùng trợ lý.</p>}
-    </section>
+    </div>
   );
 }

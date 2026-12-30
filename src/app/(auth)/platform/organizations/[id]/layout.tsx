@@ -12,15 +12,14 @@ import { ListState } from '../../_components/states';
 
 const TABS = [
   { value: '', label: 'Tổng quan' },
-  { value: '/plan', label: 'Gói dịch vụ' },
   { value: '/users', label: 'Người dùng' },
   { value: '/roles', label: 'Vai trò' },
   { value: '/audit', label: 'Nhật ký' },
-  { value: '/assistant', label: 'Trợ lý AI' },
+  { value: '/config', label: 'Cấu hình' },
 ];
 
-// Doanh nghiệp quản trị nền tảng không dùng gói dịch vụ và trợ lý
-const STANDARD_ONLY = ['/plan', '/assistant'];
+// Doanh nghiệp quản trị nền tảng không có gói dịch vụ, trợ lý và không xóa được
+const STANDARD_ONLY = ['/config'];
 
 export default function PlatformOrganizationLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const id = use(params).id;
@@ -46,7 +45,9 @@ export default function PlatformOrganizationLayout({ children, params }: { child
                 {org.status === 'active' ? 'Hoạt động' : 'Ngưng hoạt động'}
               </Tag>
             </div>
-            <p className="mt-0.5 truncate text-sm text-slate-500">{org.code}</p>
+            <p className="mt-0.5 truncate text-sm text-slate-500">
+              {org.code} · tạo {new Date(org.createdAt).toLocaleDateString('vi-VN')}
+            </p>
           </>
         ) : (
           <Skeleton className="h-8 w-56 rounded-control" />
