@@ -19,6 +19,8 @@ export interface InvoiceDeductibilityBannerProps {
   hasArchFix6ExemptLine?: boolean;
   hasProjectContext?: boolean;
   has811WithProject?: boolean;
+  /** Chứng từ lấy từ phiếu cân kho: được miễn đính kèm và người duyệt nội bộ */
+  fromStockCount?: boolean;
 }
 
 export function InvoiceDeductibilityBanner({
@@ -33,6 +35,7 @@ export function InvoiceDeductibilityBanner({
   hasArchFix6ExemptLine = false,
   hasProjectContext = false,
   has811WithProject = false,
+  fromStockCount = false,
 }: InvoiceDeductibilityBannerProps) {
   const isPaymentOrJournal =
     voucherType === 'cash_payment' ||
@@ -73,7 +76,13 @@ export function InvoiceDeductibilityBanner({
         </Alert>
       )}
 
-      {!hasValidInvoice && isPaymentOrJournal && (
+      {!hasValidInvoice && fromStockCount && (
+        <Alert variant="info" title="Chứng từ từ phiếu cân kho">
+          Chênh lệch khi cân kho không phải khoản mua ngoài nên không cần biên nhận đính kèm hay người duyệt nội bộ.
+        </Alert>
+      )}
+
+      {!hasValidInvoice && isPaymentOrJournal && !fromStockCount && (
         <Alert
           variant={hasArchFix6ExemptLine ? 'info' : 'warning'}
           title={

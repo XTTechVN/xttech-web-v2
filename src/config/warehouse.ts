@@ -46,6 +46,7 @@ export const RECEIPT_REASON_MAP: Record<string, string> = {
   supplier_return: 'Trả hàng nhà cung cấp',
   issue_return: 'Nhập lại từ phiếu xuất',
   value_adjustment: 'Điều chỉnh giá trị theo hóa đơn',
+  opening_balance: 'Khai tồn đầu kỳ',
 };
 
 export const RETURN_BLOCKED_REASON_MAP: Record<ReturnBlockedReason, string> = {

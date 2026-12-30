@@ -168,6 +168,10 @@ export const isArchFix6ExemptPair = (
   return false;
 };
 
+/** Định khoản gợi ý của phiếu cân kho có hàng vào: hàng thừa (Nợ 152 / Có 711), nhập lại hàng đã ghi thiếu (Nợ 152 / Có 632) */
+export const isStockCountImportPair = (debitCode?: string | null, creditCode?: string | null): boolean =>
+  Boolean(debitCode?.startsWith('152') && (creditCode?.startsWith('711') || creditCode?.startsWith('632')));
+
 export function inferLineTaxDeductible(params: {
   voucherType: VoucherType;
   hasValidInvoice: boolean;
