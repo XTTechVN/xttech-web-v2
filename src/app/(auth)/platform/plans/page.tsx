@@ -16,11 +16,13 @@ import { orgStats } from '../_utils/org-stats';
 import { NEW_PLAN, capOf, limitText, priceOf, priceText } from './_components/plan-data';
 import { PlanDrawer } from './_components/plan-drawer';
 import { AddonsTab } from './_components/addons-tab';
+import { RetailTab } from './_components/retail-tab';
 import { TrialSettings } from './_components/trial-settings';
 import { PriceListTab } from './_components/price-list-tab';
 
 const TABS = [
   { value: 'plans', label: 'Gói combo' },
+  { value: 'retail', label: 'Mua lẻ' },
   { value: 'addons', label: 'Mua thêm' },
   { value: 'price-list', label: 'Bảng giá chuẩn' },
 ] as const;
@@ -70,18 +72,18 @@ export default function PlatformPlansPage() {
         </span>
       ),
     },
-    { key: 'm', header: 'Giá tháng', className: 'tabular-nums', render: (p) => priceText(priceOf(p, 'm')) },
+    { key: 'm', header: 'Theo tháng', className: 'tabular-nums', render: (p) => priceText(priceOf(p, 'm')) },
     { key: 'y1', header: '1 năm', className: 'tabular-nums', wide: true, render: (p) => priceText(priceOf(p, 'y1')) },
     { key: 'y2', header: '2 năm', className: 'tabular-nums', wide: true, render: (p) => priceText(priceOf(p, 'y2')) },
     { key: 'y3', header: '3 năm', className: 'tabular-nums', wide: true, render: (p) => priceText(priceOf(p, 'y3')) },
-    { key: 'users', header: 'Người dùng', className: 'tabular-nums', render: (p) => limitText(capOf(p, 'hr')) },
-    { key: 'orgs', header: 'Doanh nghiệp', className: 'tabular-nums', render: (p) => p.orgCount },
+    { key: 'users', header: 'Số người', className: 'tabular-nums', render: (p) => limitText(capOf(p, 'hr')) },
+    { key: 'orgs', header: 'Đang dùng', className: 'tabular-nums', render: (p) => p.orgCount },
     { key: 'status', header: 'Trạng thái', render: (p) => <StatusTag p={p} /> },
   ];
 
   return (
     <div className="p-4 md:p-6">
-      <PageHeading eyebrow="Doanh thu" title="Gói dịch vụ" description="Bảng giá XT Tech: gói combo, mục mua thêm và giá mua lẻ. Đổi gói cho doanh nghiệp ở mục Doanh nghiệp." />
+      <PageHeading eyebrow="Doanh thu" title="Gói dịch vụ" description="Cài giá gói combo, mua lẻ và mua thêm. Muốn đổi gói cho doanh nghiệp, vào mục Doanh nghiệp." />
 
       {stats && plansQ.data && (
         <div className="mb-4">
@@ -109,6 +111,7 @@ export default function PlatformPlansPage() {
           </div>
         </div>
       )}
+      {tab === 'retail' && <RetailTab plans={plans} />}
       {tab === 'addons' && <AddonsTab />}
       {tab === 'price-list' && <PriceListTab plans={plans} loading={plansQ.isLoading} error={plansQ.isError} onRetry={() => plansQ.refetch()} />}
       {tab === 'plans' &&

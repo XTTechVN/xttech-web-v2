@@ -1,14 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { MapPin, Pencil, Trash2 } from 'lucide-react';
+import { ClipboardCheck, MapPin, Pencil, Trash2 } from 'lucide-react';
 import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, IconAction, InfoRow, Tabs, Tag } from '@/components-remake';
+import { useStockCount } from '@/components/warehouse/stock-count';
 import { WAREHOUSE_ITEM_TYPE_MAP } from '@/config';
 import { useCan } from '@/hooks';
 import type { WarehouseItem } from '@/types';
 import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 import { fmtDateTime, money, num } from '../format';
 import { isLow } from './stock-list';
+import { ITEM_COUNT_FORM_ID, ItemCountForm } from './item-count-form';
 import { ITEM_FORM_ID, ItemForm } from './item-form';
 import { ItemHistory } from './item-history';
 
@@ -25,18 +27,23 @@ interface Props {
   onDelete: (i: WarehouseItem) => void;
 }
 
-// Xem nhanh một mặt hàng; Sửa diễn ra ngay trong drawer này
+const MODE_TITLE = { view: 'Mặt hàng', edit: 'Chỉnh sửa mặt hàng', count: 'Cân kho' };
+
+// Xem nhanh một mặt hàng; Sửa và Cân kho diễn ra ngay trong drawer này
 export function ItemDrawer({ item: i, canEdit, canDelete, onClose, onDelete }: Props) {
-  const [editing, setEditing] = useState(false);
+  const [mode, setMode] = useState<keyof typeof MODE_TITLE>('view');
   const [pending, setPending] = useState(false);
   // Nhớ theo id để mở mặt hàng khác luôn bắt đầu ở tab Thông tin
   const [historyFor, setHistoryFor] = useState<number | null>(null);
   const { can } = useCan();
   const canReadHistory = can('warehouse_receipt:read');
-  const showHistory = canReadHistory && !editing && !!i && historyFor === i.id;
+  const canCount = can('warehouse_receipt:create') && can('warehouse_item:read');
+  const viewing = mode === 'view';
+  const showHistory = canReadHistory && viewing && !!i && historyFor === i.id;
+  const count = useStockCount(() => setMode('view'));
 
   const close = () => {
-    setEditing(false);
+    setMode('view');
     setHistoryFor(null);
     onClose();
   };
@@ -47,13 +54,25 @@ export function ItemDrawer({ item: i, canEdit, canDelete, onClose, onDelete }: P
         <>
           <DrawerHeader
             compact
-            title={editing ? 'Chỉnh sửa mặt hàng' : 'Mặt hàng'}
+            title={MODE_TITLE[mode]}
             onClose={close}
             actions={
-              !editing && (
+              viewing && (
                 <>
+                  {canCount && (
+                    <Button
+                      variant="outline"
+                      icon={<ClipboardCheck size={16} />}
+                      onClick={() => {
+                        count.resetError();
+                        setMode('count');
+                      }}
+                    >
+                      Cân kho
+                    </Button>
+                  )}
                   {canEdit && (
-                    <IconAction label="Sửa" onClick={() => setEditing(true)}>
+                    <IconAction label="Sửa" onClick={() => setMode('edit')}>
                       <Pencil size={16} />
                     </IconAction>
                   )}
@@ -66,7 +85,7 @@ export function ItemDrawer({ item: i, canEdit, canDelete, onClose, onDelete }: P
               )
             }
           />
-          {canReadHistory && !editing && (
+          {canReadHistory && viewing && (
             <Tabs
               label="Nội dung mặt hàng"
               tabs={TABS}
@@ -76,8 +95,10 @@ export function ItemDrawer({ item: i, canEdit, canDelete, onClose, onDelete }: P
           )}
           <DrawerBody>
             <div className="pt-4">
-              {editing ? (
+              {mode === 'edit' ? (
                 <ItemForm key={i.id} initial={i} onDone={close} onPendingChange={setPending} />
+              ) : mode === 'count' ? (
+                <ItemCountForm key={i.id} item={i} errorMessage={count.errorMessage} onSubmit={count.submit} />
               ) : showHistory ? (
                 <ItemHistory key={i.id} itemId={i.id} unit={i.unit} />
               ) : (
@@ -120,15 +141,21 @@ export function ItemDrawer({ item: i, canEdit, canDelete, onClose, onDelete }: P
               )}
             </div>
           </DrawerBody>
-          {editing && (
+          {!viewing && (
             <DrawerFooter>
               <div className="flex justify-end gap-2">
-                <Button variant="outline" className="flex-1 md:flex-none" disabled={pending} onClick={() => setEditing(false)}>
+                <Button variant="outline" className="flex-1 md:flex-none" disabled={pending || count.pending} onClick={() => setMode('view')}>
                   Hủy
                 </Button>
-                <Button type="submit" form={ITEM_FORM_ID} className="flex-1 md:flex-none" loading={pending}>
-                  Lưu
-                </Button>
+                {mode === 'edit' ? (
+                  <Button type="submit" form={ITEM_FORM_ID} className="flex-1 md:flex-none" loading={pending}>
+                    Lưu
+                  </Button>
+                ) : (
+                  <Button type="submit" form={ITEM_COUNT_FORM_ID} className="flex-1 md:flex-none" loading={count.pending}>
+                    {count.submitLabel}
+                  </Button>
+                )}
               </div>
             </DrawerFooter>
           )}

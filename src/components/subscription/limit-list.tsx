@@ -4,7 +4,7 @@ const GB = 1024 ** 3;
 const num = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 
 // Khoá hạn mức có số liệu đang dùng; khoá khác chỉ có hạn mức
-const usedOf = (key: string, u: NonNullable<OrgSubscription['usage']>): number | null => {
+export const usedOf = (key: string, u: NonNullable<OrgSubscription['usage']>): number | null => {
   if (key === 'hr') return u.users;
   if (key === 'project') return u.projects;
   if (key === 'customer') return u.customers;

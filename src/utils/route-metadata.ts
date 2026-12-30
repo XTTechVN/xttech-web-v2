@@ -51,6 +51,11 @@ export const ROUTE_METADATA_MAP: Record<string, RouteMeta> = {
     subtitle: 'Nhập - xuất - tồn & giá trị kho',
     iconName: 'Warehouse',
   },
+  '/app/warehouse/stock-count': {
+    title: 'Cân kho hàng loạt',
+    subtitle: 'Đếm thực tế, tự lập phiếu chênh lệch',
+    iconName: 'Warehouse',
+  },
   '/app/warehouse': {
     title: 'Quản lý kho',
     subtitle: 'Vật tư, tồn kho & xuất nhập',

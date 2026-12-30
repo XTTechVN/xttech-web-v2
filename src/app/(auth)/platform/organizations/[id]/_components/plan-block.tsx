@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Tag } from '@/components-remake';
 import { ChangePlanDrawer } from './change-plan-drawer';
+import { StatTile, TileAction } from './stat-tile';
+import { ListState } from '../../../_components/states';
 import { getOrgSubscription, getOrgSubscriptionAddons, getPricingAddons, getPricingPlans, getRetailPrices } from '@/actions';
+import { usedOf } from '@/components/subscription/limit-list';
 import { retailTotal } from '../../../plans/_components/plan-data';
 import type { PricingCycle } from '@/types';
 
@@ -14,22 +16,13 @@ const CYCLE: Record<PricingCycle, { label: string; months: number }> = {
   y2: { label: '2 năm', months: 24 },
   y3: { label: '3 năm', months: 36 },
 };
-const money = (n: number) => (n === 0 ? 'Miễn phí' : `${n.toLocaleString('vi-VN')} đ`);
 
-function Line({ title, note, value, expiry }: { title: React.ReactNode; note?: string; value: string; expiry: string }) {
-  return (
-    <li className="flex items-start justify-between gap-3 px-4 py-2 text-sm">
-      <div className="min-w-0">
-        <p className="truncate text-slate-900">{title}</p>
-        <p className="truncate text-xs text-slate-500">{[note, expiry].filter(Boolean).join(' · ')}</p>
-      </div>
-      <span className="flex-none text-right tabular-nums text-slate-900">{value}</span>
-    </li>
-  );
-}
+const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
+const num = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+const day = (iso: string) => new Date(iso).toLocaleDateString('vi-VN');
 
-// Khối Gói đang dùng ở trang tổng quan: gói combo, từng mục mua thêm, ngày hết hạn và tổng tạm tính theo bảng giá
-export function PlanBlock({ orgId, standard }: { orgId: number; standard: boolean }) {
+// Ba ô số liệu ở tab Cấu hình: nhân sự, lưu trữ so với hạn mức, và gói đang dùng; chọn gói, mua lẻ, mua thêm làm trong ngăn Đổi gói
+export function PlanTiles({ orgId, standard }: { orgId: number; standard: boolean }) {
   const [changing, setChanging] = useState(false);
   const sub = useQuery({
     queryKey: ['pricing', 'org-subscription', orgId],
@@ -41,12 +34,14 @@ export function PlanBlock({ orgId, standard }: { orgId: number; standard: boolea
   const catalog = useQuery({ queryKey: ['pricing', 'addons'], queryFn: getPricingAddons, enabled: standard });
   const bought = useQuery({ queryKey: ['pricing', 'org-addons', orgId], queryFn: () => getOrgSubscriptionAddons(orgId), enabled: standard });
   const retail = useQuery({ queryKey: ['pricing', 'retail-prices'], queryFn: getRetailPrices, enabled: standard });
-  if (!standard || sub.isError || plans.isError || catalog.isError || bought.isError || retail.isError) return null;
+  if (!standard) return null;
+  const queries = [sub, plans, catalog, bought, retail];
+  if (queries.some((q) => q.isError)) return <div className="col-span-2"><ListState kind="error" onRetry={() => queries.forEach((q) => q.refetch())} /></div>;
   const s = sub.data;
   const plan = plans.data?.find((p) => p.id === s?.planId);
 
   if (!s || !plan || !catalog.data || !bought.data || !retail.data) {
-    return <div className="h-32 animate-pulse rounded-block bg-slate-50" aria-busy="true" />;
+    return <div className="col-span-2 h-36 animate-pulse rounded-block bg-slate-50 xl:col-span-3" aria-busy="true" />;
   }
 
   // Mục mua thêm tính theo tháng; gói combo tính theo cả chu kỳ. Chưa có chu kỳ (gói miễn phí, dùng thử) thì chỉ tính theo tháng
@@ -65,39 +60,50 @@ export function PlanBlock({ orgId, standard }: { orgId: number; standard: boolea
   });
   const addonMonth = rows.reduce((sum, r) => sum + r.a.priceMonth * r.qty, 0);
   const total = planPrice + addonMonth * months;
-  // Mục mua thêm đi theo đăng ký nên cùng ngày hết hạn với gói
-  const expiry = s.expiresAt ? `Hết hạn ${new Date(s.expiresAt).toLocaleDateString('vi-VN')}` : 'Không hết hạn';
+  const left = Math.max(0, s.daysLeft ?? 0);
+  const length = s.expiresAt ? new Date(s.expiresAt).getTime() - new Date(s.startedAt).getTime() : 0;
+  // Phần đã qua của kỳ; gói không hết hạn thì không vẽ
+  const passed = length > 0 ? 1 - (left * 86_400_000) / length : undefined;
+
+  // Ô hạn mức: đang dùng so với trần (gói + mua thêm)
+  const quota = (key: string, label: string, suffix: string) => {
+    const cap = s.limits?.find((l) => l.limitKey === key)?.limitValue ?? null;
+    const used = s.usage ? usedOf(key, s.usage) : null;
+    const ratio = cap === null || used === null ? undefined : cap === 0 ? Number(used > 0) : used / cap;
+    const over = cap !== null && used !== null && used > cap;
+    return (
+      <StatTile
+        label={label}
+        value={used === null ? '—' : num(used)}
+        suffix={cap === null ? suffix : `/ ${num(cap)} ${suffix}`}
+        ratio={ratio}
+        tone={over ? 'danger' : (ratio ?? 0) >= 0.8 ? 'warn' : 'primary'}
+        note={cap === null ? 'Không giới hạn' : used === null ? '' : over ? `Vượt ${num(used - cap)} ${suffix}` : `Còn ${num(cap - used)} ${suffix}`}
+      />
+    );
+  };
+  const buying = [isRetail ? `Mua lẻ ${s.moduleKeys.length} phân hệ` : null, ...rows.map(({ a, qty }) => `thêm ${a.unitLabel} × ${qty}`)].filter(Boolean);
 
   return (
-    <section aria-labelledby="org-plan" className="overflow-hidden rounded-block border border-slate-200/80 bg-white">
-      <div className="flex items-center justify-between gap-3 px-4 py-3">
-        <h2 id="org-plan" className="text-sm font-semibold text-slate-900">
-          Gói đang dùng
-        </h2>
-        <div className="flex items-center gap-2">
-          {s.status === 'trial' && <Tag tone="amber">Dùng thử</Tag>}
-          <Button variant="outline" onClick={() => setChanging(true)}>
-            Đổi gói
-          </Button>
-        </div>
-      </div>
-      <ul className="divide-y divide-slate-100 border-t border-slate-100">
-        <Line title={<Tag tone="blue">{plan.name}</Tag>} note={isRetail ? `Mua lẻ ${s.moduleKeys.length} phân hệ · ${cycle?.label}` : cycle?.label} value={s.isTrial ? 'Dùng thử' : money(planPrice)} expiry={expiry} />
-        {rows.map(({ a, qty }) => (
-          <Line key={a.id} title={`${a.unitLabel} × ${qty}`} note="Mua thêm" value={`${money(a.priceMonth * qty)} / tháng`} expiry={expiry} />
-        ))}
-      </ul>
-      <div className="border-t border-slate-100 px-4 py-3">
-        <div className="flex items-center justify-between gap-3 text-sm">
-          <span className="font-medium text-slate-900">Tổng thanh toán</span>
-          <span className="font-semibold tabular-nums text-slate-900">{money(total)}</span>
-        </div>
-        <p className="mt-0.5 text-xs text-slate-500">
-          Tạm tính theo bảng giá{cycle ? ` cho ${cycle.label.toLowerCase()}` : ''}
-          {addonMonth > 0 ? `: gói ${money(planPrice)} + mua thêm ${money(addonMonth)} × ${months} tháng` : ''}. Chưa gồm ưu đãi và phụ thu.
-        </p>
-      </div>
-      <ChangePlanDrawer sub={s} plans={plans.data ?? []} isOpen={changing} onClose={() => setChanging(false)} />
-    </section>
+    <>
+      {quota('hr', 'Nhân sự', 'người')}
+      {quota('doc', 'Lưu trữ', 'GB')}
+      <StatTile
+        label="Gói dịch vụ"
+        value={plan.name}
+        ratio={passed}
+        tone={s.expiringSoon ? 'warn' : 'primary'}
+        note={[
+          s.isTrial ? 'Dùng thử' : null,
+          s.expiresAt ? `còn ${left} ngày, đến ${day(s.expiresAt)}` : 'Không hết hạn',
+          total > 0 ? `${money(total)}${cycle && !s.isTrial ? ` / ${cycle.label.toLowerCase()}` : ''}` : null,
+          ...buying,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        action={<TileAction onClick={() => setChanging(true)}>Đổi gói</TileAction>}
+      />
+      <ChangePlanDrawer sub={s} plans={plans.data ?? []} initialPlanId={s.planId} isOpen={changing} onClose={() => setChanging(false)} />
+    </>
   );
 }

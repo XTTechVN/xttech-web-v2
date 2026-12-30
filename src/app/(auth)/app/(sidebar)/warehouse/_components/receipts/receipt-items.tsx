@@ -19,6 +19,17 @@ export function ReceiptItems({ receiptType, items, loading, error, onRetry }: Pr
   const isExport = receiptType === 'export';
   const returnedLabel = isExport ? 'Đã nhập lại' : 'Đã trả';
   const pendingLabel = isExport ? 'Chờ duyệt nhập lại' : 'Chờ duyệt trả';
+  // Dòng cân kho: tồn máy lúc đếm và số đếm được (tồn máy cộng / trừ chênh lệch của phiếu)
+  const countInfo = (it: WarehouseReceiptItem) => (
+    <>
+      {it.systemStock != null && (
+        <p className="text-xs tabular-nums text-slate-600">
+          Tồn máy {num(it.systemStock)} → thực tế {num(it.systemStock + (isExport ? -it.quantity : it.quantity))} {toDisplayUnit(it.unit)}
+        </p>
+      )}
+      {it.note && <p className="text-xs text-slate-500 [overflow-wrap:anywhere]">{it.note}</p>}
+    </>
+  );
   let body;
   if (loading && !items.length) {
     body = (
@@ -79,6 +90,7 @@ export function ReceiptItems({ receiptType, items, loading, error, onRetry }: Pr
                     <span className="font-medium text-slate-900 [overflow-wrap:anywhere]">{it.itemName}</span>
                     {tags(it)}
                   </div>
+                  {countInfo(it)}
                 </td>
                 <td className="whitespace-nowrap text-right tabular-nums text-slate-900">{num(it.quantity)}</td>
                 <td className="whitespace-nowrap text-center text-slate-500">{toDisplayUnit(it.unit)}</td>
@@ -102,6 +114,7 @@ export function ReceiptItems({ receiptType, items, loading, error, onRetry }: Pr
                 {num(it.quantity)} {toDisplayUnit(it.unit)} × {money(it.unitPrice)} ={' '}
                 <strong className="font-semibold text-slate-900">{money(it.totalPrice)}</strong>
               </p>
+              {countInfo(it)}
             </li>
           ))}
         </ul>

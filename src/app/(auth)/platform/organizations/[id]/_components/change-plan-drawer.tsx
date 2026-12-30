@@ -25,21 +25,33 @@ const atUserLimit = (s: OrgSubscription, plans: PricingPlan[]) => {
   return cap !== null && !!s.usage && s.usage.users >= cap;
 };
 
+// Gói dùng thử không có chu kỳ nên form điền sẵn giá trị này
+const DEFAULT_CYCLE: PricingCycle = 'y1';
+
+// Người dùng có đổi gói, chu kỳ, ngày hết hạn hay phân hệ so với lúc mở form không. Đổi là mở đăng ký mới (dùng thử thành trả phí)
+const changesPlan = (sub: OrgSubscription, planId: number, cycle: PricingCycle | null, expiresAt: string | null, moduleKeys: string[]) =>
+  planId !== sub.planId ||
+  cycle !== (sub.isTrial ? DEFAULT_CYCLE : sub.cycle) ||
+  (expiresAt?.slice(0, 10) ?? null) !== (sub.expiresAt?.slice(0, 10) ?? null) ||
+  [...moduleKeys].sort().join() !== [...sub.moduleKeys].sort().join();
+
 function ChangeForm({
   sub,
   plans,
+  initialPlanId,
   saving,
   onClose,
   onSave,
 }: {
   sub: OrgSubscription;
   plans: PricingPlan[];
+  initialPlanId?: number;
   saving: boolean;
   onClose: () => void;
   onSave: (planId: number, cycle: PricingCycle | null, expiresAt: string | null, addonEdits: Record<number, number>, moduleKeys: string[]) => void;
 }) {
-  const [planId, setPlanId] = useState(String(sub.planId));
-  const [cycle, setCycle] = useState<string>(sub.cycle ?? 'y1');
+  const [planId, setPlanId] = useState(String(initialPlanId ?? sub.planId));
+  const [cycle, setCycle] = useState<string>(sub.cycle ?? DEFAULT_CYCLE);
   const [expiresAt, setExpiresAt] = useState(dateInput(sub.expiresAt));
   const [error, setError] = useState('');
   const [retail, setRetail] = useState(sub.moduleKeys.length > 0);
@@ -67,6 +79,7 @@ function ChangeForm({
       })
     : [];
   const tag = subTag(sub);
+  const endsTrial = sub.isTrial && changesPlan(sub, Number(planId), free ? null : (cycle as PricingCycle), free ? null : expiresAt, keys);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -143,6 +156,11 @@ function ChangeForm({
                 />
               </>
             )}
+            {endsTrial && (
+              <p role="status" className="text-sm text-amber-700">
+                Lưu thay đổi này sẽ kết thúc dùng thử.
+              </p>
+            )}
           </DrawerSection>
 
           {!free && retail && plan && (
@@ -183,7 +201,19 @@ function ChangeForm({
 }
 
 // Ngăn đổi gói của một doanh nghiệp: chọn gói, cách mua (trọn bộ / lẻ), mua thêm
-export function ChangePlanDrawer({ sub, plans, isOpen, onClose }: { sub: OrgSubscription; plans: PricingPlan[]; isOpen: boolean; onClose: () => void }) {
+export function ChangePlanDrawer({
+  sub,
+  plans,
+  initialPlanId,
+  isOpen,
+  onClose,
+}: {
+  sub: OrgSubscription;
+  plans: PricingPlan[];
+  initialPlanId?: number;
+  isOpen: boolean;
+  onClose: () => void;
+}) {
   const qc = useQueryClient();
   const change = useMutation({
     mutationFn: async (v: {
@@ -200,9 +230,7 @@ export function ChangePlanDrawer({ sub, plans, isOpen, onClose }: { sub: OrgSubs
       const merged = new Map(saved.map((a) => [a.addonId, a.quantity]));
       Object.entries(v.addonEdits).forEach(([id, q]) => (q > 0 ? merged.set(Number(id), q) : merged.delete(Number(id))));
       const items = [...merged].map(([addonId, quantity]) => ({ addonId, quantity }));
-      const planChanged =
-        [...v.moduleKeys].sort().join() !== [...v.sub.moduleKeys].sort().join() ||
-        v.planId !== v.sub.planId || v.cycle !== v.sub.cycle || (v.expiresAt?.slice(0, 10) ?? null) !== (v.sub.expiresAt?.slice(0, 10) ?? null);
+      const planChanged = changesPlan(v.sub, v.planId, v.cycle, v.expiresAt, v.moduleKeys);
       if (planChanged) await changeOrgSubscription(orgId, { planId: v.planId, cycle: v.cycle, expiresAt: v.expiresAt, moduleKeys: v.moduleKeys });
       if (items.length > 0 || Object.keys(v.addonEdits).length > 0) await setOrgSubscriptionAddons(orgId, items);
     },
@@ -221,6 +249,7 @@ export function ChangePlanDrawer({ sub, plans, isOpen, onClose }: { sub: OrgSubs
         <ChangeForm
           sub={sub}
           plans={plans}
+          initialPlanId={initialPlanId}
           saving={change.isPending}
           onClose={onClose}
           onSave={(planId, cycle, expiresAt, addonEdits, moduleKeys) => change.mutate({ sub, planId, cycle, expiresAt, addonEdits, moduleKeys })}

@@ -9,28 +9,28 @@ export const INDUSTRY_TABS = [
     title: 'Xưởng Nhôm & Nội Thất',
     badge: 'Dự án & báo giá',
     subTitle: 'XMS Fab — Quản lý báo giá, sản xuất, lắp đặt',
-    order: ['project', 'quotation_save', 'hr', 'doc', 'task', 'customer', 'chat', 'attendance', 'accounting', 'news'],
+    order: ['project', 'quotation_save', 'hr', 'doc', 'task', 'customer', 'chat', 'attendance', 'accounting'],
   },
   {
     id: 'builder',
     title: 'Ngành xây dựng và đội thợ',
     badge: 'Nhân công & công việc',
     subTitle: 'XMS Build — Công trình, kho bãi, nhân công',
-    order: ['hr', 'attendance', 'project', 'task', 'doc', 'chat', 'customer', 'accounting', 'quotation_save', 'news'],
+    order: ['hr', 'attendance', 'project', 'task', 'doc', 'chat', 'customer', 'accounting', 'quotation_save'],
   },
   {
     id: 'business',
     title: 'HCNS, Kế Toán, Kinh doanh',
     badge: 'Nhân sự & chứng từ',
     subTitle: 'XMS Biz — CRM & Office, nhân sự, hóa đơn',
-    order: ['hr', 'customer', 'accounting', 'task', 'doc', 'attendance', 'chat', 'project', 'quotation_save', 'news'],
+    order: ['hr', 'customer', 'accounting', 'task', 'doc', 'attendance', 'chat', 'project', 'quotation_save'],
   },
 ];
 
 const CYCLES: Cycle[] = ['m', 'y1', 'y2', 'y3'];
 const FREE_CODE = 'cu';
 
-const NOUN: Record<string, string> = { project: 'Dự án', task: 'Công việc', customer: 'Khách hàng', accounting: 'Chứng từ kế toán', hr: 'Nhân sự', doc: 'Lưu trữ', chat: 'Nhắn tin', news: 'Tin tức' };
+const NOUN: Record<string, string> = { project: 'Dự án', task: 'Công việc', customer: 'Khách hàng', accounting: 'Chứng từ kế toán', hr: 'Nhân sự', doc: 'Lưu trữ', chat: 'Nhắn tin' };
 
 function highlight(plan: PublicPlan, key: string): PlanHighlight | null {
   const l = plan.limits.find((x) => x.limitKey === key);

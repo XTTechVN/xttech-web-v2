@@ -11,6 +11,9 @@ export interface PlatformPage<T> {
 export const getPlatformStats = async (): Promise<PlatformMonthStat[]> => (await api.get(`${BASE}/stats`)).data;
 export const getPlatformOrganizations = async (): Promise<PlatformOrganization[]> => (await api.get(`${BASE}/organizations`)).data;
 
+export const deletePlatformOrganization = async (orgId: number, confirmName: string): Promise<{ filesComplete: boolean }> =>
+  (await api.delete(`${BASE}/organizations/${orgId}`, { data: { confirmName } })).data;
+
 export const getPlatformOrgUsers = async (orgId: number, offset = 0, limit = 20): Promise<PlatformPage<PlatformUser>> =>
   (await api.get(`${BASE}/organizations/${orgId}/users`, { params: { offset, limit } })).data;
 

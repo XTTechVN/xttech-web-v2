@@ -2,6 +2,21 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-30 (Kho: cân kho và khai tồn đầu kỳ)
+Deploy sau backend. Bản hai chế độ trước đó đã thử trên trình duyệt; bản một chế độ "Cân kho" chưa thử lại.
+### Fixed
+- Ô đơn giá ở trang cân hàng loạt không điền sẵn giá vốn nữa (gõ vào có thể bị nối thành số sai); giá vốn gợi ý chuyển xuống chữ mờ.
+### Added
+- Nút "Cân kho" trong drawer mặt hàng; trang `/app/warehouse/stock-count` cân kho hàng loạt, có file Excel mẫu `Mau_Can_Kho.xlsx` và nhập lại.
+- Một chế độ "Cân kho" duy nhất, không phải chọn loại phiếu: mặt hàng chưa nhập xuất có chữ "Chưa nhập xuất, không gửi kế toán" (khai tồn đầu kỳ); mặt hàng đã nhập xuất thì phiếu vào hàng chờ kế toán. Sau khi lưu có thông báo nêu mã phiếu kế toán cần xử lý.
+- Nhãn "Khai tồn đầu kỳ"; lịch sử vật tư và chi tiết phiếu hiện "Tồn máy → thực tế" và ghi chú dòng.
+- Màn chứng từ: chứng từ lấy từ phiếu cân kho (Nợ 152 / Có 711 hoặc 632) không còn báo bắt buộc đính kèm, duyệt nội bộ.
+### Changed
+- `parseQuantityCell` nhận thêm tùy chọn `allowZero`, `commaDecimal` (phiếu kho giữ nguyên cách đọc cũ); thêm `parseUnitPriceCell`.
+- Trang cân hàng loạt: khung lý do và nút lưu ghim đáy màn hình, gọn lại còn một hàng trên máy tính.
+- Trang cân hàng loạt có nút "Lọc" (phân loại, hãng, tồn kho, nhập xuất); "Tải file mẫu" chỉ lấy các mặt hàng đang khớp lọc và ô tìm.
+- Lọc theo hãng: thanh nhôm lấy hãng của mặt hàng kho, phụ kiện và vật tư khác tra theo mã trong danh mục phụ kiện (cần quyền xem danh mục); còn lại là "Chưa rõ hãng".
+
 ## [Unreleased] - 2026-12-30 (Chuẩn bị gửi app iOS lên App Store)
 Deploy sau backend. Phần iOS phải build lại. Chưa thử trên trình duyệt hay iPhone.
 ### Added
