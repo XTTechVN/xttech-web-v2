@@ -39,7 +39,7 @@ function Row({ name, limit, used }: { name: string; limit: Limit | undefined; us
         <span className={`flex-none text-right tabular-nums ${ratio !== null && ratio >= 1 ? 'font-medium text-red-700' : 'text-slate-900'}`}>
           {text}
           {bonus > 0 && (
-            <span className="ml-1 text-xs text-slate-500" title="Phần mua thêm ngoài gói">
+            <span className="ml-1 text-xs text-slate-500" title="Phần cộng thêm ngoài gói">
               (+{num(bonus)})
             </span>
           )}

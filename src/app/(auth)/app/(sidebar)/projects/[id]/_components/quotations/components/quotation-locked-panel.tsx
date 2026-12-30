@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Lock } from 'lucide-react';
-import { useCan } from '@/hooks';
+import { useCan, useIsIosApp } from '@/hooks';
 import { cn } from '@/utils';
 
 interface QuotationLockedPanelProps {
@@ -18,6 +18,7 @@ const PRIMARY_LINK =
 export function QuotationLockedPanel({ saveCount, saveLimit }: QuotationLockedPanelProps) {
   const { can } = useCan();
   const canSeeSubscription = can('subscription:read');
+  const isIos = useIsIosApp();
 
   return (
     <section
@@ -34,21 +35,23 @@ export function QuotationLockedPanel({ saveCount, saveLimit }: QuotationLockedPa
           Nội dung đã được khóa
         </h3>
 
-        <div className="mt-5 flex w-full flex-col items-center">
-          <Link href="/pricing" className={PRIMARY_LINK}>
-            Mở khóa
-          </Link>
-        </div>
+        {!isIos && (
+          <div className="mt-5 flex w-full flex-col items-center">
+            <Link href="/pricing" className={PRIMARY_LINK}>
+              Mở khóa
+            </Link>
+          </div>
+        )}
 
         <p className="mt-3 text-pretty text-sm leading-relaxed text-slate-600">
           Trang Chi tiết từng bộ cửa và Hồ sơ kỹ thuật cửa bị khóa do báo giá đã được cập nhật quá{' '}
-          {saveLimit ?? 'số'} lần. Vui lòng nâng cấp gói để mở khóa không giới hạn số lần cập nhật.
+          {saveLimit ?? 'số'} lần.{!isIos && ' Vui lòng nâng cấp gói để mở khóa không giới hạn số lần cập nhật.'}
         </p>
-        {!canSeeSubscription && (
+        {!isIos && !canSeeSubscription && (
           <p className="mt-1 text-sm text-slate-600">Liên hệ quản trị viên doanh nghiệp để nâng cấp gói.</p>
         )}
 
-        {saveCount !== undefined && !!saveLimit && (
+        {!isIos && saveCount !== undefined && !!saveLimit && (
           <p className="mt-3 text-xs tabular-nums text-slate-500">
             Đã lưu {saveCount} lần · Gói free: {saveLimit} lần
           </p>
