@@ -53,6 +53,8 @@ interface Props<T> {
   onSort?: (key: string) => void;
   /** Lớp thêm cho `table` (vd `min-w-[64rem]` để cuộn ngang thay vì ép cột); chỉ dùng cùng `colClassName` */
   tableClassName?: string;
+  /** Tiêu đề cột ghim khi cuộn trang, cách đỉnh `--table-head-top` (mặc định 0). Khi bật, bảng không cuộn ngang */
+  stickyHead?: boolean;
 }
 
 function Check({
@@ -85,6 +87,7 @@ function Check({
 }
 
 const TH = 'px-4 py-3 text-left text-xs font-medium text-slate-500';
+const STICKY_TH = 'sticky top-[var(--table-head-top,0px)] z-[5] bg-slate-50 shadow-[inset_0_-1px_0_#e2e8f0]';
 
 // Từ 1024px: bảng thật (cột phụ từ 1280px); dưới đó: thẻ gọn. Dùng chung cho các tab kho.
 export function DataTable<T>({
@@ -102,6 +105,7 @@ export function DataTable<T>({
   tableClassName,
   sort,
   onSort,
+  stickyHead,
 }: Props<T>) {
   // Có khai `colClassName`: bố cục cố định theo <colgroup>; không thì giữ bố cục tự co như cũ
   const fixed = columns.some((c) => c.colClassName);
@@ -116,7 +120,13 @@ export function DataTable<T>({
   const onRowClick = (r: T) => (selection ? selectable(r) && selection.onToggle(r) : openRow?.(r));
   const clickable = !!selection || !!openRow;
   return (
-    <div className={cn('rounded-block border border-slate-200/80 bg-white', fixed ? 'overflow-x-auto' : 'overflow-hidden')}>
+    // `overflow-auto/hidden` tạo vùng cuộn riêng làm hỏng `sticky`; `overflow-clip` thì không
+    <div
+      className={cn(
+        'rounded-block border border-slate-200/80 bg-white',
+        stickyHead ? 'overflow-clip' : fixed ? 'overflow-x-auto' : 'overflow-hidden',
+      )}
+    >
       <table className={cn('hidden w-full lg:table', fixed && 'table-fixed', fixed && tableClassName)}>
         <caption className="sr-only">{caption}</caption>
         {fixed && (
@@ -131,7 +141,7 @@ export function DataTable<T>({
         <thead className="border-b border-slate-200/80 bg-slate-50">
           <tr>
             {selection && (
-              <th scope="col" className="w-10 pl-4">
+              <th scope="col" className={cn('w-10 pl-4', stickyHead && STICKY_TH)}>
                 <Check checked={selection.allSelected} partial={selection.partial} label="Chọn tất cả" onChange={selection.onToggleAll} />
               </th>
             )}
@@ -140,7 +150,7 @@ export function DataTable<T>({
                 key={c.key}
                 scope="col"
                 aria-sort={sort?.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
-                className={cn(TH, c.wide && 'hidden xl:table-cell', c.className)}
+                className={cn(TH, c.wide && 'hidden xl:table-cell', c.className, stickyHead && STICKY_TH)}
               >
                 {c.sortable && onSort ? (
                   <button
@@ -168,7 +178,7 @@ export function DataTable<T>({
               </th>
             ))}
             {onOpen && (
-              <th scope="col" className="w-10">
+              <th scope="col" className={cn('w-10', stickyHead && STICKY_TH)}>
                 <span className="sr-only">Chi tiết</span>
               </th>
             )}

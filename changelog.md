@@ -14,7 +14,9 @@ Deploy sau backend. Bản hai chế độ trước đó đã thử trên trình 
 ### Changed
 - `parseQuantityCell` nhận thêm tùy chọn `allowZero`, `commaDecimal` (phiếu kho giữ nguyên cách đọc cũ); thêm `parseUnitPriceCell`.
 - Trang cân hàng loạt: khung lý do và nút lưu ghim đáy màn hình, gọn lại còn một hàng trên máy tính.
+- Ô đơn giá bắt buộc (trang cân hàng loạt và form cân một mặt hàng) ghi rõ lý do: mặt hàng chưa có giá vốn.
 - Trang cân hàng loạt có nút "Lọc" (phân loại, hãng, tồn kho, nhập xuất); "Tải file mẫu" chỉ lấy các mặt hàng đang khớp lọc và ô tìm.
+- Thiết kế lại trang cân hàng loạt: tab "Tất cả / Đã đếm / Cần sửa", thanh công cụ và tiêu đề bảng ghim khi cuộn, Enter hoặc mũi tên để sang ô đếm kế tiếp, ô ghi chú mở sẵn trong cột riêng, trang dùng hết chiều ngang, nút "N dòng cần sửa" đưa tới ô lỗi, gợi ý lý do; `DataTable` thêm tùy chọn `stickyHead` (mặc định tắt).
 - Lọc theo hãng: thanh nhôm lấy hãng của mặt hàng kho, phụ kiện và vật tư khác tra theo mã trong danh mục phụ kiện (cần quyền xem danh mục); còn lại là "Chưa rõ hãng".
 
 ## [Unreleased] - 2026-12-30 (Chuẩn bị gửi app iOS lên App Store)

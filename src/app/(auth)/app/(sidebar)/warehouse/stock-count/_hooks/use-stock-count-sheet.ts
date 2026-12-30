@@ -15,19 +15,19 @@ import {
   patchStockCountDraft,
   useStockCount,
   type StockCountDraft,
+  type StockCountLine,
 } from '@/components/warehouse/stock-count';
 import { useCan } from '@/hooks';
 import type { StockCountResponse, WarehouseItem } from '@/types';
 import { includesSearchText } from '@/utils';
-import {
-  STOCK_COUNT_LISTED_PROBLEMS,
-  STOCK_COUNT_NO_BRAND,
-  STOCK_COUNT_PAGE_SIZE,
-  buildStockCountFilterGroups,
-} from '../_constants/stock-count.constants';
+import { STOCK_COUNT_NO_BRAND, STOCK_COUNT_PAGE_SIZE, buildStockCountFilterGroups, type StockCountView } from '../_constants/stock-count.constants';
 import { downloadStockCountTemplate, parseStockCountFile, type StockCountImportError } from '../_utils/stock-count-excel';
 
 export type StockCountPatch = Parameters<typeof patchStockCountDraft>[2];
+
+const isCounted = (line: StockCountLine) => !!line.draft?.counted.trim();
+
+const belongsTo = (view: StockCountView, line: StockCountLine) => view === 'all' || (view === 'counted' ? isCounted(line) : !!getLineProblem(line));
 
 // Toàn bộ trạng thái của bảng cân kho hàng loạt: số đã nhập, lý do, lọc và gửi
 export function useStockCountSheet() {
@@ -35,7 +35,9 @@ export function useStockCountSheet() {
   const [drafts, setDrafts] = useState<Record<number, StockCountDraft>>({});
   const [reason, setReason] = useState('');
   const [search, setSearch] = useState('');
-  const [onlyEntered, setOnlyEntered] = useState(false);
+  const [view, setView] = useState<StockCountView>('all');
+  // Dòng của tab chụp lúc chuyển tab: đang gõ cho hết lỗi hoặc xóa số để gõ lại thì dòng không biến mất
+  const [pinned, setPinned] = useState<ReadonlySet<number>>(() => new Set<number>());
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [visible, setVisible] = useState(STOCK_COUNT_PAGE_SIZE);
   const [importErrors, setImportErrors] = useState<StockCountImportError[]>([]);
@@ -54,9 +56,7 @@ export function useStockCountSheet() {
     enabled: can('catalog:read'),
   });
   const brandByItemId = useMemo(() => {
-    const byCode = new Map(
-      (accessories.data ?? []).map((a) => [normalizeWarehouseCode(a.code?.trim() || `ACC-${a.id}`), a.brand?.name]),
-    );
+    const byCode = new Map((accessories.data ?? []).map((a) => [normalizeWarehouseCode(a.code?.trim() || `ACC-${a.id}`), a.brand?.name]));
     return new Map(
       items.map((i) => {
         const fromCatalog = i.itemType === 'profile' ? undefined : byCode.get(normalizeWarehouseCode(i.itemCode));
@@ -94,37 +94,37 @@ export function useStockCountSheet() {
   // Lọc chỉ ẩn dòng: số đã nhập ở dòng ẩn vẫn được gửi
   const rows = useMemo(() => {
     const ids = new Set(matched.map((i) => i.id));
-    return lines.filter((l) => ids.has(l.item.id) && (!onlyEntered || !!l.draft));
-  }, [lines, matched, onlyEntered]);
+    return lines.filter((l) => ids.has(l.item.id) && (pinned.has(l.item.id) || belongsTo(view, l)));
+  }, [lines, matched, view, pinned]);
 
   const count = useStockCount((saved) => {
     setDrafts({});
     setReason('');
-    setOnlyEntered(false);
+    setView('all');
+    setPinned(new Set<number>());
     setResult(saved);
   });
 
-  const blockers: string[] = [];
-  if (changed.length === 0) blockers.push('Chưa có mặt hàng nào chênh lệch so với tồn hệ thống.');
+  // Lý do chưa gửi được, ngoài các dòng cần sửa (đếm riêng ở `problemCount`)
+  const notices: string[] = [];
+  if (changed.length === 0) notices.push('Chưa có mặt hàng nào chênh lệch so với tồn hệ thống.');
   if (changed.length > MAX_STOCK_COUNT_LINES)
-    blockers.push(`Có ${changed.length} dòng chênh lệch, mỗi đợt tối đa ${MAX_STOCK_COUNT_LINES}. Hãy chia thành nhiều đợt.`);
-  if (problems.length > 0) {
-    const listed = problems
-      .slice(0, STOCK_COUNT_LISTED_PROBLEMS)
-      .map((l) => `${l.item.itemCode} (${getLineProblem(l)})`)
-      .join('; ');
-    const rest = problems.length - STOCK_COUNT_LISTED_PROBLEMS;
-    blockers.push(`Cần sửa ${problems.length} dòng: ${listed}${rest > 0 ? ` và ${rest} dòng khác` : ''}.`);
-  }
-  if (missingIds.length > 0) blockers.push(`${missingIds.length} mặt hàng đã nhập số không còn trong danh sách này.`);
-  if (reason.trim().length < REASON_MIN_LENGTH) blockers.push(`Nhập lý do ít nhất ${REASON_MIN_LENGTH} ký tự.`);
+    notices.push(`Có ${changed.length} dòng chênh lệch, mỗi đợt tối đa ${MAX_STOCK_COUNT_LINES}. Hãy chia thành nhiều đợt.`);
+  if (missingIds.length > 0) notices.push(`${missingIds.length} mặt hàng đã nhập số không còn trong danh sách này.`);
+  if (reason.trim().length < REASON_MIN_LENGTH) notices.push(`Nhập lý do ít nhất ${REASON_MIN_LENGTH} ký tự.`);
+  const canSubmit = notices.length === 0 && problems.length === 0;
 
   const resetPaging = () => setVisible(STOCK_COUNT_PAGE_SIZE);
+  const changeView = (next: StockCountView) => {
+    setView(next);
+    setPinned(new Set(next === 'all' ? [] : lines.filter((l) => belongsTo(next, l)).map((l) => l.item.id)));
+    resetPaging();
+  };
 
   return {
     reason,
     search,
-    onlyEntered,
+    view,
     filters,
     filterGroups,
     query,
@@ -133,9 +133,11 @@ export function useStockCountSheet() {
     rows,
     visible,
     changed,
-    enteredCount: Object.keys(drafts).length,
+    countedCount: lines.filter(isCounted).length,
+    problemCount: problems.length,
     missingIds,
-    blockers,
+    notices,
+    canSubmit,
     importErrors,
     result,
     pending: count.pending,
@@ -150,16 +152,29 @@ export function useStockCountSheet() {
       setFilters(value);
       resetPaging();
     },
-    toggleOnlyEntered: () => {
-      setOnlyEntered((v) => !v);
-      resetPaging();
+    changeView,
+    // Bỏ tìm và lọc để dòng lỗi nào cũng hiện
+    showProblems: () => {
+      setSearch('');
+      setFilters({});
+      changeView('fix');
+    },
+    brandOf: (itemId: number) => {
+      const brand = brandByItemId.get(itemId);
+      return brand === STOCK_COUNT_NO_BRAND ? undefined : brand;
     },
     showMore: () => setVisible((n) => n + STOCK_COUNT_PAGE_SIZE),
     closeImportErrors: () => setImportErrors([]),
     closeResult: () => setResult(null),
-    patch: (item: WarehouseItem, value: StockCountPatch) =>
-      setDrafts((all) => ({ ...all, [item.id]: patchStockCountDraft(all[item.id], item, value) })),
-    discard: (ids: number[]) => setDrafts((all) => Object.fromEntries(Object.entries(all).filter(([id]) => !ids.includes(Number(id))))),
+    patch: (item: WarehouseItem, value: StockCountPatch) => {
+      setDrafts((all) => ({ ...all, [item.id]: patchStockCountDraft(all[item.id], item, value) }));
+      // Dòng đang gõ ở tab "Đã đếm"/"Cần sửa" được giữ lại trong tab
+      if (view !== 'all' && !pinned.has(item.id)) setPinned((ids) => new Set(ids).add(item.id));
+    },
+    discard: (ids: number[]) => {
+      setDrafts((all) => Object.fromEntries(Object.entries(all).filter(([id]) => !ids.includes(Number(id)))));
+      setPinned((kept) => new Set([...kept].filter((id) => !ids.includes(id))));
+    },
     downloadTemplate: () => {
       downloadStockCountTemplate(matched).catch(() => toast.error('Không tạo được file mẫu.'));
     },
@@ -172,7 +187,8 @@ export function useStockCountSheet() {
           return;
         }
         setDrafts((all) => ({ ...all, ...parsed.drafts }));
-        setOnlyEntered(true);
+        setView('counted');
+        setPinned(new Set(Object.keys(parsed.drafts).map(Number)));
         resetPaging();
         toast.success(`Đã nạp số đếm của ${Object.keys(parsed.drafts).length} mặt hàng`);
       } catch {
@@ -180,7 +196,7 @@ export function useStockCountSheet() {
       }
     },
     submit: () => {
-      if (blockers.length > 0) return;
+      if (!canSubmit) return;
       setResult(null);
       count.submit(buildStockCountPayload(reason, lines));
     },
