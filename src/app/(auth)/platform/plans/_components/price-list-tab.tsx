@@ -8,21 +8,20 @@ import type { PricingCycle, PricingPlan } from '@/types';
 import { retailGroups } from '@/utils';
 import { ListState } from '../../_components/states';
 import { FREE_PLAN_CODE } from '../../_constants/platform.constants';
-import { CYCLES, priceOf, priceText, retailTotal, taxOf } from './plan-data';
+import { CYCLES, priceOf, priceText, limitText, retailTotal, taxOf } from './plan-data';
 
-const LIMIT_ROWS = ['hr', 'project', 'task', 'customer', 'doc', 'accounting', 'chat', 'attendance', 'map', 'news', 'quotation_save'];
+const LIMIT_ROWS = ['hr', 'project', 'task', 'customer', 'doc', 'accounting', 'chat', 'attendance', 'map', 'quotation_save'];
 const LIMIT_NAMES: Record<string, string> = {
   hr: 'Nhân sự',
-  project: 'Dự án / công trình',
+  project: 'Dự án',
   task: 'Công việc',
-  customer: 'Khách hàng, đối tác',
-  doc: 'Lưu trữ tài liệu',
+  customer: 'Khách hàng',
+  doc: 'Dung lượng lưu trữ',
   accounting: 'Chứng từ kế toán',
   chat: 'Nhắn tin',
-  attendance: 'Chấm công, đơn từ, sáng kiến',
-  map: 'Bản đồ trực tiếp',
-  news: 'Tin tức',
-  quotation_save: 'Lưu báo giá mỗi dự án',
+  attendance: 'Chấm công & Đơn từ',
+  map: 'Bản đồ',
+  quotation_save: 'Lưu báo giá (mỗi dự án)',
 };
 
 type Row = { key: string; name: string; cells: ReactNode[] };
@@ -118,7 +117,12 @@ export function PriceListTab({ plans, loading, error, onRetry }: { plans: Pricin
   const limitRows: Row[] = LIMIT_ROWS.map((key) => ({
     key,
     name: LIMIT_NAMES[key],
-    cells: shown.map((p) => p.limits.find((l) => l.limitKey === key)?.label ?? 'Không giới hạn'),
+    cells: shown.map((p) => {
+      const l = p.limits.find((x) => x.limitKey === key);
+      // Có số thì tự ghép cho gọn; không có số thì dùng chữ của hệ thống (vd "Theo số nhân sự")
+      if (l?.limitValue == null) return l?.label ?? 'Không giới hạn';
+      return `${limitText(l.limitValue, key === 'customer' ? 'khách hàng' : l.unit)}${l.perMonth ? ' / tháng' : ''}`;
+    }),
   }));
   const priceRows: Row[] = [
     ...CYCLES.map((c) => ({
@@ -129,12 +133,12 @@ export function PriceListTab({ plans, loading, error, onRetry }: { plans: Pricin
         return (
           <>
             {priceText(priceOf(p, c.value))}
-            {!!tax && <span className="block whitespace-normal text-xs text-slate-500">Có thuế <span className="whitespace-nowrap">+{priceText(tax)}</span></span>}
+            {!!tax && <span className="block whitespace-normal text-xs text-slate-500">Kế toán thuế <span className="whitespace-nowrap">+{priceText(tax)}</span></span>}
           </>
         );
       }),
     })),
-    { key: 'first', name: 'Tháng đầu khi mua mới', cells: shown.map((p) => (p.firstMonthOffPct ? priceText((priceOf(p, 'm') * (100 - p.firstMonthOffPct)) / 100) : '—')) },
+    { key: 'first', name: 'Tháng đầu (khách mới)', cells: shown.map((p) => (p.firstMonthOffPct ? priceText((priceOf(p, 'm') * (100 - p.firstMonthOffPct)) / 100) : '—')) },
   ];
   const retailRows: Row[] = [
     ...retail.sold.map((m) => ({
@@ -144,25 +148,25 @@ export function PriceListTab({ plans, loading, error, onRetry }: { plans: Pricin
     })),
     {
       key: 'all',
-      name: 'Mua lẻ đủ các mục',
+      name: 'Mua lẻ tất cả',
       cells: paid.map((p) => priceText(retailTotal(prices, retail.sold.map((m) => m.key), p.code, cycle))),
     },
-    { key: 'combo', name: 'Trọn bộ', cells: paid.map((p) => priceText(priceOf(p, cycle))) },
+    { key: 'combo', name: 'Gói combo', cells: paid.map((p) => priceText(priceOf(p, cycle))) },
   ];
 
   return (
     <div className="flex flex-col gap-6">
-      <Section title="Giới hạn theo gói" note="Mục ghi “/ tháng” đếm lại mỗi tháng, tính từ ngày đăng ký.">
-        <Matrix caption="Giới hạn theo gói" columns={names} rows={limitRows} />
+      <Section title="Hạn mức từng gói" note="Số có “/ tháng” được tính lại mỗi tháng, kể từ ngày đăng ký.">
+        <Matrix caption="Hạn mức từng gói" columns={names} rows={limitRows} />
       </Section>
 
-      <Section title="Giá trọn bộ" note="Dòng “Có thuế” là phần cộng thêm khi dùng kế toán có thuế.">
-        <Matrix caption="Giá trọn bộ" money columns={names} rows={priceRows} />
+      <Section title="Giá gói combo" note="“Kế toán thuế”: số tiền trả thêm nếu dùng kế toán có thuế.">
+        <Matrix caption="Giá gói combo" money columns={names} rows={priceRows} />
       </Section>
 
       <Section
-        title="Giá mua lẻ phân hệ"
-        note={`Phân hệ không mua dùng ở mức gói Cu. Tặng kèm: ${retail.gifts.join(', ')}.`}
+        title="Giá mua lẻ"
+        note={`Phân hệ không mua chỉ dùng được ở mức gói Cu.${retail.gifts.length ? ` Tặng kèm: ${retail.gifts.join(', ')}.` : ''}`}
         aside={
           <div className="w-full md:w-44">
             <Select label="Chu kỳ" value={cycle} onChange={(v) => setCycle(v as PricingCycle)} options={CYCLES.map((c) => ({ value: c.value, label: c.label }))} />
@@ -172,7 +176,7 @@ export function PriceListTab({ plans, loading, error, onRetry }: { plans: Pricin
         <Matrix caption="Giá mua lẻ phân hệ" money columns={paid.map((p) => p.name)} rows={retailRows} />
       </Section>
 
-      <Section title="Mua thêm hạn mức" note="Tính theo tháng, dùng chung cho mọi gói.">
+      <Section title="Mua thêm hạn mức" note="Trả theo tháng, áp dụng cho mọi gói.">
         <ul className="divide-y divide-slate-100 rounded-block border border-slate-200/80">
           {(addons.data ?? [])
             .filter((a) => a.active)

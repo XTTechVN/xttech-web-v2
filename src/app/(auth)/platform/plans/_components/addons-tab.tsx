@@ -45,7 +45,7 @@ function AddonForm({
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!d.moduleKey) return setError('Chọn phân hệ.');
-    if (!d.unitLabel.trim()) return setError('Nhập tên mục mua thêm, ví dụ "Thêm +3 nhân sự".');
+    if (!d.unitLabel.trim()) return setError('Nhập tên mục mua thêm, ví dụ "+3 nhân sự".');
     if (d.quantity < 1) return setError('Số lượng cộng thêm phải từ 1.');
     onSave({ ...d, limitKey: d.moduleKey, unitLabel: d.unitLabel.trim() });
   };
@@ -63,7 +63,7 @@ function AddonForm({
           />
           <Input
             label="Tên mục *"
-            placeholder="vd: Thêm +3 nhân sự"
+            placeholder="vd: +3 nhân sự"
             value={d.unitLabel}
             onChange={(e) => setD({ ...d, unitLabel: e.target.value })}
             error={error}
@@ -89,7 +89,7 @@ function AddonForm({
               fullWidth
             />
           </div>
-          <Textarea label="Tác dụng" rows={2} value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} fullWidth />
+          <Textarea label="Khi nào nên mua" rows={2} value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} fullWidth />
           <DrawerSection title="Bán ra">
             <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
               <span className="min-w-0">
@@ -154,7 +154,7 @@ export function AddonsTab() {
     { key: 'price', header: 'Giá mỗi tháng', className: 'tabular-nums', render: (a) => priceText(a.priceMonth) },
     {
       key: 'effect',
-      header: 'Tác dụng',
+      header: 'Khi nào nên mua',
       wide: true,
       className: 'max-w-96',
       render: (a) => <span className="block truncate text-slate-600">{a.description}</span>,

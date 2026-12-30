@@ -76,7 +76,7 @@ function PlanForm({
           <Input label="Tên gói *" value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} error={error} fullWidth />
           <Textarea label="Mô tả ngắn" rows={2} value={p.description} onChange={(e) => setP({ ...p, description: e.target.value })} fullWidth />
 
-          <DrawerSection title="Giá trọn bộ (đ)">
+          <DrawerSection title="Giá gói (đ)">
             <div className="grid grid-cols-2 gap-3">
               {CYCLES.map((c) => (
                 <Input
@@ -94,7 +94,7 @@ function PlanForm({
           </DrawerSection>
 
           <Input
-            label="Giảm khi mua tháng đầu (%)"
+            label="Giảm giá tháng đầu (%)"
             type="number"
             inputMode="numeric"
             min={0}
@@ -218,7 +218,7 @@ export function PlanDrawer({ plan, modules, saving, onClose, onSave }: Props) {
 
               <section aria-labelledby="plan-price">
                 <h3 id="plan-price" className="mb-2 text-sm font-medium text-slate-900">
-                  Giá trọn bộ
+                  Giá gói
                 </h3>
                 <table className="w-full text-sm">
                   <caption className="sr-only">Giá theo chu kỳ</caption>
@@ -235,7 +235,7 @@ export function PlanDrawer({ plan, modules, saving, onClose, onSave }: Props) {
                       </th>
                       {hasTax(plan) && (
                         <th scope="col" className="py-2 text-right font-normal">
-                          Phụ thu kế toán có thuế
+                          Thêm nếu có kế toán thuế
                         </th>
                       )}
                     </tr>
@@ -259,7 +259,7 @@ export function PlanDrawer({ plan, modules, saving, onClose, onSave }: Props) {
                 </table>
                 {plan.firstMonthOffPct > 0 && priceOf(plan, 'm') > 0 && (
                   <p className="mt-2 text-xs text-slate-500">
-                    Mua tháng đầu: {priceText(Math.round((priceOf(plan, 'm') * (100 - plan.firstMonthOffPct)) / 100))} (giảm {plan.firstMonthOffPct}{' '}
+                    Tháng đầu: {priceText(Math.round((priceOf(plan, 'm') * (100 - plan.firstMonthOffPct)) / 100))} (giảm {plan.firstMonthOffPct}{' '}
                     %)
                   </p>
                 )}
@@ -267,10 +267,10 @@ export function PlanDrawer({ plan, modules, saving, onClose, onSave }: Props) {
 
               <section aria-labelledby="plan-limits">
                 <h3 id="plan-limits" className="mb-2 text-sm font-medium text-slate-900">
-                  Hạn mức theo phân hệ
+                  Hạn mức
                 </h3>
                 <table className="w-full text-sm">
-                  <caption className="sr-only">Hạn mức theo phân hệ</caption>
+                  <caption className="sr-only">Hạn mức</caption>
                   <thead>
                     <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
                       <th scope="col" className="py-2 pr-3 font-normal">

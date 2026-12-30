@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Tag } from '@/components-remake';
 import { getPlatformOrgAssistant, updatePlatformOrgAssistant } from '@/actions';
@@ -14,8 +14,8 @@ const BLOCKED: Record<PlatformAssistantBlockedReason, string> = {
   inactive: 'Doanh nghiệp đang ngưng hoạt động nên không bật được.',
 };
 
-// Khối Trợ lý AI ở trang tổng quan: quản trị nền tảng bật/tắt cho từng doanh nghiệp, có hiệu lực ngay
-export function AssistantBlock({ orgId, standard }: { orgId: number; standard: boolean }) {
+// Bật/tắt trợ lý (có hiệu lực ngay) và cài đặt riêng của doanh nghiệp; `children` nằm giữa hai khối
+export function AssistantBlock({ orgId, standard, children }: { orgId: number; standard: boolean; children?: ReactNode }) {
   const qc = useQueryClient();
   const [consent, setConsent] = useState(false);
   const queryKey = ['platform-org-assistant', orgId];
@@ -35,55 +35,58 @@ export function AssistantBlock({ orgId, standard }: { orgId: number; standard: b
   const needsConsent = !!s && !s.enabled && s.requiresConsent && !s.blockedReason;
 
   return (
-    <section aria-labelledby="org-assistant" className="overflow-hidden rounded-block border border-slate-200/80 bg-white">
-      <div className="flex items-center justify-between gap-3 px-4 py-3">
-        <h2 id="org-assistant" className="text-sm font-semibold text-slate-900">
-          Trợ lý AI
-        </h2>
-        {s && <Tag tone={s.enabled ? 'green' : 'slate'}>{s.enabled ? 'Đang bật' : 'Đang tắt'}</Tag>}
-      </div>
-      <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 text-sm">
-        {status.isLoading && <div className="h-16 animate-pulse bg-slate-50" aria-busy="true" />}
-        {status.isError && (
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-slate-500">Không tải được trạng thái.</p>
-            <Button variant="outline" onClick={() => status.refetch()}>
-              Thử lại
-            </Button>
-          </div>
-        )}
-        {s && (
-          <>
-            <p className="text-slate-500">
+    <>
+      <section aria-labelledby="org-assistant" className="rounded-block border border-slate-200/80 bg-white p-4 text-sm">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 id="org-assistant" className="text-base font-semibold text-slate-900">
+                Trợ lý AI
+              </h2>
+              {s && <Tag tone={s.enabled ? 'green' : 'slate'}>{s.enabled ? 'Đang bật' : 'Đang tắt'}</Tag>}
+            </div>
+            <p className="mt-1 text-slate-500">
               {ASSISTANT_NAME} trả lời hướng dẫn, tra cứu và soạn phiếu để người dùng xác nhận. Tắt thì nút trợ lý ẩn khỏi doanh nghiệp này.
             </p>
-            {!s.providerConfigured && (
-              <p className="rounded-control bg-amber-50 px-3 py-2 text-amber-800">
-                Máy chủ chưa có khóa AI: bật được nhưng người dùng chưa nhắn được.
-              </p>
-            )}
-            {s.blockedReason && <p className="text-slate-500">{BLOCKED[s.blockedReason]}</p>}
-            {needsConsent && (
-              <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-control border border-slate-200 px-3 py-2">
-                <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="size-5 flex-none accent-primary" />
-                <span className="text-slate-900">Doanh nghiệp này đã đồng ý cho xử lý dữ liệu qua dịch vụ AI (Google).</span>
-              </label>
-            )}
-            {s.enabled ? (
-              <Button variant="outline" className="self-end" loading={toggle.isPending} onClick={() => toggle.mutate(false)}>
-                Tắt trợ lý
+            {s?.blockedReason && <p className="mt-1 text-slate-500">{BLOCKED[s.blockedReason]}</p>}
+          </div>
+          {status.isLoading && <div className="h-11 w-40 flex-none animate-pulse rounded-control bg-slate-100" aria-busy="true" />}
+          {status.isError && (
+            <div className="flex flex-none items-center gap-3">
+              <p className="text-slate-500">Không tải được trạng thái.</p>
+              <Button variant="outline" onClick={() => status.refetch()}>
+                Thử lại
               </Button>
-            ) : (
-              !s.blockedReason && (
-                <Button className="self-end" loading={toggle.isPending} disabled={needsConsent && !consent} onClick={() => toggle.mutate(true)}>
-                  Bật trợ lý
+            </div>
+          )}
+          {s && (
+            <div className="flex flex-col gap-3 lg:flex-none lg:flex-row lg:items-center">
+              {needsConsent && (
+                <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-control border border-slate-200 px-3 py-2 lg:max-w-sm">
+                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="size-5 flex-none accent-primary" />
+                  <span className="text-slate-900">Doanh nghiệp này đã đồng ý cho xử lý dữ liệu qua dịch vụ AI (Google).</span>
+                </label>
+              )}
+              {s.enabled ? (
+                <Button variant="outline" className="self-end lg:self-auto" loading={toggle.isPending} onClick={() => toggle.mutate(false)}>
+                  Tắt trợ lý
                 </Button>
-              )
-            )}
-          </>
+              ) : (
+                !s.blockedReason && (
+                  <Button className="self-end lg:self-auto" loading={toggle.isPending} disabled={needsConsent && !consent} onClick={() => toggle.mutate(true)}>
+                    Bật trợ lý
+                  </Button>
+                )
+              )}
+            </div>
+          )}
+        </div>
+        {s && !s.providerConfigured && (
+          <p className="mt-3 rounded-control bg-amber-50 px-3 py-2 text-amber-800">Máy chủ chưa có khóa AI: bật được nhưng người dùng chưa nhắn được.</p>
         )}
-      </div>
+      </section>
+      {children}
       {s && <AssistantSettings key={orgId} orgId={orgId} status={s} />}
-    </section>
+    </>
   );
 }

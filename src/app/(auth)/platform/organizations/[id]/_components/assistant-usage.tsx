@@ -20,31 +20,39 @@ const toolLabel = (name: string) => {
 };
 
 function Report({ data }: { data: PlatformAssistantUsage }) {
-  const rows: [string, string][] = [
-    ['Tin người dùng gửi', count(data.userMessages)],
-    ['Người đã dùng', count(data.activeUsers)],
-    ['Chi phí ước tính', `${usd(data.costUsd)} / ${usd(data.budgetUsd)}`],
-    ['Câu trả lời', `${count(data.answers)} (lỗi ${count(data.failedAnswers)})`],
-    ['Thời gian trả lời trung bình', data.averageLatencyMs === null ? '–' : `${(data.averageLatencyMs / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây`],
-    ['Được chấm', `${count(data.ratedUp)} đúng, ${count(data.ratedDown)} sai`],
-  ];
+  const used = data.budgetUsd > 0 ? Math.round((data.costUsd / data.budgetUsd) * 100) : null;
   const overBudget = data.budgetUsd > 0 && data.costUsd >= data.budgetUsd * WARN_RATIO;
+  const tiles: { label: string; value: string; note?: string }[] = [
+    { label: 'Tin người dùng gửi', value: count(data.userMessages) },
+    { label: 'Người đã dùng', value: count(data.activeUsers) },
+    { label: 'Chi phí ước tính', value: usd(data.costUsd), note: `Ngân sách ${usd(data.budgetUsd)}` },
+    { label: 'Câu trả lời', value: count(data.answers), note: `${count(data.failedAnswers)} lỗi` },
+    { label: 'Trả lời trung bình', value: data.averageLatencyMs === null ? '–' : `${(data.averageLatencyMs / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây` },
+    { label: 'Được chấm đúng', value: count(data.ratedUp), note: `${count(data.ratedDown)} chấm sai` },
+  ];
 
   return (
     <>
       {overBudget && (
-        <p className="border-t border-slate-100 bg-amber-50 px-4 py-2 text-sm text-amber-800">
-          Chi phí đã đạt {Math.round((data.costUsd / data.budgetUsd) * 100)}% ngân sách tháng.
-        </p>
+        <p className="border-t border-slate-100 bg-amber-50 px-4 py-2 text-sm text-amber-800">Chi phí đã đạt {used}% ngân sách tháng.</p>
       )}
-      <dl className="divide-y divide-slate-100 border-t border-slate-100">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex min-h-11 items-center justify-between gap-4 px-4 py-2 text-sm">
-            <dt className="text-slate-500">{label}</dt>
-            <dd className="text-right tabular-nums text-slate-900">{value}</dd>
+      <dl className="grid grid-cols-2 gap-px border-t border-slate-100 bg-slate-100 lg:grid-cols-3">
+        {tiles.map((tile) => (
+          <div key={tile.label} className="flex flex-col gap-1 bg-white p-4">
+            <dt className="text-sm text-slate-500">{tile.label}</dt>
+            <dd className="font-heading text-xl font-semibold tabular-nums text-slate-900">{tile.value}</dd>
+            {tile.note && <dd className="text-xs tabular-nums text-slate-500">{tile.note}</dd>}
           </div>
         ))}
       </dl>
+      {used !== null && (
+        <div className="border-t border-slate-100 px-4 py-3">
+          <div className="h-2 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+            <div className={`h-full rounded-full ${overBudget ? 'bg-amber-500' : 'bg-primary'}`} style={{ width: `${Math.min(100, used)}%` }} />
+          </div>
+          <p className="mt-1 text-xs text-slate-500">Đã dùng {used}% ngân sách tháng</p>
+        </div>
+      )}
       {data.downReasons.length > 0 && (
         <p className="border-t border-slate-100 px-4 py-2 text-sm text-slate-600">
           Lý do chấm sai:{' '}
@@ -106,12 +114,8 @@ export function AssistantUsage({ orgId, standard }: { orgId: number; standard: b
           </Button>
         </div>
       )}
-      {data &&
-        (data.userMessages || data.answers ? (
-          <Report data={data} />
-        ) : (
-          <p className="border-t border-slate-100 px-4 py-6 text-center text-sm text-slate-500">Tháng này chưa dùng trợ lý.</p>
-        ))}
+      {data && <Report data={data} />}
+      {data && !data.userMessages && !data.answers && <p className="border-t border-slate-100 px-4 py-3 text-sm text-slate-500">Tháng này chưa dùng trợ lý.</p>}
     </section>
   );
 }

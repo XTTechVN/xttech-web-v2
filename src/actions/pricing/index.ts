@@ -27,6 +27,7 @@ export const updatePricingPlan = async (id: number, data: PricingPlanInput): Pro
 export const getPricingModules = async (): Promise<PricingModule[]> => (await api.get(`${BASE}/modules`)).data;
 
 export const getRetailPrices = async (): Promise<RetailPrice[]> => (await api.get(`${BASE}/retail-prices`)).data;
+export const updateRetailPrices = async (items: RetailPrice[]): Promise<RetailPrice[]> => (await api.put(`${BASE}/retail-prices`, items)).data;
 
 export const getPricingAddons = async (): Promise<PricingAddon[]> => (await api.get(`${BASE}/addons`)).data;
 

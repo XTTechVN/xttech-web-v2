@@ -12,10 +12,15 @@ import { ListState } from '../../_components/states';
 
 const TABS = [
   { value: '', label: 'Tổng quan' },
+  { value: '/plan', label: 'Gói dịch vụ' },
   { value: '/users', label: 'Người dùng' },
   { value: '/roles', label: 'Vai trò' },
   { value: '/audit', label: 'Nhật ký' },
+  { value: '/assistant', label: 'Trợ lý AI' },
 ];
+
+// Doanh nghiệp quản trị nền tảng không dùng gói dịch vụ và trợ lý
+const STANDARD_ONLY = ['/plan', '/assistant'];
 
 export default function PlatformOrganizationLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const id = use(params).id;
@@ -51,7 +56,7 @@ export default function PlatformOrganizationLayout({ children, params }: { child
       {orgs.data && !org && <ListState kind="empty" emptyText="Không tìm thấy doanh nghiệp này." />}
       {(org || orgs.isLoading) && (
         <>
-          <Tabs tabs={TABS} value={current} onChange={(v) => router.push(base + v)} label="Mục của doanh nghiệp" className="px-0" />
+          <Tabs tabs={org?.kind === 'standard' ? TABS : TABS.filter((t) => !STANDARD_ONLY.includes(t.value))} value={current} onChange={(v) => router.push(base + v)} label="Mục của doanh nghiệp" className="px-0" />
           {children}
         </>
       )}
