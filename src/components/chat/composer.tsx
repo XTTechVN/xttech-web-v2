@@ -5,6 +5,7 @@ import { AtSign, Ellipsis, ImagePlus, Mic, Paperclip, SendHorizontal, SquareSlas
 import { AnimatePresence, motion } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/utils/cn';
+import { pastedImages } from '@/utils/chat-clipboard';
 import { tapFeedback } from '@/utils/native-keyboard';
 import { NativeMedia } from '@/utils/native-media';
 import type { ChatItemKind, ChatItemRef, ChatLinkPreview, ChatMention, ChatProjectRef, ChatReplyRef, ChatRich } from '@/types';
@@ -12,6 +13,7 @@ import { ContextBar, ItemChip, ProjectChip, replyBarProps } from './composer-bar
 import { MediaPickerPanel, usePickedMedia } from './media-picker';
 import { LinkPreviewBar } from './link-preview';
 import { useLinkPreview, type LoadLinkPreview } from './use-link-preview';
+import { FileDropZone } from './file-drop-zone';
 import { StagedStrip, useStagedFiles, type Staged } from './composer-staged';
 import { ImageEditor } from './image-editor';
 import { SuggestPopup } from './suggest-popup';
@@ -56,6 +58,8 @@ interface Props {
   onTyping?: () => void;
   /** Trần mỗi tệp (khách thấp hơn nhân viên); bỏ trống thì dùng trần chung */
   maxFileBytes?: number;
+  /** Có tệp app khác chia sẻ vào cuộc này: lấy một lần (lần sau trả null) rồi đưa vào hàng chờ như nút "Ảnh" */
+  takeShared?: () => File[] | null;
 }
 
 const TOOL_BTN =
@@ -64,7 +68,7 @@ const FADE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity
 const BAR_BTN =
   'inline-flex size-11 flex-none items-center justify-center rounded-control text-slate-600 transition active:bg-primary/10 disabled:text-slate-300 md:size-9 md:hover:bg-slate-100 md:hover:text-primary md:disabled:hover:bg-transparent';
 
-export function Composer({ disabled, disabledReason, error, onSend, onAttach, onQueue, onSendVoice, editing, replyTo, onCancelReply, mentionables, apex, searchProjects, searchItems, onNotice, onTyping, loadPreview, maxFileBytes }: Props) {
+export function Composer({ disabled, disabledReason, error, onSend, onAttach, onQueue, onSendVoice, editing, replyTo, onCancelReply, mentionables, apex, searchProjects, searchItems, onNotice, onTyping, loadPreview, maxFileBytes, takeShared }: Props) {
   const [text, setText] = useState(editing?.initialText ?? '');
   const [caret, setCaret] = useState(0);
   const [sending, setSending] = useState(false);
@@ -290,6 +294,15 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
   const canVoice = !!onSendVoice && !editing && voiceSupported();
   const showMic = canVoice && !hasContent;
   const canAttach = (!!onAttach || !!onQueue) && !editing;
+  // Đang sửa tin thì chờ sửa xong. Hoãn một nhịp: effect chạy hai lần lúc gắn (StrictMode) sẽ dọn mất hàng chờ vừa thêm
+  useEffect(() => {
+    if (!takeShared || !canAttach) return;
+    queueMicrotask(() => {
+      const files = takeShared();
+      if (files) staged.add(files, { compress: true });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `staged` là đối tượng mới mỗi lần vẽ; `takeShared` chỉ trả tệp một lần
+  }, [takeShared, canAttach]);
   const canMention = !!mentionables?.length || (!!apex && !editing);
   const canCommand = !editing && (!!searchProjects || !!searchItems?.kinds.length);
   const hasToolbar = canAttach || canMention || canCommand || canVoice;
@@ -387,6 +400,8 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
           {error}
         </p>
       )}
+      {/* Kéo thả tệp: cùng hàng chờ với dán ảnh, ảnh được nén như nút Ảnh */}
+      <FileDropZone enabled={canAttach && !disabled && !sending} onFiles={(files) => staged.add(files, { compress: true })} />
       {staged.error && (
         <p role="alert" className="pb-1 text-sm text-red-600">
           {staged.error}
@@ -442,6 +457,13 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
               grow();
             }}
             onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
+            // Dán ảnh chụp màn hình / ảnh đã chép: vào dải xem trước như nút Ảnh, bấm Gửi mới gửi
+            onPaste={(e) => {
+              const images = canAttach && !disabled ? pastedImages(e.clipboardData) : [];
+              if (!images.length) return;
+              e.preventDefault();
+              staged.add(images, { compress: true });
+            }}
             onKeyDown={onKeyDown}
             className={cn(
               "max-h-[8.75rem] min-h-11 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-w-0 flex-1 resize-none rounded-[22px] border border-slate-300 bg-slate-100 px-4 py-2.5 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:ring-1 focus:ring-primary/30 disabled:opacity-60 md:max-h-[7.25rem] md:min-h-10 md:text-sm",

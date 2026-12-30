@@ -51,7 +51,7 @@ export function ConversationActionsSheet({ conversation, pinned, onClose, onTogg
             {pinned ? <PinOff size={20} aria-hidden /> : <Pin size={20} aria-hidden />}
             {pinned ? 'Bỏ ghim' : 'Ghim lên đầu'}
           </button>
-          {conversation && <MuteSelect key={conversation.id} conversation={conversation} className="flex-none bg-transparent [&>button]:min-h-12 [&>button>span:first-child]:text-slate-900 [&>button>span>span]:text-base" />}
+          {conversation && <MuteSelect key={conversation.id} conversation={conversation} className="flex-none bg-transparent [&>button]:min-h-12 [&>button>span:first-child]:text-slate-900 [&>button>span>span:first-child]:text-base" />}
           <button type="button" className={cn(ROW, 'text-red-600')} onClick={run(onClear)}>
             <Trash2 size={20} aria-hidden /> Xóa cuộc trò chuyện
           </button>

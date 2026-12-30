@@ -39,8 +39,24 @@ export function buildStockCountFilterGroups(brands: string[]): FilterGroup[] {
   return [TYPE_GROUP, { key: 'brand', label: 'Hãng', options: names.map((name) => ({ value: name, label: name })) }, ...STATE_GROUPS];
 }
 
-/** Số dòng lỗi liệt kê dưới nút gửi; còn lại chỉ nêu số lượng */
-export const STOCK_COUNT_LISTED_PROBLEMS = 5;
+/** Tab xem: mọi mặt hàng, dòng đã đếm, dòng còn thiếu giá hoặc có lỗi */
+export type StockCountView = 'all' | 'counted' | 'fix';
+
+export const STOCK_COUNT_VIEWS: { value: StockCountView; label: string }[] = [
+  { value: 'all', label: 'Tất cả' },
+  { value: 'counted', label: 'Đã đếm' },
+  { value: 'fix', label: 'Cần sửa' },
+];
+
+export const STOCK_COUNT_VIEW_EMPTY_TEXT: Record<Exclude<StockCountView, 'all'>, string> = {
+  counted: 'Chưa đếm mặt hàng nào.',
+  fix: 'Không có dòng nào cần sửa.',
+};
+
+/** Chừa chỗ cho thanh ghim đỉnh và đáy khi con trỏ được đưa tới ô */
+export const STOCK_COUNT_INPUT_SCROLL_MARGIN = 'scroll-mb-64 scroll-mt-32 lg:scroll-mb-40 lg:scroll-mt-28';
+
+export const STOCK_COUNT_REASON_SUGGESTIONS = ['Kiểm kê cuối tháng', 'Khai tồn đầu kỳ'];
 
 /** Tiêu đề cột của file Excel cân kho; khi đọc lại, so đúng theo tên cột */
 export const STOCK_COUNT_EXCEL_HEADERS = {

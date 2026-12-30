@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import { ArrowDown, ArrowLeft, CircleCheck, Copy, CornerUpLeft, Forward, Info, MessageCircle, Pencil, Phone, Undo2, Video } from 'lucide-react';
+import { ArrowDown, ArrowLeft, CircleCheck, Copy, CornerUpLeft, Forward, Info, MessageCircle, Pencil, Phone, Search, Undo2, Video } from 'lucide-react';
 import {
   chatErrorCode,
   getChatAttachment,
@@ -16,6 +17,7 @@ import {
 } from '@/actions/chat';
 import { Image as AntdImage } from 'antd';
 import { useShallow } from 'zustand/react/shallow';
+import { useMeStore } from '@/stores';
 import { Avatar } from '@/components';
 import { AnimatePresence } from 'motion/react';
 import { Button, IconAction, TabState } from '@/components-remake';
@@ -55,7 +57,7 @@ import { PendingMessage } from './pending-message';
 import { SelectionBar } from './selection-bar';
 import { useApex } from './use-apex';
 import { MessagesSkeleton } from './messages-skeleton';
-import { MessageSearchBar } from './message-search-bar';
+import { MessageSearchPanel } from './message-search-panel';
 import { useMessageSearch } from './use-message-search';
 
 interface Props {
@@ -74,8 +76,11 @@ interface Props {
   onToggleInfo?: () => void;
   /** Bấm khối ảnh + tên ở đầu khung: mở thông tin cuộc trò chuyện (có ô Tìm tin) */
   onOpenInfo?: () => void;
-  /** Tăng lên mỗi lần nơi khác (ngăn thông tin) yêu cầu mở thanh tìm tin */
-  searchSignal?: number;
+  /** Đang mở tìm tin; nơi gọi giữ trạng thái (ngăn thông tin cũng mở được) */
+  searchOpen?: boolean;
+  onSearchOpen?: (open: boolean) => void;
+  /** Cột bên phải để đặt khung tìm kiếm; không có (màn hẹp) thì phủ lên khung chat */
+  searchHost?: HTMLElement | null;
   /** Cửa sổ chat nhanh tự vẽ đầu khung riêng */
   hideHeader?: boolean;
   /** Avatar người gửi tròn hoàn toàn (cửa sổ chat nhỏ) */
@@ -84,6 +89,8 @@ interface Props {
   onMarkedRead?: () => void;
   /** Có thì menu tin có "Chuyển tiếp"; nơi gọi mở hộp chọn cuộc trò chuyện đích, gửi xong thì gọi `onDone` */
   onForward?: (messages: ChatMessageView[], onDone?: () => void) => void;
+  /** Tệp app khác chia sẻ vào cuộc này, chuyển cho ô soạn */
+  takeShared?: () => File[] | null;
 }
 
 const LOAD_OLDER_PX = 160;
@@ -108,9 +115,10 @@ const hasCopyText = (m: ChatMessageView) => !!m.text?.trim() && !m.file && !m.ca
 // Khớp EDIT_WINDOW ở máy chủ (chat_message.py)
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
 
-export function ConversationView({ conversation, meId, canSend, onlineIds, onBack, onCall, canViewProjects, infoOpen, onToggleInfo, onOpenInfo, searchSignal = 0, hideHeader, roundAvatars, onMarkedRead, onForward }: Props) {
+export function ConversationView({ conversation, meId, canSend, onlineIds, onBack, onCall, canViewProjects, infoOpen, onToggleInfo, onOpenInfo, searchOpen = false, onSearchOpen, searchHost, hideHeader, roundAvatars, onMarkedRead, onForward, takeShared }: Props) {
   const queryClient = useQueryClient();
   const { can } = useCan();
+  const meAvatar = useMeStore((s) => s.me?.user?.avatar);
   // Loại bản ghi người này được xem: quyết định lệnh nào hiện và thẻ nào bấm mở được
   const itemKinds = useMemo(() => CHAT_ITEM_ORDER.filter((k) => can(CHAT_ITEM_KINDS[k].permission)), [can]);
   const canOpenItem = (kind: ChatItemKind) => itemKinds.includes(kind);
@@ -129,15 +137,7 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
   const [bulkRecalling, setBulkRecalling] = useState(false);
   const [replyTo, setReplyTo] = useState<ChatReplyRef | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const [searchOpen, setSearchOpen] = useState(false);
-  // Có yêu cầu tìm mới từ ngăn thông tin thì mở thanh tìm (đổi state ngay trong lúc render theo mẫu của React, không dùng effect)
-  const [seenSearchSignal, setSeenSearchSignal] = useState(searchSignal);
-  if (seenSearchSignal !== searchSignal) {
-    setSeenSearchSignal(searchSignal);
-    setSearchOpen(true);
-  }
   const [searchText, setSearchText] = useState('');
-  const [cursor, setCursor] = useState({ q: '', i: 0 });
   const name = titleOf(conversation);
   const avatar = avatarOf(conversation);
   const isGroup = conversation.kind !== 'direct';
@@ -404,23 +404,34 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
 
   const debouncedQuery = useDebounce(searchText, 250);
   const search = useMessageSearch(conversation, searchOpen, debouncedQuery, messages);
-  const resultIndex = cursor.q === debouncedQuery ? Math.min(cursor.i, Math.max(0, search.results.length - 1)) : 0;
-  const goToResult = (i: number) => {
-    const hit = search.results[i];
-    if (!hit) return;
-    setCursor({ q: debouncedQuery, i });
-    void jumpTo(hit.id);
-  };
-  const firstHitId = search.results[0]?.id;
-  // Gõ xong từ khóa thì nhảy tới kết quả mới nhất (chỉ tác động DOM, không đặt state)
-  useEffect(() => {
-    if (searchOpen && firstHitId) void jumpTo(firstHitId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ khi từ khóa đổi hoặc tìm ra kết quả đầu tiên
-  }, [debouncedQuery, firstHitId]);
-  const closeSearch = () => {
-    setSearchOpen(false);
-    setSearchText('');
-  };
+  const searchSenders = [
+    { value: meId, label: 'Bạn', avatar: meAvatar ? getFileUrl(meAvatar) : undefined },
+    ...[...conversation.members, ...(conversation.peer ? [conversation.peer] : [])].map((m) => ({
+      value: m.id,
+      label: m.fullName || 'Người dùng',
+      avatar: m.avatar ? getFileUrl(m.avatar) : undefined,
+    })),
+    ...conversation.guests.map((g) => ({ value: `g:${g.id}`, label: g.displayName })),
+  ];
+  const searchPanel = searchOpen && !hideHeader && (
+    <MessageSearchPanel
+      query={searchText}
+      onQuery={setSearchText}
+      results={search.results}
+      searching={search.scanning || searchText !== debouncedQuery}
+      senders={searchSenders}
+      now={now}
+      onPick={(messageId) => {
+        // Màn hẹp: khung tìm đang che tin nhắn nên đóng lại, từ khóa vẫn giữ cho lần mở sau
+        if (!searchHost) onSearchOpen?.(false);
+        void jumpTo(messageId);
+      }}
+      onClose={() => {
+        setSearchText('');
+        onSearchOpen?.(false);
+      }}
+    />
+  );
 
   // Mốc giờ để ẩn nút "Sửa" khi hết 15 phút
   useEffect(() => {
@@ -591,7 +602,7 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
   const hasNewBelow = !atBottom && lastId > seenId && messages[messages.length - 1]?.senderId !== meId;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div data-drop-zone className="relative flex h-full min-h-0 flex-col">
       {!hideHeader && (
       <header className="flex flex-none items-center gap-1 border-b border-slate-200 bg-white px-2 py-2 md:px-4">
         <button
@@ -635,6 +646,11 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
             </IconAction>
           </>
         )}
+        {onSearchOpen && (
+          <IconAction label="Tìm trong cuộc trò chuyện" aria-pressed={searchOpen} onClick={() => onSearchOpen(!searchOpen)} className="size-9 text-primary">
+            <Search size={20} />
+          </IconAction>
+        )}
         {onToggleInfo && (
           // Màn rộng: ẩn/hiện cột bên phải; màn hẹp: mở ngăn thông tin, như bấm vào tên
           <IconAction label={infoOpen ? 'Ẩn thông tin' : 'Xem thông tin'} aria-pressed={infoOpen} onClick={onToggleInfo} className="size-9 text-primary">
@@ -644,19 +660,7 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
       </header>
       )}
 
-      {searchOpen && !hideHeader && (
-        <MessageSearchBar
-          query={searchText}
-          onQuery={setSearchText}
-          total={search.results.length}
-          index={resultIndex}
-          scanning={search.scanning}
-          pending={searchText !== debouncedQuery}
-          onOlder={() => goToResult(Math.min(resultIndex + 1, search.results.length - 1))}
-          onNewer={() => goToResult(Math.max(resultIndex - 1, 0))}
-          onClose={closeSearch}
-        />
-      )}
+      {searchPanel && (searchHost ? createPortal(searchPanel, searchHost) : <div className="absolute inset-0 z-30">{searchPanel}</div>)}
 
       <div className="relative min-h-0 flex-1">
         {isEmptyChat && (
@@ -819,6 +823,7 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
         searchItems={!isGuestRoom && itemKinds.length > 0 ? { kinds: itemKinds, search: searchChatItems } : undefined}
         onNotice={setSendError}
         loadPreview={canSend && readable ? loadLinkPreview : undefined}
+        takeShared={takeShared}
       />
       </div>
       <MessageHistoryDrawer conversation={conversation} message={historyOf} onClose={() => setHistoryOf(null)} />

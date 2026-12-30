@@ -7,6 +7,7 @@ import { getPlatformOrgAssistant, updatePlatformOrgAssistant } from '@/actions';
 import { showErrorToast, showSuccessToast } from '@/utils';
 import { ASSISTANT_NAME } from '@/config/assistant';
 import type { PlatformAssistantBlockedReason } from '@/types';
+import { AssistantCostRow } from './assistant-cost-row';
 import { AssistantSettings } from './assistant-settings';
 import { SettingRow } from './setting-row';
 
@@ -15,7 +16,7 @@ const BLOCKED: Record<PlatformAssistantBlockedReason, string> = {
   inactive: 'Doanh nghiệp đang ngưng hoạt động nên không bật được.',
 };
 
-// Khung trợ lý: bật/tắt (có hiệu lực ngay) và các nhóm chức năng đang bật; số liệu nằm ở hàng ô phía trên
+// Khung trợ lý: bật/tắt (có hiệu lực ngay), chi phí tháng, số nhóm chức năng đang bật (chỉnh trong ngăn)
 export function AssistantBlock({ orgId }: { orgId: number }) {
   const qc = useQueryClient();
   const [consent, setConsent] = useState(false);
@@ -67,27 +68,18 @@ export function AssistantBlock({ orgId }: { orgId: number }) {
       )}
       {s?.blockedReason && <p className="px-4 py-3 text-sm text-slate-500">{BLOCKED[s.blockedReason]}</p>}
       {s && !s.providerConfigured && <p className="bg-amber-50 px-4 py-2 text-sm text-amber-800">Máy chủ chưa có khóa AI: người dùng chưa nhắn được.</p>}
+      <AssistantCostRow orgId={orgId} />
       {s && (
-        <div className="px-4 py-3">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs tabular-nums text-slate-500">
-              Nhóm chức năng {s.modules.length - off} / {s.modules.length}
-            </p>
-            <button type="button" onClick={() => setEditing(true)} className="-my-2 -mr-2 min-h-11 cursor-pointer rounded-control px-2 text-xs font-medium text-primary hover:bg-slate-50">
+        <div className="flex min-h-14 items-center justify-between gap-3 px-4 py-2 text-sm">
+          <p className="min-w-0 text-slate-900">Nhóm chức năng được dùng</p>
+          <div className="flex flex-none items-center gap-1">
+            <span className="tabular-nums text-slate-600">
+              {s.modules.length - off} / {s.modules.length}
+            </span>
+            <button type="button" onClick={() => setEditing(true)} className="-mr-2 min-h-11 cursor-pointer rounded-control px-2 font-medium text-primary hover:bg-slate-50">
               Chỉnh
             </button>
           </div>
-          <ul className="mt-2 grid grid-cols-2 gap-x-4">
-            {s.modules.map((m) => {
-              const on = !m.lockedOff && !s.disabledModules.includes(m.key);
-              return (
-                <li key={m.key} title={`${m.label} · ${on ? 'đang bật' : 'đang tắt'}`} className="flex min-h-8 min-w-0 items-center gap-2 text-sm">
-                  <span aria-hidden="true" className={`size-2 flex-none rounded-full ${on ? 'bg-primary' : 'bg-slate-200'}`} />
-                  <span className={`min-w-0 ${on ? 'text-slate-700' : 'text-slate-400 line-through'}`}>{m.label}</span>
-                </li>
-              );
-            })}
-          </ul>
         </div>
       )}
       <Drawer isOpen={editing} onClose={close} label="Nhóm chức năng và ngân sách">

@@ -2,108 +2,87 @@
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChangePlanDrawer } from './change-plan-drawer';
-import { StatTile, TileAction } from './stat-tile';
+import { Button, Tag } from '@/components-remake';
+import { getOrgSubscription, getOrgSubscriptionAddons, getPricingAddons, getPricingModules, getPricingPlans, getRetailPrices } from '@/actions';
+import { moduleShortName } from '@/utils';
+import { LimitList, usedOf } from '@/components/subscription/limit-list';
+import { CYCLES, dateText, retailTotal } from '../../../plans/_components/plan-data';
 import { ListState } from '../../../_components/states';
-import { getOrgSubscription, getOrgSubscriptionAddons, getPricingAddons, getPricingPlans, getRetailPrices } from '@/actions';
-import { usedOf } from '@/components/subscription/limit-list';
-import { retailTotal } from '../../../plans/_components/plan-data';
-import type { PricingCycle } from '@/types';
+import { ChangePlanDrawer } from './change-plan-drawer';
 
-const CYCLE: Record<PricingCycle, { label: string; months: number }> = {
-  m: { label: 'Theo tháng', months: 1 },
-  y1: { label: '1 năm', months: 12 },
-  y2: { label: '2 năm', months: 24 },
-  y3: { label: '3 năm', months: 36 },
-};
-
-const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
-const num = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
-const day = (iso: string) => new Date(iso).toLocaleDateString('vi-VN');
-
-// Ba ô số liệu ở tab Cấu hình: nhân sự, lưu trữ so với hạn mức, và gói đang dùng; chọn gói, mua lẻ, mua thêm làm trong ngăn Đổi gói
-export function PlanTiles({ orgId, standard }: { orgId: number; standard: boolean }) {
+// Khối gói ở tab Cấu hình: gói đang dùng và mọi hạn mức ở một chỗ; chọn gói, mua lẻ, mua thêm làm trong ngăn Đổi gói
+export function PlanBlock({ orgId }: { orgId: number }) {
   const [changing, setChanging] = useState(false);
-  const sub = useQuery({
-    queryKey: ['pricing', 'org-subscription', orgId],
-    queryFn: () => getOrgSubscription(orgId),
-    retry: false,
-    enabled: standard,
-  });
-  const plans = useQuery({ queryKey: ['pricing', 'plans'], queryFn: getPricingPlans, enabled: standard });
-  const catalog = useQuery({ queryKey: ['pricing', 'addons'], queryFn: getPricingAddons, enabled: standard });
-  const bought = useQuery({ queryKey: ['pricing', 'org-addons', orgId], queryFn: () => getOrgSubscriptionAddons(orgId), enabled: standard });
-  const retail = useQuery({ queryKey: ['pricing', 'retail-prices'], queryFn: getRetailPrices, enabled: standard });
-  if (!standard) return null;
-  const queries = [sub, plans, catalog, bought, retail];
-  if (queries.some((q) => q.isError)) return <div className="col-span-2"><ListState kind="error" onRetry={() => queries.forEach((q) => q.refetch())} /></div>;
+  const sub = useQuery({ queryKey: ['pricing', 'org-subscription', orgId], queryFn: () => getOrgSubscription(orgId), retry: false });
+  const plans = useQuery({ queryKey: ['pricing', 'plans'], queryFn: getPricingPlans });
+  const modules = useQuery({ queryKey: ['pricing', 'modules'], queryFn: getPricingModules });
+  const catalog = useQuery({ queryKey: ['pricing', 'addons'], queryFn: getPricingAddons });
+  const bought = useQuery({ queryKey: ['pricing', 'org-addons', orgId], queryFn: () => getOrgSubscriptionAddons(orgId) });
+  const retail = useQuery({ queryKey: ['pricing', 'retail-prices'], queryFn: getRetailPrices });
+  const queries = [sub, plans, modules, catalog, bought, retail];
+  if (queries.some((q) => q.isError)) return <ListState kind="error" onRetry={() => queries.forEach((q) => q.refetch())} />;
   const s = sub.data;
   const plan = plans.data?.find((p) => p.id === s?.planId);
 
-  if (!s || !plan || !catalog.data || !bought.data || !retail.data) {
-    return <div className="col-span-2 h-36 animate-pulse rounded-block bg-slate-50 xl:col-span-3" aria-busy="true" />;
+  if (!s || !plan || !modules.data || !catalog.data || !bought.data || !retail.data) {
+    return <div className="h-56 animate-pulse rounded-block bg-slate-50" aria-busy="true" />;
   }
 
   // Mục mua thêm tính theo tháng; gói combo tính theo cả chu kỳ. Chưa có chu kỳ (gói miễn phí, dùng thử) thì chỉ tính theo tháng
-  const cycle = s.cycle ? CYCLE[s.cycle] : null;
-  const months = cycle?.months ?? 1;
+  const cycle = CYCLES.find((c) => c.value === s.cycle);
   const isRetail = s.moduleKeys.length > 0;
   const planPrice =
-    s.cycle && !s.isTrial
+    cycle && !s.isTrial
       ? isRetail
-        ? retailTotal(retail.data, s.moduleKeys, plan.code, s.cycle)
-        : (plan.prices.find((x) => x.cycle === s.cycle)?.price ?? 0)
+        ? retailTotal(retail.data, s.moduleKeys, plan.code, cycle.value)
+        : (plan.prices.find((x) => x.cycle === cycle.value)?.price ?? 0)
       : 0;
   const rows = bought.data.flatMap((b) => {
     const a = catalog.data.find((x) => x.id === b.addonId);
     return a ? [{ a, qty: b.quantity }] : [];
   });
   const addonMonth = rows.reduce((sum, r) => sum + r.a.priceMonth * r.qty, 0);
-  const total = planPrice + addonMonth * months;
-  const left = Math.max(0, s.daysLeft ?? 0);
-  const length = s.expiresAt ? new Date(s.expiresAt).getTime() - new Date(s.startedAt).getTime() : 0;
-  // Phần đã qua của kỳ; gói không hết hạn thì không vẽ
-  const passed = length > 0 ? 1 - (left * 86_400_000) / length : undefined;
+  const total = planPrice + addonMonth * (cycle?.months ?? 1);
+  const note = [
+    s.expiresAt ? `còn ${Math.max(0, s.daysLeft ?? 0)} ngày, đến ${dateText(s.expiresAt)}` : 'Không hết hạn',
+    total > 0 ? `${total.toLocaleString('vi-VN')} đ${cycle && !s.isTrial ? ` / ${cycle.label.toLowerCase()}` : ''}` : null,
+    isRetail ? `Mua lẻ ${s.moduleKeys.length} phân hệ` : null,
+    ...rows.map(({ a, qty }) => `thêm ${a.unitLabel} × ${qty}`),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
-  // Ô hạn mức: đang dùng so với trần (gói + mua thêm)
-  const quota = (key: string, label: string, suffix: string) => {
-    const cap = s.limits?.find((l) => l.limitKey === key)?.limitValue ?? null;
+  const ratio = (key: string) => {
+    const cap = s.limits?.find((l) => l.limitKey === key)?.limitValue;
     const used = s.usage ? usedOf(key, s.usage) : null;
-    const ratio = cap === null || used === null ? undefined : cap === 0 ? Number(used > 0) : used / cap;
-    const over = cap !== null && used !== null && used > cap;
-    return (
-      <StatTile
-        label={label}
-        value={used === null ? '—' : num(used)}
-        suffix={cap === null ? suffix : `/ ${num(cap)} ${suffix}`}
-        ratio={ratio}
-        tone={over ? 'danger' : (ratio ?? 0) >= 0.8 ? 'warn' : 'primary'}
-        note={cap === null ? 'Không giới hạn' : used === null ? '' : over ? `Vượt ${num(used - cap)} ${suffix}` : `Còn ${num(cap - used)} ${suffix}`}
-      />
-    );
+    if (cap == null || used === null) return -1;
+    return cap === 0 ? Number(used > 0) : used / cap;
   };
-  const buying = [isRetail ? `Mua lẻ ${s.moduleKeys.length} phân hệ` : null, ...rows.map(({ a, qty }) => `thêm ${a.unitLabel} × ${qty}`)].filter(Boolean);
+  // Chỉ hiện phân hệ có trần số, chỗ căng nhất đứng đầu
+  const capped = modules.data
+    .filter((m) => s.limits?.some((l) => l.limitKey === m.key && l.limitValue !== null))
+    .sort((a, b) => ratio(b.key) - ratio(a.key));
 
   return (
-    <>
-      {quota('hr', 'Nhân sự', 'người')}
-      {quota('doc', 'Lưu trữ', 'GB')}
-      <StatTile
-        label="Gói dịch vụ"
-        value={plan.name}
-        ratio={passed}
-        tone={s.expiringSoon ? 'warn' : 'primary'}
-        note={[
-          s.isTrial ? 'Dùng thử' : null,
-          s.expiresAt ? `còn ${left} ngày, đến ${day(s.expiresAt)}` : 'Không hết hạn',
-          total > 0 ? `${money(total)}${cycle && !s.isTrial ? ` / ${cycle.label.toLowerCase()}` : ''}` : null,
-          ...buying,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-        action={<TileAction onClick={() => setChanging(true)}>Đổi gói</TileAction>}
-      />
+    <section aria-labelledby="org-plan" className="overflow-hidden rounded-block border border-slate-200/80 bg-white">
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <div className="min-w-0">
+          <h2 id="org-plan" className="flex flex-wrap items-center gap-2 font-heading text-lg font-semibold text-slate-900">
+            {plan.name}
+            {s.isTrial && <Tag tone="amber">Dùng thử</Tag>}
+          </h2>
+          <p className={`text-sm tabular-nums ${s.expiringSoon ? 'font-medium text-amber-700' : 'text-slate-500'}`}>{note}</p>
+        </div>
+        <Button className="flex-none" onClick={() => setChanging(true)}>
+          Đổi gói
+        </Button>
+      </div>
+      {capped.length === 0 ? (
+        <p className="border-t border-slate-100 px-4 py-6 text-center text-sm text-slate-500">Gói này không giới hạn mức dùng.</p>
+      ) : (
+        <LimitList grid items={capped.map((m) => ({ key: m.key, name: moduleShortName(m.key, m.name) }))} limits={s.limits} usage={s.usage} />
+      )}
       <ChangePlanDrawer sub={s} plans={plans.data ?? []} initialPlanId={s.planId} isOpen={changing} onClose={() => setChanging(false)} />
-    </>
+    </section>
   );
 }

@@ -5,12 +5,13 @@ import { useMutation } from '@tanstack/react-query';
 import { Camera } from 'lucide-react';
 import { updateMyProfile } from '@/actions';
 import { Avatar, Input } from '@/components';
-import { Button, Chip, DateTimeField, Drawer, DrawerBody, DrawerFooter, DrawerHeader } from '@/components-remake';
+import { Button, Chip, DateTimeField } from '@/components-remake';
 import { useAuthStore } from '@/stores';
 import { ACCOUNT_LIMITS } from '@/config/account';
 import { getAccountEmailError, getFileUrl, getFullNameError, showErrorToast, showSuccessToast } from '@/utils';
 import queryClient from '@/utils/query';
 import type { AuthUser } from '@/types';
+import { Card } from './ui';
 
 const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif'];
 const AVATAR_MAX = 5 * 1024 * 1024;
@@ -39,15 +40,7 @@ const toForm = (u: AuthUser): FormState => ({
 });
 
 // Sửa thông tin của chính mình, kèm đổi ảnh đại diện. Chỉ gửi những trường đã đổi.
-export function EditProfileDrawer({ user, isOpen, onClose }: { user: AuthUser; isOpen: boolean; onClose: () => void }) {
-  return (
-    <Drawer isOpen={isOpen} onClose={onClose} label="Chỉnh sửa thông tin">
-      <EditProfileForm user={user} onClose={onClose} />
-    </Drawer>
-  );
-}
-
-function EditProfileForm({ user, onClose }: { user: AuthUser; onClose: () => void }) {
+export function ProfileForm({ user, onClose }: { user: AuthUser; onClose: () => void }) {
   const initial = toForm(user);
   const [form, setForm] = useState<FormState>(initial);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -103,16 +96,14 @@ function EditProfileForm({ user, onClose }: { user: AuthUser; onClose: () => voi
 
   return (
     <form
-      className="flex min-h-0 flex-1 flex-col"
       onSubmit={(e) => {
         e.preventDefault();
         if (dirty && !hasError) save.mutate();
       }}
     >
-      <DrawerHeader compact title="Chỉnh sửa thông tin" onClose={onClose} />
-      <DrawerBody>
-        <div className="flex flex-col gap-4 pt-4">
-          <div className="flex items-center gap-4">
+      <Card title="Chỉnh sửa thông tin">
+        <div className="grid gap-4 p-4 md:grid-cols-2">
+          <div className="flex items-center gap-4 md:col-span-2">
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
@@ -153,19 +144,20 @@ function EditProfileForm({ user, onClose }: { user: AuthUser; onClose: () => voi
           </div>
 
           <DateTimeField label="Ngày sinh" mode="date" value={form.birthday} max={new Date().toISOString().slice(0, 10)} onChange={(v) => set('birthday', v)} />
-          <Input fullWidth label="Địa chỉ" value={form.address} maxLength={100} autoComplete="street-address" onChange={(e) => set('address', e.target.value)} error={errors.address} />
+          <div className="md:col-span-2">
+            <Input fullWidth label="Địa chỉ" value={form.address} maxLength={100} autoComplete="street-address" onChange={(e) => set('address', e.target.value)} error={errors.address} />
+          </div>
         </div>
-      </DrawerBody>
-      <DrawerFooter>
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>
-            Hủy
-          </Button>
-          <Button type="submit" loading={save.isPending} disabled={!dirty || hasError}>
-            Lưu thay đổi
-          </Button>
-        </div>
-      </DrawerFooter>
+      </Card>
+      {/* Điện thoại: nút ghim đáy màn */}
+      <div className="sticky bottom-0 -mx-4 -mb-4 mt-4 flex justify-end gap-2 border-t border-slate-200 bg-white p-4 md:-mx-6 md:-mb-6 lg:static lg:m-0 lg:mt-4 lg:border-0 lg:bg-transparent lg:p-0">
+        <Button variant="outline" onClick={onClose}>
+          Hủy
+        </Button>
+        <Button type="submit" className="flex-1 lg:flex-none" loading={save.isPending} disabled={!dirty || hasError}>
+          Lưu thay đổi
+        </Button>
+      </div>
     </form>
   );
 }

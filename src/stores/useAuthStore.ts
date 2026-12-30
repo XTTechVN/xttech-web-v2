@@ -16,6 +16,10 @@ import { wipeChatKeys } from '@/stores/useChatKeysStore';
 // Huỷ token thông báo đẩy của máy này (cần làm khi access token còn hiệu lực)
 import { clearPushRegistration } from '@/utils/push-notifications';
 
+// Tệp chia sẻ vào app còn chờ gửi (app Android và kho trong bộ nhớ)
+import { useShareHandoffStore } from '@/stores/useShareHandoffStore';
+import { NativeShare } from '@/utils/native-share';
+
 // Kiểu dữ liệu cho trạng thái đăng nhập
 interface AuthState {
   isAuthenticated: boolean;
@@ -62,6 +66,9 @@ const useAuthStore = create<AuthState>()(
       signout: async () => {
         const currentRefreshToken = get().refreshToken;
         await wipeChatKeys();
+        // Tệp app khác chia sẻ vào đang chờ gửi không được sang tài khoản đăng nhập sau
+        useShareHandoffStore.getState().clear();
+        await NativeShare.clear();
         await clearPushRegistration();
         if (currentRefreshToken) {
           await signOut(currentRefreshToken);

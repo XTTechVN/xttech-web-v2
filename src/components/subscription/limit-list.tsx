@@ -59,13 +59,16 @@ export function LimitList({
   items,
   limits,
   usage,
+  grid,
 }: {
   items: { key: string; name: string }[];
   limits: Limit[] | undefined;
   usage: OrgSubscription['usage'];
+  /** Xếp ô 2–3 cột thay cho danh sách dọc */
+  grid?: boolean;
 }) {
   return (
-    <ul className="divide-y divide-slate-100 border-t border-slate-100">
+    <ul className={grid ? 'grid grid-cols-2 items-start border-t border-slate-100 py-1 lg:grid-cols-3' : 'divide-y divide-slate-100 border-t border-slate-100'}>
       {items.map((m) => (
         <Row key={m.key} name={m.name} limit={limits?.find((l) => l.limitKey === m.key)} used={usage ? usedOf(m.key, usage) : null} />
       ))}

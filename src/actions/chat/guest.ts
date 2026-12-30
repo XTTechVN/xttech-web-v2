@@ -21,8 +21,8 @@ export const getGuestRoom = async (token: string): Promise<GuestRoomInfo> => (aw
 
 export const getGuestPeople = async (token: string): Promise<GuestPerson[]> => (await client.get<GuestPerson[]>(`${BASE}/people`, session(token))).data;
 
-export const getGuestMessages = async (token: string, before?: number): Promise<ChatMessagePage> =>
-  (await client.get<ChatMessagePage>(`${BASE}/messages`, { ...session(token), params: { before, limit: 30 } })).data;
+export const getGuestMessages = async (token: string, before?: number, attachmentsOnly = false): Promise<ChatMessagePage> =>
+  (await client.get<ChatMessagePage>(`${BASE}/messages`, { ...session(token), params: { before, limit: 30, ...(attachmentsOnly ? { attachmentsOnly: true } : {}) } })).data;
 
 export const sendGuestMessage = async (token: string, data: GuestCipher & { attachmentId?: number }): Promise<ChatMessage> =>
   (await client.post<ChatMessage>(`${BASE}/messages`, data, session(token))).data;

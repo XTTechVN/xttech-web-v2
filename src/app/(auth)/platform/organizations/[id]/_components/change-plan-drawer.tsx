@@ -4,26 +4,34 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { Input } from '@/components';
-import { Button, Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerSection, InfoRow, Select, Tag } from '@/components-remake';
-import { changeOrgSubscription, getOrgSubscriptionAddons, getPricingAddons, setOrgSubscriptionAddons } from '@/actions';
+import { Button, Chip, Drawer, DrawerBody, DrawerFooter, DrawerHeader, Tag } from '@/components-remake';
+import { changeOrgSubscription, getOrgSubscriptionAddons, getPricingAddons, getRetailPrices, setOrgSubscriptionAddons } from '@/actions';
 import type { OrgSubscription, PricingCycle, PricingPlan } from '@/types';
 import { OrgAddons, orgAddonsKey } from '../../../plans/_components/org-addons';
 import { RetailModules } from '../../../plans/_components/retail-modules';
-import { CYCLES, dateInput, limitText, priceOf, subCapOf, subTag } from '../../../plans/_components/plan-data';
+import { CYCLES, dateInput, priceOf, priceText, retailTotal, subCapOf } from '../../../plans/_components/plan-data';
 import { FREE_PLAN_CODE } from '../../../_constants/platform.constants';
-
-const USAGE = [
-  { key: 'users', label: 'Người dùng', limitKey: 'hr' },
-  { key: 'projects', label: 'Dự án', limitKey: 'project' },
-] as const;
 
 const errorText = (e: unknown) => (e as { response?: { data?: { detail?: string } } }).response?.data?.detail ?? 'Không lưu được, thử lại sau';
 
-// Đã dùng hết số người của gói hiện tại: không thêm được người dùng mới
-const atUserLimit = (s: OrgSubscription, plans: PricingPlan[]) => {
-  const cap = subCapOf(plans, s.planId, s.moduleKeys, 'hr');
-  return cap !== null && !!s.usage && s.usage.users >= cap;
-};
+// Một hạn mức trên dòng gói; null = không giới hạn
+const capText = (cap: number | null, unit: string) => (cap === null ? `không giới hạn ${unit}` : `${cap.toLocaleString('vi-VN')} ${unit}`);
+
+// Ít lựa chọn cố định nên dùng chip thay ô chọn
+function Choice({ label, value, options, onChange }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
+  return (
+    <fieldset>
+      <legend className="mb-1.5 text-sm font-medium text-slate-700">{label}</legend>
+      <div className="flex gap-2">
+        {options.map((o) => (
+          <Chip key={o.value} selected={o.value === value} className="flex-1 px-2" onClick={() => onChange(o.value)}>
+            {o.label}
+          </Chip>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 // Gói dùng thử không có chu kỳ nên form điền sẵn giá trị này
 const DEFAULT_CYCLE: PricingCycle = 'y1';
@@ -72,13 +80,17 @@ function ChangeForm({
       .reduce((s, a) => s + a.quantity * (addonEdits[a.id] ?? savedAddons.data?.find((c) => c.addonId === a.id)?.quantity ?? 0), 0);
     return base + extra;
   };
-  const over = plan
-    ? USAGE.filter((u) => {
-        const cap = capFor(plan, u.limitKey);
-        return cap !== null && (sub.usage?.[u.key] ?? 0) > cap;
-      })
-    : [];
-  const tag = subTag(sub);
+  const prices = useQuery({ queryKey: ['pricing', 'retail-prices'], queryFn: getRetailPrices });
+  const used = { users: sub.usage?.users ?? 0, projects: sub.usage?.projects ?? 0 };
+  const months = CYCLES.find((c) => c.value === cycle)?.months ?? 1;
+  const addonMonth = (addons.data ?? []).reduce(
+    (s, a) => s + a.priceMonth * (addonEdits[a.id] ?? savedAddons.data?.find((c) => c.addonId === a.id)?.quantity ?? 0),
+    0,
+  );
+  // Tổng tiền ở đáy ngăn: gói trả phí tính cả chu kỳ, gói miễn phí chỉ còn tiền mua thêm mỗi tháng
+  const planPrice = !plan || free ? 0 : retail ? retailTotal(prices.data ?? [], keys, plan.code, cycle as PricingCycle) : priceOf(plan, cycle as PricingCycle);
+  const total = free ? addonMonth : planPrice + addonMonth * months;
+  const term = free ? (addonMonth > 0 ? 'mỗi tháng' : 'không hết hạn') : `cho ${cycle === 'm' ? '1 tháng' : CYCLES.find((c) => c.value === cycle)?.label}`;
   const endsTrial = sub.isTrial && changesPlan(sub, Number(planId), free ? null : (cycle as PricingCycle), free ? null : expiresAt, keys);
 
   const submit = (e: React.FormEvent) => {
@@ -90,78 +102,79 @@ function ChangeForm({
 
   return (
     <>
-      <DrawerHeader compact title={sub.orgName ?? sub.orgCode ?? 'Doanh nghiệp'} onClose={onClose} />
+      <DrawerHeader compact title={`Đổi gói · ${sub.orgName ?? sub.orgCode ?? 'Doanh nghiệp'}`} onClose={onClose} />
       <DrawerBody>
-        <form id="sub-form" onSubmit={submit} className="flex flex-col gap-4 pt-4">
-          <DrawerSection>
-            <dl className="flex flex-col gap-3">
-              <InfoRow label="Mã doanh nghiệp">{sub.orgCode}</InfoRow>
-              <InfoRow label="Trạng thái">
-                <Tag tone={tag.tone}>{tag.label}</Tag>
-                {sub.daysLeft !== null && <span className="ml-2 text-xs text-slate-500">còn {sub.daysLeft} ngày</span>}
-              </InfoRow>
-              {atUserLimit(sub, plans) && (
-                <InfoRow label="Người dùng">
-                  <Tag tone="amber">Đã tối đa người dùng</Tag>
-                  <span className="mt-1 block text-xs text-slate-500">Không thêm được người dùng mới. Đổi sang gói cao hơn để thêm.</span>
-                </InfoRow>
-              )}
-            </dl>
-          </DrawerSection>
+        <form id="sub-form" onSubmit={submit} className="flex flex-col gap-4 py-4">
+          <p className="text-sm tabular-nums text-slate-500">
+            Đang dùng {used.users.toLocaleString('vi-VN')} người, {used.projects.toLocaleString('vi-VN')} dự án.
+          </p>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="sr-only">Gói dịch vụ</legend>
+            {plans
+              .filter((p) => p.active || p.id === sub.planId)
+              .map((p) => {
+                const selected = String(p.id) === planId;
+                const users = capFor(p, 'hr');
+                const projects = capFor(p, 'project');
+                const doc = capFor(p, 'doc');
+                const short = [
+                  users !== null && used.users > users ? `${used.users - users} người` : null,
+                  projects !== null && used.projects > projects ? `${used.projects - projects} dự án` : null,
+                ].filter(Boolean);
+                const month = priceOf(p, 'm');
+                return (
+                  <label
+                    key={p.id}
+                    className={`flex cursor-pointer items-center gap-3 rounded-control border px-3 py-2.5 ${selected ? 'border-primary bg-primary/5' : 'border-slate-200 md:hover:bg-slate-50'}`}
+                  >
+                    <input type="radio" name="plan" value={p.id} checked={selected} onChange={() => setPlanId(String(p.id))} className="size-4 flex-none accent-primary" />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-x-2 text-sm font-medium text-slate-900">
+                        {p.name}
+                        {p.id === sub.planId && <Tag>Đang dùng</Tag>}
+                      </span>
+                      <span className="block text-xs text-slate-500">
+                        {[
+                          ...(users === null && projects === null ? ['Không giới hạn người, dự án'] : [capText(users, 'người'), capText(projects, 'dự án')]),
+                          doc === null ? 'không giới hạn lưu trữ' : capText(doc, 'GB'),
+                        ].join(' · ')}
+                      </span>
+                      {short.length > 0 && <span className="block text-xs text-red-700">Thiếu chỗ cho {short.join(', ')}</span>}
+                    </span>
+                    <span className="flex-none text-right text-sm tabular-nums text-slate-900">
+                      {month ? priceText(month) : 'Miễn phí'}
+                      {!!month && <span className="block text-xs text-slate-500">mỗi tháng</span>}
+                    </span>
+                  </label>
+                );
+              })}
+          </fieldset>
 
-          <DrawerSection title="Đang dùng so với hạn mức của gói mới">
-            <dl className="flex flex-col gap-3">
-              {USAGE.map((u) => (
-                <InfoRow key={u.key} label={u.label}>
-                  <span className={over.includes(u) ? 'font-medium text-red-700' : undefined}>
-                    {(sub.usage?.[u.key] ?? 0).toLocaleString('vi-VN')} / {plan ? limitText(capFor(plan, u.limitKey)) : '—'}
-                  </span>
-                </InfoRow>
-              ))}
-            </dl>
-            {over.length > 0 && (
-              <p className="text-sm text-red-700">
-                Mức dùng hiện tại vượt hạn mức gói này. Doanh nghiệp sẽ không thêm được mới cho tới khi giảm bớt.
-              </p>
-            )}
-          </DrawerSection>
-
-          <DrawerSection title="Gói và thời hạn">
-            <Select
-              label="Gói dịch vụ"
-              value={planId}
-              onChange={setPlanId}
-              options={plans
-                .filter((p) => p.active || p.id === sub.planId)
-                .map((p) => ({
-                  value: String(p.id),
-                  label: p.name,
-                  hint: priceOf(p, 'm') ? `${priceOf(p, 'm').toLocaleString('vi-VN')} đ / tháng` : 'Miễn phí',
-                }))}
-            />
-            {free ? (
-              <p className="text-sm text-slate-600">Gói miễn phí không có ngày hết hạn.</p>
-            ) : (
-              <>
-                <Select label="Chu kỳ mua" value={cycle} onChange={setCycle} options={CYCLES.map((c) => ({ value: c.value, label: c.label }))} />
-                <Input label="Hết hạn ngày" type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} error={error} fullWidth />
-                <Select
-                  label="Cách mua"
-                  value={retail ? 'retail' : 'full'}
-                  onChange={(v) => setRetail(v === 'retail')}
-                  options={[
-                    { value: 'full', label: 'Trọn bộ' },
-                    { value: 'retail', label: 'Mua lẻ phân hệ' },
-                  ]}
-                />
-              </>
-            )}
-            {endsTrial && (
-              <p role="status" className="text-sm text-amber-700">
-                Lưu thay đổi này sẽ kết thúc dùng thử.
-              </p>
-            )}
-          </DrawerSection>
+          {!free && (
+            <>
+              <Choice
+                label="Chu kỳ mua"
+                value={cycle}
+                onChange={setCycle}
+                options={CYCLES.map((c) => ({ value: c.value, label: c.value === 'm' ? 'Tháng' : c.label }))}
+              />
+              <Choice
+                label="Cách mua"
+                value={retail ? 'retail' : 'full'}
+                onChange={(v) => setRetail(v === 'retail')}
+                options={[
+                  { value: 'full', label: 'Trọn bộ' },
+                  { value: 'retail', label: 'Mua lẻ phân hệ' },
+                ]}
+              />
+              <Input label="Hết hạn ngày" type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} error={error} fullWidth />
+            </>
+          )}
+          {endsTrial && (
+            <p role="status" className="text-sm text-amber-700">
+              Lưu thay đổi này sẽ kết thúc dùng thử.
+            </p>
+          )}
 
           {!free && retail && plan && (
             <>
@@ -187,12 +200,16 @@ function ChangeForm({
         </div>
       </DrawerBody>
       <DrawerFooter>
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" className="flex-1 md:flex-none" onClick={onClose}>
+        <div className="flex items-center justify-end gap-2">
+          <p className="mr-auto min-w-0 leading-tight">
+            <span className="block font-heading text-sm font-semibold tabular-nums text-slate-900">{!free && retail && picked.length === 0 ? 'Chưa chọn phân hệ' : total > 0 ? priceText(total) : 'Miễn phí'}</span>
+            <span className="block text-xs text-slate-500">{term}</span>
+          </p>
+          <Button variant="outline" onClick={onClose}>
             Hủy
           </Button>
-          <Button type="submit" form="sub-form" loading={saving} className="flex-1 md:flex-none">
-            Lưu thay đổi
+          <Button type="submit" form="sub-form" loading={saving}>
+            Lưu
           </Button>
         </div>
       </DrawerFooter>
