@@ -138,6 +138,7 @@ export * from './native-call';
 export * from './native-media';
 export * from './native-file';
 export * from './native-keyboard';
+export * from './native-share';
 export * from './position-preview';
 
 // APEX

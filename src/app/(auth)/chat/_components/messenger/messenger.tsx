@@ -28,6 +28,7 @@ import { ConfirmDelete, Drawer, DrawerBody, DrawerHeader, IconAction } from '@/c
 import { useCan, useMediaQuery } from '@/hooks';
 import { useMeStore } from '@/stores';
 import { useChatKeysStore } from '@/stores/useChatKeysStore';
+import { useShareHandoffStore } from '@/stores/useShareHandoffStore';
 import { cn } from '@/utils/cn';
 import { closeHistoryLayers, openHistoryLayer } from '@/utils/history-layer';
 import { createConversationKeys, createGroupKeys, createRoomKeyForMe, newLinkSecret, shareGroupKey, wrapRoomKeyForLink } from '@/utils/chat-crypto';
@@ -119,6 +120,8 @@ export function Messenger({ myPublicKey, meId }: Props) {
   const conversations = conversationsQuery.data ?? NO_CONVERSATIONS;
   const onlineIds = useChatPresence();
   const selected = conversations.find((c) => c.id === selectedId) ?? null;
+  // Tệp app khác chia sẻ vào đúng cuộc đang mở; cửa sổ chat nhỏ không nhận nên lấy ở đây, không để ô soạn tự đọc kho
+  const hasShared = useShareHandoffStore((s) => !!selected && s.handoff?.conversationId === selected.id);
 
   // Mở chat (hoặc nối lại): báo đã nhận mọi tin tới trong lúc chưa mở
   useEffect(() => {
@@ -457,6 +460,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
             onToggleInfo={() => setInfoOpen((open) => !open)}
             onOpenInfo={() => setInfoOpen(true)}
             searchSignal={searchSignal}
+            takeShared={hasShared ? () => useShareHandoffStore.getState().take(selected.id) : undefined}
             onForward={can('chat:create') ? (messages, onDone) => setForwarding({ messages, onDone }) : undefined}
           />
         ) : (

@@ -56,6 +56,8 @@ interface Props {
   onTyping?: () => void;
   /** Trần mỗi tệp (khách thấp hơn nhân viên); bỏ trống thì dùng trần chung */
   maxFileBytes?: number;
+  /** Có tệp app khác chia sẻ vào cuộc này: lấy một lần (lần sau trả null) rồi đưa vào hàng chờ như nút "Ảnh" */
+  takeShared?: () => File[] | null;
 }
 
 const TOOL_BTN =
@@ -64,7 +66,7 @@ const FADE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity
 const BAR_BTN =
   'inline-flex size-11 flex-none items-center justify-center rounded-control text-slate-600 transition active:bg-primary/10 disabled:text-slate-300 md:size-9 md:hover:bg-slate-100 md:hover:text-primary md:disabled:hover:bg-transparent';
 
-export function Composer({ disabled, disabledReason, error, onSend, onAttach, onQueue, onSendVoice, editing, replyTo, onCancelReply, mentionables, apex, searchProjects, searchItems, onNotice, onTyping, loadPreview, maxFileBytes }: Props) {
+export function Composer({ disabled, disabledReason, error, onSend, onAttach, onQueue, onSendVoice, editing, replyTo, onCancelReply, mentionables, apex, searchProjects, searchItems, onNotice, onTyping, loadPreview, maxFileBytes, takeShared }: Props) {
   const [text, setText] = useState(editing?.initialText ?? '');
   const [caret, setCaret] = useState(0);
   const [sending, setSending] = useState(false);
@@ -290,6 +292,15 @@ export function Composer({ disabled, disabledReason, error, onSend, onAttach, on
   const canVoice = !!onSendVoice && !editing && voiceSupported();
   const showMic = canVoice && !hasContent;
   const canAttach = (!!onAttach || !!onQueue) && !editing;
+  // Đang sửa tin thì chờ sửa xong. Hoãn một nhịp: effect chạy hai lần lúc gắn (StrictMode) sẽ dọn mất hàng chờ vừa thêm
+  useEffect(() => {
+    if (!takeShared || !canAttach) return;
+    queueMicrotask(() => {
+      const files = takeShared();
+      if (files) staged.add(files, { compress: true });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `staged` là đối tượng mới mỗi lần vẽ; `takeShared` chỉ trả tệp một lần
+  }, [takeShared, canAttach]);
   const canMention = !!mentionables?.length || (!!apex && !editing);
   const canCommand = !editing && (!!searchProjects || !!searchItems?.kinds.length);
   const hasToolbar = canAttach || canMention || canCommand || canVoice;

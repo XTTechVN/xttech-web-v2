@@ -2,6 +2,16 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-30 (App Android nhận ảnh/tệp chia sẻ từ app khác)
+Deploy web trước, rồi mới build và đăng APK 2.5.0 (không bắt buộc cập nhật): APK mới chạy với web cũ thì tệp chia sẻ không đi đâu. Không đổi API.
+### Added
+- App Android hiện trong bảng "Chia sẻ" của Zalo, Thư viện, Tệp: nhận ảnh, video, âm thanh, tài liệu (tối đa 10 tệp, mỗi tệp 200MB); không nhận chữ và link.
+- Ngăn "Chọn cuộc trò chuyện để gửi" (có phòng khách, gắn nhãn "Có khách"); tệp nằm ở ô soạn, người dùng tự bấm Gửi, vẫn mã hóa đầu cuối. Ảnh nén như nút "Ảnh".
+- Tệp chờ giữ tối đa 30 phút khi chưa đăng nhập; đăng xuất chủ động thì xóa.
+### Changed
+- Tách danh sách chọn cuộc trò chuyện (`conversation-option-list`) và phần mở khóa chat (`use-chat-picker-gate`) để "Chuyển tiếp", gửi thẻ từ trợ lý và chia sẻ vào app dùng chung.
+- `version` 2.5.0.
+
 ## [Unreleased] - 2026-12-30 (Kho: cân kho và khai tồn đầu kỳ)
 Deploy sau backend. Bản hai chế độ trước đó đã thử trên trình duyệt; bản một chế độ "Cân kho" chưa thử lại.
 ### Fixed
