@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle2, Clock, FilePen, Megaphone, Replace, Send, TimerOff, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, FilePen, Megaphone, PauseCircle, Replace, Send, TimerOff, XCircle } from 'lucide-react';
 import { getDocumentTimeline } from '@/actions/document';
 import { APPROVAL_ACTION_MAP, SHARE_SCOPE_MAP } from '@/types';
 import { cn } from '@/utils';
@@ -22,6 +22,8 @@ const ACTION_VISUALS: Record<string, { icon: React.ReactNode; className: string 
   published: { icon: <Megaphone size={13} />, className: 'bg-teal-100 text-teal-600' },
   superseded: { icon: <Replace size={13} />, className: 'bg-gray-100 text-gray-500' },
   expired: { icon: <TimerOff size={13} />, className: 'bg-amber-100 text-amber-600' },
+  suspended: { icon: <PauseCircle size={13} />, className: 'bg-orange-100 text-orange-600' },
+  republished: { icon: <Megaphone size={13} />, className: 'bg-teal-100 text-teal-600' },
 };
 
 const FALLBACK_VISUAL = { icon: <FilePen size={13} />, className: 'bg-slate-100 text-slate-500' };

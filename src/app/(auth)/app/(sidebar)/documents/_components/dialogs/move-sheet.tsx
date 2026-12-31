@@ -54,7 +54,8 @@ export function MoveSheet({ open, onClose, targets }: MoveProps) {
         targets.map((t) => {
           if (t.type === 'folder') return updateDocumentCategory(t.item.id, { parentId: dest });
           const d = t.item as DocumentItem;
-          return updateDocument(d.id, { title: d.title, documentType: d.documentType, status: d.status, shareScope: d.shareScope, categoryId: dest });
+          // Chỉ gửi thư mục: văn bản đã ban hành / đang tạm ngừng không cho sửa trường khác
+          return updateDocument(d.id, { categoryId: dest });
         }),
       );
       toast.success(`Đã di chuyển ${label}`);

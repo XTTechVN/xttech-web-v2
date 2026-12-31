@@ -2,6 +2,18 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-31 (Văn bản ban hành: tạm ngừng, sửa, ban hành lại)
+Deploy sau migration và backend. Chưa thử trên trình duyệt.
+### Added
+- Trang chi tiết văn bản ban hành: nút "Tạm ngừng ban hành" (bắt buộc lý do), "Sửa", "Ban hành lại" cho người có `document:publish`; dải lý do tạm ngừng.
+- Ban hành lại: chọn lại phạm vi, người nhận, ngày hiệu lực, ghi chú thay đổi; ô "Yêu cầu đọc và xác nhận lại" bật sẵn.
+- Trạng thái "Tạm ngừng" ở danh sách, thanh tiến trình và lịch sử; người nhận mở link thấy "Văn bản đang tạm ngừng ban hành".
+### Changed
+- Sửa văn bản tạm ngừng chỉ đổi nội dung, tiêu đề, trích yếu, ngày hết hiệu lực và yêu cầu xác nhận; trang tài liệu không hiện "Ban hành" và chỉ người có quyền ban hành tải được phiên bản mới.
+- Tách form soạn văn bản thành các phần nhỏ.
+### Fixed
+- Trang soạn / sửa: chưa tải được nội dung cũ thì khóa nút lưu (trước đây có thể lưu đè bằng mẫu trống); tên người soạn trên văn bản giữ theo người soạn gốc.
+
 ## [Unreleased] - 2026-12-31 (Cân kho nhận đơn giá 0)
 Deploy sau backend.
 ### Changed

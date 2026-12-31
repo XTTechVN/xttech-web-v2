@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { Check, Clock, FileEdit, Megaphone, XCircle } from 'lucide-react';
+import { Check, Clock, FileEdit, Megaphone, PauseCircle, XCircle } from 'lucide-react';
 import { cn } from '@/utils';
 
 interface DocumentWorkflowStepperProps {
@@ -24,9 +24,10 @@ export const DocumentWorkflowStepper: React.FC<DocumentWorkflowStepperProps> = (
 }) => {
   const trackRef = useRef<HTMLDivElement>(null);
   const isRejected = status === 'rejected' || approvalStatus === 'rejected';
+  const isSuspended = status === 'suspended';
 
   const activeIndex = (() => {
-    if (status === 'published' || status === 'superseded' || status === 'expired') return 3;
+    if (status === 'published' || status === 'superseded' || status === 'expired' || isSuspended) return 3;
     if (status === 'approved' || approvalStatus === 'approved') return 2;
     if (status === 'pending' || status === 'pending_approval' || approvalStatus === 'pending') return 1;
     return 0;
@@ -51,6 +52,7 @@ export const DocumentWorkflowStepper: React.FC<DocumentWorkflowStepperProps> = (
         const isCompleted = index < activeIndex;
         const isCurrent = index === activeIndex && !isRejected;
         const isRejectedStep = isRejected && index === 1;
+        const isSuspendedStep = isSuspended && index === 3;
 
         return (
           <React.Fragment key={step.key}>
@@ -60,7 +62,9 @@ export const DocumentWorkflowStepper: React.FC<DocumentWorkflowStepperProps> = (
                   'w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold transition-colors shrink-0',
                   isRejectedStep
                     ? 'bg-rose-100 text-rose-700 border border-rose-300'
-                    : isCompleted
+                    : isSuspendedStep
+                      ? 'bg-amber-100 text-amber-700 border border-amber-300'
+                      : isCompleted
                       ? 'bg-emerald-100 text-emerald-700'
                       : isCurrent
                         ? 'bg-primary text-white ring-3 ring-primary/15'
@@ -69,6 +73,8 @@ export const DocumentWorkflowStepper: React.FC<DocumentWorkflowStepperProps> = (
               >
                 {isRejectedStep ? (
                   <XCircle size={13} />
+                ) : isSuspendedStep ? (
+                  <PauseCircle size={13} />
                 ) : isCompleted ? (
                   <Check size={13} />
                 ) : (
@@ -80,14 +86,16 @@ export const DocumentWorkflowStepper: React.FC<DocumentWorkflowStepperProps> = (
                   'text-xs whitespace-nowrap',
                   isRejectedStep
                     ? 'font-semibold text-rose-700'
-                    : isCompleted
+                    : isSuspendedStep
+                      ? 'font-semibold text-amber-700'
+                      : isCompleted
                       ? 'font-medium text-slate-600'
                       : isCurrent
                         ? 'font-semibold text-primary'
                         : 'font-medium text-slate-500',
                 )}
               >
-                {isRejectedStep ? 'Bị từ chối' : step.label}
+                {isRejectedStep ? 'Bị từ chối' : isSuspendedStep ? 'Tạm ngừng' : step.label}
               </span>
             </div>
 
