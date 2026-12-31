@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MoreVertical } from 'lucide-react';
 import { cn } from '@/utils/cn';
+import { INFO_META } from './info-type';
 
 export interface MemberMenuItem {
   label: string;
@@ -64,12 +65,12 @@ export function MemberMenu({ label, items }: { label: string; items: MemberMenuI
                   item.onClick();
                 }}
                 className={cn(
-                  'flex min-h-11 w-full cursor-pointer flex-col justify-center px-3 text-left text-sm transition disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9 md:hover:bg-slate-50',
+                  'flex min-h-11 w-full cursor-pointer flex-col justify-center px-3 text-left text-[13px] transition disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9 md:hover:bg-slate-50',
                   item.danger ? 'text-red-600' : 'text-slate-800',
                 )}
               >
                 {item.label}
-                {item.disabledReason && <span className="text-xs text-slate-500">{item.disabledReason}</span>}
+                {item.disabledReason && <span className={`text-slate-500 ${INFO_META}`}>{item.disabledReason}</span>}
               </button>
             </li>
           ))}

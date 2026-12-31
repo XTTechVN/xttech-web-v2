@@ -9,6 +9,7 @@ import { InfoActions } from './info-actions';
 import { DangerRow, DangerSection, PanelSection, SecuritySection } from './info-parts';
 import { PeopleRow } from './people-row';
 import { SharedMedia } from './shared-media';
+import { INFO_BODY, INFO_META, INFO_TITLE } from './info-type';
 
 interface Props {
   /** Xóa lịch sử phía mình; không truyền thì ẩn */
@@ -65,14 +66,14 @@ export function GuestRoomPanel({
     <div className="flex flex-col">
       <div className="flex flex-col items-center gap-1 px-4 py-4 text-center">
         <Avatar name={conversation.name || 'Phòng khách'} size="xl" className="size-14 text-lg" />
-        <h3 className="max-w-full pt-1 text-base font-medium text-slate-900 [overflow-wrap:anywhere]">{conversation.name || 'Phòng khách'}</h3>
+        <h3 className={`max-w-full pt-1 text-slate-900 [overflow-wrap:anywhere] ${INFO_TITLE}`}>{conversation.name || 'Phòng khách'}</h3>
       </div>
       <div className="px-1 pb-4">
         <InfoActions conversation={conversation} pinned={pinned} onTogglePin={onTogglePin} onSearch={onSearch} onAdd={onAdd} onInvite={onInvite} />
       </div>
       <PanelSection title="Khách">
         {conversation.guests.length === 0 ? (
-          <p className="text-sm text-slate-500">Chưa mời khách nào.</p>
+          <p className={`text-slate-500 ${INFO_META}`}>Chưa mời khách nào.</p>
         ) : (
           <PeopleRow key={conversation.id} label={`${conversation.guests.length} khách`} title="Khách">
             {(matches) => (
@@ -83,8 +84,8 @@ export function GuestRoomPanel({
                     <li key={guest.id} className="flex min-h-14 items-center gap-2 py-1.5">
                       <Avatar name={guest.displayName} size="sm" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm text-slate-900">{guest.displayName}</span>
-                        <span className="flex items-center gap-1.5 text-xs text-slate-500">
+                        <span className={`block truncate text-slate-900 ${INFO_BODY}`}>{guest.displayName}</span>
+                        <span className={`flex items-center gap-1.5 text-slate-500 ${INFO_META}`}>
                           <span className="tabular-nums">{guest.phoneMasked}</span>
                           <Tag tone={STATUS[guest.status].tone}>{STATUS[guest.status].label}</Tag>
                         </span>
@@ -127,7 +128,7 @@ export function GuestRoomPanel({
                 .map((person) => (
                   <li key={person.id} className="flex min-h-12 items-center gap-3 py-1.5">
                     <Avatar src={person.avatar ? getFileUrl(person.avatar) : undefined} name={person.name} size="sm" />
-                    <span className="min-w-0 flex-1 truncate text-sm text-slate-900">
+                    <span className={`min-w-0 flex-1 truncate text-slate-900 ${INFO_BODY}`}>
                       {person.name}
                       {person.mine && <span className="ml-1 font-normal text-slate-500">(Bạn)</span>}
                       {person.id === conversation.createdBy && <span className="ml-1 font-normal text-slate-500">· Người tạo</span>}

@@ -14,6 +14,7 @@ import { DangerRow, DangerSection, PanelSection, SecuritySection } from './info-
 import { PeopleRow } from './people-row';
 import { MemberMenu, type MemberMenuItem } from './member-menu';
 import { SharedMedia } from './shared-media';
+import { INFO_BODY, INFO_META, INFO_TITLE } from './info-type';
 
 interface Props {
   /** Xóa lịch sử phía mình; không truyền thì ẩn */
@@ -203,7 +204,7 @@ export function GroupInfoPanel({
           <div className="flex max-w-full items-center justify-center gap-1">
             {/* Ô trống bằng nút bút chì để tên vẫn đứng giữa */}
             {onRename && <span className="size-9 flex-none" aria-hidden />}
-            <h3 className="min-w-0 text-base font-medium text-slate-900 [overflow-wrap:anywhere]">{title}</h3>
+            <h3 className={`min-w-0 text-slate-900 [overflow-wrap:anywhere] ${INFO_TITLE}`}>{title}</h3>
             {onRename && (
               <button
                 type="button"
@@ -218,7 +219,7 @@ export function GroupInfoPanel({
           </div>
         )}
         {error && (
-          <p role="alert" className="text-xs text-red-600">
+          <p role="alert" className={`text-red-600 ${INFO_META}`}>
             {error}
           </p>
         )}
@@ -236,8 +237,8 @@ export function GroupInfoPanel({
                   <li key={row.id} className="flex min-h-12 items-center gap-3 py-1.5">
                     <Avatar src={row.avatar ? getFileUrl(row.avatar) : undefined} name={row.name} size="sm" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-slate-900">{row.name}</span>
-                      {row.tag && <span className="block text-xs text-slate-500">{row.tag}</span>}
+                      <span className={`block truncate text-slate-900 ${INFO_BODY}`}>{row.name}</span>
+                      {row.tag && <span className={`block text-slate-500 ${INFO_META}`}>{row.tag}</span>}
                     </span>
                     {row.id !== meId && <MemberMenu label={`Thao tác với ${row.name}`} items={menuFor(row)} />}
                   </li>

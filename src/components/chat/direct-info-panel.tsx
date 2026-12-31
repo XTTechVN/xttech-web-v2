@@ -7,6 +7,7 @@ import { avatarOf, titleOf } from '@/utils/chat-conversation';
 import { InfoActions } from './info-actions';
 import { DangerRow, DangerSection, SecuritySection } from './info-parts';
 import { SharedMedia } from './shared-media';
+import { INFO_META, INFO_TITLE } from './info-type';
 
 interface Props {
   /** Xóa lịch sử phía mình; không truyền thì ẩn */
@@ -36,8 +37,8 @@ export function DirectInfoPanel({ conversation, online, pinned, onTogglePin, onC
             status={online ? 'online' : undefined}
           />
         </AvatarPreview>
-        <h3 className="max-w-full pt-1 text-base font-medium text-slate-900 [overflow-wrap:anywhere]">{name}</h3>
-        {online && <p className="text-xs text-emerald-700">Đang hoạt động</p>}
+        <h3 className={`max-w-full pt-1 text-slate-900 [overflow-wrap:anywhere] ${INFO_TITLE}`}>{name}</h3>
+        {online && <p className={`text-emerald-700 ${INFO_META}`}>Đang hoạt động</p>}
       </div>
       <div className="px-1 pb-4">
         <InfoActions conversation={conversation} pinned={pinned} onTogglePin={onTogglePin} onCall={onCall} onSearch={onSearch} />
