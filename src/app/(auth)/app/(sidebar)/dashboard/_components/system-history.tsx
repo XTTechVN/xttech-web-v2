@@ -502,7 +502,7 @@ export const SystemHistory: React.FC = () => {
   const logs: AuditLog[] = auditLogData?.items ?? [];
 
   return (
-    <div className="bg-white border border-gray-100 rounded-block p-4 sm:p-5 shadow-xs flex flex-col gap-3.5">
+    <div className="pf-card rounded-block p-4 sm:p-5 flex flex-col gap-3.5">
       {/* Header */}
       <div className="flex justify-between items-center gap-4">
         <div className="flex items-center gap-2">

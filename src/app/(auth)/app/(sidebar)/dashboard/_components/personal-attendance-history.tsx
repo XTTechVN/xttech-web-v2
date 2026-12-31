@@ -60,7 +60,7 @@ export const PersonalAttendanceHistory: React.FC = () => {
   if (!allowed) return null;
 
   return (
-    <div className="bg-white border border-gray-100 rounded-block p-4 sm:p-5 shadow-xs flex flex-col gap-3.5">
+    <div className="pf-card rounded-block p-4 sm:p-5 flex flex-col gap-3.5">
       {/* Header */}
       <div className="flex items-center justify-between">
         <Link href="/app/attendances" className="flex items-center gap-2 group cursor-pointer">

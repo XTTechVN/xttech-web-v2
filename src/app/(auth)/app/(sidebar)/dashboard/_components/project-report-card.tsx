@@ -115,7 +115,7 @@ export default function ProjectReportCard({ data: externalData }: ProjectReportC
   const activeTotalCount = dataMode === 'doors' ? totalDoors : (data?.totalProjects ?? 0);
 
   return (
-    <div className="bg-white border border-gray-100 rounded-block p-4 sm:p-5 shadow-xs flex flex-col gap-4 min-w-0">
+    <div className="pf-card rounded-block p-4 sm:p-5 flex flex-col gap-4 min-w-0">
       {/* 1. Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">

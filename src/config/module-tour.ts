@@ -30,7 +30,7 @@ export interface ModuleTourContent {
 
 export const MODULE_TOUR_GROUPS: ModuleTourContent[] = [
   {
-    itemIds: ['dashboard', 'live-map', 'chat'],
+    itemIds: ['dashboard', 'live-map'],
     headline: 'Nắm tình hình trong ngày và trao đổi với đội ngũ',
     summary: 'Đây là nơi bạn ghé đầu tiên mỗi sáng: xem hôm nay có gì cần xử lý, anh em đang ở đâu và nhắn tin, gọi điện ngay trong hệ thống.',
     owner: [

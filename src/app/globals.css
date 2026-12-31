@@ -146,3 +146,28 @@ html:has([data-chat-font]) {
   0%, 50% { opacity: 1; }
   100% { opacity: 0; }
 }
+
+/* Khung thương hiệu dùng chung cho /platform và /app: nền xanh, mục menu đang mở nối liền khung trắng, thẻ phủ xanh nhạt */
+@layer components {
+  .pf-frame {
+    background:
+      radial-gradient(70% 30% at 45% 0%, color-mix(in srgb, var(--color-hero-accent) 70%, transparent), transparent),
+      linear-gradient(170deg, var(--color-primary), var(--color-hero-bg-from) 75%);
+  }
+  .pf-card {
+    background: color-mix(in srgb, var(--color-primary) 5%, white);
+    border: 1px solid color-mix(in srgb, var(--color-primary) 12%, white);
+  }
+  /* Hai góc lõm của mục menu đang mở, nối liền vào khung trắng */
+  .pf-notch::before,
+  .pf-notch::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+  }
+  .pf-notch::before { bottom: 100%; background: radial-gradient(circle at 0 0, transparent 18px, white 18.5px); }
+  .pf-notch::after { top: 100%; background: radial-gradient(circle at 0 100%, transparent 18px, white 18.5px); }
+}

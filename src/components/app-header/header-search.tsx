@@ -108,7 +108,7 @@ export function HeaderSearch({ sections }: Props) {
   };
 
   return (
-    <div ref={rootRef} className="relative w-full max-w-xs">
+    <div ref={rootRef} className="relative w-full max-w-sm">
       <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
       <input
         ref={inputRef}
@@ -130,10 +130,10 @@ export function HeaderSearch({ sections }: Props) {
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        className="peer h-8 w-full rounded-control border border-slate-200 bg-white pl-8 pr-14 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition hover:border-slate-300 focus:border-primary focus:ring-1 focus:ring-primary/30"
+        className="peer h-10 w-full rounded-control border border-transparent bg-primary/5 pl-8 pr-14 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition hover:border-primary/20 focus:border-primary focus:ring-1 focus:ring-primary/30"
       />
       {!query && (
-        <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-slate-50 px-1.5 font-mono text-[11px] leading-5 text-slate-500 peer-focus:hidden">
+        <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 px-1.5 text-xs text-slate-400 peer-focus:hidden lg:block">
           {mac ? '⌘K' : 'Ctrl K'}
         </kbd>
       )}
