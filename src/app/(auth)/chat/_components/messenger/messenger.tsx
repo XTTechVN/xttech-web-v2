@@ -32,7 +32,7 @@ import { useShareHandoffStore } from '@/stores/useShareHandoffStore';
 import { cn } from '@/utils/cn';
 import { closeHistoryLayers, openHistoryLayer } from '@/utils/history-layer';
 import { createConversationKeys, createGroupKeys, createRoomKeyForMe, newLinkSecret, shareGroupKey, wrapRoomKeyForLink } from '@/utils/chat-crypto';
-import type { ChatContact, ChatConversationView, ChatGuest, ChatGuestInvited, ChatMessageView, ChatSocketEvent } from '@/types';
+import type { ChatContact, ChatConversationView, ChatGuest, ChatGuestInvited, ChatMessageView } from '@/types';
 import { useChatPins } from '@/hooks/use-chat-pins';
 import { useChatPresence } from '@/hooks/use-chat-presence';
 import { applyMessage, applyReceipt, CONVERSATIONS_KEY, replaceMessage } from '@/utils/chat-cache';
@@ -161,8 +161,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
       .catch(() => undefined);
   });
 
-  useChatSocketEvents((event: ChatSocketEvent) => {
-    if (event.type === 'call') return; // provider đã xử lý
+  useChatSocketEvents((event) => {
     if (event.type === 'conversation') {
       refreshAll();
       return;

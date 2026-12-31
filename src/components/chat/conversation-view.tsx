@@ -58,6 +58,9 @@ import { SelectionBar } from './selection-bar';
 import { useApex } from './use-apex';
 import { MessagesSkeleton } from './messages-skeleton';
 import { MessageSearchPanel } from './message-search-panel';
+import { useChatCall } from '@/components/chat-call/chat-call-context';
+import { GroupCallBanner } from '@/components/chat-call/group/group-call-banner';
+import { useGroupCallState } from '@/components/chat-call/group/use-group-call-state';
 import { useMessageSearch } from './use-message-search';
 
 interface Props {
@@ -183,6 +186,12 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
     return person ? [{ id, ...person }] : [];
   });
   const readable = !!conversation.wrappedConvKey;
+  // Gọi nhóm (nhóm nội bộ, phòng khách): người có quyền gọi, máy chủ đã bật. Cuộc 1-1 do trang cha truyền `onCall`
+  const { canCall, call, groupCall } = useChatCall();
+  const groupCallState = useGroupCallState(conversation.id, canCall && isGroup && readable).data;
+  const inThisGroupCall = groupCall.activeId === conversation.id;
+  const startCall =
+    onCall ?? (groupCallState?.enabled && !call && groupCall.activeId === null ? (video: boolean) => groupCall.join(conversation, video) : undefined);
   const peerOnline = !isGroup && !!conversation.peer && onlineIds.has(conversation.peer.id);
   const onlineMembers = isGroup ? conversation.members.filter((m) => onlineIds.has(m.id)).length : 0;
   const apex = useApex({ conversation, meId, canSend, readable, onNotice: setSendError });
@@ -636,12 +645,12 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
             )}
           </span>
         </button>
-        {onCall && (
+        {startCall && (
           <>
-            <IconAction label="Gọi thoại" onClick={() => onCall(false)} className="size-9 text-primary">
+            <IconAction label="Gọi thoại" onClick={() => startCall(false)} className="size-9 text-primary">
               <Phone size={20} />
             </IconAction>
-            <IconAction label="Gọi video" onClick={() => onCall(true)} className="size-9 text-primary">
+            <IconAction label="Gọi video" onClick={() => startCall(true)} className="size-9 text-primary">
               <Video size={20} />
             </IconAction>
           </>
@@ -658,6 +667,10 @@ export function ConversationView({ conversation, meId, canSend, onlineIds, onBac
           </IconAction>
         )}
       </header>
+      )}
+
+      {groupCallState?.call && !inThisGroupCall && (
+        <GroupCallBanner call={groupCallState.call} onJoin={() => groupCall.join(conversation, groupCallState.call!.video)} />
       )}
 
       {searchPanel && (searchHost ? createPortal(searchPanel, searchHost) : <div className="absolute inset-0 z-30">{searchPanel}</div>)}

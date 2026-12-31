@@ -2,10 +2,13 @@
 
 import { createContext, useContext, useEffect, useRef } from 'react';
 import type { CallInfo } from '@/hooks';
-import type { ChatCallMeta, ChatSocketEvent } from '@/types';
+import type { ChatCallMeta, ChatConversation, ChatSocketEvent } from '@/types';
+
+/** Sự kiện chuyển cho trang chat; tín hiệu gọi do provider tự xử lý */
+export type ChatMessagingEvent = Exclude<ChatSocketEvent, { type: 'call' | 'group_call' }>;
 
 export interface ChatSocketListener {
-  onEvent: (event: ChatSocketEvent) => void;
+  onEvent: (event: ChatMessagingEvent) => void;
   /** Socket nối lại sau khi đứt: tải bù tin đã lỡ */
   onReconnect: () => void;
 }
@@ -21,6 +24,8 @@ export interface ChatCallContextValue {
   canCall: boolean;
   /** Gọi đi: trang chat biết người đối diện nên truyền vào */
   start: (conversationId: number, video: boolean, peer: CallInfo['peer']) => Promise<void>;
+  /** Gọi nhóm: `activeId` là nhóm đang gọi; `join` vào cuộc của nhóm, chưa có thì mở cuộc mới */
+  groupCall: { activeId: number | null; join: (conversation: ChatConversation, video: boolean) => void };
   /** Đăng ký nhận sự kiện tin nhắn/nhóm/biên nhận từ socket chung (sự kiện cuộc gọi do provider tự xử lý) */
   subscribeSocket: (listener: ChatSocketListener) => () => void;
   /** Đăng ký nhận kết quả cuộc gọi ĐI để ghi vào cuộc trò chuyện; không ai đăng ký thì bỏ qua việc ghi */

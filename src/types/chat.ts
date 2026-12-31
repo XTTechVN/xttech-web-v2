@@ -207,7 +207,7 @@ export interface ChatCallMeta {
   seconds: number;
 }
 
-export type ChatCallKind = 'invite' | 'accept' | 'reject' | 'end' | 'offer' | 'answer' | 'ice' | 'upgrade' | 'upgrade_accept' | 'upgrade_reject';
+export type ChatCallKind = 'invite' | 'accept' | 'reject' | 'end' | 'offer' | 'answer' | 'ice' | 'upgrade' | 'upgrade_accept' | 'upgrade_reject' | 'screen_on' | 'screen_off';
 
 export interface ChatCallData {
   sdp?: RTCSessionDescriptionInit;
@@ -301,7 +301,35 @@ export type ChatSocketEvent =
       /** Chỉ có ở `invite` đến: tên và ảnh người gọi, để hiện màn cuộc gọi đến mà không cần tải danh sách chat */
       fromName?: string;
       fromAvatar?: string | null;
+    }
+  /** Cuộc gọi nhóm vừa bắt đầu (đổ chuông) hoặc vừa kết thúc */
+  | {
+      type: 'group_call';
+      status: 'started' | 'ended';
+      conversationId: number;
+      callId: string;
+      /** Chỉ có khi `started` */
+      video?: boolean;
+      fromName?: string;
+      conversationName?: string;
     };
+
+export interface ChatGroupCallState {
+  /** Máy chủ đã cấu hình LiveKit */
+  enabled: boolean;
+  call: { callId: string; video: boolean; startedByName: string; participantCount: number } | null;
+}
+
+export interface ChatGroupCallJoined {
+  callId: string;
+  video: boolean;
+  url: string;
+  token: string;
+  startedById: string;
+  keyVersion: number;
+  nonce: string;
+  ciphertext: string;
+}
 
 /** Cuộc gọi đang đổ chuông tới mình (`GET /chat/calls/pending`), dùng khi mở/quay lại app giữa lúc có người gọi */
 export interface ChatPendingCall {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getChatIceServers, reportChatCallDiagnostic, sendChatCallSignal } from '@/actions/chat';
-import { mediaErrorText, newCallId } from '@/utils/chat-call';
+import { isShareCancelled, mediaErrorText, newCallId } from '@/utils/chat-call';
 import { startRingback, startRingtone, stopRingback, stopRingtone } from '@/utils/chat-ringtone';
 import { NativeCall } from '@/utils/native-call';
 import { useCallMonitor } from './use-call-monitor';
@@ -79,6 +79,10 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
   const optionsRef = useRef({ onFinished });
   const ringing = useRef(false);
   const answerRef = useRef<string | null>(null);
+  // Chia sẻ màn hình: luồng màn hình của mình và cờ người kia đang chia sẻ
+  const screenRef = useRef<MediaStream | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [remoteSharing, setRemoteSharing] = useState(false);
   const answeredRef = useRef<string | null>(null);
   // Cuộc gọi đến đã xử lý xong (nghe, từ chối, nhỡ): lời mời cũ còn trong `/calls/pending` không được đổ chuông lại
   const handled = useRef<Set<string>>(new Set());
@@ -133,6 +137,10 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     localRef.current?.getTracks().forEach((t) => t.stop());
     localRef.current = null;
     void NativeCall.stopCallService();
+    screenRef.current?.getTracks().forEach((t) => t.stop());
+    screenRef.current = null;
+    setSharing(false);
+    setRemoteSharing(false);
     pendingIce.current = [];
     setLocalStream(null);
     setRemoteStream(null);
@@ -425,6 +433,50 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     }
   };
 
+  const videoSender = async () => (await pcRef.current)?.getSenders().find((x) => x.track?.kind === 'video');
+
+  /** Thôi chia sẻ: trả đường gửi hình về camera */
+  const stopScreen = async () => {
+    const screen = screenRef.current;
+    const c = callRef.current;
+    if (!screen || !c) return;
+    screenRef.current = null;
+    setSharing(false);
+    const sender = await videoSender();
+    screen.getTracks().forEach((t) => t.stop());
+    await sender?.replaceTrack(localRef.current?.getVideoTracks()[0] ?? null).catch(() => undefined);
+    await signal(c, 'screen_off');
+  };
+
+  /** Bật/tắt chia sẻ màn hình trong cuộc video: thay hình camera trên đường gửi, không thương lượng lại. Trả true khi vừa bắt đầu */
+  const toggleScreen = async (): Promise<boolean> => {
+    if (screenRef.current) {
+      await stopScreen();
+      return false;
+    }
+    const c = callRef.current;
+    if (!c || c.phase !== 'active' || !c.video) return false;
+    try {
+      const screen = await navigator.mediaDevices.getDisplayMedia({ video: true });
+      const track = screen.getVideoTracks()[0];
+      const sender = await videoSender();
+      if (!track || !sender || callRef.current?.callId !== c.callId) {
+        screen.getTracks().forEach((t) => t.stop()); // cúp máy trong lúc đang chọn màn hình
+        return false;
+      }
+      track.contentHint = 'detail';
+      await sender.replaceTrack(track);
+      screenRef.current = screen;
+      setSharing(true);
+      track.onended = () => void stopScreen(); // bấm "Dừng chia sẻ" trên thanh của trình duyệt
+      await signal(c, 'screen_on');
+      return true;
+    } catch (e) {
+      if (!isShareCancelled(e)) setError('Không chia sẻ được màn hình.');
+      return false;
+    }
+  };
+
   const clearUpgrade = () => {
     clearTimeout(timers.current.upgrade);
     const c = callRef.current;
@@ -524,6 +576,8 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
         const pc = await pcRef.current?.catch(() => null);
         if (pc?.remoteDescription) await pc.addIceCandidate(event.data.candidate).catch(() => undefined);
         else pendingIce.current.push(event.data.candidate);
+      } else if (event.kind === 'screen_on' || event.kind === 'screen_off') {
+        setRemoteSharing(event.kind === 'screen_on');
       } else if (event.kind === 'reject') {
         finish(event.data?.reason === 'busy' ? 'busy' : 'declined', false);
       } else if (event.kind === 'end') {
@@ -566,6 +620,9 @@ export function useCall({ meId, socketReady, onFinished }: Options) {
     flipCam,
     facing,
     requestVideo,
+    sharing,
+    remoteSharing,
+    toggleScreen,
     acceptUpgrade,
     declineUpgrade,
     handleSignal,

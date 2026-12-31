@@ -16,6 +16,7 @@ import {
   updateGuestMessage,
   uploadGuestAttachment,
   getGuestRoom,
+  getGuestGroupCall,
   guestErrorStatus,
   sendGuestMessage,
   sendGuestOtp,
@@ -30,9 +31,10 @@ import { videoMeta } from '@/utils/chat-video';
 import { voicePeaks } from '@/utils/chat-voice';
 import type { VoiceResult } from '@/components/chat/voice-recorder';
 import { clearGuestRecord, loadGuestRecord, saveGuestRecord, type GuestRecord } from '@/utils/chat-guest-storage';
-import type { ChatMention, ChatMessage, ChatMessageView, ChatReceipt, ChatReplyRef, GuestInviteView, GuestPerson, ChatSocketEvent } from '@/types';
+import type { ChatMention, ChatMessage, ChatMessageView, ChatReceipt, ChatReplyRef, GuestInviteView, GuestPerson, ChatSocketEvent, ChatGroupCallState } from '@/types';
 
 const PING_MS = 25_000;
+const CALL_POLL_MS = 15_000;
 const MAX_BACKOFF_MS = 30_000;
 const TYPING_TTL_MS = 5000;
 /** Khớp trần máy chủ cho tệp của khách (25MB tính trên bản mã) */
@@ -68,6 +70,8 @@ export function useGuestRoom(code: string) {
   const typingTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const lastTypingSent = useRef(0);
   const secretRef = useRef('');
+  const [groupCall, setGroupCall] = useState<ChatGroupCallState['call']>(null);
+  const [canCall, setCanCall] = useState(false);
   const record = phase.state === 'chat' ? phase.record : null;
 
   // Vào trang: dùng phiên đã lưu nếu còn hiệu lực, không thì chuyển sang bước OTP
@@ -178,6 +182,32 @@ export function useGuestRoom(code: string) {
     void loadReceipts();
   }, [loadReceipts]);
 
+  const loadGroupCall = useCallback(async () => {
+    if (!record) return;
+    try {
+      const { enabled, call } = await getGuestGroupCall(record.sessionToken);
+      setCanCall(enabled);
+      setGroupCall(call);
+    } catch (error) {
+      // bị thu hồi thì bỏ thanh "Tham gia"; lỗi mạng thì lần sau hỏi lại
+      if (guestErrorStatus(error) !== 401) return;
+      setCanCall(false);
+      setGroupCall(null);
+    }
+  }, [record]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadGroupCall();
+  }, [loadGroupCall]);
+
+  // Đang có cuộc: hỏi lại để cập nhật số người, và phòng khi không ai báo cuộc đã kết thúc
+  useEffect(() => {
+    if (!groupCall) return;
+    const id = setInterval(() => void loadGroupCall(), CALL_POLL_MS);
+    return () => clearInterval(id);
+  }, [groupCall, loadGroupCall]);
+
   const stopTyping = useCallback((id: string) => {
     clearTimeout(typingTimers.current.get(id));
     setTypers((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id)));
@@ -215,6 +245,7 @@ export function useGuestRoom(code: string) {
         if (opened) {
           void loadOlder(); // nối lại: tải bù tin đã lỡ
           void loadReceipts();
+          void loadGroupCall();
         }
         opened = true;
         ping = setInterval(() => socket?.readyState === WebSocket.OPEN && socket.send('ping'), PING_MS);
@@ -223,6 +254,7 @@ export function useGuestRoom(code: string) {
         if (e.data === 'pong') return;
         try {
           const event = JSON.parse(e.data) as ChatSocketEvent;
+          if (event.type === 'group_call') void loadGroupCall();
           if (event.type === 'message') {
             stopTyping(event.message.senderId);
             void toView(record, event.message).then((view) => setMessages((list) => merge(list, [view])));
@@ -254,7 +286,7 @@ export function useGuestRoom(code: string) {
       clearInterval(ping);
       socket?.close();
     };
-  }, [record, loadOlder, loadReceipts, stopTyping]);
+  }, [record, loadOlder, loadReceipts, loadGroupCall, stopTyping]);
 
   const encrypt = useCallback(
     async (text: string) => {
@@ -370,6 +402,11 @@ export function useGuestRoom(code: string) {
     notifyTyping,
     receipts,
     typingIds: Object.keys(typers),
+    canCall,
+    groupCall,
+    loadGroupCall,
+    sessionToken: record?.sessionToken ?? '',
+    roomKey: record?.roomKey ?? null,
     loadAttachment: (attachmentId: number) => getGuestAttachment(record?.sessionToken ?? '', attachmentId),
     sendOtp: () => sendGuestOtp(code),
     verify,

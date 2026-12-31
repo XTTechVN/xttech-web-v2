@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Mic, MicOff, Minimize2, Phone, PhoneOff, SwitchCamera, Video, VideoOff } from 'lucide-react';
+import { Mic, MicOff, Minimize2, MonitorUp, MonitorX, Phone, PhoneOff, SwitchCamera, Video, VideoOff } from 'lucide-react';
 import { Avatar } from '@/components';
 import { cn } from '@/utils/cn';
-import { formatDuration } from '@/utils/chat-call';
+import { canShareScreen, formatDuration } from '@/utils/chat-call';
 import { getFileUrl } from '@/utils/string';
 import type { CallInfo, EndReason } from '@/hooks';
 import { qualityText, type CallQuality } from '@/utils/chat-call-stats';
@@ -36,6 +36,11 @@ interface Props {
   onRequestVideo: () => void;
   onAcceptUpgrade: () => void;
   onDeclineUpgrade: () => void;
+  /** Mình / người kia đang chia sẻ màn hình */
+  sharing: boolean;
+  remoteSharing: boolean;
+  /** Trả true khi vừa bắt đầu chia sẻ */
+  onToggleScreen: () => Promise<boolean>;
 }
 
 const END_TEXT: Record<EndReason, string> = {
@@ -116,6 +121,9 @@ export function CallOverlay({
   onRequestVideo,
   onAcceptUpgrade,
   onDeclineUpgrade,
+  sharing,
+  remoteSharing,
+  onToggleScreen,
 }: Props) {
   const { phase, video, peer } = call;
   // Cuộc gọi đến chưa nghe và màn kết thúc luôn toàn màn hình
@@ -133,6 +141,9 @@ export function CallOverlay({
   const BTN_IDLE = light ? 'bg-slate-100 text-slate-700 ring-1 ring-slate-300' : 'bg-white/15';
   const BTN_OFF = light ? 'bg-slate-900 text-white' : 'bg-white text-slate-900';
   const kind = video ? 'video' : 'thoại';
+  const [shareable] = useState(canShareScreen);
+  // Thu nhỏ khi vừa chia sẻ để thao tác được trên trang
+  const toggleScreen = () => void onToggleScreen().then((started) => started && onMinimize());
   const status =
     phase === 'incoming'
       ? `Cuộc gọi ${kind} đến`
@@ -164,9 +175,11 @@ export function CallOverlay({
         sinkId={audioOut.sinkId}
         className={
           showVideo
-            ? 'absolute inset-0 size-full object-cover'
+            ? remoteSharing
+              ? 'absolute inset-x-0 top-20 h-[calc(100%-12rem)] w-full object-contain' // màn hình chia sẻ: không cắt cạnh, chừa chỗ cho tên và nút
+              : 'absolute inset-0 size-full object-cover'
             : miniVideo
-              ? 'aspect-video w-full bg-slate-900 object-cover'
+              ? cn('aspect-video w-full bg-slate-900', remoteSharing ? 'object-contain' : 'object-cover')
               : 'pointer-events-none absolute size-0 opacity-0'
         }
       />
@@ -180,9 +193,10 @@ export function CallOverlay({
           onToggleMic={onToggleMic}
           onHangup={onHangup}
           onExpand={onExpand}
+          onStopShare={sharing ? toggleScreen : undefined}
         />
       )}
-      {!mini && showVideo && localStream && camOn && (
+      {!mini && showVideo && localStream && camOn && !remoteSharing && (
         <StreamVideo
           stream={localStream}
           muted
@@ -212,7 +226,7 @@ export function CallOverlay({
             className={cn(
               'relative z-10 flex flex-1 flex-col items-center px-4 pt-[max(3rem,env(safe-area-inset-top))] text-center',
               showVideo
-                ? 'items-start justify-start gap-1.5 pl-16 pr-28 pt-[max(0.75rem,env(safe-area-inset-top))] text-left md:pr-40'
+                ? cn('items-start justify-start gap-1.5 pl-16 pt-[max(0.75rem,env(safe-area-inset-top))] text-left', remoteSharing ? 'pr-3' : 'pr-28 md:pr-40')
                 : 'justify-center gap-2',
             )}
           >
@@ -231,6 +245,11 @@ export function CallOverlay({
                 </span>
               )}
             </p>
+            {showVideo && (sharing || remoteSharing) && (
+              <p className="max-w-full truncate rounded-control bg-slate-900/50 px-3 py-0.5 text-sm text-white/80">
+                {sharing ? 'Bạn' : peer.name} đang chia sẻ màn hình
+              </p>
+            )}
           </div>
           {call.upgrade === 'received' && (
             <div
@@ -254,7 +273,7 @@ export function CallOverlay({
             </div>
           )}
           {phase !== 'ended' && (
-            <div className="relative z-10 flex items-center justify-center gap-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4">
+            <div className="relative z-10 flex flex-wrap items-center justify-center gap-4 px-2 sm:gap-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4">
               {phase === 'incoming' ? (
                 <>
                   <button type="button" onClick={onReject} aria-label="Từ chối" className={cn(ROUND, 'bg-red-600')}>
@@ -314,7 +333,7 @@ export function CallOverlay({
                       <Video size={24} />
                     </button>
                   )}
-                  {video && onFlipCam && camOn && (
+                  {video && onFlipCam && camOn && !sharing && (
                     <button
                       type="button"
                       onClick={onFlipCam}
@@ -333,6 +352,19 @@ export function CallOverlay({
                       className={cn(ROUND, camOn ? BTN_IDLE : BTN_OFF)}
                     >
                       {camOn ? <Video size={24} /> : <VideoOff size={24} />}
+                    </button>
+                  )}
+                  {video && phase === 'active' && shareable && (
+                    <button
+                      type="button"
+                      onClick={toggleScreen}
+                      disabled={remoteSharing}
+                      aria-pressed={sharing}
+                      aria-label={sharing ? 'Dừng chia sẻ màn hình' : remoteSharing ? `${peer.name} đang chia sẻ màn hình` : 'Chia sẻ màn hình'}
+                      title={sharing ? 'Dừng chia sẻ màn hình' : 'Chia sẻ màn hình'}
+                      className={cn(ROUND, sharing ? BTN_OFF : BTN_IDLE, 'disabled:opacity-50')}
+                    >
+                      {sharing ? <MonitorX size={24} /> : <MonitorUp size={24} />}
                     </button>
                   )}
                   <button type="button" onClick={onHangup} aria-label="Kết thúc cuộc gọi" className={cn(ROUND, 'bg-red-600')}>

@@ -2,8 +2,10 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { Copy, CornerUpLeft, Info, Lock, Pencil, Undo2 } from 'lucide-react';
+import { Copy, CornerUpLeft, Info, Lock, Pencil, Phone, Undo2, Video } from 'lucide-react';
 import { Composer, MessageBubble } from '@/components/chat';
+import { GroupCallBanner } from '@/components/chat-call/group/group-call-banner';
+import { GroupCallScreen } from '@/components/chat-call/group/group-call-screen';
 import { MessageConfirm } from '@/components/chat/message-confirm';
 import { MessageHistoryDrawer } from '@/components/chat/message-history-drawer';
 import { SeenAvatars } from '@/components/chat/seen-avatars';
@@ -20,9 +22,11 @@ import { showSuccessToast } from '@/utils/error';
 import type { ChatMessageView, ChatReplyRef } from '@/types';
 import { GuestInfoDrawer } from './guest-info-drawer';
 import { GuestInstallBanner } from './guest-install-banner';
+import { useGuestCall } from '../_hooks/use-guest-call';
 import { GUEST_FILE_MAX_BYTES, type GuestRoom } from '../_hooks/use-guest-room';
 
 const EDIT_WINDOW_MS = 15 * 60_000;
+const HEADER_BUTTON = 'inline-flex size-11 flex-none items-center justify-center rounded-control text-primary active:bg-slate-100 md:size-10 md:hover:bg-slate-100';
 
 interface Props {
   code: string;
@@ -32,6 +36,7 @@ interface Props {
 
 export function GuestChat({ code, room, app }: Props) {
   const { info, messages, people, hasMore, loadError, loadOlder, send, loadAttachment } = room;
+  const call = useGuestCall(room);
   const listRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true);
   const lastId = messages[messages.length - 1]?.id ?? 0;
@@ -155,8 +160,8 @@ export function GuestChat({ code, room, app }: Props) {
 
   if (!info) return null;
   return (
-    <div className="bg-slate-100 md:p-6">
-      <div className="mx-auto flex h-dvh max-w-3xl flex-col bg-slate-50 md:h-[calc(100dvh-3rem)] md:overflow-hidden md:rounded-block md:border md:border-slate-200">
+    <div className="bg-slate-100 md:p-3">
+      <div className="flex h-dvh flex-col bg-slate-50 md:h-[calc(100dvh-1.5rem)] md:overflow-hidden md:rounded-block md:border md:border-slate-200">
         <header className="flex flex-none items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 md:px-6 md:py-4">
           <span
             aria-hidden
@@ -171,15 +176,32 @@ export function GuestChat({ code, room, app }: Props) {
               <span className="truncate">Mã hóa đầu-cuối · Bạn tham gia với tên {info.displayName}</span>
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setInfoOpen(true)}
-            aria-label="Thông tin phòng"
-            className="ml-auto inline-flex size-11 flex-none items-center justify-center rounded-control text-primary active:bg-slate-100 md:size-10 md:hover:bg-slate-100"
-          >
-            <Info size={20} aria-hidden />
-          </button>
+          <div className="ml-auto flex flex-none">
+            {room.canCall && !call.session && (
+              <>
+                <button type="button" onClick={() => void call.join(false)} aria-label="Gọi thoại" className={HEADER_BUTTON}>
+                  <Phone size={20} aria-hidden />
+                </button>
+                <button type="button" onClick={() => void call.join(true)} aria-label="Gọi video" className={HEADER_BUTTON}>
+                  <Video size={20} aria-hidden />
+                </button>
+              </>
+            )}
+            <button type="button" onClick={() => setInfoOpen(true)} aria-label="Thông tin phòng" className={HEADER_BUTTON}>
+              <Info size={20} aria-hidden />
+            </button>
+          </div>
         </header>
+        {room.groupCall && !call.session && <GroupCallBanner call={room.groupCall} onJoin={() => void call.join()} />}
+        {call.error && (
+          <div role="alert" className="flex flex-none items-center gap-2 bg-red-600 px-4 py-2 text-sm text-white">
+            <span className="min-w-0 flex-1">{call.error}</span>
+            <button type="button" onClick={() => call.setError('')} className="min-h-11 flex-none font-medium underline">
+              Đóng
+            </button>
+          </div>
+        )}
+        {call.session && <GroupCallScreen guest session={call.session} onLeave={call.leave} onError={call.setError} />}
         <GuestInstallBanner code={code} app={app} />
         <div
           ref={listRef}
