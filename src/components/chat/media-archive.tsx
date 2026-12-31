@@ -5,6 +5,7 @@ import { Image as AntdImage } from 'antd';
 import { Select, Tabs } from '@/components-remake';
 import { InfoSubPanel } from './info-subpanel';
 import { FileRow, LinkRow, Thumb, type Media, type SharedLink } from './media-items';
+import { INFO_HEADING, INFO_META } from './info-type';
 
 export type ArchiveTab = 'images' | 'files' | 'links';
 
@@ -39,7 +40,7 @@ function byDay<T extends { createdAt: string }>(items: T[]) {
 function Days<T extends { createdAt: string }>({ items, children }: { items: T[]; children: (items: T[]) => ReactNode }) {
   return byDay(items).map(([day, list]) => (
     <section key={day} className="pt-3">
-      <h3 className="mb-2 text-sm font-semibold text-slate-900">{day}</h3>
+      <h3 className={`mb-2 text-slate-900 ${INFO_HEADING}`}>{day}</h3>
       {children(list)}
     </section>
   ));
@@ -121,7 +122,7 @@ export function MediaArchive({ senders, open, onClose, tab, onTab, images, files
         </div>
       }
     >
-      {shown[tab].length === 0 && !(tab !== 'links' && hasMore) && <p className="pt-4 text-center text-sm text-slate-500">{EMPTY[tab]}</p>}
+      {shown[tab].length === 0 && !(tab !== 'links' && hasMore) && <p className={`pt-4 text-center text-slate-500 ${INFO_META}`}>{EMPTY[tab]}</p>}
       {tab === 'images' && (
         <AntdImage.PreviewGroup>
           <Days items={shown.images}>
@@ -157,7 +158,7 @@ export function MediaArchive({ senders, open, onClose, tab, onTab, images, files
               </ul>
             )}
           </Days>
-          {linksPartial && <p className="pt-3 text-center text-xs text-slate-500">Chỉ gồm liên kết trong các tin đã tải ở khung chat.</p>}
+          {linksPartial && <p className={`pt-3 text-center text-slate-500 ${INFO_META}`}>Chỉ gồm liên kết trong các tin đã tải ở khung chat.</p>}
         </>
       )}
       {tab !== 'links' && hasMore && (

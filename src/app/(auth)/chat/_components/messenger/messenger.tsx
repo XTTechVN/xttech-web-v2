@@ -49,6 +49,7 @@ import { confirmCopy, type ConfirmState } from './confirm-copy';
 import { InviteGuestDrawer } from './invite-guest-drawer';
 import { NewGuestRoomDrawer } from './new-guest-room-drawer';
 import { NewGroupDrawer } from './new-group-drawer';
+import { INFO_TITLE } from '@/components/chat/info-type';
 
 interface Props {
   myPublicKey: string;
@@ -489,7 +490,7 @@ export function Messenger({ myPublicKey, meId }: Props) {
         <aside data-info-host aria-label={infoLabel} className="relative hidden w-80 flex-none flex-col overflow-hidden bg-white lg:flex lg:rounded-block">
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           {/* Tiêu đề cột đứng yên như Zalo */}
-          <h2 className="sticky top-0 z-10 flex min-h-14 flex-none items-center justify-center border-b border-slate-200 bg-white px-4 text-base font-medium text-slate-900">{infoLabel}</h2>
+          <h2 className={`sticky top-0 z-10 flex min-h-14 flex-none items-center justify-center border-b border-slate-200 bg-white px-4 text-slate-900 ${INFO_TITLE}`}>{infoLabel}</h2>
           {infoBody}
           </div>
         </aside>

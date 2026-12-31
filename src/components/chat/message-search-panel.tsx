@@ -8,6 +8,7 @@ import { isTopLayer, popLayer, pushLayer } from '@/components-remake/layers';
 import { fold } from '@/utils/chat-rich';
 import type { ChatMessageView } from '@/types';
 import { DATE_RANGES } from './media-archive';
+import { INFO_BODY, INFO_HEADING, INFO_META, INFO_TITLE } from './info-type';
 
 const PAGE = 20;
 const SNIPPET_LEAD = 30;
@@ -94,7 +95,7 @@ export function MessageSearchPanel({ query, onQuery, results, searching, senders
   return (
     <div role="search" className="flex h-full min-h-0 flex-col bg-white">
       <header className="flex min-h-14 flex-none items-center gap-1 border-b border-slate-200 pl-4 pr-2">
-        <h2 className="min-w-0 flex-1 truncate text-base font-medium text-slate-900">Tìm kiếm trong trò chuyện</h2>
+        <h2 className={`min-w-0 flex-1 truncate text-slate-900 ${INFO_TITLE}`}>Tìm kiếm trong trò chuyện</h2>
         <IconAction label="Đóng tìm kiếm" onClick={onClose} className="size-10 text-slate-600">
           <X size={20} />
         </IconAction>
@@ -115,10 +116,10 @@ export function MessageSearchPanel({ query, onQuery, results, searching, senders
             aria-label="Tìm trong cuộc trò chuyện"
             placeholder="Nhập từ khóa"
             autoComplete="off"
-            className="min-w-0 flex-1 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400 md:text-sm"
+            className="min-w-0 flex-1 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400 md:text-[13px]"
           />
           {query && (
-            <button type="button" onClick={() => onQuery('')} className="-mr-1 min-h-9 flex-none cursor-pointer px-1 text-xs text-slate-500 md:min-h-7">
+            <button type="button" onClick={() => onQuery('')} className="-mr-1 min-h-9 flex-none cursor-pointer px-1 text-[11px] text-slate-500 md:min-h-7">
               Xóa
             </button>
           )}
@@ -138,7 +139,7 @@ export function MessageSearchPanel({ query, onQuery, results, searching, senders
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto border-t-[6px] border-slate-100 px-2 pb-4">
-        {typed && shown.length > 0 && <h3 className="px-2 pb-1 pt-3 text-sm font-semibold text-slate-900">Tin nhắn</h3>}
+        {typed && shown.length > 0 && <h3 className={`px-2 pb-1 pt-3 text-slate-900 ${INFO_HEADING}`}>Tin nhắn</h3>}
         {typed && (
           <ul className="flex flex-col">
             {shown.slice(0, limit).map((m) => {
@@ -158,10 +159,10 @@ export function MessageSearchPanel({ query, onQuery, results, searching, senders
                     <Avatar src={who?.avatar} name={name} size="sm" />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline gap-2">
-                        <span className="min-w-0 flex-1 truncate text-xs text-slate-500">{name}</span>
-                        <span className="flex-none text-[11px] tabular-nums text-slate-400">{ago(m.createdAt, now)}</span>
+                        <span className={`min-w-0 flex-1 truncate text-slate-500 ${INFO_META}`}>{name}</span>
+                        <span className={`flex-none tabular-nums text-slate-400 ${INFO_META}`}>{ago(m.createdAt, now)}</span>
                       </span>
-                      <span className="mt-0.5 line-clamp-2 break-words text-sm text-slate-900">
+                      <span className={`mt-0.5 line-clamp-2 break-words text-slate-900 ${INFO_BODY}`}>
                         <Snippet text={textOf(m)} query={query} />
                       </span>
                     </span>
@@ -175,12 +176,12 @@ export function MessageSearchPanel({ query, onQuery, results, searching, senders
           <button
             type="button"
             onClick={() => setLimit((n) => n + PAGE)}
-            className="mt-2 flex min-h-11 w-full cursor-pointer items-center justify-center rounded-control bg-slate-100 text-sm text-slate-700 active:bg-slate-200 md:min-h-9 md:hover:bg-slate-200"
+            className={`mt-2 flex min-h-11 w-full cursor-pointer items-center justify-center rounded-control bg-slate-100 text-slate-700 active:bg-slate-200 md:min-h-9 md:hover:bg-slate-200 ${INFO_BODY}`}
           >
             Xem thêm
           </button>
         )}
-        <p role="status" className="px-4 pt-3 text-center text-sm text-slate-500">
+        <p role="status" className={`px-4 pt-3 text-center text-slate-500 ${INFO_META}`}>
           {!typed ? 'Nhập từ khóa để tìm tin nhắn.' : searching ? 'Đang tìm trong các tin cũ hơn…' : shown.length === 0 ? 'Không có kết quả.' : ''}
         </p>
       </div>

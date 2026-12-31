@@ -8,6 +8,7 @@ import { PeopleRow } from '@/components/chat/people-row';
 import { hasFile, SharedMediaView, useAttachmentPages } from '@/components/chat/shared-media-view';
 import { getFileUrl } from '@/utils/string';
 import type { GuestRoom } from '../_hooks/use-guest-room';
+import { INFO_BODY, INFO_META } from '@/components/chat/info-type';
 
 const TITLE = 'Thông tin phòng';
 
@@ -34,8 +35,8 @@ function GuestInfo({ room }: { room: GuestRoom }) {
                     <li key={p.id} className="flex min-h-12 items-center gap-3 py-1.5">
                       <Avatar src={p.avatar ? getFileUrl(p.avatar) : undefined} name={p.name} size="sm" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm text-slate-900">{p.name}</span>
-                        <span className="block text-xs text-slate-500">{p.id === meId ? 'Bạn' : p.isGuest ? 'Khách' : 'Nhân viên'}</span>
+                        <span className={`block truncate text-slate-900 ${INFO_BODY}`}>{p.name}</span>
+                        <span className={`block text-slate-500 ${INFO_META}`}>{p.id === meId ? 'Bạn' : p.isGuest ? 'Khách' : 'Nhân viên'}</span>
                       </span>
                     </li>
                   ))}

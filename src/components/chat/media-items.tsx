@@ -8,6 +8,7 @@ import { formatFileSize } from '@/utils/chat-file';
 import { saveBlobToDevice } from '@/utils/save-file';
 import type { ChatMessageView } from '@/types';
 import { openAttachment, useAttachmentUrl } from './use-attachment-url';
+import { INFO_BODY, INFO_META } from './info-type';
 
 // Ảnh quá lớn không giải mã để làm hình nhỏ (tải về được ở tin nhắn)
 const THUMB_MAX_BYTES = 8 * 1024 * 1024;
@@ -36,7 +37,7 @@ export function Thumb({ message }: { message: Media }) {
   const big = message.file.size > THUMB_MAX_BYTES;
   const { url, failed } = useAttachmentUrl({ attachmentId: message.attachmentId, file: message.file, load }, !big);
   if (big || failed)
-    return <div className="flex aspect-square items-center justify-center rounded-control bg-slate-100 text-xs text-slate-500">Ảnh lớn</div>;
+    return <div className="flex aspect-square items-center justify-center rounded-control bg-slate-100 text-[11px] text-slate-500">Ảnh lớn</div>;
   return url ? (
     <AntdImage
       src={url}
@@ -81,8 +82,8 @@ export function FileRow({ message }: { message: Media }) {
           <FileText size={18} strokeWidth={1.5} aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm text-slate-900">{message.file.name}</span>
-          <span className={failed ? 'block text-xs text-red-600' : 'block text-xs tabular-nums text-slate-500'}>
+          <span className={`block truncate text-slate-900 ${INFO_BODY}`}>{message.file.name}</span>
+          <span className={`block ${INFO_META} ${failed ? 'text-red-600' : 'tabular-nums text-slate-500'}`}>
             {failed ? 'Không tải được, bấm để thử lại' : formatFileSize(message.file.size)}
           </span>
         </span>
@@ -110,8 +111,8 @@ export function LinkRow({ url, createdAt }: { url: string; createdAt: string }) 
           <Link2 size={18} strokeWidth={1.5} aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm text-slate-900">{url}</span>
-          <span className="flex items-center justify-between gap-2 text-xs">
+          <span className={`block truncate text-slate-900 ${INFO_BODY}`}>{url}</span>
+          <span className={`flex items-center justify-between gap-2 ${INFO_META}`}>
             <span className="truncate text-primary">{hostOf(url)}</span>
             <span className="flex-none tabular-nums text-slate-400">{shortDate(createdAt)}</span>
           </span>

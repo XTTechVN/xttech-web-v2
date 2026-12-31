@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { ChevronLeft } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { isTopLayer, popLayer, pushLayer } from '@/components-remake/layers';
+import { INFO_TITLE } from './info-type';
 
 interface Props {
   open: boolean;
@@ -65,7 +66,7 @@ export function InfoSubPanel({ open, onClose, title, toolbar, children }: Props)
                   >
                     <ChevronLeft size={20} strokeWidth={1.5} aria-hidden />
                   </button>
-                  <h2 className="min-w-0 flex-1 truncate text-center text-base font-medium text-slate-900">{title}</h2>
+                  <h2 className={`min-w-0 flex-1 truncate text-center text-slate-900 ${INFO_TITLE}`}>{title}</h2>
                   <span className="size-10 flex-none" aria-hidden />
                 </header>
                 {toolbar}

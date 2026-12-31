@@ -8,6 +8,7 @@ import type { ChatMessageView } from '@/types';
 import { PanelSection } from './info-parts';
 import { MediaArchive, type ArchiveTab } from './media-archive';
 import { FileRow, LinkRow, Thumb, type Media, type SharedLink } from './media-items';
+import { INFO_BODY, INFO_META } from './info-type';
 
 // Cột hiện sẵn hai hàng ảnh, ba tệp, ba liên kết; phần còn lại ở màn Kho lưu trữ
 const IMAGE_LIMIT = 8;
@@ -48,7 +49,7 @@ function Section({ title, more, onMore, children }: { title: string; more: boole
         <button
           type="button"
           onClick={onMore}
-          className="mt-2 flex min-h-11 w-full cursor-pointer items-center justify-center rounded-control bg-slate-100 text-sm text-slate-700 transition active:bg-slate-200 md:min-h-9 md:hover:bg-slate-200"
+          className={`mt-2 flex min-h-11 w-full cursor-pointer items-center justify-center rounded-control bg-slate-100 text-slate-700 transition active:bg-slate-200 md:min-h-9 md:hover:bg-slate-200 ${INFO_BODY}`}
         >
           Xem tất cả
         </button>
@@ -99,7 +100,7 @@ export function SharedMediaView({ messages, attachments, senders, partial }: Pro
     setTab(next);
     setOpen(true);
   };
-  const empty = (text: string) => <p className="px-6 py-2 text-center text-sm text-slate-500">{text}</p>;
+  const empty = (text: string) => <p className={`px-6 py-2 text-center text-slate-500 ${INFO_META}`}>{text}</p>;
 
   return (
     <>
