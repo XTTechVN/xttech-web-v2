@@ -17,10 +17,11 @@ import {
 } from '@/actions';
 import { useCan } from '@/hooks';
 import { APPROVAL_STATUS_MAP, DOCUMENT_STATUS_MAP, DOCUMENT_TYPE_MAP, isRuleDocumentType } from '@/types';
-import { getFileUrl } from '@/utils';
+import { getErrorCode, getFileUrl } from '@/utils';
 import { Button, ConfirmDelete, Select, TabState, Tag } from '@/components-remake';
 import { Textarea } from '@/components';
 import { AccessDenied } from '@/components/access-denied';
+import { DocumentSuspendedNotice } from '@/components/documents';
 import { showErrorToast } from '@/utils';
 import { FileViewer } from '../_components/file-viewer';
 import { useShareOptions } from '../_components/use-share-options';
@@ -41,7 +42,8 @@ export default function DocumentPage() {
   const q = useQuery({ queryKey: ['document', id], queryFn: () => getDocumentById(id), enabled: isReady && can('document:read') });
   const d = q.data;
   const isRule = isRuleDocumentType(d?.documentType);
-  const canSubmit = !!d && (d.approvalStatus === 'draft' || d.approvalStatus === 'rejected') && (d.createdById === me?.user.id || isWide('document:submit'));
+  const isSuspended = d?.status === 'suspended';
+  const canSubmit = !!d && !isSuspended && (d.approvalStatus === 'draft' || d.approvalStatus === 'rejected') && (d.createdById === me?.user.id || isWide('document:submit'));
   // Gửi duyệt bắt buộc có người duyệt (Backend trả 400 nếu thiếu); văn bản cơ chế chỉ chọn người có quyền duyệt.
   const approverOpts = useShareOptions(canSubmit, d?.createdById, { ruleApprovers: isRule, departments: false }).approvers;
   // Backend không nhận shareScope=private khi ban hành (400); giữ hành vi cũ: private -> toàn công ty.
@@ -112,110 +114,124 @@ export default function DocumentPage() {
       <Link href="/app/documents" className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm text-slate-500 md:hover:text-slate-900">
         <ArrowLeft size={16} aria-hidden="true" /> Tài liệu
       </Link>
-      <TabState loading={q.isLoading} error={q.isError} onRetry={() => q.refetch()} empty={!d} emptyText="Không tìm thấy tài liệu.">
-      {d && (
-        <div className="flex flex-col gap-5">
-          <header>
-            <h1 className="font-heading text-lg font-semibold [overflow-wrap:anywhere] md:text-xl">{d.title}</h1>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Tag tone="violet">{DOCUMENT_TYPE_MAP[d.documentType]?.label ?? d.documentType}</Tag>
-              <Tag>{DOCUMENT_STATUS_MAP[d.status]?.label ?? d.status}</Tag>
-              {d.approvalStatus !== d.status && <Tag tone="amber">{APPROVAL_STATUS_MAP[d.approvalStatus]?.label ?? d.approvalStatus}</Tag>}
-            </div>
-            {d.summary && <p className="mt-3 text-sm text-slate-500 [overflow-wrap:anywhere]">{d.summary}</p>}
-          </header>
-
-          {v && url ? (
-            <section aria-label="Nội dung tệp" className="overflow-hidden rounded-block border border-slate-200/80 bg-white">
-              <div className="flex items-center gap-1 border-b border-slate-200 pl-3">
-                <p className="min-w-0 flex-1 truncate text-sm">
-                  {v.fileName} · {size(v.fileSize)}
-                </p>
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="Mở trong tab mới"
-                  className="flex size-11 items-center justify-center text-slate-500 active:bg-slate-50"
-                >
-                  <ExternalLink size={18} />
-                </a>
-                <a href={url} download aria-label="Tải xuống" className="flex size-11 items-center justify-center text-primary active:bg-slate-50">
-                  <Download size={18} />
-                </a>
+      {getErrorCode(q.error) === 'DOCUMENT_SUSPENDED' ? (
+        <DocumentSuspendedNotice message="Bạn sẽ xem lại được khi văn bản được ban hành lại." />
+      ) : (
+        <TabState loading={q.isLoading} error={q.isError} onRetry={() => q.refetch()} empty={!d} emptyText="Không tìm thấy tài liệu.">
+        {d && (
+          <div className="flex flex-col gap-5">
+            <header>
+              <h1 className="font-heading text-lg font-semibold [overflow-wrap:anywhere] md:text-xl">{d.title}</h1>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Tag tone="violet">{DOCUMENT_TYPE_MAP[d.documentType]?.label ?? d.documentType}</Tag>
+                <Tag>{DOCUMENT_STATUS_MAP[d.status]?.label ?? d.status}</Tag>
+                {d.approvalStatus !== d.status && <Tag tone="amber">{APPROVAL_STATUS_MAP[d.approvalStatus]?.label ?? d.approvalStatus}</Tag>}
               </div>
-              <FileViewer key={v.id} url={url} fileName={v.fileName} mimeType={v.mimeType} />
-            </section>
-          ) : (
-            <p className="rounded-block border border-slate-200/80 bg-white p-4 text-sm text-slate-500">Tài liệu chưa có tệp đính kèm.</p>
-          )}
+              {d.summary && <p className="mt-3 text-sm text-slate-500 [overflow-wrap:anywhere]">{d.summary}</p>}
+            </header>
 
-          <DocInfo d={d} />
-
-          {(isCreator || isWide('document:update')) && <DocRecipients d={d} />}
-
-          <DocVersions documentId={id} versions={d.versions ?? []} canUpload={isCreator || isWide('document:update')} onChanged={refresh} />
-
-          <div className="flex flex-col gap-2">
-            {canSubmit && (
-              <>
-                <Select
-                  label="Người phê duyệt"
-                  value={approverId}
-                  options={approverOpts.map((o) => ({ value: o.value, label: o.label, hint: o.sub }))}
-                  onChange={setPickedApprover}
-                  placeholder="Chọn người phê duyệt"
-                />
-                <Button disabled={busy || !approverId} onClick={() => flow.mutate('submit')}>
-                  Trình duyệt
-                </Button>
-              </>
-            )}
-            {d.approvalStatus === 'pending' && (d.approverId === me?.user.id || isWide('document:approve')) && (
-              <>
-                {rejecting !== null && (
-                  <Textarea rows={2} fullWidth value={rejecting} onChange={(e) => setRejecting(e.target.value)} placeholder="Lý do từ chối" />
+            {isSuspended && (
+              <DocumentSuspendedNotice message="Người nhận chưa xem được văn bản này.">
+                {can('rule:read') && (
+                  <Link href={`/app/rules/${d.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary">
+                    Mở trang văn bản ban hành
+                  </Link>
                 )}
-                <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
-                  {rejecting === null ? (
-                    <Button variant="outline" disabled={busy} onClick={() => setRejecting('')}>
-                      Từ chối
+              </DocumentSuspendedNotice>
+            )}
+
+            {v && url ? (
+              <section aria-label="Nội dung tệp" className="overflow-hidden rounded-block border border-slate-200/80 bg-white">
+                <div className="flex items-center gap-1 border-b border-slate-200 pl-3">
+                  <p className="min-w-0 flex-1 truncate text-sm">
+                    {v.fileName} · {size(v.fileSize)}
+                  </p>
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Mở trong tab mới"
+                    className="flex size-11 items-center justify-center text-slate-500 active:bg-slate-50"
+                  >
+                    <ExternalLink size={18} />
+                  </a>
+                  <a href={url} download aria-label="Tải xuống" className="flex size-11 items-center justify-center text-primary active:bg-slate-50">
+                    <Download size={18} />
+                  </a>
+                </div>
+                <FileViewer key={v.id} url={url} fileName={v.fileName} mimeType={v.mimeType} />
+              </section>
+            ) : (
+              <p className="rounded-block border border-slate-200/80 bg-white p-4 text-sm text-slate-500">Tài liệu chưa có tệp đính kèm.</p>
+            )}
+
+            <DocInfo d={d} />
+
+            {(isCreator || isWide('document:update')) && <DocRecipients d={d} />}
+
+            <DocVersions documentId={id} versions={d.versions ?? []} canUpload={isSuspended ? can('document:publish') : isCreator || isWide('document:update')} onChanged={refresh} />
+
+            <div className="flex flex-col gap-2">
+              {canSubmit && (
+                <>
+                  <Select
+                    label="Người phê duyệt"
+                    value={approverId}
+                    options={approverOpts.map((o) => ({ value: o.value, label: o.label, hint: o.sub }))}
+                    onChange={setPickedApprover}
+                    placeholder="Chọn người phê duyệt"
+                  />
+                  <Button disabled={busy || !approverId} onClick={() => flow.mutate('submit')}>
+                    Trình duyệt
+                  </Button>
+                </>
+              )}
+              {d.approvalStatus === 'pending' && (d.approverId === me?.user.id || isWide('document:approve')) && (
+                <>
+                  {rejecting !== null && (
+                    <Textarea rows={2} fullWidth value={rejecting} onChange={(e) => setRejecting(e.target.value)} placeholder="Lý do từ chối" />
+                  )}
+                  <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
+                    {rejecting === null ? (
+                      <Button variant="outline" disabled={busy} onClick={() => setRejecting('')}>
+                        Từ chối
+                      </Button>
+                    ) : (
+                      <Button variant="danger" disabled={busy || !rejecting.trim()} onClick={() => flow.mutate('reject')}>
+                        Gửi từ chối
+                      </Button>
+                    )}
+                    <Button disabled={busy} onClick={() => flow.mutate('approve')}>
+                      Duyệt
                     </Button>
-                  ) : (
-                    <Button variant="danger" disabled={busy || !rejecting.trim()} onClick={() => flow.mutate('reject')}>
-                      Gửi từ chối
+                  </div>
+                  {canPublish && rejecting === null && (
+                    <Button variant="outline" disabled={busy} onClick={() => flow.mutate('approvePublish')}>
+                      Duyệt và ban hành ngay
                     </Button>
                   )}
-                  <Button disabled={busy} onClick={() => flow.mutate('approve')}>
-                    Duyệt
-                  </Button>
-                </div>
-                {canPublish && rejecting === null && (
-                  <Button variant="outline" disabled={busy} onClick={() => flow.mutate('approvePublish')}>
-                    Duyệt và ban hành ngay
-                  </Button>
-                )}
-              </>
-            )}
-            {d.approvalStatus === 'approved' && d.status !== 'published' && canPublish && (
-              <Button disabled={busy} onClick={() => flow.mutate('publish')}>
-                Ban hành
-              </Button>
-            )}
-            {d.canAcknowledge && d.isAcknowledged !== true && (
-              <Button disabled={busy} onClick={() => ack.mutate()}>
-                Tôi đã đọc và hiểu
-              </Button>
-            )}
-            {d.isOwner !== false && can('document:delete') && (
-              <Button variant="danger" disabled={busy} onClick={() => setDeleting(true)}>
-                Xóa tài liệu
-              </Button>
-            )}
+                </>
+              )}
+              {d.approvalStatus === 'approved' && d.status !== 'published' && !isSuspended && canPublish && (
+                <Button disabled={busy} onClick={() => flow.mutate('publish')}>
+                  Ban hành
+                </Button>
+              )}
+              {d.canAcknowledge && d.isAcknowledged !== true && (
+                <Button disabled={busy} onClick={() => ack.mutate()}>
+                  Tôi đã đọc và hiểu
+                </Button>
+              )}
+              {d.isOwner !== false && can('document:delete') && (
+                <Button variant="danger" disabled={busy} onClick={() => setDeleting(true)}>
+                  Xóa tài liệu
+                </Button>
+              )}
+            </div>
           </div>
-        </div>
+        )}
+        </TabState>
       )}
-      </TabState>
       <ConfirmDelete isOpen={deleting} title="Xóa tài liệu" pending={remove.isPending} onClose={() => setDeleting(false)} onConfirm={() => remove.mutate()}>
         Chuyển <strong className="font-semibold text-slate-900 [overflow-wrap:anywhere]">{d?.title}</strong> vào thùng rác? Có thể khôi phục từ thùng rác.
       </ConfirmDelete>

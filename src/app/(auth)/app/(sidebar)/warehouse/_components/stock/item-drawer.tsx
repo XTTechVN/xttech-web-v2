@@ -11,6 +11,7 @@ import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 import { fmtDateTime, money, num } from '../format';
 import { isLow } from './stock-list';
 import { ITEM_COUNT_FORM_ID, ItemCountForm } from './item-count-form';
+import { ItemCatalogSection } from './item-catalog-section';
 import { ITEM_FORM_ID, ItemForm } from './item-form';
 import { ItemHistory } from './item-history';
 
@@ -119,9 +120,8 @@ export function ItemDrawer({ item: i, canEdit, canDelete, onClose, onDelete }: P
                     </InfoRow>
                     <InfoRow label="Định mức tối thiểu">{num(i.minStockLevel)}</InfoRow>
                   </DrawerSection>
+                  <ItemCatalogSection item={i} />
                   <DrawerSection title="Thông tin">
-                    {i.brandName && <InfoRow label="Hãng">{i.brandName}</InfoRow>}
-                    {i.colorName && <InfoRow label="Màu sắc">{i.colorName}</InfoRow>}
                     {i.standardLengthMm > 0 && <InfoRow label="Chiều dài">{num(i.standardLengthMm)} mm</InfoRow>}
                     {i.openingUnitCost != null && <InfoRow label="Giá tồn đầu">{money(i.openingUnitCost)}</InfoRow>}
                     <InfoRow label="Giá vốn bình quân">{money(i.costPrice)}</InfoRow>

@@ -12,8 +12,8 @@ import type { CellProps } from './stock-count-cells';
 function priceHint({ item, draft, diff, priceRule }: StockCountLine): string | null {
   const onlyIncrease = item.openingBalanceAllowed && (diff ?? 0) > 0 && !priceRule?.coversOldStock;
   if (!priceRule?.required) return onlyIncrease ? 'Áp cho phần tăng thêm' : null;
-  if (priceRule.coversOldStock) return `Chưa có giá vốn. Tính cả ${num(draft?.expected)} đang có, nếu chúng chưa có giá`;
-  return onlyIncrease ? 'Chưa có giá vốn, áp cho phần tăng thêm' : 'Chưa có giá vốn';
+  if (priceRule.coversOldStock) return `Chưa có giá vốn, không có giá thì nhập 0. Tính cả ${num(draft?.expected)} đang có, nếu chúng chưa có giá`;
+  return onlyIncrease ? 'Chưa có giá vốn, áp cho phần tăng thêm. Không có giá thì nhập 0' : 'Chưa có giá vốn, không có giá thì nhập 0';
 }
 
 // Thiếu giá bắt buộc: viền vàng, chỉ chuyển đỏ sau khi rời ô mà vẫn trống. Sai định dạng: đỏ ngay.

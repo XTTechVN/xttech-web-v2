@@ -5,7 +5,8 @@ import toast from 'react-hot-toast';
 import { createDocument, createDocumentVersion, publishDocument, submitDocument, updateDocument } from '@/actions/document';
 import type { DocumentItem } from '@/types';
 
-export type RuleSaveActionMode = 'draft' | 'submit' | 'publish_now';
+// 'revise': lưu thay đổi của văn bản đang tạm ngừng
+export type RuleSaveActionMode = 'draft' | 'submit' | 'publish_now' | 'revise';
 
 export interface RuleFormValues {
   title: string;
@@ -28,7 +29,7 @@ interface SaveRuleInput {
 }
 
 const toDocumentPayload = (values: RuleFormValues) => {
-  const payload: Record<string, any> = {
+  const payload: Record<string, unknown> = {
     title: values.title.trim(),
     documentType: values.documentType,
     summary: values.summary?.trim() || null,
@@ -50,6 +51,14 @@ const toDocumentPayload = (values: RuleFormValues) => {
   return payload;
 };
 
+// Văn bản tạm ngừng: backend trả 409 nếu gửi loại, phạm vi, người nhận hoặc người duyệt
+const toSuspendedPayload = (values: RuleFormValues) => ({
+  title: values.title.trim(),
+  summary: values.summary?.trim() || null,
+  expirationDate: values.expirationDate || null,
+  requiresAcknowledgement: values.requiresAcknowledgement,
+});
+
 const createDraft = async (values: RuleFormValues, file: File): Promise<DocumentItem> => {
   const formData = new FormData();
   formData.append('file', file);
@@ -57,8 +66,8 @@ const createDraft = async (values: RuleFormValues, file: File): Promise<Document
   return createDocument(formData);
 };
 
-const updateDraft = async (doc: DocumentItem, values: RuleFormValues, file: File | null): Promise<DocumentItem> => {
-  const updated = await updateDocument(doc.id, toDocumentPayload(values) as Partial<DocumentItem>);
+const updateDraft = async (doc: DocumentItem, payload: Record<string, unknown>, file: File | null): Promise<DocumentItem> => {
+  const updated = await updateDocument(doc.id, payload as Partial<DocumentItem>);
   if (!file) return updated;
 
   const formData = new FormData();
@@ -67,11 +76,13 @@ const updateDraft = async (doc: DocumentItem, values: RuleFormValues, file: File
   return updated;
 };
 
-// Lưu bản nháp, trình duyệt, hoặc duyệt & ban hành ngay (dành cho cấp quản lý)
+// Lưu bản nháp, trình duyệt, ban hành ngay (cấp quản lý), hoặc lưu thay đổi khi tạm ngừng
 export function useRuleSave(onSaved: () => void) {
   return useMutation({
     mutationFn: async ({ values, file, existingDoc, actionMode }: SaveRuleInput) => {
-      const savedDoc = existingDoc ? await updateDraft(existingDoc, values, file) : await createDraft(values, file as File);
+      const savedDoc = existingDoc
+        ? await updateDraft(existingDoc, actionMode === 'revise' ? toSuspendedPayload(values) : toDocumentPayload(values), file)
+        : await createDraft(values, file as File);
       if (actionMode === 'submit') {
         await submitDocument(savedDoc.id, { approverId: values.approverId as string });
       } else if (actionMode === 'publish_now') {
@@ -90,7 +101,9 @@ export function useRuleSave(onSaved: () => void) {
           ? 'Đã duyệt và ban hành văn bản chính thức!'
           : actionMode === 'submit'
             ? 'Đã lưu và gửi văn bản đi phê duyệt'
-            : 'Đã lưu bản nháp';
+            : actionMode === 'revise'
+              ? 'Đã lưu thay đổi. Văn bản vẫn tạm ngừng cho đến khi ban hành lại'
+              : 'Đã lưu bản nháp';
       toast.success(msg);
       onSaved();
     },

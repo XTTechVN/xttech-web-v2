@@ -46,6 +46,8 @@ export interface DocumentRecipient {
   permission?: 'view' | 'edit' | string;
   readAt?: string | null;
   acknowledgedAt?: string | null;
+  /** Phiên bản mà người nhận đã đọc */
+  readVersionId: number | null;
   createdAt?: string;
 }
 
@@ -255,6 +257,7 @@ export const DOCUMENT_STATUS_MAP: Record<string, { label: string; badgeClass: st
   archived: { label: 'Lưu trữ / Hết hạn', badgeClass: 'bg-rose-50 text-rose-700 border-rose-200' },
   expired: { label: 'Hết hiệu lực', badgeClass: 'bg-rose-50 text-rose-700 border-rose-200' },
   superseded: { label: 'Đã bị thay thế', badgeClass: 'bg-gray-100 text-gray-500 border-gray-200' },
+  suspended: { label: 'Tạm ngừng', badgeClass: 'bg-orange-50 text-orange-700 border-orange-200' },
 };
 
 export const APPROVAL_STATUS_MAP: Record<string, { label: string; badgeClass: string }> = {

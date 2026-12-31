@@ -55,6 +55,13 @@ export interface PublishDocumentPayload {
   supersedesId?: number | null;
   recipientUserIds?: string[];
   recipientDepartmentIds?: number[];
+  /** Chỉ có tác dụng khi ban hành lại văn bản đang tạm ngừng */
+  requireReread?: boolean;
+  changeNote?: string | null;
+}
+
+export interface SuspendDocumentPayload {
+  reason: string;
 }
 
 export interface ReviewDocumentPayload {
@@ -70,6 +77,8 @@ export const APPROVAL_ACTION_MAP: Record<string, string> = {
   published: 'Đã ban hành',
   superseded: 'Đã thay thế văn bản cũ',
   expired: 'Hết hiệu lực',
+  suspended: 'Tạm ngừng ban hành',
+  republished: 'Ban hành lại',
 };
 
 // Nhãn các tab / chip của trang cơ chế

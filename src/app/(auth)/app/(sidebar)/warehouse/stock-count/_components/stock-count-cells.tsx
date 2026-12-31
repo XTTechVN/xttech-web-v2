@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react';
 import { Input } from '@/components';
 import { LINE_NOTE_MAX_LENGTH, NO_LEDGER_HINT, StockCountDiff, type StockCountLine } from '@/components/warehouse/stock-count';
+import { getItemColorLabel, getItemGroupName } from '@/components/warehouse/utils/catalog-info';
 import { num } from '@/components/warehouse/utils/format';
 import type { WarehouseItem } from '@/types';
 import { cn } from '@/utils/cn';
@@ -23,20 +24,19 @@ const toneOf = ({ stale, countError, priceError, diff }: StockCountLine) => {
 
 interface ItemCellProps {
   line: StockCountLine;
-  brand?: string;
   disabled: boolean;
   onDiscard: (ids: number[]) => void;
 }
 
 // Tên, mã và thông báo "tồn đã đổi" của một dòng; data-stale để tô cả dòng, data-tone để kẻ vạch trái
-export function ItemCell({ line, brand, disabled, onDiscard }: ItemCellProps) {
+export function ItemCell({ line, disabled, onDiscard }: ItemCellProps) {
   const { item, draft, stale } = line;
   return (
     <div className="min-w-0" data-stale={stale || undefined} data-tone={toneOf(line)}>
       <span className="block text-sm font-semibold text-slate-900 [overflow-wrap:anywhere]">{item.itemName}</span>
       <span className="block text-xs text-slate-500 [overflow-wrap:anywhere]">
         <span className="font-mono">{item.itemCode}</span>
-        {[brand, item.colorName].filter(Boolean).map((text) => ` · ${text}`)}
+        {[getItemGroupName(item), item.brandName, getItemColorLabel(item)].filter(Boolean).map((text) => ` · ${text}`)}
         {item.openingBalanceAllowed && ` · ${NO_LEDGER_HINT}`}
       </span>
       {stale && draft && (

@@ -1,3 +1,4 @@
+export * from './catalog-info';
 export * from './excel-template';
 export * from './format';
 export * from './library-candidates';

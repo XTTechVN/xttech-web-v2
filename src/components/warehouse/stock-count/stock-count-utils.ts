@@ -96,7 +96,8 @@ export function evaluateStockCountLine(item: WarehouseItem, draft: StockCountDra
   if (draft.price != null) {
     const price = parseUnitPriceCell(draft.price);
     if ('error' in price) line.priceError = price.error;
-    else if (price.price === 0) line.priceError = 'đơn giá phải lớn hơn 0';
+    // Hàng đã có giá vốn thì máy chủ thay 0 bằng giá vốn, nên chỉ nhận 0 khi chưa có giá
+    else if (price.price === 0 && !rule.required) line.priceError = 'đơn giá phải lớn hơn 0';
     else line.unitPrice = price.price;
   }
   if (rule.required && line.unitPrice == null && !line.priceError) line.priceError = 'bắt buộc nhập đơn giá';

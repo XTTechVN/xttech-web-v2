@@ -2,6 +2,35 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-31 (Kho: thông tin danh mục vật tư, đợt 1)
+Deploy sau migration và backend. Chưa thử trên trình duyệt. Phiếu nhập, xuất và file Excel nhập phiếu chưa đổi.
+### Added
+- Drawer mặt hàng kho có mục "Danh mục vật tư": trạng thái gắn, nhóm phụ kiện hoặc hệ nhôm, hãng, quy cách, màu; mã, tên, đơn vị danh mục khi khác kho.
+- Form thêm (nhập tay) và sửa mặt hàng phụ kiện, vật tư phụ: chọn, đổi hoặc gỡ phụ kiện trong danh mục, tìm theo từ khóa (cần quyền xem danh mục). Thêm từ thư viện thì máy chủ tự gắn theo mã.
+- Lọc tồn kho theo Nhóm phụ kiện, Hãng, trạng thái gắn (gồm "Chưa gắn danh mục").
+- Cân kho: lọc theo Nhóm phụ kiện, hiện nhóm và hãng trên từng dòng, file Excel mẫu thêm cột "Nhóm / Hệ".
+- Báo cáo tồn: lọc Nhóm phụ kiện (màn hình và Excel), cột "Nhóm / Hãng".
+### Changed
+- Danh sách tồn hiện nhóm phụ kiện hoặc hệ nhôm (kèm loại mặt hàng) thay cho loại chung; màn từ 1536px tách cột Hãng, Màu; tiêu đề bảng ghim khi cuộn; tên dài xuống tối đa 2 dòng; màu phụ kiện hiện tiếng Việt.
+- Cân kho lấy hãng từ dữ liệu kho, không còn tải toàn bộ danh mục phụ kiện để tra theo mã.
+
+## [Unreleased] - 2026-12-31 (Văn bản ban hành: tạm ngừng, sửa, ban hành lại)
+Deploy sau migration và backend. Chưa thử trên trình duyệt.
+### Added
+- Trang chi tiết văn bản ban hành: nút "Tạm ngừng ban hành" (bắt buộc lý do), "Sửa", "Ban hành lại" cho người có `document:publish`; dải lý do tạm ngừng.
+- Ban hành lại: chọn lại phạm vi, người nhận, ngày hiệu lực, ghi chú thay đổi; ô "Yêu cầu đọc và xác nhận lại" bật sẵn.
+- Trạng thái "Tạm ngừng" ở danh sách, thanh tiến trình và lịch sử; người nhận mở link thấy "Văn bản đang tạm ngừng ban hành".
+### Changed
+- Sửa văn bản tạm ngừng chỉ đổi nội dung, tiêu đề, trích yếu, ngày hết hiệu lực và yêu cầu xác nhận; trang tài liệu không hiện "Ban hành" và chỉ người có quyền ban hành tải được phiên bản mới.
+- Tách form soạn văn bản thành các phần nhỏ.
+### Fixed
+- Trang soạn / sửa: chưa tải được nội dung cũ thì khóa nút lưu (trước đây có thể lưu đè bằng mẫu trống); tên người soạn trên văn bản giữ theo người soạn gốc.
+
+## [Unreleased] - 2026-12-31 (Cân kho nhận đơn giá 0)
+Deploy sau backend.
+### Changed
+- Cân kho (một mặt hàng và hàng loạt): mặt hàng chưa có giá vốn nhập được đơn giá 0; để trống vẫn chưa lưu được; thêm gợi ý "không có giá thì nhập 0".
+
 ## [Unreleased] - 2026-12-30 (App Android nhận ảnh/tệp chia sẻ từ app khác)
 Deploy web trước, rồi mới build và đăng APK 2.5.0 (không bắt buộc cập nhật): APK mới chạy với web cũ thì tệp chia sẻ không đi đâu. Không đổi API.
 ### Added

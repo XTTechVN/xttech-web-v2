@@ -3,8 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { getAccessories, getAllWarehouseItems } from '@/actions';
-import { normalizeWarehouseCode } from '@/components/warehouse/utils/library-candidates';
+import { getAllWarehouseItems } from '@/actions';
 import {
   MAX_STOCK_COUNT_LINES,
   REASON_MIN_LENGTH,
@@ -17,6 +16,7 @@ import {
   type StockCountDraft,
   type StockCountLine,
 } from '@/components/warehouse/stock-count';
+import { buildCategoryFilterGroup } from '@/components/warehouse/utils/catalog-info';
 import { useCan } from '@/hooks';
 import type { StockCountResponse, WarehouseItem } from '@/types';
 import { includesSearchText } from '@/utils';
@@ -49,22 +49,14 @@ export function useStockCountSheet() {
     enabled: can('warehouse_item:read'),
   });
   const items = useMemo(() => query.data?.items ?? [], [query.data]);
-  // Kho chỉ biết hãng của thanh nhôm; hãng phụ kiện tra theo mã trong danh mục
-  const accessories = useQuery({
-    queryKey: ['accessories', 'brand-by-code'],
-    queryFn: async () => (await getAccessories({ limit: 9999, offset: 0, allowDeleted: false })).items,
-    enabled: can('catalog:read'),
-  });
-  const brandByItemId = useMemo(() => {
-    const byCode = new Map((accessories.data ?? []).map((a) => [normalizeWarehouseCode(a.code?.trim() || `ACC-${a.id}`), a.brand?.name]));
-    return new Map(
-      items.map((i) => {
-        const fromCatalog = i.itemType === 'profile' ? undefined : byCode.get(normalizeWarehouseCode(i.itemCode));
-        return [i.id, i.brandName || fromCatalog || STOCK_COUNT_NO_BRAND];
-      }),
-    );
-  }, [items, accessories.data]);
-  const filterGroups = useMemo(() => buildStockCountFilterGroups([...brandByItemId.values()]), [brandByItemId]);
+  const filterGroups = useMemo(
+    () =>
+      buildStockCountFilterGroups(
+        items.map((i) => i.brandName || STOCK_COUNT_NO_BRAND),
+        buildCategoryFilterGroup(items),
+      ),
+    [items],
+  );
   const lines = useMemo(() => items.map((item) => evaluateStockCountLine(item, drafts[item.id])), [items, drafts]);
 
   const changed = useMemo(() => lines.filter(isChangedLine), [lines]);
@@ -84,12 +76,13 @@ export function useStockCountSheet() {
       items.filter(
         (i) =>
           (!filters.type || i.itemType === filters.type) &&
-          (!filters.brand || brandByItemId.get(i.id) === filters.brand) &&
+          (!filters.category || String(i.categoryId) === filters.category) &&
+          (!filters.brand || (i.brandName || STOCK_COUNT_NO_BRAND) === filters.brand) &&
           (!filters.stock || (filters.stock === 'empty') === (i.currentStock === 0)) &&
           (!filters.ledger || (filters.ledger === 'none') === i.openingBalanceAllowed) &&
           (!kw || includesSearchText(i.itemName, kw) || includesSearchText(i.itemCode, kw)),
       ),
-    [items, brandByItemId, filters, kw],
+    [items, filters, kw],
   );
   // Lọc chỉ ẩn dòng: số đã nhập ở dòng ẩn vẫn được gửi
   const rows = useMemo(() => {
@@ -158,10 +151,6 @@ export function useStockCountSheet() {
       setSearch('');
       setFilters({});
       changeView('fix');
-    },
-    brandOf: (itemId: number) => {
-      const brand = brandByItemId.get(itemId);
-      return brand === STOCK_COUNT_NO_BRAND ? undefined : brand;
     },
     showMore: () => setVisible((n) => n + STOCK_COUNT_PAGE_SIZE),
     closeImportErrors: () => setImportErrors([]),

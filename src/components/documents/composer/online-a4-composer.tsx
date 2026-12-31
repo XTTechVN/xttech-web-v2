@@ -20,6 +20,7 @@ interface OnlineA4ComposerProps {
   bodyHtml: string;
   creatorName?: string | null;
   approverName?: string | null;
+  effectiveDate?: string | null;
   error?: string | null;
   onChangeBody: (html: string) => void;
 }
@@ -32,6 +33,7 @@ export const OnlineA4Composer: React.FC<OnlineA4ComposerProps> = ({
   bodyHtml,
   creatorName,
   approverName,
+  effectiveDate,
   error,
   onChangeBody,
 }) => {
@@ -46,7 +48,7 @@ export const OnlineA4Composer: React.FC<OnlineA4ComposerProps> = ({
     setSelectedTplId(getTemplateByDocType(documentType).id);
   }
 
-  const now = dayjs();
+  const issuedOn = effectiveDate ? dayjs(effectiveDate) : dayjs();
   const typeHeading = DOC_TYPE_HEADING_MAP[documentType] || 'VĂN BẢN ĐỊNH CHẾ';
   const docCode = code?.trim() || '....../2026/VB-XTTECH';
 
@@ -60,8 +62,9 @@ export const OnlineA4Composer: React.FC<OnlineA4ComposerProps> = ({
         bodyHtml: bodyHtml || '<p><em>(Chưa có nội dung chi tiết)</em></p>',
         creatorName,
         approverName,
+        effectiveDate,
       }),
-    [title, code, documentType, summary, bodyHtml, creatorName, approverName],
+    [title, code, documentType, summary, bodyHtml, creatorName, approverName, effectiveDate],
   );
 
   const handleApplyTemplate = (tpl: AdministrativeDocumentTemplate) => {
@@ -83,7 +86,7 @@ export const OnlineA4Composer: React.FC<OnlineA4ComposerProps> = ({
           <p className="font-bold text-sm">Độc lập - Tự do - Hạnh phúc</p>
           <div className="w-28 border-b border-slate-800 mx-auto my-1" />
           <p className="italic text-sm text-slate-700">
-            Hà Nội, ngày {now.format('DD')} tháng {now.format('MM')} năm {now.format('YYYY')}
+            Hà Nội, ngày {issuedOn.format('DD')} tháng {issuedOn.format('MM')} năm {issuedOn.format('YYYY')}
           </p>
         </div>
       </div>

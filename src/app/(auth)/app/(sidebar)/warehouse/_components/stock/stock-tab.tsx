@@ -11,6 +11,7 @@ import { WAREHOUSE_ITEM_TYPE_MAP } from '@/config';
 import { useCan } from '@/hooks';
 import type { WarehouseItem, WarehouseReceiptItemCreatePayload } from '@/types';
 import { includesSearchText, showErrorToast } from '@/utils';
+import { buildCatalogFilterGroups, matchesCatalogFilters } from '@/components/warehouse/utils/catalog-info';
 import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 import { refreshWarehouse } from '../format';
 import { TabState } from '@/components-remake';
@@ -53,10 +54,12 @@ export function StockTab({ items, loading, error, onRetry, onCreateReceipt }: Pr
         (i) =>
           (!filters.type || i.itemType === filters.type) &&
           (!filters.stock || isLow(i)) &&
+          matchesCatalogFilters(i, filters) &&
           (!kw || includesSearchText(i.itemName, kw) || includesSearchText(i.itemCode, kw) || includesSearchText(i.location ?? '', kw)),
       ),
     [items, filters, kw],
   );
+  const filterGroups = useMemo(() => [...GROUPS, ...buildCatalogFilterGroups(items)], [items]);
   const selected = useMemo(() => items.find((i) => i.id === selectedId) ?? null, [items, selectedId]);
   const filtered = !!kw || Object.values(filters).some(Boolean);
 
@@ -76,7 +79,7 @@ export function StockTab({ items, loading, error, onRetry, onCreateReceipt }: Pr
       <div className="flex items-center gap-2">
         <SearchField value={search} onChange={(v) => { setSearch(v); setVisible(PAGE_SIZE); }} label="Tìm mặt hàng" placeholder="Tìm theo mã, tên, vị trí..." />
         <div className="ml-auto flex flex-none items-center gap-2">
-          <FilterDrawer groups={GROUPS} value={filters} onChange={(v) => { setFilters(v); setVisible(PAGE_SIZE); }} />
+          <FilterDrawer groups={filterGroups} value={filters} onChange={(v) => { setFilters(v); setVisible(PAGE_SIZE); }} />
           {can('stock_export:read') && (
             <Button variant="outline" icon={<AlertTriangle size={18} />} iconOnly="mobile" onClick={() => setChecking(true)}>
               Kiểm tra thiếu hụt
