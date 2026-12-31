@@ -10,6 +10,9 @@ export type WarehouseItemType = 'profile' | 'accessory' | 'consumable';
 
 export type WarehouseUnit = 'bar' | 'set' | 'pcs' | 'meter' | 'box' | 'bottle' | 'jar';
 
+/** Liên kết với danh mục vật tư; nhôm thanh không có (null) */
+export type WarehouseCatalogState = 'linked' | 'removed' | 'unlinked';
+
 export type ReceiptType = 'import' | 'export';
 
 export type ReceiptReason =
@@ -117,8 +120,19 @@ export interface WarehouseItem {
   unit: string;
   profileBarId?: number | null;
   colorId?: number | null;
-  colorName?: string | null;
-  brandName?: string | null;
+  colorName: string | null;
+  brandName: string | null;
+  /** Id gốc của phụ kiện đang gắn; không dùng để tra trong kết quả tìm phụ kiện */
+  accessoryId: number | null;
+  categoryId: number | null;
+  categoryName: string | null;
+  specification: string | null;
+  /** Hệ nhôm của thanh profile */
+  seriesName: string | null;
+  catalogCode: string | null;
+  catalogName: string | null;
+  catalogUnit: string | null;
+  catalogState: WarehouseCatalogState | null;
   standardLengthMm: number;
   currentStock: number;
   reservedQty: number;
@@ -150,6 +164,8 @@ export interface WarehouseItemCreatePayload {
   costPrice?: number;
   openingUnitCost?: number | null;
   location?: string | null;
+  /** Chỉ gửi khi người dùng chọn, đổi hoặc gỡ; không gửi = giữ (tự gắn theo mã khi tạo), null = gỡ */
+  accessoryId?: number | null;
 }
 
 export type WarehouseItemBatchSkipReason = 'already_exists' | 'duplicate_in_payload';
@@ -643,6 +659,8 @@ export interface WarehouseStockReportParams {
   brandId?: number;
   /** Mặt hàng từng nhập từ nhà cung cấp này */
   supplierId?: number;
+  /** Nhóm phụ kiện */
+  categoryId?: number;
 }
 
 export interface WarehouseStockReportQueryParams extends WarehouseStockReportParams {
@@ -668,6 +686,9 @@ export interface WarehouseStockReportRow extends WarehouseStockReportFigures {
   itemName: string;
   itemType: WarehouseItemType;
   unit: string;
+  categoryId: number | null;
+  categoryName: string | null;
+  brandName: string | null;
   /** Đơn giá bình quân tại cuối kỳ */
   avgPrice: number;
 }

@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import dayjs from 'dayjs';
 import { useQuery } from '@tanstack/react-query';
-import { Input, MultiSelect } from '@/components';
+import { Checkbox, Input, MultiSelect, Textarea } from '@/components';
 import { Button, DrawerBody, DrawerFooter, DrawerHeader, Select, SideDrawer } from '@/components-remake';
 import { getDocumentById } from '@/actions/document';
 import type { DocumentItem, PublishDocumentPayload } from '@/types';
@@ -25,7 +25,7 @@ const SCOPE_LABELS: Record<Scope, string> = { all: 'Toàn công ty', department:
 const initialScope = (d: DocumentItem | null | undefined, company: boolean): Scope =>
   d?.shareScope === 'all' || d?.shareScope === 'department' || d?.shareScope === 'user' ? d.shareScope : company ? 'all' : 'department';
 
-// Ban hành: chọn phạm vi, ngày hiệu lực và người nhận (drawer con cạnh drawer chi tiết)
+// Ban hành hoặc ban hành lại: chọn phạm vi, ngày hiệu lực và người nhận (drawer con cạnh drawer chi tiết)
 export function RulePublishDrawer({ document: doc, canPublishCompany, pending, onClose, onConfirm }: Props) {
   const { data: detail } = useQuery({
     queryKey: RULES_QUERY_KEYS.detail(doc?.id ?? 0),
@@ -33,12 +33,16 @@ export function RulePublishDrawer({ document: doc, canPublishCompany, pending, o
     enabled: Boolean(doc?.id),
   });
   const active = detail ?? doc;
+  const isRepublish = active?.status === 'suspended';
+  const title = isRepublish ? 'Ban hành lại văn bản' : 'Ban hành văn bản';
   const { employeeOptions, departmentOptions } = useRulesShareOptions(Boolean(doc), active?.createdById);
 
   const [scope, setScope] = useState<Scope>(() => initialScope(active, canPublishCompany));
   const [date, setDate] = useState(() => dayjs(active?.effectiveDate ?? undefined).format('YYYY-MM-DD'));
   const [userIds, setUserIds] = useState<(string | number)[]>(() => active?.recipients?.map((r) => r.userId) ?? []);
   const [deptIds, setDeptIds] = useState<(string | number)[]>(() => active?.recipientDepartmentIds ?? active?.recipientDepartments?.map((d) => d.id) ?? []);
+  const [requireReread, setRequireReread] = useState(true);
+  const [changeNote, setChangeNote] = useState('');
   const [error, setError] = useState('');
   const [syncedId, setSyncedId] = useState<number | null>(null);
 
@@ -63,21 +67,24 @@ export function RulePublishDrawer({ document: doc, canPublishCompany, pending, o
     onConfirm({
       shareScope: scope,
       effectiveDate: date,
-      supersedesId: active?.supersedesId ?? active?.supersedesDoc?.id ?? undefined,
+      // Ban hành lại không chạy bước thay thế văn bản cũ
+      ...(isRepublish
+        ? { requireReread, changeNote: changeNote.trim() || null }
+        : { supersedesId: active?.supersedesId ?? active?.supersedesDoc?.id ?? undefined }),
       recipientDepartmentIds: scope === 'department' ? deptIds.map(Number) : undefined,
       recipientUserIds: scope === 'user' ? userIds.map(String) : undefined,
     });
   };
 
   return (
-    <SideDrawer isOpen={!!doc} onClose={onClose} label="Ban hành văn bản">
-      <DrawerHeader compact title="Ban hành văn bản" onClose={onClose} />
+    <SideDrawer isOpen={!!doc} onClose={onClose} label={title}>
+      <DrawerHeader compact title={title} onClose={onClose} />
       <DrawerBody>
         <div className="flex w-full flex-col gap-4 py-4 md:w-96">
           <p className="text-sm text-slate-600 [overflow-wrap:anywhere]">
             <strong className="font-semibold text-slate-900">{active?.title}</strong>
           </p>
-          {active?.supersedesDoc && (
+          {!isRepublish && active?.supersedesDoc && (
             <p className="text-sm text-amber-800">
               Văn bản [{active.supersedesDoc.code}] {active.supersedesDoc.title} sẽ chuyển sang “Đã bị thay thế”.
             </p>
@@ -90,12 +97,18 @@ export function RulePublishDrawer({ document: doc, canPublishCompany, pending, o
           {scope === 'user' && (
             <MultiSelect label="Người nhận *" options={employeeOptions} value={userIds} onChange={setUserIds} placeholder="Chọn nhân sự..." searchPlaceholder="Tìm tên hoặc email..." fullWidth />
           )}
+          {isRepublish && (
+            <>
+              <Textarea label="Ghi chú thay đổi" rows={3} fullWidth value={changeNote} onChange={(e) => setChangeNote(e.target.value)} placeholder="Nội dung đã sửa (không bắt buộc)" />
+              <Checkbox label="Yêu cầu đọc và xác nhận lại" checked={requireReread} onChange={(e) => setRequireReread(e.target.checked)} />
+            </>
+          )}
           {error && <p className="text-xs text-red-600">{error}</p>}
         </div>
       </DrawerBody>
       <DrawerFooter>
         <Button loading={pending} className="w-full" onClick={submit}>
-          Ban hành
+          {isRepublish ? 'Ban hành lại' : 'Ban hành'}
         </Button>
       </DrawerFooter>
     </SideDrawer>

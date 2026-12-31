@@ -12,6 +12,7 @@ import type {
   ShareFolderPayload,
   DocumentRecipientsResponse,
   PublishDocumentPayload,
+  SuspendDocumentPayload,
   DocumentShareUser,
   DocumentShareDepartment,
 } from '@/types';
@@ -184,7 +185,10 @@ export const getDocumentById = async (id: number): Promise<DocumentItem> => {
     const res = await api.get(`/api/v1/documents/${id}`);
     return res.data?.data ?? res.data;
   } catch (error: any) {
-    throw new Error(extractErrorMessage(error, 'Không thể xem chi tiết tài liệu'));
+    // Giữ response để trang nhận biết mã lỗi (vd DOCUMENT_SUSPENDED)
+    throw Object.assign(new Error(extractErrorMessage(error, 'Không thể xem chi tiết tài liệu')), {
+      response: error?.response,
+    });
   }
 };
 
@@ -670,6 +674,16 @@ export const publishDocument = async (documentId: number, payload?: PublishDocum
     return res.data?.data ?? res.data;
   } catch (error: any) {
     throw new Error(extractErrorMessage(error, 'Không thể ban hành tài liệu'));
+  }
+};
+
+// Tạm ngừng ban hành (bắt buộc lý do): POST /api/v1/documents/{id}/suspend
+export const suspendDocument = async (documentId: number, payload: SuspendDocumentPayload): Promise<DocumentItem> => {
+  try {
+    const res = await api.post(`/api/v1/documents/${documentId}/suspend`, payload);
+    return res.data?.data ?? res.data;
+  } catch (error) {
+    throw new Error(extractErrorMessage(error, 'Không thể tạm ngừng ban hành'));
   }
 };
 

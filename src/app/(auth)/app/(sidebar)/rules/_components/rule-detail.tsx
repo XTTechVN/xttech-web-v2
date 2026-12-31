@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Eye, FilePen, Megaphone, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
+import { Eye, FilePen, Megaphone, PauseCircle, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
 import { Textarea } from '@/components';
 import { Button, DrawerSection, InfoRow, Tag } from '@/components-remake';
 import { DocumentWorkflowStepper } from '@/components/documents/workflow-stepper';
@@ -12,6 +12,7 @@ import { getRuleActions, type RuleActionContext } from '../_utils/rule-permissio
 import { formatRuleDate } from './rule-badges';
 import { RuleApprovalTimeline } from './rule-approval-timeline';
 import { RuleRecipientTracking, RuleScopeSection } from './rule-recipient-tracking';
+import { RuleSuspendedBanner } from './rule-suspended-banner';
 import { StatusTag, TypeTag } from './rule-list';
 
 export interface RuleHandlers {
@@ -20,6 +21,7 @@ export interface RuleHandlers {
   onDelete: (d: DocumentItem) => void;
   onReplace: (d: DocumentItem) => void;
   onPublish: (d: DocumentItem) => void;
+  onSuspend: (d: DocumentItem) => void;
   onAcknowledge: (d: DocumentItem) => void;
   onReview: (d: DocumentItem, approved: boolean, note?: string, thenPublish?: boolean) => void;
 }
@@ -77,11 +79,12 @@ export function RuleDetail({ doc, context, busy, handlers }: Props) {
   const canTrack = context.isManager || isOwner;
   // Văn bản này thay thế những văn bản nào (có thể nhiều)
   const replaced = doc.supersedesDocs?.length ? doc.supersedesDocs : doc.supersedesDoc ? [doc.supersedesDoc] : [];
-  const issued = ['published', 'superseded', 'expired'].includes(doc.status);
+  const issued = ['published', 'suspended', 'superseded', 'expired'].includes(doc.status);
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="flex min-w-0 flex-col gap-4">
+        {doc.status === 'suspended' && <RuleSuspendedBanner documentId={doc.id} />}
         <section className={BLOCK}>
           <p className="flex flex-wrap items-center gap-1.5">
             <Tag tone="blue">{doc.code || '–'}</Tag>
@@ -145,6 +148,11 @@ export function RuleDetail({ doc, context, busy, handlers }: Props) {
                 Ban hành
               </Button>
             )}
+            {a.canRepublish && (
+              <Button icon={<Megaphone size={16} />} disabled={busy} onClick={() => handlers.onPublish(doc)}>
+                Ban hành lại
+              </Button>
+            )}
             {a.canAcknowledge && (
               <Button icon={<ShieldCheck size={16} />} loading={busy} onClick={() => handlers.onAcknowledge(doc)}>
                 Đã đọc và hiểu
@@ -158,6 +166,11 @@ export function RuleDetail({ doc, context, busy, handlers }: Props) {
             {a.canReplace && (
               <Button variant="outline" icon={<RefreshCw size={16} />} onClick={() => handlers.onReplace(doc)}>
                 Soạn văn bản thay thế
+              </Button>
+            )}
+            {a.canSuspend && (
+              <Button variant="outline" icon={<PauseCircle size={16} />} disabled={busy} onClick={() => handlers.onSuspend(doc)}>
+                Tạm ngừng ban hành
               </Button>
             )}
             {a.canDelete && (

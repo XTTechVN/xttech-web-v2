@@ -17,6 +17,12 @@ export const CURRENT_STATUS_OPTIONS = [
   })),
 ];
 
+export const SCOPE_OPTIONS = [
+  { value: 'all', label: 'Toàn công ty' },
+  { value: 'department', label: 'Theo phòng ban' },
+  { value: 'user', label: 'Theo cá nhân' },
+];
+
 export const expandDocumentTypes = (type: string): string | undefined => {
   if (!type) return undefined;
   return type === 'announcement' ? 'announcement,notice' : type;

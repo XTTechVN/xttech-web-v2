@@ -8,6 +8,7 @@ import {
   publishDocument,
   reviewDocument,
   submitDocument,
+  suspendDocument,
 } from '@/actions/document';
 import type { PublishDocumentPayload } from '@/types';
 import { invalidateDocumentQueries, RULES_QUERY_KEYS } from '@/utils';
@@ -22,6 +23,8 @@ export function useRuleActions({ onDone }: UseRuleActionsOptions = {}) {
   const refreshAll = () => {
     queryClient.invalidateQueries({ queryKey: RULES_QUERY_KEYS.root });
     invalidateDocumentQueries(queryClient);
+    // Trang chi tiết tài liệu dùng key riêng ['document', id]
+    queryClient.invalidateQueries({ queryKey: ['document'] });
     onDone?.();
   };
 
@@ -50,8 +53,17 @@ export function useRuleActions({ onDone }: UseRuleActionsOptions = {}) {
 
   const publishMutation = useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: PublishDocumentPayload }) => publishDocument(id, payload),
+    onSuccess: (_, { payload }) => {
+      toast.success(payload.requireReread === undefined ? 'Đã ban hành văn bản' : 'Đã ban hành lại văn bản');
+      refreshAll();
+    },
+    onError,
+  });
+
+  const suspendMutation = useMutation({
+    mutationFn: ({ id, reason }: { id: number; reason: string }) => suspendDocument(id, { reason }),
     onSuccess: () => {
-      toast.success('Đã ban hành văn bản');
+      toast.success('Đã tạm ngừng ban hành văn bản');
       refreshAll();
     },
     onError,
@@ -79,6 +91,7 @@ export function useRuleActions({ onDone }: UseRuleActionsOptions = {}) {
     submitMutation,
     reviewMutation,
     publishMutation,
+    suspendMutation,
     acknowledgeMutation,
     deleteMutation,
     refreshAll,
