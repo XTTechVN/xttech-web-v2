@@ -2,6 +2,11 @@
 
 All notable changes to the frontend project will be documented in this file.
 
+## [Unreleased] - 2026-12-31 (Cân kho nhận đơn giá 0)
+Deploy sau backend.
+### Changed
+- Cân kho (một mặt hàng và hàng loạt): mặt hàng chưa có giá vốn nhập được đơn giá 0; để trống vẫn chưa lưu được; thêm gợi ý "không có giá thì nhập 0".
+
 ## [Unreleased] - 2026-12-30 (App Android nhận ảnh/tệp chia sẻ từ app khác)
 Deploy web trước, rồi mới build và đăng APK 2.5.0 (không bắt buộc cập nhật): APK mới chạy với web cũ thì tệp chia sẻ không đi đâu. Không đổi API.
 ### Added
