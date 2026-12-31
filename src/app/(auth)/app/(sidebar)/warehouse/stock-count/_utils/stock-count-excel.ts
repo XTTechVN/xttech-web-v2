@@ -1,6 +1,7 @@
 // File Excel cân kho: tải mẫu đã điền sẵn tồn hệ thống, đọc lại số đếm. Còn một dòng sai thì không nạp gì.
 import * as XLSX from 'xlsx';
 import { LINE_NOTE_MAX_LENGTH, parseCountedCell, type StockCountDraft } from '@/components/warehouse/stock-count';
+import { getItemGroupName } from '@/components/warehouse/utils/catalog-info';
 import { parseUnitPriceCell } from '@/components/warehouse/utils/parse-quantity';
 import { toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
 import type { WarehouseItem } from '@/types';
@@ -32,6 +33,7 @@ export function buildStockCountWorkbook(items: WarehouseItem[]): XLSX.WorkBook {
   const rows = items.map((item) => [
     item.itemCode,
     item.itemName,
+    getItemGroupName(item) ?? '',
     toDisplayUnit(item.unit),
     item.currentStock,
     item.reservedQty,

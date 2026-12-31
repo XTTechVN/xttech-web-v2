@@ -69,9 +69,10 @@ export function StockReportCards({ rows, summary, total, dateFrom, dateTo, isOpe
                 <ExpandButton open={isOpen(r.itemId)} itemCode={r.itemCode} onClick={() => onToggle(r.itemId)} />
                 <span className="min-w-0 text-sm font-semibold text-primary [overflow-wrap:anywhere]">{r.itemCode}</span>
               </div>
-              <p className="mb-2 text-sm text-slate-900 [overflow-wrap:anywhere]">
+              <p className="text-sm text-slate-900 [overflow-wrap:anywhere]">
                 {r.itemName} ({toDisplayUnit(r.unit)})
               </p>
+              <p className="mb-2 text-xs text-slate-500 [overflow-wrap:anywhere]">{[r.categoryName, r.brandName].filter(Boolean).join(' · ')}</p>
               <Figures data={r} />
             </div>
             {isOpen(r.itemId) && <ReceiptCards itemId={r.itemId} dateFrom={dateFrom} dateTo={dateTo} />}

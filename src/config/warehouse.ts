@@ -1,4 +1,11 @@
-import { ManualReason, ReceiptPriceInputMode, ReceiptType, ReturnBlockedReason, SupplierType } from '@/types';
+import {
+  ManualReason,
+  ReceiptPriceInputMode,
+  ReceiptType,
+  ReturnBlockedReason,
+  SupplierType,
+  WarehouseCatalogState,
+} from '@/types';
 
 export const SUPPLIER_TYPE_MAP: Record<string, string> = {
   aluminum: 'Nhà cung cấp nhôm thanh',
@@ -20,6 +27,12 @@ export const WAREHOUSE_ITEM_TYPE_MAP: Record<string, string> = {
   profile: 'Nhôm thanh Profile',
   accessory: 'Phụ kiện kim khí',
   consumable: 'Vật tư phụ & Keo',
+};
+
+export const WAREHOUSE_CATALOG_STATE_MAP: Record<WarehouseCatalogState, string> = {
+  linked: 'Đã gắn',
+  removed: 'Đã xóa khỏi danh mục',
+  unlinked: 'Chưa gắn danh mục',
 };
 
 export const RECEIPT_TYPE_MAP: Record<ReceiptType, string> = {

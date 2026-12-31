@@ -31,7 +31,7 @@ export function StockReportList({ rows, summary, total, dateFrom, dateTo }: Prop
   return (
     <>
       <div className="hidden overflow-x-auto rounded-block border border-slate-200/80 bg-white lg:block">
-        <table className="w-full min-w-[75rem]">
+        <table className="w-full min-w-[85rem]">
           <caption className="sr-only">Báo cáo nhập - xuất - tồn: số lượng và giá trị theo từng mặt hàng.</caption>
           <thead className="bg-primary/10">
             <tr>
@@ -40,6 +40,9 @@ export function StockReportList({ rows, summary, total, dateFrom, dateTo }: Prop
               </th>
               <th scope="col" className={cn(TH, 'min-w-48 text-left')}>
                 Tên hàng
+              </th>
+              <th scope="col" className={cn(TH, 'min-w-40 text-left')}>
+                Nhóm / Hãng
               </th>
               {STOCK_REPORT_COLUMNS.map((c) => (
                 <th key={c.key} scope="col" className={cn(TH, 'whitespace-nowrap text-right')}>
@@ -50,7 +53,7 @@ export function StockReportList({ rows, summary, total, dateFrom, dateTo }: Prop
           </thead>
           <tbody className="border-b border-slate-200 bg-slate-100 font-semibold text-slate-900">
             <tr>
-              <th scope="row" colSpan={2} className="px-3 py-3 text-left text-sm font-semibold">
+              <th scope="row" colSpan={3} className="px-3 py-3 text-left text-sm font-semibold">
                 SL mặt hàng: {num(total)}
               </th>
               {STOCK_REPORT_COLUMNS.map((c) => (
@@ -72,6 +75,10 @@ export function StockReportList({ rows, summary, total, dateFrom, dateTo }: Prop
                   </td>
                   <td className="px-3 py-2 text-sm text-slate-900 [overflow-wrap:anywhere]">
                     {r.itemName} ({toDisplayUnit(r.unit)})
+                  </td>
+                  <td className="px-3 py-2 text-sm [overflow-wrap:anywhere]">
+                    <span className="block text-slate-700">{r.categoryName ?? '–'}</span>
+                    {r.brandName && <span className="block text-xs text-slate-500">{r.brandName}</span>}
                   </td>
                   {STOCK_REPORT_COLUMNS.map((c) => (
                     <td key={c.key} className={NUM}>

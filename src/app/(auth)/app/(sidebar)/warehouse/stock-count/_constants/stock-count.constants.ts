@@ -32,11 +32,16 @@ const STATE_GROUPS: FilterGroup[] = [
 ];
 
 /** Danh sách hãng lấy từ chính các mặt hàng đang có trong kho; "Chưa rõ hãng" đứng cuối */
-export function buildStockCountFilterGroups(brands: string[]): FilterGroup[] {
+export function buildStockCountFilterGroups(brands: string[], categoryGroup: FilterGroup): FilterGroup[] {
   const names = [...new Set(brands)].sort(
     (a, b) => Number(a === STOCK_COUNT_NO_BRAND) - Number(b === STOCK_COUNT_NO_BRAND) || a.localeCompare(b, 'vi'),
   );
-  return [TYPE_GROUP, { key: 'brand', label: 'Hãng', options: names.map((name) => ({ value: name, label: name })) }, ...STATE_GROUPS];
+  return [
+    TYPE_GROUP,
+    categoryGroup,
+    { key: 'brand', label: 'Hãng', options: names.map((name) => ({ value: name, label: name })) },
+    ...STATE_GROUPS,
+  ];
 }
 
 /** Tab xem: mọi mặt hàng, dòng đã đếm, dòng còn thiếu giá hoặc có lỗi */
@@ -62,6 +67,7 @@ export const STOCK_COUNT_REASON_SUGGESTIONS = ['Kiểm kê cuối tháng', 'Khai
 export const STOCK_COUNT_EXCEL_HEADERS = {
   code: 'Mã vật tư',
   name: 'Tên',
+  group: 'Nhóm / Hệ',
   unit: 'ĐVT',
   system: 'Tồn hệ thống',
   reserved: 'Giữ chỗ',
@@ -70,4 +76,4 @@ export const STOCK_COUNT_EXCEL_HEADERS = {
   note: 'Ghi chú',
 } as const;
 
-export const STOCK_COUNT_EXCEL_COLUMN_WIDTHS = [18, 45, 8, 14, 10, 14, 14, 30];
+export const STOCK_COUNT_EXCEL_COLUMN_WIDTHS = [18, 45, 24, 8, 14, 10, 14, 14, 30];

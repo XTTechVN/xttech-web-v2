@@ -25,6 +25,7 @@ const currentMonthRange = () => {
 export function StockReport() {
   const [range, setRange] = useState(currentMonthRange);
   const [itemType, setItemType] = useState('');
+  const [categoryId, setCategoryId] = useState('');
   const [brandId, setBrandId] = useState('');
   const [supplierId, setSupplierId] = useState('');
   const [search, setSearch] = useState('');
@@ -35,10 +36,11 @@ export function StockReport() {
     dateTo: range.to,
     itemType: (itemType || undefined) as WarehouseItemType | undefined,
     search: keyword || undefined,
+    categoryId: categoryId ? Number(categoryId) : undefined,
     brandId: brandId ? Number(brandId) : undefined,
     supplierId: supplierId ? Number(supplierId) : undefined,
   };
-  const filtered = !!(itemType || keyword || brandId || supplierId);
+  const filtered = !!(itemType || keyword || categoryId || brandId || supplierId);
 
   const list = useInfiniteQuery({
     queryKey: ['warehouse', 'stock-report', params],
@@ -61,11 +63,18 @@ export function StockReport() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 rounded-block border border-slate-200/80 bg-white p-3 md:p-4">
-        <div className="grid grid-cols-2 items-start gap-2 md:grid-cols-3 md:gap-3 xl:grid-cols-5">
+        <div className="grid grid-cols-2 items-start gap-2 md:grid-cols-3 md:gap-3 xl:grid-cols-6">
           <DateTimeField label="Từ ngày" value={range.from} max={range.to || undefined} onChange={(from) => setRange((r) => ({ ...r, from }))} />
           <DateTimeField label="Đến ngày" value={range.to} min={range.from || undefined} onChange={(to) => setRange((r) => ({ ...r, to }))} />
           <Select label="Phân loại" value={itemType} options={TYPE_OPTIONS} onChange={setItemType} placeholder="Tất cả" clearLabel="Tất cả" />
-          <PartnerFilters brandId={brandId} supplierId={supplierId} onBrandChange={setBrandId} onSupplierChange={setSupplierId} />
+          <PartnerFilters
+            categoryId={categoryId}
+            brandId={brandId}
+            supplierId={supplierId}
+            onCategoryChange={setCategoryId}
+            onBrandChange={setBrandId}
+            onSupplierChange={setSupplierId}
+          />
         </div>
         <div className="flex items-center gap-2">
           <SearchField value={search} onChange={setSearch} label="Tìm mặt hàng" placeholder="Tìm theo mã hoặc tên hàng..." />
