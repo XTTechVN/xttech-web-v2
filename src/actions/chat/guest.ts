@@ -1,7 +1,7 @@
 // Khách vào phòng chat bằng link mời + OTP: không đăng nhập, không dùng token/cookie của hệ thống, chỉ phiên khách trong header
 import axios from 'axios';
 import { BASE_API_URL } from '@/config';
-import type { ChatMessage, ChatMessageEdit, ChatMessagePage, ChatReceipt, GuestInviteView, GuestPerson, GuestRoomInfo, GuestVerified } from '@/types';
+import type { ChatGroupCallJoined, ChatGroupCallState, ChatMessage, ChatMessageEdit, ChatMessagePage, ChatReceipt, GuestInviteView, GuestPerson, GuestRoomInfo, GuestVerified } from '@/types';
 
 const BASE = '/api/v1/chat-guest';
 const client = axios.create({ baseURL: BASE_API_URL, headers: { 'Content-Type': 'application/json' } });
@@ -66,6 +66,15 @@ export const getGuestReceipts = async (token: string): Promise<ChatReceipt[]> =>
 
 export const getGuestAttachment = async (token: string, attachmentId: number): Promise<ArrayBuffer> =>
   (await client.get<ArrayBuffer>(`${BASE}/attachments/${attachmentId}`, { ...session(token), responseType: 'arraybuffer' })).data;
+
+export const getGuestGroupCall = async (token: string): Promise<ChatGroupCallState> => (await client.get<ChatGroupCallState>(`${BASE}/group-call`, session(token))).data;
+
+export const joinGuestGroupCall = async (token: string, data: GuestCipher & { video: boolean }): Promise<ChatGroupCallJoined> =>
+  (await client.post<ChatGroupCallJoined>(`${BASE}/group-call`, data, session(token))).data;
+
+export const leaveGuestGroupCall = async (token: string): Promise<void> => {
+  await client.post(`${BASE}/group-call/leave`, undefined, session(token));
+};
 
 /** Mã lỗi máy chủ trả về (details.code), rỗng nếu không có */
 export const guestErrorCode = (error: unknown): string => (axios.isAxiosError(error) ? (error.response?.data?.details?.code ?? '') : '');

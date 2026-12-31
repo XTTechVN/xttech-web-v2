@@ -19,10 +19,10 @@ const StatCart = ({
 
   return (
     <div
-      className="bg-white rounded-block p-3 md:p-4 flex flex-col gap-3 md:gap-4 hover:border-gray-300 transition-colors w-full cursor-pointer border border-gray-100"
+      className="pf-card rounded-block p-3 md:p-4 flex flex-col gap-3 md:gap-4 hover:border-primary/40 transition-colors w-full cursor-pointer"
       onClick={onClick}
     >
-      <div className="self-start p-2 md:p-3 rounded-control bg-primary/5 text-primary [&>svg]:w-4 [&>svg]:h-4 md:[&>svg]:w-5 md:[&>svg]:h-5">
+      <div className="self-start p-2 md:p-3 rounded-control bg-white text-primary [&>svg]:w-4 [&>svg]:h-4 md:[&>svg]:w-5 md:[&>svg]:h-5">
         {icon}
       </div>
       <div className="flex flex-col gap-1 md:gap-2">

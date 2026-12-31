@@ -48,3 +48,13 @@ export const mediaErrorText = (error: unknown, video: boolean): string => {
   if (name === 'NotReadableError') return `${device[0].toUpperCase()}${device.slice(1)} đang được ứng dụng khác dùng.`;
   return 'Không bắt đầu được cuộc gọi. Thử lại sau.';
 };
+
+/** Điện thoại, máy tính bảng không cho trang web lấy màn hình (Chrome Android có hàm nhưng gọi là lỗi) */
+export const canShareScreen = () => {
+  const ua = navigator.userAgent;
+  const handheld = /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  return !handheld && !!navigator.mediaDevices?.getDisplayMedia;
+};
+
+/** Người dùng bấm Hủy ở hộp chọn màn hình: không phải lỗi */
+export const isShareCancelled = (error: unknown) => error instanceof DOMException && (error.name === 'NotAllowedError' || error.name === 'AbortError');

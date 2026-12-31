@@ -34,7 +34,7 @@ export const WeeklyAttendanceChart: React.FC<WeeklyAttendanceChartProps> = ({ da
   if (!can('attendance_report:read')) return null;
 
   return (
-    <div className="bg-white border border-gray-100 rounded-block p-4 sm:p-5 shadow-xs flex flex-col gap-4 min-w-0">
+    <div className="pf-card rounded-block p-4 sm:p-5 flex flex-col gap-4 min-w-0">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2">
           <div className="p-2 rounded-block bg-primary/10 text-primary">

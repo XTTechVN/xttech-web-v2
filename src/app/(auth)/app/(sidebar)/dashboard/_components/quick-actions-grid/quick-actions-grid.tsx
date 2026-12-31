@@ -178,7 +178,7 @@ export const QuickActionsGrid: React.FC<QuickActionsGridProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-block p-4 border border-gray-100 shadow-xs flex flex-col gap-3">
+    <div className="pf-card rounded-block p-4 flex flex-col gap-3">
       {/* Header gọn gàng, phân cấp rõ ràng */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">

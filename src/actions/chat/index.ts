@@ -4,7 +4,7 @@ import { fetchPublicFile } from '@/utils/fetch-public-file';
 import { DirectUploadTransferError, uploadDirect } from '@/utils/direct-upload';
 import { DIRECT_UPLOAD_ENABLED } from '@/config';
 import { abortUpload, signUploadParts } from '@/actions/uploads';
-import type { ChatAttachmentUploadInit, DirectUploadSession, UploadedPart, ChatAttachmentUrl, ChatMessageEdit, ChatCallData, ChatCallKind, ChatIceServers, ChatPendingCall, ChatContact, ChatGuestInvited, ChatConversation, ChatConversationCreated, ChatMuteDuration, ChatGroupCreateInput, ChatKeys, ChatMessage, ChatMessagePage } from '@/types';
+import type { ChatAttachmentUploadInit, DirectUploadSession, UploadedPart, ChatAttachmentUrl, ChatMessageEdit, ChatCallData, ChatCallKind, ChatIceServers, ChatPendingCall, ChatGroupCallState, ChatGroupCallJoined, ChatContact, ChatGuestInvited, ChatConversation, ChatConversationCreated, ChatMuteDuration, ChatGroupCreateInput, ChatKeys, ChatMessage, ChatMessagePage } from '@/types';
 
 const BASE = '/api/v1/chat';
 
@@ -228,6 +228,17 @@ export const getPendingChatCall = async (): Promise<{ call: ChatPendingCall | nu
 /** Gửi tín hiệu cuộc gọi tới người còn lại của cuộc 1-1 (máy chủ chỉ chuyển tiếp) */
 export const sendChatCallSignal = async (conversationId: number, data: { callId: string; kind: ChatCallKind; video?: boolean; data?: ChatCallData }): Promise<void> => {
   await api.post(`${BASE}/conversations/${conversationId}/calls/signal`, data);
+};
+
+export const getChatGroupCall = async (conversationId: number): Promise<ChatGroupCallState> =>
+  (await api.get<ChatGroupCallState>(`${BASE}/conversations/${conversationId}/group-call`)).data;
+
+/** Vào cuộc gọi nhóm; chưa có cuộc thì mở cuộc mới bằng khóa (đã mã hóa) gửi kèm */
+export const joinChatGroupCall = async (conversationId: number, data: { video: boolean; keyVersion: number; nonce: string; ciphertext: string }): Promise<ChatGroupCallJoined> =>
+  (await api.post<ChatGroupCallJoined>(`${BASE}/conversations/${conversationId}/group-call`, data)).data;
+
+export const leaveChatGroupCall = async (conversationId: number): Promise<void> => {
+  await api.post(`${BASE}/conversations/${conversationId}/group-call/leave`);
 };
 
 /** Báo trạng thái kết nối của cuộc gọi (ICE, đường nối, RTT, mất gói) để máy chủ ghi log dò lỗi; lỗi mạng bỏ qua */

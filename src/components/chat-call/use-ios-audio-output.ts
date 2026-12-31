@@ -81,7 +81,8 @@ export function useIosAudioOutput(enabled: boolean, callId: string, remoteStream
   const steer = useRef<ReturnType<typeof createSteer> | null>(null);
 
   const report = useCallback(
-    (detail: Record<string, unknown>) => void reportChatCallDiagnostic({ callId, event: 'audio_output', detail }).catch(() => undefined),
+    // `callId` rỗng (khách): không gửi, API chẩn đoán cần đăng nhập
+    (detail: Record<string, unknown>) => void (callId && reportChatCallDiagnostic({ callId, event: 'audio_output', detail }).catch(() => undefined)),
     [callId],
   );
 

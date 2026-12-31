@@ -50,12 +50,12 @@ export function StatGrid({ items, diffSuffix = 'so với hôm qua', columns }: S
             },
           })}
           className={cn(
-            'flex min-w-0 items-center gap-3 rounded-block border border-slate-200/80 bg-white p-3 md:p-4',
+            'flex min-w-0 items-center gap-3 pf-card rounded-block p-3 md:p-4',
             onClick && 'cursor-pointer outline-none transition active:bg-slate-50 focus-visible:border-primary md:hover:border-primary/40',
             items.length % 2 === 1 && i === items.length - 1 && 'col-span-2 md:col-span-1',
           )}
         >
-          <span className="flex size-9 flex-none items-center justify-center rounded-control bg-primary/5 text-primary md:size-10">
+          <span className="flex size-9 flex-none items-center justify-center rounded-control bg-white text-primary md:size-10">
             <Icon size={18} />
           </span>
           <div className="min-w-0">

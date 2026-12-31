@@ -70,7 +70,7 @@ export function LatestRulesWidget() {
   const safeActiveIndex = items.length > 0 ? Math.min(activeIndex, items.length - 1) : 0;
 
   return (
-    <div className="rounded-block border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-xs flex flex-col gap-3">
+    <div className="pf-card rounded-block p-3.5 sm:p-4 flex flex-col gap-3">
       {/* Header 1 dòng gọn gàng */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">

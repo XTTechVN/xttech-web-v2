@@ -4,7 +4,7 @@
 import React from 'react';
 
 // Next.js
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { ChevronRight, PanelLeft } from 'lucide-react';
 
 // Components
@@ -13,7 +13,6 @@ import { ChatButton, HeaderSearch, NotificationBell, Sidebar, SidebarItemProps, 
 // Hooks & Actions
 import { useLocationTracker, useMediaQuery, useMyTodayAttendance } from '@/hooks';
 import { MobileBottomNav } from '@/components/mobile-bottom-nav';
-import { usePageTransition } from '@/contexts';
 import { MiniChatDock } from '@/components/chat-mini';
 import { useMiniChatStore } from '@/stores/useMiniChatStore';
 
@@ -26,6 +25,7 @@ import { AttendanceGate } from '@/components/attendance-gate';
 import { RowHighlighter } from '@/components/row-highlighter';
 import { TrialWelcomeOverlay } from '@/components/trial-welcome';
 import { ModuleTour, useTourSteps } from '@/components/module-tour';
+import { PageSkeleton, usePageReveal } from '@/components/page-skeleton';
 import dynamic from 'next/dynamic';
 
 // Sidebar thu gọn thành thanh icon (desktop), nhớ theo trình duyệt
@@ -54,14 +54,6 @@ const toggleRail = () => {
 // Chỉ dev (NEXT_PUBLIC_DEV_TOOLS=true): cột phải để chọn tài khoản mock và bật/tắt quyền; bản production không nạp
 const DevPermissionPanel = DEV_TOOLS ? dynamic(() => import('@/components/dev').then((m) => m.DevPermissionPanel), { ssr: false }) : null;
 
-// Giữ chỗ trong lúc chờ /me, tránh trang con gọi API trước khi biết quyền
-const PageSkeleton = () => (
-  <div className="flex flex-col gap-3 p-4" aria-busy="true">
-    <div className="h-8 w-1/3 animate-pulse rounded-control bg-gray-200" />
-    <div className="h-40 w-full animate-pulse rounded-control bg-gray-100" />
-  </div>
-);
-
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   // Chỉ tự động thu thập GPS và gửi ping định kỳ khi nhân viên ĐÃ CHECK-IN và CHƯA CHECK-OUT (đang trong ca làm)
   const { isWorkingShift, isSuccess: isShiftStatusResolved } = useMyTodayAttendance();
@@ -70,7 +62,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const path = usePathname();
   const rail = React.useSyncExternalStore(subscribeRail, readRail, () => false);
 
-  const { navigateTo } = usePageTransition();
   const [isMobileOpen, setIsMobileOpen] = React.useState(false);
   const openMiniChat = useMiniChatStore((s) => s.open);
   const activeMenu = path.startsWith('/app/profile') ? 'profile' : getActiveItemId(path);
@@ -93,21 +84,30 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const crumbItem = crumbSection?.items.find((i) => i.id === activeMenu);
   const crumb = crumbItem ? { group: crumbSection?.title !== crumbItem.label ? crumbSection?.title : undefined, label: crumbItem.label } : null;
 
+  // Bấm menu là hiện khung xương của trang đích ngay; có dữ liệu thì các khối hiện dần
+  const router = useRouter();
+  const { contentRef, pageRef, coverPath, arrived, startReveal } = usePageReveal(path);
+  const go = (href: string) => {
+    const to = href.split('?')[0];
+    if (to !== path) startReveal(to);
+    router.push(href);
+  };
+
   const sidebarConfig = {
     brand: {
       name: 'XTTECH',
-      logo: <XTLogo className="w-8 h-8 drop-shadow-[0_2px_5px_rgba(4,88,99,0.35)]" />,
-      onClick: () => navigateTo('/app/dashboard'),
+      logo: <XTLogo variant="solid" className="size-9 text-white" />,
+      onClick: () => go('/app/dashboard'),
     },
     sections: filteredSections,
     onItemSelect: (item: SidebarItemProps) => {
       if (item.href) {
-        navigateTo(item.href);
+        go(item.href);
       }
     },
     onItemSelectMobile: (item: SidebarItemProps) => {
       if (item.href) {
-        navigateTo(item.href);
+        go(item.href);
       }
       setIsMobileOpen(false);
     },
@@ -115,13 +115,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     // h-dvh chứ không h-screen: trong app iOS (contentInset 'always') 100vh tính cả vùng tai thỏ nên đáy trang bị đẩy ra ngoài màn hình
-    <div className="flex h-dvh w-screen bg-white relative overflow-hidden">
+    <div className="pf-frame relative flex h-dvh w-screen overflow-hidden md:py-2">
       {/* 1. Sidebar hiển thị trên Desktop */}
       <Sidebar
-        variant="light"
+        variant="brand"
+        notch
         rail={rail && !tour.isOpen}
         forceOpenGroup={tour.current?.section.title}
-        className="hidden md:flex h-full rounded-none border-y-0 border-l-0 border-r border-slate-200 shadow-none bg-white shrink-0"
+        className="hidden md:flex h-full shrink-0"
         activeId={activeMenu}
         brand={sidebarConfig.brand}
         sections={sidebarConfig.sections}
@@ -133,8 +134,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="fixed inset-0 z-50 md:hidden flex">
           <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity duration-300" onClick={() => setIsMobileOpen(false)} />
           <Sidebar
-            variant="light"
-            className="relative h-full w-72 rounded-none border-y-0 border-l-0 border-r border-slate-200 shadow-2xl bg-white z-10 animate-in slide-in-from-left duration-300"
+            variant="brand"
+            className="pf-frame relative z-10 h-full w-72 shadow-2xl animate-in slide-in-from-left duration-300"
             activeId={activeMenu}
             brand={sidebarConfig.brand}
             sections={sidebarConfig.sections}
@@ -144,8 +145,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       )}
 
       {/* 3. Vùng nội dung chính */}
-      <div className="relative flex-1 h-full bg-slate-50 flex flex-col min-w-0">
-        <header className="flex h-12 flex-none items-center gap-2 border-b border-slate-200 bg-white px-4 md:px-2">
+      <div className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-white md:mr-2 md:rounded-2xl">
+        <header className="flex h-14 flex-none items-center gap-2 px-4">
           {/* Kéo nút menu sát mép để icon thẳng hàng với avatar bên phải (cùng cách mép 16px) */}
           <div className="-ml-2 md:hidden">
             <SidebarMenuButton onClick={() => setIsMobileOpen(true)} />
@@ -182,8 +183,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <UserMenu />
           </div>
         </header>
-        <div data-scroll-root className={`flex-1 overflow-y-auto font-body [&_h1]:font-heading [&_h2]:font-heading [&_h3]:font-heading [&_h4]:font-heading ${showBottomNav ? 'pb-24' : ''}`}>
-          {isPending ? <PageSkeleton /> : denied ? <AccessDenied /> : children}
+        <div ref={contentRef} data-scroll-root className={`relative flex-1 overflow-y-auto font-body [&_h1]:font-heading [&_h2]:font-heading [&_h3]:font-heading [&_h4]:font-heading ${showBottomNav ? 'pb-24' : ''}`}>
+          {/* Lớp bọc `contents` không đổi bố cục; chỉ khi đang che mới thành khối ẩn (giữ nguyên trang con, không mount lại) */}
+          <div ref={pageRef} className={coverPath ? 'invisible h-full' : 'contents'}>
+            {isPending ? <PageSkeleton path={path} /> : coverPath && !arrived ? null : denied ? <AccessDenied /> : children}
+          </div>
+          {coverPath && (
+            <div className="absolute inset-0 z-20 overflow-hidden bg-white">
+              <PageSkeleton path={coverPath} />
+            </div>
+          )}
         </div>
         {showBottomNav && <MobileBottomNav apexSlotRef={setApexSlot} />}
       </div>

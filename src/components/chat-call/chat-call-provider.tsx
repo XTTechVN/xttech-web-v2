@@ -1,14 +1,21 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
+import { getChatConversations, sendChatCallSignal } from '@/actions/chat';
 import { BASE_API_URL } from '@/config';
-import { useCall, useCan, useChatSocket } from '@/hooks';
+import { groupCallKey, useCall, useCan, useChatSocket, useGroupCall } from '@/hooks';
 import { useAuthStore } from '@/stores';
-import type { ChatCallMeta, ChatSocketEvent } from '@/types';
+import { useChatKeysStore } from '@/stores/useChatKeysStore';
+import type { ChatCallMeta, ChatConversation, ChatSocketEvent } from '@/types';
+import { loadUnlockedChatKey } from '@/utils/chat-key-storage';
 import { NativeCall } from '@/utils/native-call';
 import { CallOverlay } from './call-overlay';
 import { CallReadinessDrawer, useCallReadiness } from './call-readiness';
 import { ChatCallContext, type CallFinishedHandler, type ChatSocketListener } from './chat-call-context';
+import { GroupCallIncoming, type IncomingGroupCall } from './group/group-call-incoming';
+import { GroupCallScreen } from './group/group-call-screen';
 import { usePendingCallSync } from './use-pending-call-sync';
 
 /**
@@ -20,7 +27,7 @@ export function ChatCallProvider({ children }: Readonly<{ children: React.ReactN
   const meId = useAuthStore((s) => s.user?.id) ?? '';
   const { can, isReady } = useCan();
   const socketEnabled = isAuthenticated && isReady && !!meId && can('chat:read');
-  // Gọi thoại/video chỉ trong cuộc 1-1; cần cả chat:create (đã đặt mã chat) và chat:call
+  // Gọi 1-1 và gọi nhóm đều cần cả chat:create (đã đặt mã chat) và chat:call
   const canCall = can('chat:call') && can('chat:create');
   const [socketOpen, setSocketOpen] = useState(false);
   const socketListeners = useRef(new Set<ChatSocketListener>());
@@ -44,11 +51,67 @@ export function ChatCallProvider({ children }: Readonly<{ children: React.ReactN
     onFinished: (conversationId: number, meta: ChatCallMeta) => finishedHandlers.current.forEach((handler) => handler(conversationId, meta)),
   });
 
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const group = useGroupCall(meId);
+  const [incomingGroup, setIncomingGroup] = useState<IncomingGroupCall | null>(null);
+  const inDirectCall = !!callState.call && callState.call.phase !== 'ended';
+
+  const joinGroup = (conversation: ChatConversation, video: boolean) => {
+    if (!canCall) return;
+    if (inDirectCall) return group.setError('Bạn đang trong một cuộc gọi khác.');
+    setIncomingGroup(null);
+    void group.join(conversation, video);
+  };
+
+  /** Tham gia từ thông báo: ở bất kỳ trang nào, khóa chat lấy từ bản đã mở lưu trên máy */
+  const joinFromNotice = async (notice: IncomingGroupCall) => {
+    setIncomingGroup(null);
+    if (!useChatKeysStore.getState().privateKey) {
+      const saved = await loadUnlockedChatKey(meId);
+      if (saved) useChatKeysStore.getState().setUnlocked(saved.privateKey, saved.publicKey);
+    }
+    if (!useChatKeysStore.getState().privateKey) {
+      router.push(`/chat?c=${notice.conversationId}`);
+      return group.setError('Nhập mã chat rồi bấm Tham gia.');
+    }
+    const conversation = await getChatConversations()
+      .then((all) => all.find((c) => c.id === notice.conversationId))
+      .catch(() => undefined);
+    if (conversation) joinGroup(conversation, notice.video);
+    else group.setError('Không vào được cuộc gọi. Hãy thử lại.');
+  };
+
+  const onGroupEvent = (event: Extract<ChatSocketEvent, { type: 'group_call' }>) => {
+    void queryClient.invalidateQueries({ queryKey: groupCallKey(event.conversationId) });
+    if (event.status === 'ended') {
+      setIncomingGroup((current) => (current?.callId === event.callId ? null : current));
+    } else if (!inDirectCall && !group.session) {
+      setIncomingGroup({
+        conversationId: event.conversationId,
+        callId: event.callId,
+        video: !!event.video,
+        fromName: event.fromName ?? 'Người dùng',
+        conversationName: event.conversationName ?? 'Nhóm',
+      });
+    }
+  };
+
   useChatSocket(
     socketEnabled,
     (event: ChatSocketEvent) => {
       if (event.type === 'call') {
-        if (canCall) void callState.handleSignal(event);
+        if (!canCall) return;
+        // Đang gọi nhóm thì báo bận cho cuộc 1-1 gọi tới
+        if (group.session && event.kind === 'invite' && event.from !== meId) {
+          void sendChatCallSignal(event.conversationId, { callId: event.callId, kind: 'reject', data: { reason: 'busy' } }).catch(() => undefined);
+          return;
+        }
+        void callState.handleSignal(event);
+        return;
+      }
+      if (event.type === 'group_call') {
+        if (canCall) onGroupEvent(event);
         return;
       }
       socketListeners.current.forEach((listener) => listener.onEvent(event));
@@ -80,7 +143,10 @@ export function ChatCallProvider({ children }: Readonly<{ children: React.ReactN
   }, []);
 
   return (
-    <ChatCallContext.Provider value={{ call: callState.call, canCall, start: callState.start, subscribeSocket, subscribeFinished, openCallReadiness: callReadiness.open }}>
+    <ChatCallContext.Provider value={{ call: callState.call, canCall,
+        start: async (...args) => (group.session ? group.setError('Bạn đang trong cuộc gọi nhóm.') : callState.start(...args)),
+        groupCall: { activeId: group.session?.conversationId ?? null, join: joinGroup },
+        subscribeSocket, subscribeFinished, openCallReadiness: callReadiness.open }}>
       {children}
       {callReadiness.readiness && (
         <CallReadinessDrawer isOpen={callReadiness.isOpen} onClose={callReadiness.close} readiness={callReadiness.readiness} />
@@ -106,12 +172,22 @@ export function ChatCallProvider({ children }: Readonly<{ children: React.ReactN
           onRequestVideo={callState.requestVideo}
           onAcceptUpgrade={() => void callState.acceptUpgrade()}
           onDeclineUpgrade={callState.declineUpgrade}
+          sharing={callState.sharing}
+          remoteSharing={callState.remoteSharing}
+          onToggleScreen={callState.toggleScreen}
         />
       )}
-      {callState.error && (
+      {group.session && <GroupCallScreen session={group.session} onLeave={group.leave} onError={group.setError} />}
+      {incomingGroup && !group.session && !inDirectCall && (
+        <GroupCallIncoming call={incomingGroup} onJoin={() => void joinFromNotice(incomingGroup)} onDismiss={() => setIncomingGroup(null)} />
+      )}
+      {(callState.error || group.error) && (
         <div role="alert" className="fixed inset-x-3 top-3 z-[310] mx-auto flex max-w-md items-start gap-2 rounded-block bg-red-600 px-4 py-3 text-sm text-white shadow-lg">
-          <span className="min-w-0 flex-1">{callState.error}</span>
-          <button type="button" onClick={callState.clearError} className="flex-none font-medium underline">
+          <span className="min-w-0 flex-1">{callState.error || group.error}</span>
+          <button type="button" onClick={() => {
+              callState.clearError();
+              group.setError('');
+            }} className="flex-none font-medium underline">
             Đóng
           </button>
         </div>
