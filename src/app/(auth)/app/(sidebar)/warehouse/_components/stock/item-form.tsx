@@ -11,9 +11,10 @@ import {
 import { Input } from '@/components';
 import { Chip, Select } from '@/components-remake';
 import { STANDARD_UNIT_OPTIONS, toBackendUnit, toDisplayUnit } from '@/components/warehouse/utils/unit-mapping';
-import type { WarehouseItem, WarehouseItemType } from '@/types';
+import type { Accessory, WarehouseItem, WarehouseItemType } from '@/types';
 import { showErrorToast } from '@/utils';
 import { refreshWarehouse } from '../format';
+import { AccessoryLinkField } from './accessory-link-field';
 import { ItemCostFields } from './item-cost-fields';
 import { WAREHOUSE_FORM_TYPES, buildBatchPayloads, costFields } from './library-batch-utils';
 import { LibraryItemPicker } from './library-item-picker';
@@ -44,6 +45,8 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
   const [location, setLocation] = useState(initial?.location ?? (edit ? '' : 'Giá A1'));
   const [sel, setSel] = useState({ brand: '', color: '' });
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  // undefined: chưa đổi liên kết danh mục; null: gỡ
+  const [link, setLink] = useState<Accessory | null | undefined>(undefined);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const touch = (k: string) => setErrors((e) => (e[k] ? { ...e, [k]: '' } : e));
@@ -80,6 +83,8 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
         itemName: v.name.trim(),
         unit: toBackendUnit(v.unit),
         standardLengthMm: type === 'profile' ? Number(v.length) || 6000 : undefined,
+        // Không đổi thì không gửi: máy chủ giữ liên kết cũ, hoặc tự gắn theo mã khi tạo
+        accessoryId: link && link.id,
         // Đã khóa thì không gửi giá, máy chủ sẽ từ chối nếu giá trị lệch
         ...(initial?.costPriceLocked ? {} : costFields(v.cost)),
         minStockLevel: Number(minStock) || 0,
@@ -171,7 +176,7 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
                   key={t.value}
                   selected={type === t.value}
                   className="px-1"
-                  onClick={() => { setType(t.value); setUnit(t.unit); setSelectedIds([]); setCostOverride(null); setErrors({}); }}
+                  onClick={() => { setType(t.value); setUnit(t.unit); setSelectedIds([]); setCostOverride(null); setLink(undefined); setErrors({}); }}
                 >
                   {t.label}
                 </Chip>
@@ -262,6 +267,8 @@ export function ItemForm({ initial, onDone, onPendingChange }: Props) {
           />
         </>
       )}
+
+      {!lib && type !== 'profile' && <AccessoryLinkField item={initial} unit={toBackendUnit(v.unit)} value={link} onChange={setLink} />}
 
       <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
         {numField('Định mức tối thiểu', minStock, setMinStock)}

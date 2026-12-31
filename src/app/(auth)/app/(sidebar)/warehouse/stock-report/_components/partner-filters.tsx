@@ -1,20 +1,27 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { getBrands, getWarehouseSuppliers } from '@/actions';
+import { getAccessoryCategories, getBrands, getWarehouseSuppliers } from '@/actions';
 import { Select } from '@/components-remake';
 import { useCan } from '@/hooks';
 
 interface Props {
+  categoryId: string;
   brandId: string;
   supplierId: string;
+  onCategoryChange: (value: string) => void;
   onBrandChange: (value: string) => void;
   onSupplierChange: (value: string) => void;
 }
 
-// Lọc theo hãng và nhà cung cấp; thiếu quyền xem danh sách nào thì ẩn ô đó
-export function PartnerFilters({ brandId, supplierId, onBrandChange, onSupplierChange }: Props) {
+// Lọc theo nhóm phụ kiện, hãng và nhà cung cấp; thiếu quyền xem danh sách nào thì ẩn ô đó
+export function PartnerFilters({ categoryId, brandId, supplierId, onCategoryChange, onBrandChange, onSupplierChange }: Props) {
   const { can } = useCan();
+  const categories = useQuery({
+    queryKey: ['accessory-categories', 'stock-report-filter'],
+    queryFn: () => getAccessoryCategories({ limit: 500 }),
+    enabled: can('catalog:read'),
+  });
   const brands = useQuery({
     queryKey: ['brands', 'stock-report-filter'],
     queryFn: () => getBrands({ limit: 200 }),
@@ -28,6 +35,18 @@ export function PartnerFilters({ brandId, supplierId, onBrandChange, onSupplierC
 
   return (
     <>
+      {can('catalog:read') && (
+        <Select
+          label="Nhóm phụ kiện"
+          searchable
+          placeholder="Tất cả"
+          clearLabel="Tất cả"
+          loading={categories.isLoading}
+          value={categoryId}
+          options={(categories.data?.items ?? []).map((c) => ({ value: String(c.id), label: c.name, hint: c.code }))}
+          onChange={onCategoryChange}
+        />
+      )}
       {can('catalog:read') && (
         <Select
           label="Hãng"

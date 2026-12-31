@@ -21,12 +21,13 @@ export function EditDocSheet({ doc, onClose }: { doc: DocumentItem | null; onClo
     value: k,
     label: DOCUMENT_TYPE_MAP[k]?.label ?? k,
   }));
+  // Văn bản tạm ngừng: backend trả 409 nếu gửi phân loại hoặc mã
+  const isSuspended = doc?.status === 'suspended';
   const save = useMutation({
     mutationFn: () =>
       updateDocument(doc!.id, {
         title: title.trim(),
-        documentType: type,
-        ...(code.trim() ? { code: code.trim().toUpperCase() } : {}),
+        ...(isSuspended ? {} : { documentType: type, ...(code.trim() ? { code: code.trim().toUpperCase() } : {}) }),
         summary: summary.trim() || null,
       } as Partial<DocumentItem>),
     onSuccess: () => {
@@ -49,10 +50,14 @@ export function EditDocSheet({ doc, onClose }: { doc: DocumentItem | null; onClo
         <Field label="Tiêu đề" id="ed-title">
           <input id="ed-title" value={title} onChange={(e) => setTitle(e.target.value)} className={INPUT} />
         </Field>
-        <Select label="Phân loại" side value={type} onChange={setType} options={types} />
-        <Field label="Mã tài liệu (tuỳ chọn)" id="ed-code">
-          <input id="ed-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} className={INPUT} />
-        </Field>
+        {!isSuspended && (
+          <>
+            <Select label="Phân loại" side value={type} onChange={setType} options={types} />
+            <Field label="Mã tài liệu (tuỳ chọn)" id="ed-code">
+              <input id="ed-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} className={INPUT} />
+            </Field>
+          </>
+        )}
         <Field label="Trích yếu" id="ed-sum">
           <textarea
             id="ed-sum"

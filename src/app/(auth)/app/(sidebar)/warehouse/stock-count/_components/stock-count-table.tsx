@@ -23,9 +23,9 @@ const ROW_STATE = [
 
 // Bảng nhập số đếm (desktop) và thẻ (mobile)
 export function StockCountTable({ rows, sheet }: Props) {
-  const { pending: disabled, patch: onPatch, discard: onDiscard, brandOf } = sheet;
+  const { pending: disabled, patch: onPatch, discard: onDiscard } = sheet;
   const cellProps = (line: StockCountLine) => ({ line, disabled, onPatch });
-  const itemProps = (l: StockCountLine) => ({ line: l, brand: brandOf(l.item.id), disabled, onDiscard });
+  const itemProps = (l: StockCountLine) => ({ line: l, disabled, onDiscard });
   const stockText = (l: StockCountLine) => `${num(l.item.currentStock)} ${toDisplayUnit(l.item.unit)}`;
   const reservedText = (l: StockCountLine) =>
     l.item.reservedQty > 0 && <span className="block text-xs text-slate-500">giữ {num(l.item.reservedQty)}</span>;

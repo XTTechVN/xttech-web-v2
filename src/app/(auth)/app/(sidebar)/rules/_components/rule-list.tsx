@@ -15,6 +15,7 @@ const STATUS_TONE: Record<string, TagTone> = {
   archived: 'red',
   expired: 'red',
   superseded: 'slate',
+  suspended: 'amber',
 };
 
 export const TypeTag = ({ type }: { type: string }) => <Tag tone="violet">{DOCUMENT_TYPE_MAP[type]?.label || type}</Tag>;
@@ -45,7 +46,7 @@ const scopeText = (d: DocumentItem) => {
 
 // Tiến độ đọc của văn bản đã ban hành; người nhận thì hiện trạng thái xác nhận "đã đọc và hiểu"
 const Tracking = ({ d }: { d: DocumentItem }) => {
-  if (!['published', 'superseded', 'expired'].includes(d.status)) return <span className="text-xs text-slate-500">Chưa ban hành</span>;
+  if (!['published', 'suspended', 'superseded', 'expired'].includes(d.status)) return <span className="text-xs text-slate-500">Chưa ban hành</span>;
   if (d.recipientStats) {
     return (
       <span className="whitespace-nowrap text-xs text-slate-600">

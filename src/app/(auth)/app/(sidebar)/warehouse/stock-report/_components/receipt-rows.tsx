@@ -19,6 +19,7 @@ export function ReceiptRows({ itemId, dateFrom, dateTo }: Props) {
         <tr key={l.receiptId} className="bg-slate-50/60">
           <td className={`${CELL} whitespace-nowrap pl-12 font-medium text-slate-700`}>{l.receiptCode}</td>
           <td className={`${CELL} tabular-nums`}>{formatReceiptDate(l.occurredAt)}</td>
+          <td />
           {STOCK_REPORT_COLUMNS.map((c) => (
             <td key={c.key} className={`${CELL} whitespace-nowrap text-right tabular-nums`}>
               {c.format(l[c.key])}
@@ -28,7 +29,7 @@ export function ReceiptRows({ itemId, dateFrom, dateTo }: Props) {
       ))}
       {(lines.length === 0 || query.hasNextPage) && (
         <tr className="bg-slate-50/60">
-          <td colSpan={STOCK_REPORT_COLUMNS.length + 2} className="py-2 pl-12 pr-3">
+          <td colSpan={STOCK_REPORT_COLUMNS.length + 3} className="py-2 pl-12 pr-3">
             <LinesStatus query={query} count={lines.length} />
           </td>
         </tr>
